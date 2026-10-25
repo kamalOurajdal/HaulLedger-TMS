@@ -177,21 +177,8 @@
                   <dd>{{ d.email || '—' }}</dd>
                 </div>
                 <div>
-                  <dt>Home location</dt>
-                  <dd>
-                    {{ homeLocation(d) }}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Emergency contact</dt>
-                  <dd>
-                    {{
-                      d.emergencyContact
-                        ? (d.emergencyContact.name || '—') +
-                          (d.emergencyContact.phone ? ' · ' + d.emergencyContact.phone : '')
-                        : '—'
-                    }}
-                  </dd>
+                  <dt>Notes</dt>
+                  <dd>{{ d.notes || '—' }}</dd>
                 </div>
               </dl>
             </section>

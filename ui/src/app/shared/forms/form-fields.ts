@@ -9,6 +9,7 @@ import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { labeledOptions } from '../../core/config/domain-options';
 import { DatePickerModule } from 'primeng/datepicker';
+import { TextareaModule } from 'primeng/textarea';
 export interface FormOption {
   label: string;
   value: string;
@@ -33,14 +34,14 @@ export interface FormSection {
 export const options = (values: string[]): FormOption[] => labeledOptions(values);
 @Component({
   selector: 'app-form-fields',
-  imports: [CommonModule, ReactiveFormsModule, InputTextModule, SelectModule, ToggleSwitchModule, DatePickerModule],
+  imports: [CommonModule, ReactiveFormsModule, InputTextModule, SelectModule, ToggleSwitchModule, DatePickerModule, TextareaModule],
   template: ` <div
     class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
     [formGroup]="form()"
   >
     @for (field of fields(); track field.key) {
       <div
-        class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+        class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
         [class.full]="field.type === 'textarea'"
       >
         <label [for]="prefix() + field.key"
@@ -80,13 +81,14 @@ export const options = (values: string[]): FormOption[] => labeledOptions(values
             <p-toggleswitch [inputId]="prefix() + field.key" [formControl]="control(field.key)" />
           }
           @case ('textarea') {
-            <textarea
-              [id]="prefix() + field.key"
-              [formControl]="control(field.key)"
-              [attr.aria-invalid]="control(field.key).invalid && control(field.key).touched"
-              [attr.aria-required]="field.required || null"
-              [attr.aria-describedby]="descriptionId(field)"
-              rows="4"
+              <textarea
+                pTextarea
+                [id]="prefix() + field.key"
+                [formControl]="control(field.key)"
+                [attr.aria-invalid]="control(field.key).invalid && control(field.key).touched"
+                [attr.aria-required]="field.required || null"
+                [attr.aria-describedby]="descriptionId(field)"
+                rows="4"
             ></textarea>
           }
           @case ('date') {

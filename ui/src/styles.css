@@ -61,13 +61,6 @@
     font: inherit;
   }
   button,
-  a,
-  input,
-  select,
-  textarea {
-    -webkit-tap-highlight-color: transparent;
-  }
-  button,
   summary {
     cursor: pointer;
   }

@@ -93,7 +93,6 @@ export function mapRecord(key: string, raw: ApiRecord): ApiRecord {
       initials: ((row['firstName']?.[0] ?? '') + (row['lastName']?.[0] ?? '')).toUpperCase(),
       engagementType:
         row['engagementType'] === 'EMPLOYEE' ? 'COMPANY_DRIVER' : row['engagementType'],
-      homeLocation: row['homeLocation'] ? parseLocation(row['homeLocation']) : undefined,
       license: {
         class: row['cdlClass'],
         licenseNumber: row['cdlNumber'],
@@ -118,11 +117,6 @@ export function mapRecord(key: string, raw: ApiRecord): ApiRecord {
       expensePolicy: {
         defaultReimbursementPercent: row['defaultReimbursementPercent'],
         defaultDeductionPercent: row['defaultDeductionPercent'],
-      },
-      emergencyContact: {
-        name: row['emergencyContactName'],
-        phone: row['emergencyContactPhone'],
-        relationship: row['emergencyContactRelationship'],
       },
     });
   }

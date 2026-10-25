@@ -68,15 +68,11 @@ model Driver {
   engagementType                 EngagementType            @default(EMPLOYEE)
   status                         DriverStatus              @default(ACTIVE)
   hireDate                       DateTime?                 @db.Date
-  homeLocation                   String?
   notes                          String?
   endorsements                   String[]                  @default([])
   salaryPeriod                   String?
   customPayDescription           String?
   payNotes                       String?
-  emergencyContactName           String?
-  emergencyContactPhone          String?
-  emergencyContactRelationship   String?
   cdlNumber                      String?
   cdlState                       String?
   cdlClass                       String?

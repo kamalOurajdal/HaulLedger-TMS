@@ -168,10 +168,4 @@ export class DriverDetail {
   formatPayConfig = formatPayConfig;
   expirationLabel = expirationLabel;
   daysUntil = daysUntil;
-  homeLocation(driver: { homeLocation?: { city?: string; state?: string } }) {
-    return (
-      [driver.homeLocation?.city, driver.homeLocation?.state].filter((part) => part).join(', ') ||
-      '—'
-    );
-  }
 }

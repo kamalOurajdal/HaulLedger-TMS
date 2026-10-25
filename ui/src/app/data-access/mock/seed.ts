@@ -109,7 +109,6 @@ export const drivers: Driver[] = [
     employeeNumber: 'DR-001',
     status: 'ACTIVE',
     hireDate: '2021-03-12',
-    homeLocation: { city: 'Dallas', state: 'TX', zip: '75201' },
     notes: 'Preferred lanes through the Midwest. Confirm appointment windows before dispatch.',
     license: {
       licenseNumber: 'TX-4829173',
@@ -121,7 +120,6 @@ export const drivers: Driver[] = [
     payConfig: { method: 'PER_MILE', rate: 0.65, currency: 'USD' },
     perDiemConfig: { enabled: true, policyMode: 'COMPANY_DEFAULT' },
     expensePolicy: { defaultReimbursementPercent: 100, defaultDeductionPercent: 100 },
-    emergencyContact: { name: 'Lisa Miller', relationship: 'Spouse', phone: '(214) 555-0190' },
     createdAt: '2021-03-12T09:00:00',
     updatedAt: '2026-10-18T12:00:00',
   }),
@@ -135,7 +133,6 @@ export const drivers: Driver[] = [
     employeeNumber: 'DR-002',
     status: 'ACTIVE',
     hireDate: '2022-01-08',
-    homeLocation: { city: 'Houston', state: 'TX' },
     license: {
       licenseNumber: 'TX-7712048',
       state: 'TX',
@@ -159,7 +156,6 @@ export const drivers: Driver[] = [
     employeeNumber: 'DR-003',
     status: 'ACTIVE',
     hireDate: '2020-08-21',
-    homeLocation: { city: 'Nashville', state: 'TN' },
     license: {
       licenseNumber: 'TN-3391840',
       state: 'TN',
@@ -170,7 +166,6 @@ export const drivers: Driver[] = [
     payConfig: { method: 'PERCENTAGE_OF_LOAD', rate: 30, currency: 'USD' },
     perDiemConfig: { enabled: false, policyMode: 'COMPANY_DEFAULT' },
     expensePolicy: { defaultReimbursementPercent: 100, defaultDeductionPercent: 80 },
-    emergencyContact: { name: 'Andrea Davis', relationship: 'Sister', phone: '(615) 555-0177' },
     createdAt: '2020-08-21T09:00:00',
     updatedAt: '2026-10-12T12:00:00',
   }),
@@ -184,7 +179,6 @@ export const drivers: Driver[] = [
     employeeNumber: 'DR-004',
     status: 'ACTIVE',
     hireDate: '2023-05-02',
-    homeLocation: { city: 'Phoenix', state: 'AZ' },
     license: {
       licenseNumber: 'AZ-5519022',
       state: 'AZ',
@@ -208,7 +202,6 @@ export const drivers: Driver[] = [
     employeeNumber: 'DR-005',
     status: 'ACTIVE',
     hireDate: '2024-02-14',
-    homeLocation: { city: 'Fort Worth', state: 'TX' },
     license: {
       licenseNumber: 'TX-9021147',
       state: 'TX',
@@ -232,7 +225,6 @@ export const drivers: Driver[] = [
     employeeNumber: 'DR-006',
     status: 'ACTIVE',
     hireDate: '2025-06-18',
-    homeLocation: { city: 'Plano', state: 'TX' },
     license: {
       licenseNumber: 'TX-6610983',
       state: 'TX',
@@ -243,7 +235,6 @@ export const drivers: Driver[] = [
     payConfig: { method: 'PERCENTAGE_OF_LOAD', rate: 25, currency: 'USD' },
     perDiemConfig: { enabled: true, policyMode: 'COMPANY_DEFAULT' },
     expensePolicy: { defaultReimbursementPercent: 100, defaultDeductionPercent: 100 },
-    emergencyContact: { name: 'James Johnson', relationship: 'Brother', phone: '(469) 555-0144' },
     createdAt: '2025-06-18T09:00:00',
     updatedAt: '2026-10-05T12:00:00',
   }),
@@ -257,7 +248,6 @@ export const drivers: Driver[] = [
     employeeNumber: 'DR-007',
     status: 'ON_LEAVE',
     hireDate: '2019-11-04',
-    homeLocation: { city: 'San Antonio', state: 'TX' },
     notes: 'On leave through the end of October. Do not dispatch.',
     license: {
       licenseNumber: 'TX-2201984',

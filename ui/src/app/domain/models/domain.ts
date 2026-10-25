@@ -425,17 +425,6 @@ export interface DriverExpensePolicy {
   defaultReimbursementPercent: number;
   defaultDeductionPercent: number;
 }
-export interface EmergencyContact {
-  name?: string;
-  relationship?: string;
-  phone?: string;
-}
-export interface DriverHomeLocation {
-  address?: string;
-  city?: string;
-  state?: string;
-  zip?: string;
-}
 export interface Driver {
   id: string;
   companyId: string;
@@ -449,13 +438,11 @@ export interface Driver {
   employeeNumber?: string;
   status: DriverStatus;
   hireDate?: string;
-  homeLocation?: DriverHomeLocation;
   notes?: string;
   license?: DriverLicense;
   payConfig?: DriverPayConfig;
   perDiemConfig?: DriverPerDiemConfig;
   expensePolicy?: DriverExpensePolicy;
-  emergencyContact?: EmergencyContact;
   createdAt: string;
   updatedAt: string;
 }

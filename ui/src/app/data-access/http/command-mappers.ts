@@ -162,11 +162,6 @@ export const driverDto = (v: ApiRecord) =>
     ...pick(v, ['firstName', 'lastName', 'phone', 'email', 'employeeNumber', 'status', 'notes']),
     engagementType: v['engagementType'] === 'COMPANY_DRIVER' ? 'EMPLOYEE' : v['engagementType'],
     hireDate: iso(v['hireDate']),
-    homeLocation: v['homeLocation']
-      ? [v['homeLocation'].address, locationLabel(v['homeLocation']), v['homeLocation'].zip]
-          .filter(Boolean)
-          .join(', ')
-      : undefined,
     cdlNumber: v['license']?.licenseNumber,
     cdlState: v['license']?.state,
     cdlClass: v['license']?.class,
@@ -186,7 +181,4 @@ export const driverDto = (v: ApiRecord) =>
     perDiemConfig: v['perDiemConfig'] ? { ...v['perDiemConfig'], ...Object.fromEntries(['customDailyRate', 'customDepartureDayPercent', 'customFullDayPercent', 'customReturnDayPercent'].map(key => [key, v['perDiemConfig'][key] == null ? null : d(v['perDiemConfig'][key])])) } : undefined,
     defaultReimbursementPercent: d(v['expensePolicy']?.defaultReimbursementPercent),
     defaultDeductionPercent: d(v['expensePolicy']?.defaultDeductionPercent),
-    emergencyContactName: v['emergencyContact']?.name,
-    emergencyContactPhone: v['emergencyContact']?.phone,
-    emergencyContactRelationship: v['emergencyContact']?.relationship,
   });

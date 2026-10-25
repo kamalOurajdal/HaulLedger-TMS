@@ -2,16 +2,11 @@ import { Column } from './data-table';
 export const tripColumns: Column[] = [
   { field: 'tripNumber', idField: 'id', label: 'Trip #', type: 'link', route: '/trips' },
   { field: 'truck', label: 'Truck' },
-  { field: 'trailer', label: 'Trailer' },
   { field: 'driver', label: 'Driver' },
   { field: 'startLocation', label: 'Start' },
   { field: 'endLocation', label: 'End' },
   { field: 'loadCount', label: 'Loads', type: 'number' },
-  { field: 'loadedMiles', label: 'Loaded mi', type: 'number' },
-  { field: 'deadheadMiles', label: 'Deadhead mi', type: 'number' },
   { field: 'totalMiles', label: 'Total mi', type: 'number' },
-  { field: 'revenue', label: 'Revenue', type: 'money' },
-  { field: 'cost', label: 'Expenses & costs', type: 'money' },
   { field: 'profit', label: 'Profit', type: 'money' },
   { field: 'status', label: 'Status', type: 'status' },
 ];

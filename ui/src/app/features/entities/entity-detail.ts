@@ -20,6 +20,7 @@ import {
 import { tripRow, fuelRow, invoiceRow, maintenanceRow } from '../../shared/utils/view-rows';
 import { WorkspaceService } from '../../core/services/workspace.service';
 import { ActionsService } from '../../core/services/actions.service';
+import { TextareaModule } from 'primeng/textarea';
 @Component({
   selector: 'app-entity-detail',
   imports: [
@@ -28,6 +29,7 @@ import { ActionsService } from '../../core/services/actions.service';
     RouterLink,
     ButtonModule,
     TabsModule,
+    TextareaModule,
     ...SHARED,
     DataTable,
     LoadTable,

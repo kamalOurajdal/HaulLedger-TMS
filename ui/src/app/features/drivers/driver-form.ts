@@ -62,11 +62,6 @@ export class DriverForm {
       this.d?.expensePolicy?.defaultDeductionPercent ?? this.defaults.defaultDeductionPercent,
       [Validators.min(0), Validators.max(100)],
     ],
-    homeCity: [this.d?.homeLocation?.city || ''],
-    homeState: [this.d?.homeLocation?.state || ''],
-    emergencyName: [this.d?.emergencyContact?.name || ''],
-    emergencyPhone: [this.d?.emergencyContact?.phone || ''],
-    emergencyRelationship: [this.d?.emergencyContact?.relationship || ''],
     notes: [this.d?.notes || ''],
   });
   sections: FormSection[] = [
@@ -93,6 +88,7 @@ export class DriverForm {
           options: options([...DRIVER_STATUSES]),
         },
         { key: 'hireDate', label: 'Hire date', type: 'date' },
+        { key: 'notes', label: 'Notes', type: 'textarea' },
       ],
     },
     {
@@ -141,17 +137,6 @@ export class DriverForm {
           min: 0,
           max: 100,
         },
-      ],
-    },
-    {
-      label: 'Additional',
-      fields: [
-        { key: 'homeCity', label: 'Home city' },
-        { key: 'homeState', label: 'Home state' },
-        { key: 'emergencyName', label: 'Emergency contact' },
-        { key: 'emergencyPhone', label: 'Emergency phone' },
-        { key: 'emergencyRelationship', label: 'Relationship' },
-        { key: 'notes', label: 'Notes', type: 'textarea' },
       ],
     },
   ];
@@ -214,12 +199,6 @@ export class DriverForm {
         expensePolicy: {
           defaultReimbursementPercent: v.reimbursementPercent,
           defaultDeductionPercent: v.deductionPercent,
-        },
-        homeLocation: { city: v.homeCity, state: v.homeState },
-        emergencyContact: {
-          name: v.emergencyName,
-          phone: v.emergencyPhone,
-          relationship: v.emergencyRelationship,
         },
         notes: v.notes,
         createdAt: this.d?.createdAt || new Date().toISOString(),

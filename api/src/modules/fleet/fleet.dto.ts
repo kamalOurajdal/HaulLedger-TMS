@@ -72,7 +72,6 @@ export class CreateDriverDto {
   @Choice(EngagementType) engagementType?: EngagementType;
   @Choice(DriverStatus) status?: DriverStatus;
   @DateInput(false) hireDate?: Date;
-  @Text(false) homeLocation?: string;
   @Text(false, 5000) notes?: string;
   @ApiProperty({ required: false, type: [String] })
   @ValidateIf((_o: unknown, v: unknown) => v !== undefined)
@@ -84,9 +83,6 @@ export class CreateDriverDto {
   @Text(false, 30) salaryPeriod?: string;
   @Text(false, 1000) customPayDescription?: string;
   @Text(false, 1000) payNotes?: string;
-  @Text(false, 100) emergencyContactName?: string;
-  @Text(false, 40) emergencyContactPhone?: string;
-  @Text(false, 100) emergencyContactRelationship?: string;
   @Text(false, 50) cdlNumber?: string;
   @Text(false, 2) cdlState?: string;
   @Text(false, 10) cdlClass?: string;
