@@ -1,0 +1,61 @@
+import { WorkspaceModule } from './modules/workspace/workspace.module.js';
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { validateEnvironment } from './config/environment.js';
+import { DatabaseModule } from './database/database.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { CompaniesModule } from './modules/companies/companies.module.js';
+import { UsersModule } from './modules/users/users.module.js';
+import { CustomersModule } from './modules/customers/customers.module.js';
+import { VendorsModule } from './modules/vendors/vendors.module.js';
+import { FleetModule } from './modules/fleet/fleet.module.js';
+import { LoadsModule } from './modules/loads/loads.module.js';
+import { TripsModule } from './modules/trips/trips.module.js';
+import { ExpensesModule } from './modules/expenses/expenses.module.js';
+import { FuelModule } from './modules/fuel/fuel.module.js';
+import { MaintenanceModule } from './modules/maintenance/maintenance.module.js';
+import { InvoicesModule } from './modules/invoices/invoices.module.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
+import { SettlementsModule } from './modules/settlements/settlements.module.js';
+import { PerDiemsModule } from './modules/per-diems/per-diems.module.js';
+import { DocumentsModule } from './modules/documents/documents.module.js';
+import { InboxModule } from './modules/inbox/inbox.module.js';
+import { ProfitabilityModule } from './modules/profitability/profitability.module.js';
+import { IftaModule } from './modules/ifta/ifta.module.js';
+import { IntegrationsModule } from './modules/integrations/integrations.module.js';
+import { ReportsModule } from './modules/reports/reports.module.js';
+import { AppController } from './app.controller.js';
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }),
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
+    DatabaseModule,
+    WorkspaceModule,
+    AuthModule,
+    CompaniesModule,
+    UsersModule,
+    CustomersModule,
+    VendorsModule,
+    FleetModule,
+    LoadsModule,
+    TripsModule,
+    ExpensesModule,
+    FuelModule,
+    MaintenanceModule,
+    InvoicesModule,
+    PaymentsModule,
+    SettlementsModule,
+    PerDiemsModule,
+    DocumentsModule,
+    InboxModule,
+    ProfitabilityModule,
+    IftaModule,
+    IntegrationsModule,
+    ReportsModule,
+  ],
+  controllers: [AppController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+export class AppModule {}

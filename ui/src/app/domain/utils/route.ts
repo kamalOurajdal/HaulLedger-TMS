@@ -1,0 +1,132 @@
+import { Load, LoadStop, LocationValue, TripSegment, TripStop } from '../models/domain';
+export const locationLabel = (location?: LocationValue): string =>
+  location ? [location.city, location.state].filter(Boolean).join(', ') : '';
+export function parseLocation(value: string): LocationValue {
+  const [city = '', state = ''] = value.split(',').map((part) => part.trim());
+  return { city, state: state.toUpperCase() };
+}
+export interface SequenceValidation {
+  valid: boolean;
+  message?: string;
+  loadId?: string;
+  stopId?: string;
+}
+/** Validate each customer's requirements within the independent physical route. */
+export function validateStopSequence(
+  stops: TripStop[],
+  loadStops: LoadStop[],
+  loads: Pick<Load, 'id' | 'loadNumber'>[],
+): SequenceValidation {
+  const seen = new Set<string>();
+  for (const stop of stops) {
+    if (!stop.loadStopId) continue;
+    const requirement = loadStops.find((s) => s.id === stop.loadStopId);
+    if (!requirement)
+      return { valid: false, message: 'A route stop no longer exists.', stopId: stop.id };
+    const prior = loadStops.filter(
+      (s) => s.loadId === requirement.loadId && s.sequence < requirement.sequence,
+    );
+    const missing = prior.find((s) => !seen.has(s.id));
+    if (missing) {
+      const load = loads.find((l) => l.id === requirement.loadId);
+      return {
+        valid: false,
+        loadId: requirement.loadId,
+        stopId: stop.id,
+        message:
+          requirement.type === 'DELIVERY' && missing.type === 'PICKUP'
+            ? `Load ${load?.loadNumber || requirement.loadId} must be picked up in ${missing.city} before it can be delivered in ${requirement.city}.`
+            : `Load ${load?.loadNumber || requirement.loadId} must visit ${missing.city} before ${requirement.city}.`,
+      };
+    }
+    seen.add(requirement.id);
+  }
+  return { valid: true };
+}
+export function estimateRouteMiles(from: LocationValue, to: LocationValue): number {
+  const a = locationLabel(from),
+    b = locationLabel(to);
+  if (a === b) return 0;
+  const known: Record<string, number> = {
+    'Milwaukee, WI|Chicago, IL': 92,
+    'Chicago, IL|Gary, IN': 30,
+    'Gary, IN|Detroit, MI': 250,
+    'Detroit, MI|Cleveland, OH': 170,
+    'Atlanta, GA|Nashville, TN': 250,
+    'Houston, TX|Dallas, TX': 239,
+  };
+  return known[a + '|' + b] ?? known[b + '|' + a] ?? (from.state === to.state ? 85 : 210);
+}
+/** Reuse measured legs only when their endpoints still match; never overwrite the actual stop order. */
+export function buildTripSegments(
+  stops: TripStop[],
+  requirements: LoadStop[],
+  previous: TripSegment[] = [],
+): TripSegment[] {
+  const ordered = [...stops].sort((a, b) => a.plannedSequence - b.plannedSequence);
+  const onboard = new Set<string>();
+  return ordered.slice(0, -1).map((from, index) => {
+    const to = ordered[index + 1];
+    const requirement = requirements.find((s) => s.id === from.loadStopId);
+    if (requirement?.type === 'PICKUP') onboard.add(requirement.loadId);
+    if (requirement?.type === 'DELIVERY') {
+      const next = requirements
+        .filter(
+          (s) =>
+            s.loadId === requirement.loadId &&
+            s.sequence > requirement.sequence &&
+            s.type !== 'STOP',
+        )
+        .sort((a, b) => a.sequence - b.sequence)[0];
+      // Freight stays onboard between multiple deliveries; a later pickup starts a new movement.
+      if (!next || next.type === 'PICKUP') onboard.delete(requirement.loadId);
+    }
+    const existing = previous.find((s) => s.fromTripStopId === from.id && s.toTripStopId === to.id);
+    const pickup = requirements.find((s) => s.id === to.loadStopId && s.type === 'PICKUP');
+    return {
+      id: existing?.id || `segment_${from.id}_${to.id}`,
+      tripId: from.tripId,
+      fromTripStopId: from.id,
+      toTripStopId: to.id,
+      plannedMiles: existing?.plannedMiles ?? estimateRouteMiles(from.location, to.location),
+      plannedMilesSource: existing?.plannedMilesSource || 'ROUTE_ESTIMATE',
+      actualMiles: existing?.actualMiles,
+      actualMilesSource: existing?.actualMilesSource,
+      movementType: onboard.size ? 'LOADED' : 'EMPTY',
+      activeLoadIds: [...onboard],
+      positioningForLoadId: onboard.size ? undefined : pickup?.loadId,
+    };
+  });
+}
+export const segmentMiles = (s: TripSegment) => s.actualMiles ?? s.plannedMiles;
+export function calculateTripMiles(segments: TripSegment[]) {
+  const physical = segments.filter((s) => s.movementType !== 'PERSONAL');
+  const loadedMiles = physical
+    .filter((s) => s.activeLoadIds.length > 0)
+    .reduce((n, s) => n + segmentMiles(s), 0);
+  const deadheadMiles = physical
+    .filter((s) => s.activeLoadIds.length === 0)
+    .reduce((n, s) => n + segmentMiles(s), 0);
+  return { loadedMiles, deadheadMiles, totalMiles: loadedMiles + deadheadMiles };
+}
+export const calculateDeadheadMiles = (segments: TripSegment[]) =>
+  calculateTripMiles(segments).deadheadMiles;
+export function loadMileageWeights(
+  loadIds: string[],
+  segments: TripSegment[],
+  includePositioning = true,
+): number[] {
+  return loadIds.map((id) =>
+    segments.reduce((sum, segment) => {
+      if (segment.movementType === 'PERSONAL') return sum;
+      if (segment.activeLoadIds.includes(id))
+        return sum + segmentMiles(segment) / segment.activeLoadIds.length;
+      return (
+        sum +
+        (includePositioning && !segment.activeLoadIds.length && segment.positioningForLoadId === id
+          ? segmentMiles(segment)
+          : 0)
+      );
+    }, 0),
+  );
+}

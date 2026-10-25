@@ -1,0 +1,136 @@
+<header
+  class="topbar h-16.5 bg-(--surface) [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) flex items-center justify-between pt-0 pr-8 pb-0 pl-8 gap-5 sticky top-0 z-30 max-[1350.01px]:pt-0 max-[1350.01px]:pr-6.25 max-[1350.01px]:pb-0 max-[1350.01px]:pl-6.25 max-[999.01px]:pt-0 max-[999.01px]:pr-5.5 max-[999.01px]:pb-0 max-[999.01px]:pl-5.5 max-[999.01px]:h-15.5 max-[760.01px]:pt-0 max-[760.01px]:pr-3.75 max-[760.01px]:pb-0 max-[760.01px]:pl-3.75 max-[760.01px]:gap-2.5"
+>
+  <div
+    class="header-context min-w-0 flex items-center gap-3 text-sm whitespace-nowrap [&_strong]:font-medium max-[760.01px]:gap-1.75 max-[760.01px]:[&_>_.muted]:hidden max-[760.01px]:[&_>_.small]:hidden max-[760.01px]:[&_strong]:text-sm max-[480.01px]:[&_strong]:hidden"
+  >
+    <button
+    pButton
+      class="text-(--muted) h-9 hover:bg-(--accent-soft) hover:text-(--accent) bg-transparent"
+      severity="secondary"
+      variant="text"
+    
+    (click)="toggleSidebar.emit()"
+      aria-label="Toggle navigation"
+    >
+      <i aria-hidden="true" class="pi pi-bars"> </i>
+    </button>
+    <span class="context-divider h-4.25 w-px bg-(--border) mr-0.75 max-[760.01px]:hidden"> </span>
+    <span class="muted">Workspace</span>
+    <i aria-hidden="true" class="pi pi-angle-right small text-sm"> </i>
+    <strong>{{ context() }}</strong>
+  </div>
+  <div
+    class="header-tools shrink-0 flex items-center gap-3.25 max-[1350.01px]:gap-2.25 max-[999.01px]:gap-3.5 max-[760.01px]:gap-1.75 max-[760.01px]:[&_>_.p-button_.p-button-label]:hidden max-[760.01px]:[&_>_.p-button]:p-2! max-[760.01px]:[&_>_.p-button]:min-w-11 max-[480.01px]:gap-1"
+  >
+    <button
+      class="global-search flex gap-2.25 items-center bg-(--surface-alt) border border-(--border) rounded-lg px-3 min-h-9 text-(--muted) text-xs min-w-67.5 text-left [&_>_.pi]:text-sm [&_kbd]:ml-auto [&_kbd]:[border-width:1px] [&_kbd]:border-solid [&_kbd]:border-(--border) [&_kbd]:rounded-sm [&_kbd]:pt-0 [&_kbd]:pr-1.25 [&_kbd]:pb-0 [&_kbd]:pl-1.25 [&_kbd]:[font:11px_inherit] in-[.app-dark]:text-[#a0ae9c] min-[1600px]:text-sm min-[1600px]:min-w-76.25 max-[1350.01px]:min-w-50 max-[1350.01px]:max-w-61.25 max-[1350.01px]:[&_>_span]:truncate max-[1100.01px]:min-w-auto max-[1100.01px]:w-11 max-[1100.01px]:[&_>_span]:hidden max-[1100.01px]:[&_>_kbd]:hidden max-[999.01px]:w-11 max-[480.01px]:flex max-[480.01px]:w-11"
+      (click)="searchOpen = true"
+      aria-label="Search your workspace"
+    >
+      <i aria-hidden="true" class="pi pi-search"> </i>
+      <span>Search workspace…</span>
+    </button>
+    <button
+      pButton
+      type="button"
+      /* size="small" */
+      aria-label="Quick add"
+      (click)="quick.toggle($event)"
+    >
+      <i class="pi pi-plus" aria-hidden="true"></i>
+      <span class="p-button-label">Quick add</span>
+    </button>
+    <p-menu #quick [model]="quickItems" [popup]="true" appendTo="body" />
+    <button
+      pButton
+      class="text-(--muted) h-9 hover:bg-(--accent-soft) hover:text-(--accent) bg-transparent"
+      severity="secondary"
+      variant="text"
+      (click)="toggleTheme.emit()"
+      [attr.aria-label]="dark() ? 'Switch to light mode' : 'Switch to dark mode'"
+    >
+      <i aria-hidden="true" [class]="dark() ? 'pi pi-sun' : 'pi pi-moon'"> </i>
+      
+    </button>
+    <button
+  pButton
+  class="text-(--muted) h-9 hover:bg-(--accent-soft) hover:text-(--accent) bg-transparent"
+  severity="secondary"
+  variant="text"
+  aria-label="Notifications"
+      (click)="notifications.toggle($event)"
+    >
+      <i aria-hidden="true" class="pi pi-bell"> </i>
+    </button>
+        <button
+          class="avatar profile-avatar inline-flex items-center justify-center shrink-0 rounded-[50%] bg-[#eee4d7] text-[#8c7154] [border-width:1px] border-solid border-[#e6d8c7] text-xs font-[650] ml-px size-9 in-[.app-dark]:bg-[#483e31] in-[.app-dark]:border-[#5c4d37] in-[.app-dark]:text-[#d3b993] max-[760.01px]:size-11"
+          aria-label="Open profile menu"
+      (click)="profile.toggle($event)"
+    >
+      {{ auth.initials() }}
+    </button>
+    <p-menu #profile [model]="profileItems()" [popup]="true" appendTo="body" />
+  </div>
+</header>
+<p-popover #notifications
+  ><div
+    class="notification-list w-77.5 max-w-[80vw] [&_h3]:pt-1 [&_h3]:pr-1 [&_h3]:pb-3.75 [&_h3]:pl-1 [&_h3]:text-base [&_>_a]:flex [&_>_a]:items-center [&_>_a]:gap-3 [&_>_a]:pt-3.75 [&_>_a]:pr-1 [&_>_a]:pb-3.75 [&_>_a]:pl-1 [&_>_a]:[border-top-width:1px] [&_>_a]:[border-top-style:solid] [&_>_a]:border-t-(--border) [&_>_a_>_.pi]:text-(--muted) [&_strong]:block [&_strong]:text-sm [&_small]:text-(--muted) [&_small]:block [&_small]:text-xs [&_small]:mt-0.75 max-[760.01px]:max-w-[75vw]"
+  >
+    <h3>Workspace updates</h3>
+    <p class="muted">Live notifications are not available yet.</p>
+    <a routerLink="/inbox" (click)="notifications.hide()">Review recorded inbox items</a>
+  </div></p-popover
+>
+@defer (when searchOpen) {
+  <p-dialog
+    header="Search your workspace"
+    [(visible)]="searchOpen"
+    [modal]="true"
+    styleClass="w-155"
+    [breakpoints]="{ '700px': '94vw' }"
+  >
+    <div
+      class="search-input flex items-center relative flex-1 min-w-0 max-w-85 [&_>_.pi]:absolute [&_>_.pi]:left-3 [&_>_.pi]:text-(--muted) [&_>_.pi]:text-sm [&_>_.pi]:z-1 [&_>_.p-inputtext]:pl-10! [&_>_.p-inputtext]:bg-(--surface)! [&_>_.p-inputtext]:w-full in-[.p-dialog]:max-w-none"
+    >
+      <i aria-hidden="true" class="pi pi-search"> </i>
+      <input
+        pInputText
+        aria-label="Search workspace"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event)"
+        placeholder="Search trips, loads, customers, receipts..."
+      />
+    </div>
+    @if (searchLoading()) {
+      <p role="status">Searching…</p>
+    }
+    @if (searchError()) {
+      <p role="alert">{{ searchError() }}</p>
+    }
+    <div
+      class="search-results mt-3.75 [&_>_a]:flex [&_>_a]:gap-3.5 [&_>_a]:items-center [&_>_a]:pt-3.75 [&_>_a]:pr-2.25 [&_>_a]:pb-3.75 [&_>_a]:pl-2.25 [&_>_a]:[border-bottom-width:1px] [&_>_a]:[border-bottom-style:solid] [&_>_a]:border-b-(--border) [&_>_a:hover]:bg-(--surface-alt) [&_>_a_>_span]:flex-1 [&_>_a_>_.pi]:text-(--muted) [&_strong]:block [&_strong]:text-sm [&_small]:block [&_small]:text-(--muted) [&_small]:text-xs [&_small]:mt-1"
+    >
+      @for (result of results(); track result.link + result.label) {
+        <a [routerLink]="result.link" (click)="searchOpen = false">
+          <i aria-hidden="true" [class]="'pi ' + result.icon"> </i>
+          <span>
+            <strong>{{ result.label }}</strong>
+            <small>{{ result.detail }}</small>
+          </span>
+          <i aria-hidden="true" class="pi pi-arrow-up-right"> </i>
+        </a>
+      } @empty {
+        @if (!searchLoading() && !searchError()) {
+          <p class="muted py-5" role="status">
+            {{
+              query().trim()
+                ? 'No matches found. Try a load number, city, or customer name.'
+                : 'Type a load number, trip, customer, or receipt to start searching.'
+            }}
+          </p>
+        }
+      }
+    </div>
+  </p-dialog>
+}

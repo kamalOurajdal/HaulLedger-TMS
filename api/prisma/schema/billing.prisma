@@ -1,0 +1,84 @@
+model Invoice {
+  id                        String              @id @default(uuid()) @db.Uuid
+  companyId                 String              @db.Uuid
+  company                   Company             @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  invoiceNumber             String
+  invoiceDate               DateTime            @db.Date
+  dueDate                   DateTime            @db.Date
+  subtotal                  Decimal             @db.Decimal(14, 2)
+  adjustments               Decimal             @default(0) @db.Decimal(14, 2)
+  total                     Decimal             @db.Decimal(14, 2)
+  status                    InvoiceStatus       @default(DRAFT)
+  notes                     String?
+  deletedAt                 DateTime?
+  deletedBy                 String?
+  customerId                String              @db.Uuid
+  customer                  Customer            @relation("Invoice_customer", fields: [companyId, customerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt                 DateTime            @default(now())
+  updatedAt                 DateTime            @updatedAt
+  invoiceLineItem_invoice   InvoiceLineItem[]   @relation("InvoiceLineItem_invoice")
+  paymentAllocation_invoice PaymentAllocation[] @relation("PaymentAllocation_invoice")
+
+  @@unique([companyId, id])
+  @@unique([companyId, invoiceNumber])
+  @@index([companyId, createdAt])
+  @@index([companyId, status])
+}
+
+model InvoiceLineItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  description String
+  quantity    Decimal  @db.Decimal(12, 3)
+  rate        Decimal  @db.Decimal(14, 2)
+  amount      Decimal  @db.Decimal(14, 2)
+  invoiceId   String   @db.Uuid
+  invoice     Invoice  @relation("InvoiceLineItem_invoice", fields: [companyId, invoiceId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  loadId      String?  @db.Uuid
+  load        Load?    @relation("InvoiceLineItem_load", fields: [companyId, loadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([companyId, id])
+  @@index([companyId, createdAt])
+  @@index([companyId, invoiceId])
+}
+
+model Payment {
+  id                        String              @id @default(uuid()) @db.Uuid
+  companyId                 String              @db.Uuid
+  company                   Company             @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  paymentDate               DateTime            @db.Date
+  amount                    Decimal             @db.Decimal(14, 2)
+  method                    PaymentMethod       @default(ACH)
+  referenceNumber           String?
+  deletedAt                 DateTime?
+  deletedBy                 String?
+  customerId                String              @db.Uuid
+  customer                  Customer            @relation("Payment_customer", fields: [companyId, customerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt                 DateTime            @default(now())
+  updatedAt                 DateTime            @updatedAt
+  paymentAllocation_payment PaymentAllocation[] @relation("PaymentAllocation_payment")
+
+  @@unique([companyId, id])
+  @@index([companyId, createdAt])
+  @@index([companyId, paymentDate])
+}
+
+model PaymentAllocation {
+  id        String   @id @default(uuid()) @db.Uuid
+  companyId String   @db.Uuid
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  amount    Decimal  @db.Decimal(14, 2)
+  paymentId String   @db.Uuid
+  payment   Payment  @relation("PaymentAllocation_payment", fields: [companyId, paymentId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  invoiceId String   @db.Uuid
+  invoice   Invoice  @relation("PaymentAllocation_invoice", fields: [companyId, invoiceId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([companyId, id])
+  @@unique([companyId, paymentId, invoiceId])
+  @@index([companyId, createdAt])
+}

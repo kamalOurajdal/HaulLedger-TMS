@@ -1,0 +1,270 @@
+enum Role {
+  OWNER
+  ADMIN
+  DISPATCHER
+  ACCOUNTANT
+  DRIVER
+  VIEWER
+}
+
+enum EntityStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CustomerType {
+  BROKER
+  SHIPPER
+  DIRECT_CUSTOMER
+  FREIGHT_FORWARDER
+  OTHER
+}
+
+enum VendorType {
+  MAINTENANCE_REPAIR
+  PARTS_SUPPLIES
+  EQUIPMENT_LEASING
+  FACTORING
+  TOLLS_SCALES
+  TELEMATICS_ELD
+  SAFETY_COMPLIANCE
+  LUMPER_FACILITY
+  PROFESSIONAL_SERVICES
+  FUEL
+  MAINTENANCE
+  INSURANCE
+  TOLL
+  OTHER
+}
+
+enum LoadStatus {
+  DRAFT
+  AVAILABLE
+  DISPATCHED
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  INVOICED
+  PAID
+  CANCELLED
+}
+
+enum LoadStopType {
+  PICKUP
+  DELIVERY
+  STOP
+}
+
+enum TripStatus {
+  PLANNED
+  DISPATCHED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TripLoadStatus {
+  ASSIGNED
+  DISPATCHED
+  IN_PROGRESS
+  COMPLETED
+  REMOVED
+}
+
+enum TripStopType {
+  TRIP_START
+  LOAD_STOP
+  TRIP_END
+  FUEL
+  BREAK
+  OTHER
+}
+
+enum MileageSource {
+  ROUTE_ESTIMATE
+  MANUAL
+  ECU_ODOMETER
+  ELD_GPS
+  DRIVER_ODOMETER
+}
+
+enum MovementType {
+  EMPTY
+  LOADED
+  BOBTAIL
+  PERSONAL
+  OTHER
+}
+
+enum AssetStatus {
+  AVAILABLE
+  IN_TRANSIT
+  MAINTENANCE
+  OUT_OF_SERVICE
+}
+
+enum EquipmentType {
+  CONESTOGA
+  LOWBOY_RGN
+  HOTSHOT
+  BOX_TRUCK
+  CONTAINER_CHASSIS
+  TANKER
+  DRY_VAN
+  REEFER
+  FLATBED
+  STEP_DECK
+  POWER_ONLY
+  OTHER
+}
+
+enum EngagementType {
+  EMPLOYEE
+  CONTRACTOR
+  OWNER_OPERATOR
+}
+
+enum DriverStatus {
+  ACTIVE
+  INACTIVE
+  ON_LEAVE
+}
+
+enum PayMethod {
+  PER_MILE
+  PERCENTAGE
+  FLAT_RATE
+  HOURLY
+  SALARY
+  CUSTOM
+}
+
+enum PaidBy {
+  COMPANY
+  DRIVER
+  OTHER
+}
+
+enum AdjustmentType {
+  NONE
+  REIMBURSE
+  DEDUCT
+}
+
+enum AdjustmentStatus {
+  PENDING
+  PARTIALLY_SETTLED
+  SETTLED
+}
+
+enum AllocationMethod {
+  ATTRIBUTABLE_MILES
+  LOADED_MILES
+  REVENUE
+  EQUAL
+  MANUAL
+  NONE
+}
+
+enum FuelType {
+  DIESEL
+  DEF
+  REEFER_FUEL
+  OTHER
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  DUE_SOON
+  OVERDUE
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+enum PaymentMethod {
+  ACH
+  CHECK
+  WIRE
+  CASH
+  CARD
+  FACTORING
+  OTHER
+}
+
+enum SettlementStatus {
+  DRAFT
+  APPROVED
+  PAID
+  VOID
+}
+
+enum SettlementLineType {
+  LOAD_PAY
+  REIMBURSEMENT
+  DEDUCTION
+  PER_DIEM
+  BONUS
+  ADVANCE
+  OTHER
+}
+
+enum PerDiemStatus {
+  SUGGESTED
+  APPROVED
+  REJECTED
+  SETTLED
+}
+
+enum PerDiemDayType {
+  DEPARTURE
+  FULL
+  RETURN
+  MANUAL
+}
+
+enum PerDiemPolicyMode {
+  COMPANY_DEFAULT
+  CUSTOM
+}
+
+enum PerDiemPolicySource {
+  COMPANY_DEFAULT
+  DRIVER_OVERRIDE
+  MANUAL
+}
+
+enum DocumentType {
+  LOAD_OFFER
+  RATE_CONFIRMATION
+  BOL
+  POD
+  FUEL_RECEIPT
+  SCALE_TICKET
+  LUMPER_RECEIPT
+  MAINTENANCE_INVOICE
+  INVOICE
+  OTHER
+}
+
+enum DocumentStatus {
+  UPLOADED
+  VERIFIED
+  ARCHIVED
+}
+
+enum InboxSource {
+  TELEGRAM
+  EMAIL
+  UPLOAD
+  MANUAL
+}
+
+enum InboxStatus {
+  NEW
+  PROCESSING
+  NEEDS_REVIEW
+  PROCESSED
+  IGNORED
+}

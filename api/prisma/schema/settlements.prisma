@@ -1,0 +1,88 @@
+model DriverSettlement {
+  id                            String               @id @default(uuid()) @db.Uuid
+  companyId                     String               @db.Uuid
+  company                       Company              @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  settlementNumber              String
+  periodStart                   DateTime             @db.Date
+  periodEnd                     DateTime             @db.Date
+  grossPay                      Decimal              @db.Decimal(14, 2)
+  reimbursements                Decimal              @db.Decimal(14, 2)
+  perDiem                       Decimal              @db.Decimal(14, 2)
+  bonuses                       Decimal              @db.Decimal(14, 2)
+  deductions                    Decimal              @db.Decimal(14, 2)
+  netPay                        Decimal              @db.Decimal(14, 2)
+  status                        SettlementStatus     @default(DRAFT)
+  paidDate                      DateTime?            @db.Date
+  driverId                      String               @db.Uuid
+  driver                        Driver               @relation("DriverSettlement_driver", fields: [companyId, driverId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt                     DateTime             @default(now())
+  updatedAt                     DateTime             @updatedAt
+  perDiemEntry_settlement       PerDiemEntry[]       @relation("PerDiemEntry_settlement")
+  settlementLineItem_settlement SettlementLineItem[] @relation("SettlementLineItem_settlement")
+
+  @@unique([companyId, id])
+  @@unique([companyId, settlementNumber])
+  @@index([companyId, createdAt])
+  @@index([companyId, driverId, periodStart])
+}
+
+model PerDiemEntry {
+  id                         String               @id @default(uuid()) @db.Uuid
+  companyId                  String               @db.Uuid
+  company                    Company              @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  date                       DateTime             @db.Date
+  baseRate                   Decimal              @db.Decimal(12, 2)
+  percentage                 Decimal              @default(100) @db.Decimal(5, 2)
+  dayType                    PerDiemDayType       @default(MANUAL)
+  policySource               PerDiemPolicySource  @default(MANUAL)
+  notes                      String?
+  approvedAt                 DateTime?
+  approvedByUserId           String?              @db.Uuid
+  approvedBy                 User?                @relation("PerDiemApprovedBy", fields: [companyId, approvedByUserId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  rejectedAt                 DateTime?
+  rejectedByUserId           String?              @db.Uuid
+  rejectedBy                 User?                @relation("PerDiemRejectedBy", fields: [companyId, rejectedByUserId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  rejectionReason            String?
+  amount                     Decimal              @db.Decimal(12, 2)
+  status                     PerDiemStatus        @default(SUGGESTED)
+  driverId                   String               @db.Uuid
+  driver                     Driver               @relation("PerDiemEntry_driver", fields: [companyId, driverId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  tripId                     String?              @db.Uuid
+  trip                       Trip?                @relation("PerDiemEntry_trip", fields: [companyId, tripId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  settlementId               String?              @db.Uuid
+  settlement                 DriverSettlement?    @relation("PerDiemEntry_settlement", fields: [companyId, settlementId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt                  DateTime             @default(now())
+  updatedAt                  DateTime             @updatedAt
+  settlementLineItem_perDiem SettlementLineItem[] @relation("SettlementLineItem_perDiem")
+
+  @@unique([companyId, id])
+  @@unique([companyId, driverId, tripId, date])
+  @@index([companyId, status, date])
+  @@index([companyId, driverId, date])
+  @@index([companyId, tripId])
+  @@index([companyId, settlementId])
+  @@index([companyId, createdAt])
+}
+
+model SettlementLineItem {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  companyId           String                   @db.Uuid
+  company             Company                  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  type                SettlementLineType
+  description         String
+  amount              Decimal                  @db.Decimal(14, 2)
+  settlementId        String                   @db.Uuid
+  settlement          DriverSettlement         @relation("SettlementLineItem_settlement", fields: [companyId, settlementId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  loadId              String?                  @db.Uuid
+  load                Load?                    @relation("SettlementLineItem_load", fields: [companyId, loadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  expenseAdjustmentId String?                  @db.Uuid
+  expenseAdjustment   DriverExpenseAdjustment? @relation("SettlementLineItem_expenseAdjustment", fields: [companyId, expenseAdjustmentId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  perDiemId           String?                  @db.Uuid
+  perDiem             PerDiemEntry?            @relation("SettlementLineItem_perDiem", fields: [companyId, perDiemId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+
+  @@unique([companyId, id])
+  @@index([companyId, createdAt])
+  @@index([companyId, settlementId])
+}

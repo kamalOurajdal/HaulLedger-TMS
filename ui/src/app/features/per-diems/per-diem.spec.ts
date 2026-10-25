@@ -1,0 +1,71 @@
+import { ActionsService } from '../../core/services/actions.service';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { FormBuilder } from '@angular/forms';
+import { provideRouter } from '@angular/router';
+import { providePrimeNG } from 'primeng/config';
+import { PerDiemRepository } from '../../data-access/http/per-diem.repository';
+import { AuthStore } from '../../core/auth/auth-store';
+import { WorkspaceService } from '../../core/services/workspace.service';
+import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
+import { CompanyPerDiemPolicyForm, DriverPerDiemPolicyForm, driverPolicyGroup, driverPolicyValue } from './policy-forms';
+import { PerDiemPanel } from './per-diem-panel';
+import { PerDiemStore } from './per-diem.store';
+import { TripPerDiem } from './trip-per-diem';
+import { PerDiemEntry } from '../../domain/models/per-diem';
+import { driverDto } from '../../data-access/http/command-mappers';
+import { mapRecord } from '../../data-access/http/dto-mappers';
+const policy = { enabled: true, defaultDailyRate: 80, departureDayPercent: 75, fullDayPercent: 100, returnDayPercent: 75, requireOvernightTravel: true, autoSuggestOnTripCompletion: true, timezone: 'America/Chicago' };
+const entry: PerDiemEntry = { id:'entry-1', companyId:'company-1', driverId:'driver-1', tripId:'trip-1', date:'2026-10-20', dayType:'DEPARTURE', baseRate:80, percentage:75, amount:60, status:'SUGGESTED', policySource:'COMPANY_DEFAULT', driver:{id:'driver-1',firstName:'John',lastName:'Miller'},trip:{id:'trip-1',tripNumber:'T-208'} };
+const page = {data:[entry],meta:{page:1,pageSize:25,total:1,totalPages:1},summary:{SUGGESTED:{count:1,amount:60}}};
+let repo: Record<string, ReturnType<typeof vi.fn>>;
+beforeEach(()=>{
+  window.matchMedia ??= () => ({ matches:false, addEventListener(){},removeEventListener(){},addListener(){},removeListener(){},dispatchEvent(){return true;},media:'',onchange:null });
+  globalThis.ResizeObserver ??= class {observe(){} unobserve(){} disconnect(){}};
+  repo={ list:vi.fn().mockResolvedValue(page), policy:vi.fn().mockResolvedValue(policy), savePolicy:vi.fn().mockResolvedValue(policy), review:vi.fn().mockResolvedValue({count:1}), revise:vi.fn().mockResolvedValue({count:1}), create:vi.fn().mockResolvedValue(entry), edit:vi.fn().mockResolvedValue(entry), trip:vi.fn().mockResolvedValue({tripId:'trip-1',driver:{id:'driver-1',name:'John Miller'}, enabled:true,reason:null,entries:[entry],suggestedDays:4,suggestedTotal:280,actualStartDate:'2026-10-20T14:00:00Z',actualEndDate:'2026-10-23T20:00:00Z',timezone:'America/Chicago'}) };
+  TestBed.configureTestingModule({providers:[{provide:ActionsService,useValue:{notify:vi.fn()}},provideRouter([]),providePrimeNG({unstyled:true}),{provide:PerDiemRepository,useValue:repo},{provide:AuthStore,useValue:{user:signal({role:'OWNER'})}},{provide:WorkspaceService,useValue:{drivers:()=>[{id:'driver-1',fullName:'John Miller'}],trips:()=>[{id:'trip-1',tripNumber:'T-208'}]}},{provide:WorkspaceRepository,useValue:{options:vi.fn().mockResolvedValue([])}}]});
+});
+describe('per diem policy and review UI',()=>{
+ it('loads and saves company policy, rejecting zero rates and invalid percentages',async()=>{
+   const fixture=TestBed.createComponent(CompanyPerDiemPolicyForm); fixture.detectChanges(); await fixture.whenStable();
+   const c=fixture.componentInstance; expect(c.form.getRawValue().defaultDailyRate).toBe(80);
+   c.form.patchValue({defaultDailyRate:0}); await c.save(); expect(repo['savePolicy']).not.toHaveBeenCalled();
+   c.form.patchValue({defaultDailyRate:85,departureDayPercent:101}); await c.save(); expect(repo['savePolicy']).not.toHaveBeenCalled();
+   c.form.patchValue({departureDayPercent:75}); await c.save(); expect(repo['savePolicy']).toHaveBeenCalledWith(expect.objectContaining({defaultDailyRate:85}));
+   expect(fixture.nativeElement.textContent).toContain('Tax treatment should be verified separately');
+ });
+ it('defaults to inheritance, validates custom values and clears them when inheriting again',()=>{
+   const group=driverPolicyGroup(new FormBuilder()); expect(group.valid).toBe(true); expect(driverPolicyValue(group.getRawValue()).customDailyRate).toBeNull();
+   group.patchValue({policyMode:'CUSTOM'}); expect(group.invalid).toBe(true); group.patchValue({customDailyRate:75}); expect(group.valid).toBe(true);
+   group.patchValue({customReturnDayPercent:101}); expect(group.invalid).toBe(true); group.patchValue({policyMode:'COMPANY_DEFAULT'}); expect(driverPolicyValue(group.getRawValue())).toMatchObject({policyMode:'COMPANY_DEFAULT',customDailyRate:null,customReturnDayPercent:null});
+ });
+ it('renders the read-only company summary and custom override controls',async()=>{
+   const fixture=TestBed.createComponent(DriverPerDiemPolicyForm); const group=driverPolicyGroup(new FormBuilder()); fixture.componentRef.setInput('form',group); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+   expect(fixture.nativeElement.textContent).toContain('$80.00'); expect(fixture.nativeElement.querySelector('#customDailyRate')).toBeNull(); group.patchValue({policyMode:'CUSTOM'}); fixture.detectChanges(); expect(fixture.nativeElement.querySelector('#customDailyRate')).not.toBeNull();
+ });
+ it('maps driver override decimals and sends strings without copying inherited policy values',()=>{
+   const mapped=mapRecord('drivers',{id:'driver-1',firstName:'John',lastName:'Miller',perDiemConfig:{enabled:true,policyMode:'CUSTOM',customDailyRate:'75',customDepartureDayPercent:'75',customFullDayPercent:'100',customReturnDayPercent:'75'}});
+   expect(mapped['perDiemConfig'].customDailyRate).toBe(75);
+   expect(driverDto(mapped)['perDiemConfig'].customDailyRate).toBe('75.00');
+ });
+ it('shows trip days, totals, and a subtle missing-dates state',async()=>{
+   const fixture=TestBed.createComponent(TripPerDiem); fixture.componentRef.setInput('tripId','trip-1'); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('4 suggested days'); expect(fixture.nativeElement.textContent).toContain('$280.00');
+   fixture.componentInstance.summary.update(s=>({...s!,entries:[],suggestedDays:0,reason:'MISSING_ACTUAL_DATES'})); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('Record actual trip start and end dates');
+   fixture.componentInstance.summary.update(s=>({...s!,enabled:false,reason:'DISABLED'})); fixture.detectChanges(); expect(fixture.nativeElement.querySelector('section')).toBeNull();
+ });
+ it('renders saved calculations, bulk approves and refreshes after success',async()=>{
+   const fixture=TestBed.createComponent(PerDiemPanel); fixture.detectChanges(); await fixture.whenStable(); const c=fixture.componentInstance;
+   c.review([entry]); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('$60.00'); expect(c.canApprove()).toBe(true); await c.act('approve'); expect(repo['review']).toHaveBeenCalledWith('approve',['entry-1'],undefined); expect(c.reviewOpen).toBe(false); expect(repo['list']).toHaveBeenCalledTimes(2);
+ });
+ it('rejects with a reason and keeps the review open after API failure',async()=>{
+   const fixture=TestBed.createComponent(PerDiemPanel); fixture.detectChanges(); await fixture.whenStable(); const c=fixture.componentInstance; c.review([entry]); c.reason='Wrong trip dates'; repo['review'].mockRejectedValueOnce(new Error('Entry is reserved.')); await c.act('reject'); expect(c.reviewOpen).toBe(true); expect(c.store.error()).toBe('Entry is reserved.');
+   await c.act('reject'); expect(repo['review']).toHaveBeenLastCalledWith('reject',['entry-1'],'Wrong trip dates'); expect(c.reviewOpen).toBe(false);
+ });
+ it('prevents bulk approval of mixed or settled entries and never posts a client amount',async()=>{
+   const fixture=TestBed.createComponent(PerDiemPanel); fixture.detectChanges(); await fixture.whenStable(); const c=fixture.componentInstance; c.review([entry,{...entry,id:'settled',status:'SETTLED',settlementId:'s-1'}]); expect(c.canApprove()).toBe(false); expect(c.canReject()).toBe(false);
+   c.manual(); c.form.patchValue({driverId:'driver-1',date:new Date(2026,9,20),baseRate:80,percentage:75}); await c.saveManual(); expect(repo['create']).toHaveBeenCalledWith({driverId:'driver-1',tripId:undefined,date:'2026-10-20',baseRate:'80',percentage:'75',notes:''});
+ });
+ it('does not allow stale filter requests to replace newer results',async()=>{
+   let resolveOld!: (value: typeof page)=>void; repo['list'].mockReturnValueOnce(new Promise(resolve=>resolveOld=resolve)).mockResolvedValueOnce({...page,data:[]}); const store=TestBed.inject(PerDiemStore); const old=store.load({status:'SUGGESTED'}); await store.load({status:'REJECTED'}); resolveOld(page); await old; expect(store.page()?.data).toEqual([]);
+ });
+});

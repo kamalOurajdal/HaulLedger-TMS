@@ -1,0 +1,146 @@
+<a
+  routerLink="/loads"
+  class="back-link text-sm text-(--muted) flex items-center gap-1.75 mb-4.75 [&_.pi]:text-xs"
+  ><i aria-hidden="true" class="pi pi-arrow-left"></i> Back to loads</a
+>
+<app-page-header
+  title="Should I take this load?"
+  subtitle="Estimate the return using your mileage and cost assumptions."
+  eyebrow="LOAD ANALYZER"
+/>
+<div
+  class="two-col analyzer-layout grid grid-cols-2 gap-5.5 max-[760.01px]:grid-cols-[1fr] *:min-w-0 [&_.panel_>_p]:mt-2 [&_.panel_>_p]:mr-0 [&_.panel_>_p]:mb-6.25 [&_.panel_>_p]:ml-0"
+>
+  <section
+    class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+  >
+    <h2>The offer</h2>
+    <form (ngSubmit)="analyze()">
+      <div
+        class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
+      >
+        <div
+          class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+        >
+          <label for="an-origin">Origin</label
+          ><input pInputText id="an-origin" name="origin" [(ngModel)]="origin" />
+        </div>
+        <div
+          class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+        >
+          <label for="an-destination">Destination</label
+          ><input pInputText id="an-destination" name="destination" [(ngModel)]="destination" />
+        </div>
+        @for (field of fields; track field.key) {
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label [for]="'an-' + field.key">{{ field.label }}</label
+            ><input
+              pInputText
+              [id]="'an-' + field.key"
+              [name]="field.key"
+              type="number"
+              min="0"
+              [step]="field.step"
+              [(ngModel)]="values[field.key]"
+              (ngModelChange)="result.set(null)"
+              required
+            />
+          </div>
+        }
+      </div>
+      @if (error()) {
+        <p class="error-text" role="alert">{{ error() }}</p>
+      }
+      <div
+        class="dialog-footer flex justify-end gap-2.5 pt-6 mt-6 [border-top-width:1px] [border-top-style:solid] border-t-(--border)"
+      >
+        <button pButton type="submit" [loading]="loading()">Analyze load</button>
+      </div>
+    </form>
+    <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
+      Enter route mileage from your routing source. Include each cost once. Your saved operating
+      allowance and profit target are applied to the estimate.
+    </p>
+  </section>
+  <section
+    class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+    aria-live="polite"
+  >
+    @if (result(); as r) {
+      <div
+        class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+      >
+        <h2>Estimated profit</h2>
+        <app-status
+          [value]="
+            r.profitPerMile < r.targetProfitPerMile ? 'Below your target' : 'Above your target'
+          "
+        />
+      </div>
+      <div
+        class="analysis-profit text-[48px] text-(--accent) [letter-spacing:-2px] font-[550] leading-[1.1] mt-7 mr-0 mb-7 ml-0 [&_>_span]:block [&_>_span]:text-sm [&_>_span]:tracking-normal [&_>_span]:text-(--muted) [&_>_span]:font-normal [&_>_span]:mt-2"
+      >
+        {{ r.profit | currency }}<span>estimated profit</span>
+      </div>
+      <div class="gauge-labels flex justify-between text-sm mb-2.5 [&_>_span]:text-(--muted)">
+        <strong>{{ r.profitPerMile | currency }} / mi</strong
+        ><span>Target {{ r.targetProfitPerMile | currency }} / mi</span>
+      </div>
+      <dl
+        class="financial-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-3.25 [&_>_div]:pr-0 [&_>_div]:pb-3.25 [&_>_div]:pl-0 [&_>_div]:text-sm [&_>_div]:[border-bottom-width:1px] [&_>_div]:[border-bottom-style:solid] [&_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&_>_div:last-child]:[border-width:0px] max-[480.01px]:[&_>_div]:text-sm"
+      >
+        <div>
+          <dt>Offer</dt>
+          <dd>{{ r.rate | currency }}</dd>
+        </div>
+        <div>
+          <dt>Loaded / deadhead miles</dt>
+          <dd>{{ r.loadedMiles | number }} / {{ r.deadheadMiles | number }} mi</dd>
+        </div>
+        <div>
+          <dt>Total miles</dt>
+          <dd>{{ r.totalMiles | number }} mi</dd>
+        </div>
+        <div>
+          <dt>Revenue / mile</dt>
+          <dd>{{ r.revenuePerMile | currency }}</dd>
+        </div>
+        <div>
+          <dt>Estimated fuel</dt>
+          <dd>{{ r.fuel | currency }}</dd>
+        </div>
+        <div>
+          <dt>Estimated driver cost</dt>
+          <dd>{{ r.driver | currency }}</dd>
+        </div>
+        <div>
+          <dt>Other estimated costs</dt>
+          <dd>{{ r.other | currency }}</dd>
+        </div>
+        <div>
+          <dt>Operating allowance</dt>
+          <dd>{{ r.operating | currency }}</dd>
+        </div>
+      </dl>
+      <div
+        class="minimum-rate flex gap-3.25 bg-(--surface-alt) p-4.5 rounded-[7px] mt-4.5 [&_>_.pi]:text-(--warning) [&_>_.pi]:text-[20px] [&_>_.pi]:pt-1 [&_small]:block [&_small]:text-(--muted) [&_strong]:text-[27px] [&_strong]:block [&_strong]:mt-0.75 [&_strong]:mr-0 [&_strong]:mb-0.75 [&_strong]:ml-0 [&_p]:text-sm [&_p]:text-(--muted)"
+      >
+        <i class="pi pi-lightbulb" aria-hidden="true"></i>
+        <div>
+          <small>Rate to reach your target</small><strong>{{ r.minimumRate | currency }}</strong>
+        </div>
+      </div>
+      <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
+        Planning estimate based on the assumptions entered. Actual costs appear in profitability
+        after records are saved.
+      </p>
+    } @else {
+      <app-empty
+        title="Review an offer"
+        description="Enter mileage, the offered rate, and expected costs to calculate an estimate."
+      />
+    }
+  </section>
+</div>

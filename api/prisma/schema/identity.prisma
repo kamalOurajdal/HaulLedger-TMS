@@ -1,0 +1,154 @@
+model Company {
+  id                          String                    @id @default(uuid()) @db.Uuid
+  name                        String
+  dotNumber                   String?
+  mcNumber                    String?
+  phone                       String?
+  email                       String?
+  timezone                    String                    @default("America/Chicago")
+  currency                    String                    @default("USD")
+  address                     String?
+  city                        String?
+  state                       String?
+  zip                         String?
+  onboardingStep              Int                       @default(0)
+  onboardingCompletedAt       DateTime?
+  defaultReimbursementPercent Decimal                   @default(100) @db.Decimal(5, 2)
+  defaultDeductionPercent     Decimal                   @default(100) @db.Decimal(5, 2)
+  complianceWarningDays       Int                       @default(60)
+  targetProfitPerMile         Decimal                   @default(1) @db.Decimal(12, 4)
+  operatingCostPerMile        Decimal                   @default(0) @db.Decimal(12, 4)
+  defaultAllocationMethod     AllocationMethod          @default(ATTRIBUTABLE_MILES)
+  createdAt                   DateTime                  @default(now())
+  updatedAt                   DateTime                  @updatedAt
+  users                       User[]
+  sessions                    AuthSession[]
+  companySequences            CompanySequence[]
+  auditLogs                   AuditLog[]
+  customers                   Customer[]
+  vendors                     Vendor[]
+  trucks                      Truck[]
+  trailers                    Trailer[]
+  drivers                     Driver[]
+  loads                       Load[]
+  loadStops                   LoadStop[]
+  trips                       Trip[]
+  tripLoads                   TripLoad[]
+  tripStops                   TripStop[]
+  tripSegments                TripSegment[]
+  tripSegmentLoads            TripSegmentLoad[]
+  expenseCategorys            ExpenseCategory[]
+  expenses                    Expense[]
+  driverExpenseAdjustments    DriverExpenseAdjustment[]
+  expenseAllocations          ExpenseAllocation[]
+  fuelTransactions            FuelTransaction[]
+  maintenanceRecords          MaintenanceRecord[]
+  maintenanceSchedules        MaintenanceSchedule[]
+  invoices                    Invoice[]
+  invoiceLineItems            InvoiceLineItem[]
+  payments                    Payment[]
+  paymentAllocations          PaymentAllocation[]
+  driverSettlements           DriverSettlement[]
+  perDiemPolicy               CompanyPerDiemPolicy?
+  driverPerDiemConfigs        DriverPerDiemConfig[]
+  perDiemEntrys               PerDiemEntry[]
+  settlementLineItems         SettlementLineItem[]
+  documents                   Document[]
+  inboxItems                  InboxItem[]
+  extractionResults           ExtractionResult[]
+  iftaQuarters                IftaQuarter[]
+  tripJurisdictionMileages    TripJurisdictionMileage[]
+  iftaJurisdictionSummarys    IftaJurisdictionSummary[]
+}
+
+model User {
+  id               String         @id @default(uuid()) @db.Uuid
+  companyId        String         @db.Uuid
+  company          Company        @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  firstName        String
+  lastName         String
+  email            String
+  authSubject      String?        @unique
+  loginEmail       String?        @unique
+  passwordHash     String?
+  sessions         AuthSession[]
+  role             Role           @default(VIEWER)
+  active           Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  auditLog_user    AuditLog[]     @relation("AuditLog_user")
+  approvedPerDiems PerDiemEntry[] @relation("PerDiemApprovedBy")
+  rejectedPerDiems PerDiemEntry[] @relation("PerDiemRejectedBy")
+  driver_user      Driver[]       @relation("Driver_user")
+
+  @@unique([companyId, id])
+  @@unique([companyId, email])
+  @@index([companyId, createdAt])
+}
+
+model AuthSession {
+  id              String             @id @default(uuid()) @db.Uuid
+  companyId       String             @db.Uuid
+  company         Company            @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  userId          String             @db.Uuid
+  user            User               @relation(fields: [companyId, userId], references: [companyId, id], onDelete: Restrict)
+  accessTokenHash String             @unique
+  accessExpiresAt DateTime
+  expiresAt       DateTime
+  revokedAt       DateTime?
+  rememberMe      Boolean            @default(false)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  refreshTokens   AuthRefreshToken[]
+
+  @@unique([companyId, id])
+  @@index([companyId, userId])
+  @@index([expiresAt])
+}
+
+model AuthRefreshToken {
+  id        String      @id @default(uuid()) @db.Uuid
+  companyId String      @db.Uuid
+  sessionId String      @db.Uuid
+  session   AuthSession @relation(fields: [companyId, sessionId], references: [companyId, id], onDelete: Cascade)
+  tokenHash String      @unique
+  usedAt    DateTime?
+  createdAt DateTime    @default(now())
+  expiresAt DateTime
+
+  @@index([companyId, sessionId])
+  @@index([expiresAt])
+}
+
+model CompanySequence {
+  id        String   @id @default(uuid()) @db.Uuid
+  companyId String   @db.Uuid
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  key       String
+  value     Int      @default(1000)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([companyId, id])
+  @@unique([companyId, key])
+  @@index([companyId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  companyId  String   @db.Uuid
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  entityType String
+  entityId   String
+  action     String
+  oldValue   Json?
+  newValue   Json?
+  userId     String?  @db.Uuid
+  user       User?    @relation("AuditLog_user", fields: [companyId, userId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([companyId, id])
+  @@index([companyId, createdAt])
+  @@index([companyId, entityType, entityId])
+}

@@ -1,0 +1,219 @@
+<div class="onboarding max-w-190 mt-5 mr-auto mb-5 ml-auto text-center max-[760.01px]:mt-2">
+  <div
+    class="onboarding-brand flex justify-center items-center gap-2.5 text-[24px] font-[650] [letter-spacing:-1px]"
+  >
+    <span
+      class="brand-mark rounded-[9px] bg-(--accent) inline-flex items-center justify-center text-[white] [box-shadow:0_3px_5px_#18795b13] size-8.25 [&_.pi]:text-[19px] in-[.app-dark]:bg-[#376c4b] in-[.app-dark]:text-[#e8f7ea]"
+      ><i class="pi pi-truck" aria-hidden="true"></i></span
+    >HaulLedger
+  </div>
+  <div
+    class="onboarding-progress flex justify-center gap-8.25 mt-8.75 mr-0 mb-8.75 ml-0 [&_span]:flex [&_span]:justify-center [&_span]:items-center [&_span]:[border-width:1px] [&_span]:border-solid [&_span]:border-(--border) [&_span]:bg-(--surface) [&_span]:rounded-[50%] [&_span]:text-sm [&_span]:text-(--muted) [&_span]:relative [&_span]:size-7.25 [&_span:after]:[content:''] [&_span:after]:h-px [&_span:after]:bg-(--border) [&_span:after]:w-8 [&_span:after]:absolute [&_span:after]:left-7.25 [&_span:after]:top-3.25 [&_span:last-child:after]:hidden [&_.current]:bg-(--accent) [&_.current]:text-[white] [&_.current]:border-(--accent) [&_.current]:[box-shadow:0_0_0_4px_var(--accent-soft)] [&_.complete]:text-(--accent) [&_.complete]:bg-(--accent-soft) max-[760.01px]:gap-6.25 max-[760.01px]:[&_span:after]:w-6 max-[480.01px]:gap-5 max-[480.01px]:[&_span:after]:w-4.75"
+    aria-label="Setup progress"
+  >
+    @for (s of steps; track s; let i = $index) {
+      <span
+        [class.current]="i === step"
+        [class.complete]="i < step"
+        [attr.aria-current]="i === step ? 'step' : null"
+        >{{ i < step ? '✓' : i + 1 }}</span
+      >
+    }
+  </div>
+  <section
+    class="onboarding-card bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden pt-10 pr-11.25 pb-10 pl-11.25 mb-5.75 [&_h1]:text-[27px] [&_h1]:mt-2.5 [&_h1]:mr-0 [&_h1]:mb-3.75 [&_h1]:ml-0 [&_>_p]:text-(--muted) [&_>_p]:text-sm [&_>_p]:leading-[1.8] [&_>_p]:max-w-132.5 [&_>_p]:mt-0 [&_>_p]:mr-auto [&_>_p]:mb-6.25 [&_>_p]:ml-auto [&_.onboarding-description]:text-[17px] [&_.onboarding-description]:text-(--text) [&_.form-grid]:text-left [&_.form-grid]:mt-7.5 max-[760.01px]:pt-7.5 max-[760.01px]:pr-6.25 max-[760.01px]:pb-7.5 max-[760.01px]:pl-6.25 max-[760.01px]:[&_h1]:text-[24px] max-[480.01px]:pt-6.25 max-[480.01px]:pr-5 max-[480.01px]:pb-6.25 max-[480.01px]:pl-5 max-[480.01px]:[&_h1]:text-[22px]"
+    [attr.aria-busy]="busy()"
+  >
+    <span
+      class="eyebrow text-(--muted) tracking-[1.4px] text-xs font-[650] mb-2 empty:hidden in-[.app-dark]:text-[#90a38d] max-[480.01px]:text-xs"
+      >{{ step >= 5 ? 'WORKSPACE READY' : 'STEP ' + (step + 1) + ' OF 5' }}</span
+    >
+    <h1>{{ steps[step] ?? 'Your workspace is ready' }}</h1>
+    @switch (step) {
+      @case (0) {
+        <p>Confirm the company details your team will use.</p>
+        <div
+          class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
+        >
+          <div
+            class="field full flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-company">Company name *</label
+            ><input pInputText id="on-company" [(ngModel)]="company" autocomplete="organization" />
+          </div>
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-dot">USDOT number</label
+            ><input pInputText id="on-dot" [(ngModel)]="dot" />
+          </div>
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-mc">MC number</label><input pInputText id="on-mc" [(ngModel)]="mc" />
+          </div>
+        </div>
+      }
+      @case (1) {
+        <p>Add a truck now, or come back to it from Fleet.</p>
+        <div
+          class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
+        >
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-truck">Unit number *</label
+            ><input pInputText id="on-truck" [(ngModel)]="truck" />
+          </div>
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-make">Make</label><input pInputText id="on-make" [(ngModel)]="make" />
+          </div>
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-model">Model</label
+            ><input pInputText id="on-model" [(ngModel)]="model" />
+          </div>
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-year">Year</label
+            ><input pInputText id="on-year" type="number" [(ngModel)]="year" />
+          </div>
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-miles">Odometer (mi)</label
+            ><input pInputText id="on-miles" type="number" min="0" [(ngModel)]="odometer" />
+          </div>
+        </div>
+      }
+      @case (2) {
+        <p>Add a driver to plan your first trip.</p>
+        <div
+          class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
+        >
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-first">First name *</label
+            ><input pInputText id="on-first" [(ngModel)]="firstName" />
+          </div>
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-last">Last name *</label
+            ><input pInputText id="on-last" [(ngModel)]="lastName" />
+          </div>
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-email">Email</label
+            ><input pInputText id="on-email" type="email" [(ngModel)]="email" />
+          </div>
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-phone">Phone</label
+            ><input pInputText id="on-phone" [(ngModel)]="phone" />
+          </div>
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-rate">Default pay per mile ($)</label
+            ><input
+              pInputText
+              id="on-rate"
+              type="number"
+              min="0"
+              step=".01"
+              [(ngModel)]="payRate"
+            />
+          </div>
+        </div>
+      }
+      @case (3) {
+        <p>These assumptions help estimate trip profitability. You can change them in Settings.</p>
+        <div
+          class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
+        >
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-operating">Operating cost per mile ($)</label
+            ><input
+              pInputText
+              id="on-operating"
+              type="number"
+              min="0"
+              step=".01"
+              [(ngModel)]="operatingCost"
+            />
+          </div>
+          <div
+            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="on-target">Target profit per mile ($)</label
+            ><input
+              pInputText
+              id="on-target"
+              type="number"
+              min="0"
+              step=".01"
+              [(ngModel)]="target"
+            />
+          </div>
+        </div>
+      }
+      @default {
+        <div
+          class="onboarding-complete rounded-[50%] flex items-center justify-center bg-(--accent-soft) text-(--accent) mt-6.25 mr-auto mb-6.25 ml-auto size-18.75 [&_>_.pi]:text-[30px]"
+        >
+          <i class="pi pi-check" aria-hidden="true"></i>
+        </div>
+        <p class="onboarding-description">{{ company }} is ready for its first load.</p>
+        <p>
+          Add a customer, create a load, then assign it to a trip. Your records will stay connected
+          as work moves forward.
+        </p>
+        <div
+          class="soft-callout flex gap-3.5 items-start bg-(--accent-soft) [border-width:1px] border-solid border-[#dce9df] rounded-lg p-4.75 [&_>_.pi]:mt-0.75 [&_>_.pi]:text-(--accent) [&_>_.pi]:text-[17px] [&_h3]:text-base [&_h3]:mb-1.5 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:leading-[1.7] [&_.p-button]:mt-1.25 [&_.text-link]:mt-2 [&_>_div]:flex-1 [&_>_a]:self-center [&_>_a]:whitespace-nowrap in-[.app-dark]:border-[#3b513d] max-[760.01px]:flex-wrap max-[760.01px]:[&_>_.text-link]:ml-7.5"
+        >
+          <i class="pi pi-send" aria-hidden="true"></i>
+          <p>Telegram integration is not available yet.</p>
+        </div>
+      }
+    }
+    @if (error()) {
+      <p class="error-text" role="alert">{{ error() }}</p>
+    }
+    <div
+      class="onboarding-actions flex justify-between items-center [border-top-width:1px] [border-top-style:solid] border-t-(--border) pt-6.25 mt-7.5 max-[480.01px]:[&_.p-button]:text-sm!"
+    >
+      @if (step === 1 || step === 2) {
+        <button
+          pButton
+          severity="secondary"
+          variant="text"
+          (click)="next(true)"
+          [disabled]="busy()"
+        >
+          Skip for now
+        </button>
+      } @else {
+        <span></span>
+      }
+      @if (step < 5) {
+        <button pButton (click)="next()" [disabled]="busy()">
+          {{ busy() ? 'Saving…' : step === 4 ? 'Open dashboard' : 'Save and continue'
+          }}<i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </button>
+      } @else {
+        <a pButton routerLink="/dashboard">Open dashboard</a>
+      }
+    </div>
+  </section>
+  <a routerLink="/dashboard" class="muted small text-sm">Continue setup later</a>
+</div>

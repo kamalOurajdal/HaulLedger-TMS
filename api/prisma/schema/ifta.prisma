@@ -1,0 +1,57 @@
+model IftaQuarter {
+  id                              String                    @id @default(uuid()) @db.Uuid
+  companyId                       String                    @db.Uuid
+  company                         Company                   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  year                            Int
+  quarter                         Int
+  status                          String                    @default("DRAFT")
+  preparedAt                      DateTime?
+  createdAt                       DateTime                  @default(now())
+  updatedAt                       DateTime                  @updatedAt
+  iftaJurisdictionSummary_quarter IftaJurisdictionSummary[] @relation("IftaJurisdictionSummary_quarter")
+
+  @@unique([companyId, id])
+  @@unique([companyId, year, quarter])
+  @@index([companyId, createdAt])
+}
+
+model TripJurisdictionMileage {
+  id           String        @id @default(uuid()) @db.Uuid
+  companyId    String        @db.Uuid
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  date         DateTime      @db.Date
+  jurisdiction String
+  totalMiles   Decimal       @db.Decimal(12, 2)
+  taxableMiles Decimal       @db.Decimal(12, 2)
+  source       MileageSource @default(MANUAL)
+  tripId       String        @db.Uuid
+  trip         Trip          @relation("TripJurisdictionMileage_trip", fields: [companyId, tripId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  truckId      String        @db.Uuid
+  truck        Truck         @relation("TripJurisdictionMileage_truck", fields: [companyId, truckId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([companyId, id])
+  @@unique([companyId, tripId, date, jurisdiction, source])
+  @@index([companyId, createdAt])
+  @@index([companyId, date])
+}
+
+model IftaJurisdictionSummary {
+  id             String      @id @default(uuid()) @db.Uuid
+  companyId      String      @db.Uuid
+  company        Company     @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  jurisdiction   String
+  totalMiles     Decimal     @db.Decimal(14, 2)
+  taxableMiles   Decimal     @db.Decimal(14, 2)
+  taxPaidGallons Decimal     @db.Decimal(14, 3)
+  fleetMpg       Decimal?    @db.Decimal(10, 4)
+  quarterId      String      @db.Uuid
+  quarter        IftaQuarter @relation("IftaJurisdictionSummary_quarter", fields: [companyId, quarterId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([companyId, id])
+  @@unique([companyId, quarterId, jurisdiction])
+  @@index([companyId, createdAt])
+}

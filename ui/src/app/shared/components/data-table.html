@@ -1,0 +1,139 @@
+<p-table
+  [value]="tableRows()"
+  [lazy]="serverFiltered()"
+  (onFilter)="onFilter($event)"
+  [paginator]="false"
+  [rows]="10"
+  [rowsPerPageOptions]="[10, 20, 30, 50]"
+  [showCurrentPageReport]="true"
+  currentPageReportTemplate="{first}–{last} of {totalRecords} records"
+  [rowHover]="true"
+  class="[&_table]:min-w-190"
+>
+  <ng-template #caption>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="text-xs text-(--muted)"
+        >{{
+          activeFilters()
+            ? activeFilters() + ' column filters active'
+            : 'Filter records using the column menus'
+        }}<span class="hidden max-[760.01px]:inline"> · Swipe to see more columns</span></span
+      >
+      @if (activeFilters()) {
+        <button
+          pButton
+          type="button"
+          variant="text"
+          severity="secondary"
+          size="small"
+          icon="pi pi-filter-slash"
+          (click)="clearFilters()"
+        >
+          Clear filters
+        </button>
+      }
+    </div>
+  </ng-template>
+  <ng-template #header>
+    <tr>
+      @for (c of columns(); track c.field; let index = $index) {
+        <th
+          [pSortableColumn]="filters()[index].field"
+          [class.numeric]="c.type === 'money' || c.type === 'number'"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex items-center gap-1"
+              >{{ c.label }}<p-sorticon [field]="filters()[index].field"
+            /></span>
+            @if(serverFiltered()) {
+              <app-table-column-filter [config]="filters()[index]" />
+            }
+          </div>
+        </th>
+      }
+      @if (action()) {
+        <th>Actions</th>
+      }
+    </tr>
+  </ng-template>
+  <ng-template #body let-row>
+    <tr>
+      @for (c of columns(); track c.field) {
+        <td [class.numeric]="c.type === 'money' || c.type === 'number'">
+          @switch (c.type) {
+            @case ('money') {
+              <span [class.negative]="row[c.field] < 0">{{ row[c.field] | currency }}</span>
+            }
+            @case ('date') {
+              {{ row[c.field] | date: 'MMM d, y' }}
+            }
+            @case ('status') {
+              <app-status [value]="row[c.field]" />
+            }
+            @case ('link') {
+              @if (row[c.idField || c.field] && row[c.idField || c.field] !== '—') {
+                <a
+                  class="table-id text-sm font-[550] whitespace-nowrap [&:hover]:text-(--accent) [&:hover]:[text-decoration:underline]"
+                  [routerLink]="(c.route || '') + '/' + (row[c.idField || c.field] || '')"
+                  >{{
+                    c.field === 'date' || c.field.endsWith('Date')
+                      ? (row[c.field] | date: 'MMM d, y')
+                      : row[c.field] || '—'
+                  }}</a
+                >
+              } @else {
+                —
+              }
+            }
+            @case ('load') {
+              <a
+                class="table-id text-sm font-[550] whitespace-nowrap [&:hover]:text-(--accent) [&:hover]:[text-decoration:underline]"
+                [routerLink]="'/loads/' + row[c.field]"
+                >{{ row[c.field] }}</a
+              >
+            }
+            @case ('truck') {
+              <a [routerLink]="'/trucks/' + data.truckId(row[c.field])">{{ row[c.field] }}</a>
+            }
+            @case ('number') {
+              {{ row[c.field] | number }}
+            }
+            @default {
+              {{ row[c.field] }}
+            }
+          }
+        </td>
+      }
+      @if (action()) {
+        <td>
+          <button
+            pButton
+            type="button"
+            [attr.aria-label]="action()"
+            size="small"
+            variant="text"
+            (click)="activate.emit(row.__source)"
+          >
+            {{ action() }}
+          </button>
+        </td>
+      }
+    </tr>
+  </ng-template>
+  <ng-template #emptymessage>
+    <tr>
+      <td [attr.colspan]="columns().length + (action() ? 1 : 0)">
+        <app-empty
+          [title]="activeFilters() ? 'No matching records' : 'No results found'"
+          [description]="
+            activeFilters()
+              ? 'Try another column filter or clear the filters.'
+              : 'No records to show.'
+          "
+          [action]="activeFilters() ? 'Clear filters' : ''"
+          (activate)="clearFilters()"
+        />
+      </td>
+    </tr>
+  </ng-template>
+</p-table>

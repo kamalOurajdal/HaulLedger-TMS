@@ -1,0 +1,121 @@
+@if (invoice(); as i) {
+  <app-page-header
+    [title]="i.invoiceNumber"
+    subtitle="Customer billing · recorded payments"
+    eyebrow="INVOICE"
+    ><app-status [value]="i.status" />
+    @if (i.status !== 'VOID') {
+      @if (i.status === 'DRAFT') {
+        <button
+          pButton
+          severity="secondary"
+          variant="outlined"
+          (click)="a.open('Edit Invoice', i.id)"
+        >
+          Edit
+        </button>
+      }
+      @if (data.paidAmount(i.id) === 0) {
+        <button pButton severity="danger" variant="text" (click)="voidInvoice()">Void</button>
+      }
+      @if (i.status === 'DRAFT') {
+        <button pButton (click)="send()">Send</button>
+      } @else if (data.balance(i.id) > 0) {
+        <button pButton severity="secondary" variant="outlined" (click)="markPaid()">
+          Mark Paid</button
+        ><button pButton (click)="a.open('Record Payment', i.id)">Record Payment</button>
+      }
+    }</app-page-header
+  ><app-relationships [customer]="i.customerId" />
+  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+    <app-stat label="Invoice total" [value]="i.total | currency" /><app-stat
+      label="Payments received"
+      [value]="data.paidAmount(i.id) | currency"
+    /><app-stat
+      label="Remaining balance"
+      [value]="data.balance(i.id) | currency"
+      [featured]="true"
+    />
+  </div>
+  <div
+    class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+  >
+    <div
+      class="detail-grid grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5.5 max-[1100.01px]:grid-cols-[1fr] max-[1100.01px]:[&_>_.stack:last-child]:grid max-[1100.01px]:[&_>_.stack:last-child]:grid-cols-[1fr_1fr] max-[1100.01px]:[&_>_.stack:last-child]:[align-items:start] max-[760.01px]:[&_>_.stack:last-child]:flex *:min-w-0"
+    >
+      <div>
+        <span class="muted">Invoice date</span>
+        <p>{{ i.invoiceDate | date }}</p>
+      </div>
+      <div>
+        <span class="muted">Due date</span>
+        <p>{{ i.dueDate | date }}</p>
+      </div>
+      <div>
+        <span class="muted">Customer</span>
+        <p>
+          <a [routerLink]="'/customers/' + i.customerId">{{
+            data.label(i.customerId, 'customer')
+          }}</a>
+        </p>
+      </div>
+    </div>
+  </div>
+  <section
+    class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
+  >
+    <div
+      class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+    >
+      <h2>Line items</h2>
+      <span>{{ lines().length }} items</span>
+    </div>
+    <app-data-table [rows]="lines()" [columns]="lineColumns" />
+    <div class="panel-pad p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75">
+      <dl
+        class="financial-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-3.25 [&_>_div]:pr-0 [&_>_div]:pb-3.25 [&_>_div]:pl-0 [&_>_div]:text-sm [&_>_div]:[border-bottom-width:1px] [&_>_div]:[border-bottom-style:solid] [&_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&_>_div:last-child]:[border-width:0px] max-[480.01px]:[&_>_div]:text-sm"
+      >
+        <div>
+          <dt>Subtotal</dt>
+          <dd>{{ i.subtotal | currency }}</dd>
+        </div>
+        <div>
+          <dt>Adjustments</dt>
+          <dd>{{ i.adjustments | currency }}</dd>
+        </div>
+        <div class="total">
+          <dt>Total</dt>
+          <dd>{{ i.total | currency }}</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+  <section
+    class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
+  >
+    <div
+      class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+    >
+      <h2>Payments</h2>
+    </div>
+    <app-data-table [rows]="payments()" [columns]="paymentColumns" />
+  </section>
+  <section
+    class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
+  >
+    <div
+      class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+    >
+      <h2>Documents</h2>
+    </div>
+    <app-data-table [rows]="documents()" [columns]="documentColumns" />
+  </section>
+  <section
+    class="panel-pad mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 mt-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+  >
+    <h2>Notes</h2>
+    <p>{{ i.notes || 'No additional notes.' }}</p>
+  </section>
+} @else {
+  <app-empty title="Invoice not found" />
+}

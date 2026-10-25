@@ -1,0 +1,97 @@
+<p-dialog
+  [header]="a.title()"
+  [visible]="a.visible()"
+  (visibleChange)="!$event && a.close()"
+  [modal]="true"
+  [draggable]="false"
+  styleClass="w-225"
+  [breakpoints]="{ '700px': '98vw' }"
+  [closeOnEscape]="false"
+>
+  @if (a.visible()) {
+    @switch (a.title()) {
+      @case ('New Load') {
+        @defer (on immediate) {
+          <app-load-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Edit Load') {
+        @defer (on immediate) {
+          <app-load-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Add Driver') {
+        @defer (on immediate) {
+          <app-driver-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Edit Driver') {
+        @defer (on immediate) {
+          <app-driver-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Dispatch Load') {
+        @defer (on immediate) {
+          <app-dispatch-load />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('New Trip') {
+        @defer (on immediate) {
+          <app-dispatch-load />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Create Invoice') {
+        @defer (on immediate) {
+          <app-invoice-editor />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Edit Invoice') {
+        @defer (on immediate) {
+          <app-invoice-editor />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Create Settlement') {
+        @defer (on immediate) {
+          <app-settlement-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @default {
+        @if (
+          ['Add Expense', 'Add Fuel', 'Add Maintenance', 'Add Maintenance Record'].includes(
+            a.title()
+          )
+        ) {
+          @defer (on immediate) {
+            <app-expense-form />
+          } @placeholder {
+            <p-skeleton height="20rem" />
+          }
+        } @else {
+          @defer (on immediate) {
+            <app-action-form />
+          } @placeholder {
+            <p-skeleton height="20rem" />
+          }
+        }
+      }
+    }
+  }
+</p-dialog>

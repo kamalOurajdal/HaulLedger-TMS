@@ -1,0 +1,194 @@
+@if (entity(); as e) {
+  <a
+    [routerLink]="'/' + kind"
+    class="back-link text-sm text-(--muted) flex items-center gap-1.75 mb-4.75 [&_.pi]:text-xs"
+    ><i aria-hidden="true" class="pi pi-arrow-left"></i> All {{ kind }}</a
+  ><app-page-header
+    [title]="name()"
+    [subtitle]="
+      kind === 'customers' ? 'Customer account · ' + e.type : 'Vendor account · ' + e.type
+    "
+    eyebrow="CONNECTED RECORDS"
+    ><app-status [value]="e.status" />
+    @if (kind === 'customers') {
+      <p-button
+        label="Create invoice"
+        ariaLabel="Create customer invoice"
+        icon="pi pi-plus"
+        (onClick)="a.open('Create Invoice', e.id)"
+      />
+    } @else if (kind === 'vendors') {
+      <p-button
+        label="Add expense"
+        ariaLabel="Add expense"
+        icon="pi pi-plus"
+        (onClick)="a.open('Add Expense', e.id)"
+      />
+    }
+  </app-page-header>
+  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+    @if (kind === 'vendors') {
+      <app-stat
+        label="Ledger spend"
+        [value]="spend() | currency: 'USD' : 'symbol' : '1.0-0'"
+      /><app-stat label="Transactions" [value]="expenses().length.toString()" /><app-stat
+        label="Fuel purchases"
+        [value]="fuel().length.toString()"
+      /><app-stat label="Service records" [value]="maintenance().length.toString()" />
+    } @else {
+      <app-stat
+        label="Load revenue"
+        [value]="revenue() | currency: 'USD' : 'symbol' : '1.0-0'"
+      /><app-stat label="Loads" [value]="loads().length.toString()" /><app-stat
+        [label]="kind === 'customers' ? 'Outstanding invoices' : 'Assigned trips'"
+        [value]="
+          kind === 'customers'
+            ? (outstanding() | currency: 'USD' : 'symbol' : '1.0-0')
+            : trips().length.toString()
+        "
+      /><app-stat
+        label="Attributed load profit"
+        [value]="profit() | currency: 'USD' : 'symbol' : '1.0-0'"
+        [featured]="true"
+      />
+    }
+  </div>
+  <p-tabs value="Overview"
+    ><p-tablist>
+      @for (tab of tabs; track tab) {
+        <p-tab [value]="tab">{{ tab }}</p-tab>
+      }</p-tablist
+    ><p-tabpanels
+      ><p-tabpanel value="Overview"
+        ><div class="two-col grid grid-cols-2 gap-5.5 max-[760.01px]:grid-cols-[1fr] *:min-w-0">
+          <section
+            class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+          >
+            <h2>Account information</h2>
+            <dl
+              class="detail-list vertical mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-2.5 [&_>_div]:pr-0 [&_>_div]:pb-2.5 [&_>_div]:pl-0 [&_>_div]:text-sm [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&.vertical_>_div]:flex-col [&.vertical_>_div]:gap-1.25 [&.vertical_>_div]:pt-3.75 [&.vertical_>_div]:pr-0 [&.vertical_>_div]:pb-3.75 [&.vertical_>_div]:pl-0 [&.vertical_>_div]:[border-bottom-width:1px] [&.vertical_>_div]:[border-bottom-style:solid] [&.vertical_>_div]:border-b-(--border) [&.vertical_dd]:text-left max-[480.01px]:[&_>_div]:text-sm"
+            >
+              @for (d of details(); track d[0]) {
+                <div>
+                  <dt>{{ d[0] }}</dt>
+                  <dd>{{ d[1] }}</dd>
+                </div>
+              }
+            </dl>
+          </section>
+          <div class="stack flex flex-col gap-5 min-w-0">
+            <section
+              class="soft-callout flex gap-3.5 items-start bg-(--accent-soft) [border-width:1px] border-solid border-[#dce9df] rounded-lg p-4.75 [&_>_.pi]:mt-0.75 [&_>_.pi]:text-(--accent) [&_>_.pi]:text-[17px] [&_h3]:text-base [&_h3]:mb-1.5 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:leading-[1.7] [&_.p-button]:mt-1.25 [&_.text-link]:mt-2 [&_>_div]:flex-1 [&_>_a]:self-center [&_>_a]:whitespace-nowrap in-[.app-dark]:border-[#3b513d] max-[760.01px]:flex-wrap max-[760.01px]:[&_>_.text-link]:ml-7.5"
+            >
+              <i
+                aria-hidden="true"
+                [class]="kind === 'customers' ? 'pi pi-building' : 'pi pi-shop'"
+              ></i>
+              <div>
+                <h3>
+                  {{
+                    kind === 'customers'
+                      ? 'From freight to payment'
+                      : 'One transaction, one expense'
+                  }}
+                </h3>
+                <p>
+                  {{
+                    kind === 'customers'
+                      ? 'Loads earn revenue. Invoices group the charges. Payments reduce the balance.'
+                      : 'Fuel and maintenance explain the event. Their linked expense is the financial record.'
+                  }}
+                </p>
+              </div>
+            </section>
+            @if (kind === 'customers') {
+              <section
+                class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+              >
+                <h2>Account notes</h2>
+                <p class="muted mt mt-5.5">{{ e.notes }}</p>
+              </section>
+            }
+          </div>
+        </div></p-tabpanel
+      >
+      <p-tabpanel value="Trips"
+        ><section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table [rows]="trips()" [columns]="tripColumns" /></section></p-tabpanel
+      ><p-tabpanel value="Loads"
+        ><section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-load-table [loads]="loads()" [compact]="true" /></section></p-tabpanel
+      ><p-tabpanel value="Expenses"
+        ><section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table [rows]="expenses()" [columns]="expenseColumns" /></section></p-tabpanel
+      ><p-tabpanel value="Fuel Transactions"
+        ><section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table [rows]="fuel()" [columns]="fuelColumns" /></section></p-tabpanel
+      ><p-tabpanel value="Maintenance"
+        ><section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table
+            [rows]="maintenance()"
+            [columns]="maintenanceColumns"
+          /></section></p-tabpanel
+      ><p-tabpanel value="Invoices"
+        ><section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table [rows]="invoices()" [columns]="invoiceColumns" /></section></p-tabpanel
+      ><p-tabpanel value="Payments"
+        ><section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table [rows]="payments()" [columns]="paymentColumns" /></section></p-tabpanel
+      ><p-tabpanel value="Documents"
+        ><section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table [rows]="documents()" [columns]="documentColumns" /></section></p-tabpanel
+      ><p-tabpanel value="Settlements"
+        ><section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table
+            [rows]="settlements()"
+            [columns]="settlementColumns"
+          /></section></p-tabpanel
+      ><p-tabpanel value="Notes"
+        ><section
+          class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+        >
+          <h2>Customer notes</h2>
+          <div
+            class="field mt flex flex-col gap-1.75 min-w-0 mt-5.5 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+          >
+            <label for="customer-notes">Account notes</label
+            ><textarea
+              id="customer-notes"
+              rows="6"
+              [ngModel]="notes || e.notes"
+              (ngModelChange)="notes = $event"
+            ></textarea>
+          </div>
+          <div
+            class="dialog-footer flex justify-end gap-2.5 pt-6 mt-6 [border-top-width:1px] [border-top-style:solid] border-t-(--border)"
+          >
+            <p-button label="Save notes" ariaLabel="Save notes" (onClick)="saveNotes()" />
+          </div></section></p-tabpanel></p-tabpanels
+  ></p-tabs>
+} @else {
+  <app-empty title="Record not found" description="Return to the directory to choose a record." /><a
+    class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
+    [routerLink]="'/' + kind"
+    >Back to {{ kind }}</a
+  >
+}

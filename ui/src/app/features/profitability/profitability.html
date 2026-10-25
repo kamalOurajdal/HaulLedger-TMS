@@ -1,0 +1,73 @@
+<app-page-header
+  title="Profitability"
+  subtitle="Recorded revenue and costs across your operation."
+  eyebrow="KNOW YOUR NUMBERS"
+/>
+<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+  <app-stat label="Company revenue" [value]="financial().revenue | currency" /><app-stat
+    label="Company expenses & costs"
+    [value]="financial().revenue - financial().profit | currency"
+  /><app-stat
+    label="Company estimated profit"
+    [value]="financial().profit | currency"
+    [featured]="true"
+  /><app-stat
+    label="Company profit / mile"
+    [value]="financial().profit / (financial().totalMiles || 1) | currency"
+  />
+</div>
+<section
+  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+>
+  <div
+    class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+  >
+    <h2>Profitability by {{ scope().toLowerCase() }}</h2>
+    <p-select
+      [options]="scopes"
+      [ngModel]="scope()"
+      (ngModelChange)="scope.set($event)"
+      ariaLabel="Profitability grouping"
+    />
+  </div>
+  @if (scope() !== 'Company') {
+    <div
+      class="filter-bar flex items-center flex-wrap gap-3 pt-4.5 pr-5 pb-4.5 pl-5 [&_>_input]:min-w-45 [&_>_input]:flex-1 [&_.p-select]:min-w-40 [&_.p-select]:max-w-full max-[700.01px]:p-3.5 max-[700.01px]:gap-2 max-[700.01px]:*:max-w-full max-[700.01px]:[&_.p-select]:flex-1 max-[700.01px]:[&_.p-select]:min-w-32.5"
+    >
+      <input
+        pInputText
+        placeholder="Search entities"
+        aria-label="Search entities"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+      />
+    </div>
+  }
+  @if (error()) {
+    <div class="panel-pad p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75" role="alert">
+      {{ error() }} <button pButton variant="text" (click)="load()">Retry</button>
+    </div>
+  }
+  @if (loading()) {
+    <p class="panel-pad p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75" role="status">
+      Loading profitability…
+    </p>
+  } @else {
+    <app-data-table [rows]="groups()" [columns]="columns" />
+  }
+  @if (scope() !== 'Company') {
+    <p-paginator
+      [first]="(page() - 1) * 25"
+      [rows]="25"
+      [totalRecords]="total()"
+      (onPageChange)="load(scope(), search(), ($event.page ?? 0) + 1)"
+    />
+  }
+  <p
+    class="note panel-pad text-(--muted) text-xs leading-[1.8] mt-4.25 p-5.5 [&_.pi]:text-xs [&_.pi]:mr-1 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+  >
+    All recorded dates. Company totals include each ledger expense once, driver pay, per diem, and
+    the operating allowance. Load and customer results use saved allocations; unallocated overhead
+    remains at company level.
+  </p>
+</section>

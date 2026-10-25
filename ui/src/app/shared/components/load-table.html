@@ -1,0 +1,156 @@
+<p-table
+  [value]="tableRows()"
+  [lazy]="serverPaged()"
+  (onFilter)="onFilter($event)"
+  [paginator]="paginate() && !serverPaged()"
+  [rows]="10"
+  [rowsPerPageOptions]="[10, 20, 30, 50]"
+  [showCurrentPageReport]="paginate()"
+  currentPageReportTemplate="{first}–{last} of {totalRecords} loads"
+>
+  <ng-template #caption>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="text-xs text-(--muted)"
+        >{{
+          activeFilters()
+            ? activeFilters() + ' column filters active'
+            : 'Filter records using the column menus'
+        }}<span class="hidden max-[760.01px]:inline"> · Swipe to see more columns</span></span
+      >
+      @if (activeFilters()) {
+        <button
+          pButton
+          type="button"
+          variant="outlined"
+          severity="secondary"
+          icon="pi pi-filter-slash"
+          (click)="clearFilters()"
+        >
+        <i class="pi pi-filter-slash"></i>
+          Clear filters
+        </button>
+      }
+    </div>
+  </ng-template>
+  <ng-template #header>
+    <tr>
+      @for (column of filters(); track column.field) {
+        <th [pSortableColumn]="column.field" [class.numeric]="column.type === 'numeric'">
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex items-center gap-1"
+              >{{ column.label }}<p-sorticon [field]="column.field"
+            /></span>
+            @if(serverPaged()) {
+              <app-table-column-filter [config]="column" />
+            }
+          </div>
+        </th>
+      }
+      <th aria-label="Actions" class="w-12.5"></th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-load
+    ><tr
+      tabindex="0"
+      [attr.aria-label]="'Open load ' + load.loadNumber"
+      (click)="open(load.id, $event)"
+      (keydown.enter)="open(load.id, $event)"
+    >
+      <td>
+        <a
+          class="table-id text-sm font-[550] whitespace-nowrap [&:hover]:text-(--accent) [&:hover]:[text-decoration:underline]"
+          [routerLink]="'/loads/' + load.id"
+          >{{ load.loadNumber }}</a
+        >
+        @if (load.attention) {
+          <i
+            class="pi pi-exclamation-circle attention-icon text-xs text-(--warning) ml-1.25"
+            pTooltip="Needs attention"
+          ></i>
+        }
+      </td>
+      <td class="min-w-40 max-w-40 truncate">
+        <a
+          [pTooltip]="load.customer"
+          tooltipPosition="top"
+          [routerLink]="'/customers/' + load.customerId"
+          >{{ load.customer }}</a
+        >
+      </td>
+      <td>{{ load.origin }}</td>
+      <td>{{ load.destination }}</td>
+
+      @if (!compact()) {
+        <td>{{ load.stopCount }}</td>
+        <td>{{ load.pickup | date: 'MMM d, h:mm a' }}</td>
+        <td>{{ load.delivery | date: 'MMM d, h:mm a' }}</td>
+      }
+      <td>{{ load.rate | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
+      <td>{{ load.miles | number }}</td>
+      @if (!compact()) {
+        <td>{{ load.rate / (load.miles || 1) | currency }}</td>
+      }
+      <td><app-status [value]="load.status" /></td>
+      <td>
+        @if (load.tripId) {
+          <a [routerLink]="'/trips/' + load.tripId">
+            <strong>{{ load.trip?.tripNumber }}</strong>
+          </a>
+        } @else {
+          <div>
+            @if (load.status === 'AVAILABLE' || load.status === 'DRAFT') {
+              <button
+                pButton
+                type="button"
+                size="small"
+                (click)="actions.open('Dispatch Load', load.id)"
+              >
+                Dispatch
+              </button>
+            } @else {
+              <span class="text-(--muted)">Unassigned</span>
+            }
+          </div>
+        }
+      </td>
+      <td>
+        <button
+          pButton
+          class="text-(--muted) h-9 hover:bg-(--accent-soft) hover:text-(--accent) bg-transparent"
+          severity="secondary"
+          variant="text"
+          [attr.aria-label]="'Edit ' + load.loadNumber"
+          (click)="actions.open('Edit Load', load.id)"
+        >
+          <i class="pi pi-pencil"></i>
+        </button>
+      </td></tr
+  ></ng-template>
+  <ng-template #emptymessage
+    ><tr>
+      <td [attr.colspan]="columns().length + 1">
+        <app-empty
+          [title]="activeFilters() ? 'No matching loads' : 'No loads found'"
+          [description]="
+            activeFilters()
+              ? 'Try another column filter or clear the filters.'
+              : 'Customer freight you create will appear here.'
+          "
+          [action]="activeFilters() ? 'Clear filters' : 'Create your first load'"
+          (activate)="activeFilters() ? clearFilters() : actions.open('New Load')"
+        />
+      </td></tr
+  ></ng-template>
+</p-table>
+
+@if (serverPaged()) {
+  <p-paginator
+    [first]="(repository.meta().page - 1) * repository.meta().pageSize"
+    [rows]="repository.meta().pageSize"
+    [totalRecords]="repository.meta().total"
+    [rowsPerPageOptions]="[10, 20, 30, 50]"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first}–{last} of {totalRecords} records"
+    (onPageChange)="onPage($event)"
+  />
+}

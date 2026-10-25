@@ -1,0 +1,226 @@
+import { Injectable, Inject } from '@nestjs/common';
+import {
+  PrismaService,
+  type Transaction,
+} from '../../database/prisma.service.js';
+import { AuditService } from '../../database/audit.service.js';
+import { validateReferences } from '../../database/references.js';
+import { found, invariant } from '../../common/domain/domain-error.js';
+import { sum, money } from '../../common/domain/money.js';
+import { validatePaymentAllocation } from '../../common/domain/finance.js';
+import {
+  PageQuery,
+  paged,
+  pageArgs,
+  dateRange,
+} from '../../common/dto/query.dto.js';
+import type { Actor } from '../auth/actor.js';
+import {
+  CreatePaymentDto,
+  InvoicePaymentDto,
+  UpdatePaymentDto,
+} from './payments.dto.js';
+@Injectable()
+export class PaymentsService {
+  constructor(
+    @Inject(PrismaService) private readonly db: PrismaService,
+    @Inject(AuditService) private readonly audit: AuditService,
+  ) {}
+  async list(a: Actor, q: PageQuery) {
+    const where = {
+      companyId: a.companyId,
+      deletedAt: null,
+      customerId: q.customerId,
+      paymentDate: dateRange(q),
+    };
+    const [rows, total] = await Promise.all([
+      this.db.payment.findMany({
+        where,
+        ...pageArgs(q),
+        include: { paymentAllocation_payment: true },
+      }),
+      this.db.payment.count({ where }),
+    ]);
+    return paged(
+      rows.map((r) => ({
+        ...r,
+        unallocatedAmount: r.amount.minus(
+          sum(r.paymentAllocation_payment.map((p) => p.amount)),
+        ),
+      })),
+      total,
+      q,
+    );
+  }
+  async get(a: Actor, id: string) {
+    const payment = found(
+      await this.db.payment.findFirst({
+        where: { companyId: a.companyId, id, deletedAt: null },
+        include: { paymentAllocation_payment: true },
+      }),
+      'Payment',
+    );
+    return {
+      ...payment,
+      unallocatedAmount: payment.amount.minus(
+        sum(payment.paymentAllocation_payment.map((p) => p.amount)),
+      ),
+    };
+  }
+  create(a: Actor, d: CreatePaymentDto) {
+    return this.db.transaction((tx) => this.createInTransaction(tx, a, d));
+  }
+  forInvoice(a: Actor, id: string, d: InvoicePaymentDto) {
+    return this.db.transaction(async (tx) => {
+      const invoice = found(
+        await tx.invoice.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+        }),
+        'Invoice',
+      );
+      return this.createInTransaction(tx, a, {
+        ...d,
+        customerId: invoice.customerId,
+        allocations: [{ invoiceId: id, amount: d.amount }],
+      });
+    });
+  }
+  private async createInTransaction(
+    tx: Transaction,
+    a: Actor,
+    d: CreatePaymentDto,
+  ) {
+    await validateReferences(tx, a.companyId, d);
+    const checks = [];
+    for (const allocation of d.allocations) {
+      const invoice = found(
+        await tx.invoice.findFirst({
+          where: {
+            companyId: a.companyId,
+            id: allocation.invoiceId,
+            deletedAt: null,
+          },
+          include: {
+            paymentAllocation_invoice: {
+              where: { payment: { deletedAt: null } },
+            },
+          },
+        }),
+        'Invoice',
+      );
+      invariant(
+        invoice.customerId === d.customerId,
+        'CUSTOMER_MISMATCH',
+        'Payment and invoices must belong to the same customer.',
+        422,
+      );
+      invariant(
+        !['DRAFT', 'VOID'].includes(invoice.status),
+        'INVALID_STATE',
+        'Payments require an issued invoice.',
+      );
+      checks.push({
+        ...allocation,
+        balance: invoice.total.minus(
+          sum(invoice.paymentAllocation_invoice.map((p) => p.amount)),
+        ),
+      });
+    }
+    validatePaymentAllocation(d.amount, checks);
+    const { allocations, ...values } = d;
+    const payment = await tx.payment.create({
+      data: { ...values, companyId: a.companyId, amount: money(d.amount) },
+    });
+    if (allocations.length)
+      await tx.paymentAllocation.createMany({
+        data: allocations.map((p) => ({
+          ...p,
+          companyId: a.companyId,
+          paymentId: payment.id,
+        })),
+      });
+    for (const allocation of allocations)
+      await this.refreshInvoice(tx, a.companyId, allocation.invoiceId);
+    await this.audit.write(tx, a, 'Payment', payment.id, 'CREATE', {
+      newValue: { amount: payment.amount.toString() },
+    });
+    return {
+      ...payment,
+      unallocatedAmount: payment.amount.minus(
+        sum(allocations.map((p) => p.amount)),
+      ),
+    };
+  }
+  private async refreshInvoice(tx: Transaction, companyId: string, id: string) {
+    const invoice = found(
+      await tx.invoice.findFirst({
+        where: { companyId, id },
+        include: {
+          paymentAllocation_invoice: {
+            where: { payment: { deletedAt: null } },
+          },
+          invoiceLineItem_invoice: true,
+        },
+      }),
+      'Invoice',
+    );
+    const paid = sum(invoice.paymentAllocation_invoice.map((p) => p.amount));
+    const status = paid.gte(invoice.total)
+      ? 'PAID'
+      : paid.gt(0)
+        ? 'PARTIALLY_PAID'
+        : 'SENT';
+    await tx.invoice.update({
+      where: { companyId_id: { companyId, id } },
+      data: { status },
+    });
+    await tx.load.updateMany({
+      where: {
+        companyId,
+        id: {
+          in: invoice.invoiceLineItem_invoice.flatMap((l) =>
+            l.loadId ? [l.loadId] : [],
+          ),
+        },
+      },
+      data: { status: status === 'PAID' ? 'PAID' : 'INVOICED' },
+    });
+  }
+  update(a: Actor, id: string, d: UpdatePaymentDto) {
+    return this.db.transaction(async (tx) => {
+      found(
+        await tx.payment.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+        }),
+        'Payment',
+      );
+      const saved = await tx.payment.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: d,
+      });
+      await this.audit.write(tx, a, 'Payment', id, 'UPDATE_METADATA');
+      return saved;
+    });
+  }
+  reverse(a: Actor, id: string) {
+    return this.db.transaction(async (tx) => {
+      const payment = found(
+        await tx.payment.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+          include: { paymentAllocation_payment: true },
+        }),
+        'Payment',
+      );
+      const result = await tx.payment.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: { deletedAt: new Date(), deletedBy: a.id },
+      });
+      for (const allocation of payment.paymentAllocation_payment)
+        await this.refreshInvoice(tx, a.companyId, allocation.invoiceId);
+      await this.audit.write(tx, a, 'Payment', id, 'REVERSE', {
+        oldValue: { amount: payment.amount.toString() },
+      });
+      return result;
+    });
+  }
+}

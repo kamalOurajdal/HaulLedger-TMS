@@ -1,0 +1,85 @@
+import { FormGroup } from '@angular/forms';
+import { ActionsService } from '../../core/services/actions.service';
+import { FormSection } from './form-fields';
+import { signal } from '@angular/core';
+/** One form owns all sections, so moving between steps never discards input. */
+export class FormWorkflow {
+  step = signal(0);
+  error = '';
+  saving = false;
+
+  constructor(
+    readonly form: FormGroup,
+    readonly sections: FormSection[],
+    private actions: ActionsService,
+  ) {
+    actions.dirtyCheck = () => form.dirty;
+  }
+
+  validStep(index: number) {
+    const section = this.sections[index];
+    return (
+      !section ||
+      (section.controls || section.fields.map((f) => f.key)).every(
+        (key) => !this.form.get(key)?.invalid,
+      )
+    );
+  }
+
+  go(index: number) {
+    if (this.saving || !Number.isInteger(index) || index < 0 || index > this.sections.length)
+      return;
+    this.error = '';
+    if (index > this.step()) {
+      // Clicking a later tab must validate every section it skips.
+      for (let i = 0; i < index; i++) {
+        const section = this.sections[i];
+        (section.controls || section.fields.map((field) => field.key)).forEach((key) =>
+          this.form.get(key)?.markAllAsTouched(),
+        );
+        if (!this.validStep(i)) {
+          this.step.set(i);
+          this.error = `Check the highlighted fields in ${section.label} to continue.`;
+          return;
+        }
+      }
+    }
+    this.step.set(index);
+  }
+
+  async submit(work: () => unknown | Promise<unknown>, message: string) {
+    if (this.saving) return;
+    this.form.markAllAsTouched();
+    this.error = '';
+    if (this.form.invalid) {
+      this.step.set(
+        Math.max(
+          0,
+          this.sections.findIndex((_, i) => !this.validStep(i)),
+        ),
+      );
+      this.error = 'Check the highlighted fields.';
+      return;
+    }
+    this.saving = true;
+    try {
+      await work();
+      this.form.markAsPristine();
+      await this.actions.finish(message);
+    } catch (error) {
+      this.error =
+        error instanceof Error ? error.message : 'Unable to save. Check the details and try again.';
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  display(key: string, fields: FormSection[] = this.sections): string {
+    const value = this.form.get(key)?.value,
+      field = fields.flatMap((s) => s.fields).find((f) => f.key === key);
+    return (
+      field?.options?.find((o) => o.value === value)?.label ??
+      (value === true ? 'Yes' : value === false ? 'No' : String(value ?? '—'))
+    );
+  }
+}

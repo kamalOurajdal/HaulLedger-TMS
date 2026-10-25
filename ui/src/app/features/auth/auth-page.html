@@ -1,0 +1,202 @@
+<div class="grid min-h-dvh grid-cols-[minmax(360px,1fr)_minmax(440px,1fr)] max-[851px]:grid-cols-1">
+  <aside
+    class="flex flex-col justify-between gap-16.25 bg-[#103d34] px-[10%] py-12 text-[#effbf4] max-[851px]:gap-0 max-[851px]:p-6"
+  >
+    <a class="flex items-center gap-3 text-[23px] font-[750]" routerLink="/signin"
+      ><span
+        class="brand-mark rounded-[9px] bg-(--accent) inline-flex items-center justify-center text-[white] [box-shadow:0_3px_5px_#18795b13] size-8.25 [&_.pi]:text-[19px] in-[.app-dark]:bg-[#376c4b] in-[.app-dark]:text-[#e8f7ea]"
+        ><i class="pi pi-truck" aria-hidden="true"></i
+      ></span>
+      HaulLedger</a
+    >
+    <div class="max-[851px]:hidden">
+      <span
+        class="eyebrow text-[#91cbb2]! tracking-[1.4px] text-xs font-[650] mb-2 empty:hidden in-[.app-dark]:text-[#90a38d] max-[480.01px]:text-xs"
+        >YOUR OPERATION. ONE CLEAR PICTURE.</span
+      >
+      <h1 class="my-6! text-[clamp(34px,3.4vw,56px)]! leading-[1.12]! tracking-[-1.8px]!">
+        Know what every<br />load really makes.
+      </h1>
+      <p class="max-w-105 text-[17px] leading-[1.8] text-[#b6d4c7]">
+        Bring your loads, fleet, expenses, and settlements together. Make your next move with
+        confidence.
+      </p>
+      <div class="mt-10 grid gap-5.5">
+        <span class="flex items-center gap-3.5"
+          ><i class="pi pi-directions" aria-hidden="true"></i> Plan the road ahead</span
+        ><span class="flex items-center gap-3.5"
+          ><i class="pi pi-chart-line" aria-hidden="true"></i> See the cost of every mile</span
+        ><span class="flex items-center gap-3.5"
+          ><i class="pi pi-wallet" aria-hidden="true"></i> Keep your books connected</span
+        >
+      </div>
+    </div>
+    <small class="text-[#a4c8b7] max-[851px]:hidden"
+      >Built for the people who keep freight moving.</small
+    >
+  </aside>
+  <section
+    class="grid place-items-center bg-(--surface-ground,#f7f9f8) px-7 py-12 max-[851px]:items-start max-[851px]:px-5.5 max-[851px]:py-8.5"
+  >
+    <form
+      class="w-full max-w-110 [&_button:focus-visible]:outline-(--p-primary-color)! [&_a:focus-visible]:outline-(--p-primary-color)!"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      [attr.aria-busy]="busy()"
+    >
+      <span
+        class="eyebrow text-(--muted) tracking-[1.4px] text-xs font-[650] mb-2 empty:hidden in-[.app-dark]:text-[#90a38d] max-[480.01px]:text-xs"
+        >{{ signup ? 'START YOUR WORKSPACE' : 'WELCOME BACK' }}</span
+      >
+      <h2 class="my-3.25! text-[30px]! tracking-[-0.9px]! max-[401px]:text-[26px]!">
+        {{ signup ? 'Create your account' : 'Sign in to HaulLedger' }}
+      </h2>
+      <p class="muted mb-7.5! leading-[1.6]">
+        {{
+          signup
+            ? 'A fresh start for your company, ready for your first load.'
+            : 'Your operation, right where you left it.'
+        }}
+      </p>
+      @if (error() || auth.error()) {
+        <div
+          class="my-5 rounded-lg border border-[#eab4ad] bg-[#fff1ef] p-3.5 text-sm text-[#9e3226]"
+          role="alert"
+        >
+          {{ error() || auth.error() }}
+        </div>
+      }
+      @if (signup) {
+        <div class="mb-4.5 grid min-w-0 gap-2">
+          <label class="text-sm font-semibold" for="company-name">Company name</label
+          ><input
+            pInputText
+            class="min-h-11.5! w-full"
+            id="company-name"
+            formControlName="companyName"
+            autocomplete="organization"
+            [attr.aria-invalid]="invalid('companyName')"
+          />
+          @if (invalid('companyName')) {
+            <small class="error-text text-xs!">Enter your company name.</small>
+          }
+        </div>
+        <div class="grid grid-cols-2 gap-4 max-[401px]:grid-cols-1 max-[401px]:gap-0">
+          <div class="mb-4.5 grid min-w-0 gap-2">
+            <label class="text-sm font-semibold" for="first-name">First name</label
+            ><input
+              pInputText
+              class="min-h-11.5! w-full"
+              id="first-name"
+              formControlName="firstName"
+              autocomplete="given-name"
+            />
+            @if (invalid('firstName')) {
+              <small class="error-text text-xs!">Enter your first name.</small>
+            }
+          </div>
+          <div class="mb-4.5 grid min-w-0 gap-2">
+            <label class="text-sm font-semibold" for="last-name">Last name</label
+            ><input
+              pInputText
+              class="min-h-11.5! w-full"
+              id="last-name"
+              formControlName="lastName"
+              autocomplete="family-name"
+            />
+            @if (invalid('lastName')) {
+              <small class="error-text text-xs!">Enter your last name.</small>
+            }
+          </div>
+        </div>
+      }
+      <div class="mb-4.5 grid min-w-0 gap-2">
+        <label class="text-sm font-semibold" for="auth-email">Email address</label
+        ><input
+          pInputText
+          class="min-h-11.5! w-full"
+          id="auth-email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          [attr.aria-invalid]="invalid('email')"
+        />
+        @if (invalid('email')) {
+          <small class="error-text text-xs!">Enter a valid email address.</small>
+        }
+      </div>
+      <div class="mb-4.5 grid min-w-0 gap-2">
+        <label class="text-sm font-semibold" for="auth-password">Password</label>
+        <div class="relative">
+          <input
+            pInputText
+            class="min-h-11.5! w-full pr-12!"
+            id="auth-password"
+            [type]="reveal() ? 'text' : 'password'"
+            formControlName="password"
+            [autocomplete]="signup ? 'new-password' : 'current-password'"
+            [attr.aria-invalid]="invalid('password')"
+          /><button
+            type="button"
+            class="absolute top-0.5 right-0.5 min-h-10.5 min-w-11 cursor-pointer border-0 bg-transparent text-inherit"
+            (click)="reveal.set(!reveal())"
+            [attr.aria-label]="reveal() ? 'Hide password' : 'Show password'"
+          >
+            <i [class]="reveal() ? 'pi pi-eye-slash' : 'pi pi-eye'" aria-hidden="true"></i>
+          </button>
+        </div>
+        @if (invalid('password')) {
+          <small class="error-text text-xs!">Use between 10 and 128 characters.</small>
+        }
+      </div>
+      @if (signup) {
+        <div class="mb-4.5 grid min-w-0 gap-2">
+          <label class="text-sm font-semibold" for="confirm-password">Confirm password</label
+          ><input
+            pInputText
+            class="min-h-11.5! w-full"
+            id="confirm-password"
+            [type]="reveal() ? 'text' : 'password'"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+          />
+        </div>
+        <label
+          for="terms-accepted"
+          class="my-5.5 flex items-center gap-2.5 text-sm font-semibold leading-normal"
+          ><p-checkbox [binary]="true" formControlName="termsAccepted" inputId="terms-accepted" />I
+          agree to create and manage this company workspace.</label
+        >
+        @if (invalid('termsAccepted')) {
+          <small class="error-text text-xs!">Confirm your agreement to continue.</small>
+        }
+      } @else {
+        <label
+          for="remember-me"
+          class="my-5.5 flex items-center gap-2.5 text-sm font-semibold leading-normal"
+          ><p-checkbox [binary]="true" formControlName="rememberMe" inputId="remember-me" />Keep me
+          signed in for 30 days</label
+        >
+      }
+      <button
+        pButton
+        type="submit"
+        class="mt-2 min-h-12! w-full justify-center"
+        [disabled]="busy()"
+      >
+        @if (busy()) {
+          <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+        }
+        {{ busy() ? 'Please wait…' : signup ? 'Create account' : 'Sign in' }}
+      </button>
+      <p class="mt-6.25! text-center text-sm">
+        {{ signup ? 'Already have an account?' : 'New to HaulLedger?' }}
+        <a
+          class="font-[650] text-(--p-primary-color)!"
+          [routerLink]="signup ? '/signin' : '/signup'"
+          >{{ signup ? 'Sign in' : 'Create an account' }}</a
+        >
+      </p>
+    </form>
+  </section>
+</div>

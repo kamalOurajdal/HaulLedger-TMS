@@ -1,0 +1,64 @@
+<app-page-header
+  title="Expenses"
+  subtitle="One financial ledger for every cost of keeping your fleet moving."
+  eyebrow="FINANCE"
+  ><button pButton (click)="a.open('Add Expense')">
+    <i class="pi pi-plus"></i>Add Expense
+  </button></app-page-header
+>
+<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+  <app-stat label="Recorded expenses" [value]="total() | currency" /><app-stat
+    label="Driver adjustments pending"
+    [value]="adjustments() | currency"
+  /><app-stat label="Missing receipts" [value]="'' + missing()" />
+</div>
+<section
+  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+>
+  <div
+    class="filter-bar flex items-center flex-wrap gap-3 pt-4.5 pr-5 pb-4.5 pl-5 [&_>_input]:min-w-45 [&_>_input]:flex-1 [&_.p-select]:min-w-40 [&_.p-select]:max-w-full max-[700.01px]:p-3.5 max-[700.01px]:gap-2 max-[700.01px]:*:max-w-full max-[700.01px]:[&_.p-select]:flex-1 max-[700.01px]:[&_.p-select]:min-w-32.5"
+  >
+    <input
+      pInputText
+      aria-label="Search expenses"
+      placeholder="Search expenses…"
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+    /><p-select
+      [options]="categories()"
+      optionLabel="name"
+      optionValue="id"
+      [ngModel]="category()"
+      (ngModelChange)="category.set($event)"
+      placeholder="Category"
+      ariaLabel="Category"
+      [showClear]="true"
+    /><p-select
+      remoteOptions="trucks"
+      [filter]="true"
+      [options]="data.trucks()"
+      optionLabel="name"
+      optionValue="id"
+      [ngModel]="truck()"
+      (ngModelChange)="truck.set($event)"
+      placeholder="Truck"
+      ariaLabel="Truck"
+      [showClear]="true"
+    /><p-select
+      remoteOptions="trips"
+      [filter]="true"
+      [options]="data.trips()"
+      optionLabel="id"
+      optionValue="id"
+      [ngModel]="trip()"
+      (ngModelChange)="trip.set($event)"
+      placeholder="Trip"
+      ariaLabel="Trip"
+      [showClear]="true"
+    />
+  </div>
+  <app-data-table [rows]="filtered()" [columns]="columns" />
+</section>
+<p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
+  Fuel purchases and maintenance services link to this ledger. Each transaction is counted once.
+</p>

@@ -1,0 +1,402 @@
+@if (driver(); as d) {
+  <a
+    routerLink="/drivers"
+    class="back-link text-sm text-(--muted) flex items-center gap-1.75 mb-4.75 [&_.pi]:text-xs"
+  >
+    <i aria-hidden="true" class="pi pi-arrow-left"></i> Drivers
+  </a>
+  <app-page-header
+    [title]="d.fullName"
+    [subtitle]="d.employeeNumber || 'Driver profile'"
+    eyebrow="YOUR TEAM ON THE ROAD"
+  >
+    <app-status [value]="d.status" />
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      variant="outlined"
+      aria-label="Edit driver"
+      (click)="a.open('Edit Driver', d.id)"
+    >
+      <i class="pi pi-pencil" aria-hidden="true"></i>
+      Edit driver
+    </button>
+    <button
+      pButton
+      severity="secondary"
+      variant="outlined"
+      (click)="a.open('Create Settlement', d.id)"
+    >
+      Create Settlement
+    </button>
+    <button pButton severity="secondary" variant="outlined" (click)="a.open('Add Expense', d.id)">
+      Add Expense
+    </button>
+    <button pButton (click)="a.open('Add Per Diem', d.id)">Add Per Diem</button>
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      variant="outlined"
+      (click)="more.toggle($event)"
+    >
+      More
+    </button>
+    <p-menu #more [model]="moreItems" [popup]="true" appendTo="body" />
+  </app-page-header>
+  <div
+    class="truck-context flex gap-7 flex-wrap mt-0 mr-0 mb-6.25 ml-0 text-sm text-(--muted) [&_span]:flex [&_span]:gap-1.75 [&_span]:items-center [&_.pi]:text-sm max-[480.01px]:gap-3.75"
+  >
+    @if (available()) {
+      <span class="positive">Available for dispatch</span>
+    } @else if (assignment(); as current) {
+      <span>On Trip {{ current.trip.tripNumber }}</span>
+    }
+    @if (compliance(); as c) {
+      <app-status [value]="c.label" />
+    }
+  </div>
+  <p-tabs value="Overview">
+    <p-tablist>
+      @for (
+        tab of [
+          'Overview',
+          'Trips',
+          'Loads',
+          'Pay & Settlements',
+          'Expenses',
+          'Per Diems',
+          'Documents',
+          'Compliance',
+          'Activity',
+        ];
+        track tab
+      ) {
+        <p-tab [value]="tab">{{ tab }}</p-tab>
+      }
+    </p-tablist>
+    <p-tabpanels>
+      <p-tabpanel value="Overview">
+        @if (stats(); as s) {
+          <div
+            class="overview-kpis grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7"
+          >
+            <app-stat label="Trips this month" [value]="'' + s.trips" />
+            <app-stat label="Loads this month" [value]="'' + s.loads" />
+            <app-stat label="Miles this month" [value]="s.miles | number" icon="pi-map" />
+            <app-stat label="Gross driver pay" [value]="s.grossPay | currency" />
+            <app-stat label="Reimbursements" [value]="s.reimbursements | currency" />
+            <app-stat label="Deductions" [value]="s.deductions | currency" />
+            <app-stat label="Per diem" [value]="s.perDiem | currency" [featured]="true" />
+          </div>
+        }
+        <div
+          class="detail-grid mt grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5.5 mt-5.5 max-[1100.01px]:grid-cols-[1fr] max-[1100.01px]:[&_>_.stack:last-child]:grid max-[1100.01px]:[&_>_.stack:last-child]:grid-cols-[1fr_1fr] max-[1100.01px]:[&_>_.stack:last-child]:[align-items:start] max-[760.01px]:[&_>_.stack:last-child]:flex *:min-w-0"
+        >
+          <div class="stack flex flex-col gap-5 min-w-0">
+            <section
+              class="panel-pad dispatch-card bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+            >
+              <div
+                class="flush divided flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+              >
+                <div>
+                  <span
+                    class="eyebrow text-(--muted) tracking-[1.4px] text-xs font-[650] mb-2 empty:hidden in-[.app-dark]:text-[#90a38d] max-[480.01px]:text-xs"
+                    >DISPATCH</span
+                  >
+                  <h2>{{ assignment() ? 'Current assignment' : 'Available' }}</h2>
+                </div>
+                <app-status [value]="assignment()?.trip.status || 'AVAILABLE'" />
+              </div>
+              @if (assignment(); as current) {
+                <dl class="fact-grid">
+                  <div>
+                    <dt>Trip</dt>
+                    <dd>
+                      <a [routerLink]="'/trips/' + current.trip.id">{{
+                        current.trip.tripNumber
+                      }}</a>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Truck</dt>
+                    <dd>{{ current.truck }}</dd>
+                  </div>
+                  <div>
+                    <dt>Trailer</dt>
+                    <dd>{{ current.trailer }}</dd>
+                  </div>
+                  <div>
+                    <dt>Status</dt>
+                    <dd>{{ current.trip.status.replaceAll('_', ' ') }}</dd>
+                  </div>
+                </dl>
+                <div class="dispatch-card-actions">
+                  <a pButton [routerLink]="'/trips/' + current.trip.id">View Trip</a>
+                </div>
+              } @else {
+                <p class="muted">
+                  No active trip is using this driver. Truck and trailer come from the trip you
+                  dispatch, not a permanent driver assignment.
+                </p>
+              }
+            </section>
+            <section
+              class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+            >
+              <div
+                class="flush divided flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+              >
+                <h2>Default pay</h2>
+              </div>
+              <p>
+                <strong>{{ PAY_METHOD_LABELS[d.payConfig?.method || 'CUSTOM'] }}</strong>
+              </p>
+              <p class="muted">{{ formatPayConfig(d.payConfig) }}</p>
+              <app-driver-per-diem-summary [driverId]="d.id" />
+            </section>
+          </div>
+          <div class="stack flex flex-col gap-5 min-w-0">
+            <section
+              class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+            >
+              <div
+                class="flush divided flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+              >
+                <h2>Contact information</h2>
+              </div>
+              <dl class="fact-grid">
+                <div>
+                  <dt>Phone</dt>
+                  <dd>{{ d.phone || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Email</dt>
+                  <dd>{{ d.email || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Home location</dt>
+                  <dd>
+                    {{ homeLocation(d) }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Emergency contact</dt>
+                  <dd>
+                    {{
+                      d.emergencyContact
+                        ? (d.emergencyContact.name || '—') +
+                          (d.emergencyContact.phone ? ' · ' + d.emergencyContact.phone : '')
+                        : '—'
+                    }}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+        </div>
+      </p-tabpanel>
+      <p-tabpanel value="Trips">
+        <section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table [rows]="trips()" [columns]="tripColumns" />
+        </section>
+      </p-tabpanel>
+      <p-tabpanel value="Loads">
+        <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
+          {{ loadColumnsNote }}
+        </p>
+        <section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-load-table [loads]="loads()" />
+        </section>
+      </p-tabpanel>
+      <p-tabpanel value="Pay & Settlements">
+        <div
+          class="detail-grid grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5.5 max-[1100.01px]:grid-cols-[1fr] max-[1100.01px]:[&_>_.stack:last-child]:grid max-[1100.01px]:[&_>_.stack:last-child]:grid-cols-[1fr_1fr] max-[1100.01px]:[&_>_.stack:last-child]:[align-items:start] max-[760.01px]:[&_>_.stack:last-child]:flex *:min-w-0"
+        >
+          <section
+            class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+          >
+            <div
+              class="flush divided flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+            >
+              <h2>Default pay configuration</h2>
+            </div>
+            <p>
+              <strong>{{ PAY_METHOD_LABELS[d.payConfig?.method || 'CUSTOM'] }}</strong>
+            </p>
+            <p class="muted">{{ formatPayConfig(d.payConfig) }}</p>
+          </section>
+          @if (period(); as p) {
+            <section
+              class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+            >
+              <div
+                class="flush divided flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+              >
+                <h2>Current period</h2>
+              </div>
+              <dl class="fact-grid">
+                <div>
+                  <dt>Load pay</dt>
+                  <dd>{{ p.loadPay | currency }}</dd>
+                </div>
+                <div>
+                  <dt>Reimbursements</dt>
+                  <dd>+{{ p.reimbursements | currency }}</dd>
+                </div>
+                <div>
+                  <dt>Per diem</dt>
+                  <dd>+{{ p.perDiem | currency }}</dd>
+                </div>
+                <div>
+                  <dt>Bonuses</dt>
+                  <dd>+{{ p.bonuses | currency }}</dd>
+                </div>
+                <div>
+                  <dt>Deductions</dt>
+                  <dd>-{{ p.deductions | currency }}</dd>
+                </div>
+                <div>
+                  <dt>Estimated net</dt>
+                  <dd>{{ p.estimatedNet | currency }}</dd>
+                </div>
+              </dl>
+            </section>
+          }
+        </div>
+        <section
+          class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
+        >
+          <div
+            class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+          >
+            <h2>Settlement history</h2>
+          </div>
+          <app-data-table [rows]="settlements()" [columns]="settlementColumns" />
+        </section>
+      </p-tabpanel>
+      <p-tabpanel value="Expenses">
+        <section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table [rows]="expenses()" [columns]="expenseColumns" />
+        </section>
+      </p-tabpanel>
+      <p-tabpanel value="Per Diems"><app-per-diem-panel [driverId]="d.id" /></p-tabpanel>
+      <p-tabpanel value="Documents">
+        <section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table [rows]="documents()" [columns]="documentColumns" />
+        </section>
+      </p-tabpanel>
+      <p-tabpanel value="Compliance">
+        <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
+          Compliance tracking only. HaulLedger does not verify legal or DOT compliance.
+        </p>
+        @if (licenseStatus() === 'EXPIRING_SOON' && daysUntil(d.license?.expirationDate) != null) {
+          <div
+            class="warning-callout mt-3.5 border-[#eee3c5] bg-[#fbf6ea] [&_>_.pi]:text-(--warning) in-[.app-dark]:bg-[#383323] in-[.app-dark]:border-[#51462b]"
+          >
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            CDL expires in {{ daysUntil(d.license?.expirationDate) }} days.
+          </div>
+        }
+        @if (
+          medicalStatus() === 'EXPIRING_SOON' && daysUntil(d.license?.medicalCardExpiration) != null
+        ) {
+          <div
+            class="warning-callout mt-3.5 border-[#eee3c5] bg-[#fbf6ea] [&_>_.pi]:text-(--warning) in-[.app-dark]:bg-[#383323] in-[.app-dark]:border-[#51462b]"
+          >
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            Medical card expires in {{ daysUntil(d.license?.medicalCardExpiration) }} days.
+          </div>
+        }
+        <div
+          class="two-col mt grid grid-cols-2 gap-5.5 mt-5.5 max-[760.01px]:grid-cols-[1fr] *:min-w-0"
+        >
+          <section
+            class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+          >
+            <div
+              class="flush divided flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+            >
+              <h2>CDL</h2>
+              <app-status [value]="expirationLabel(licenseStatus())" />
+            </div>
+            <dl class="fact-grid">
+              <div>
+                <dt>Number</dt>
+                <dd>{{ d.license?.licenseNumber || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Class</dt>
+                <dd>{{ d.license?.class || '—' }}</dd>
+              </div>
+              <div>
+                <dt>State</dt>
+                <dd>{{ d.license?.state || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Expires</dt>
+                <dd>{{ (d.license?.expirationDate | date: 'MMM d, y') || '—' }}</dd>
+              </div>
+            </dl>
+            @if (endorsementLabels()) {
+              <p class="muted mt mt-5.5">Endorsements: {{ endorsementLabels() }}</p>
+            }
+          </section>
+          <section
+            class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+          >
+            <div
+              class="flush divided flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+            >
+              <h2>Medical card</h2>
+              <app-status [value]="expirationLabel(medicalStatus())" />
+            </div>
+            <dl class="fact-grid">
+              <div class="full">
+                <dt>Expires</dt>
+                <dd>{{ (d.license?.medicalCardExpiration | date: 'MMM d, y') || '—' }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      </p-tabpanel>
+      <p-tabpanel value="Activity">
+        <section
+          class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+        >
+          <div class="timeline mt-6.25 mr-0 mb-0 ml-2.5">
+            @for (event of activity(); track event.title + event.date) {
+              <div
+                class="timeline-item flex gap-5 pb-7.5 relative [&:before]:[content:''] [&:before]:absolute [&:before]:top-8.5 [&:before]:bottom-0 [&:before]:left-4 [&:before]:w-px [&:before]:bg-(--border) [&:last-child:before]:hidden [&_>_span]:shrink-0 [&_>_span]:flex [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-[50%] [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_>_span]:size-8.5 [&_small]:text-(--muted) [&_small]:text-xs [&_h3]:mt-1 [&_h3]:mr-0 [&_h3]:mb-1 [&_h3]:ml-0 [&_p]:text-(--muted) [&_p]:text-sm"
+              >
+                <span><i [class]="'pi ' + event.icon" aria-hidden="true"></i></span>
+                <div>
+                  <small>{{ event.date | date: 'MMM d, y' }}</small>
+                  <h3>{{ event.title }}</h3>
+                  <p>{{ event.detail }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+} @else {
+  <app-empty title="Driver not found" description="Choose a driver from your team." />
+  <a
+    routerLink="/drivers"
+    class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
+    >View drivers</a
+  >
+}

@@ -1,0 +1,74 @@
+<app-page-header
+  title="Reports"
+  subtitle="A little perspective for your next big decision."
+  eyebrow="YOUR OPERATION, ON PAPER"
+>
+  <span class="muted">{{ period }}</span>
+</app-page-header>
+<div
+  class="three-col reports-grid grid grid-cols-3 gap-5 max-[1100.01px]:grid-cols-2 max-[480.01px]:grid-cols-[1fr]"
+>
+  @for (r of reports; track r.name) {
+    <section
+      class="report-card bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden pt-6.25 pr-5.5 pb-6.25 pl-5.5 [&_h2]:text-base [&_>_p]:text-(--muted) [&_>_p]:text-sm [&_>_p]:leading-[1.8] [&_>_p]:mt-2.25 [&_>_p]:mr-0 [&_>_p]:mb-5.75 [&_>_p]:ml-0 [&_>_p]:min-h-10"
+    >
+      <span
+        class="report-icon [border-width:1px] border-solid border-(--border) rounded-[9px] flex items-center justify-center text-(--muted) bg-(--surface-alt) mb-5.5 size-9.75"
+      >
+        <i aria-hidden="true" [class]="'pi ' + r.icon"> </i>
+      </span>
+      <h2>{{ r.name }}</h2>
+      <p>{{ r.description }}</p>
+      <div
+        class="report-card-footer flex items-center justify-between [border-top-width:1px] [border-top-style:solid] border-t-(--border) pt-3.5 [&_>_span]:text-xs [&_>_span]:text-(--muted)"
+      >
+        <span>{{ period }}</span>
+        <button pButton type="button" variant="text" aria-label="Preview" (click)="preview(r.name)">
+          Preview
+          <i class="pi pi-arrow-up-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+  }
+</div>
+<p-dialog
+  [(visible)]="visible"
+  [header]="selected + ' · ' + period"
+  [modal]="true"
+  styleClass="w-230"
+  [breakpoints]="{ '960px': '95vw' }"
+>
+  <div class="report-preview-header flex justify-between mb-1.75 [&+p]:mb-6.25">
+    <div
+      class="brand-name text-[20px] font-[750] [letter-spacing:-0.8px] text-(--heading) whitespace-nowrap [&_>_span]:font-medium [&_sup]:text-xs [&_sup]:align-top [&_sup]:ml-0.5 [&_sup]:relative [&_sup]:top-1.5 in-[.collapsed]:hidden max-[1100.01px]:text-[18px]"
+    >
+      HaulLedger
+    </div>
+    <span
+      class="demo-pill text-xs text-(--muted) [border-width:1px] border-solid border-(--border) bg-(--surface) rounded-[5px] pt-1.25 pr-2 pb-1.25 pl-2 inline-flex items-center gap-1.25 [&_.pi]:text-xs"
+      >Recorded data</span
+    >
+  </div>
+  <p class="muted">{{ data.company().name }} · {{ period }}</p>
+  @if (error) {
+    <p role="alert">
+      {{ error }} <button pButton variant="text" (click)="preview(selected, page)">Retry</button>
+    </p>
+  }
+  @if (loading) {
+    <p role="status">Loading report…</p>
+  } @else {
+    <app-data-table [rows]="reportRows" [columns]="reportColumns" />
+  }
+  @if (selected !== 'Profit & Loss') {
+    <p-paginator
+      [first]="(page - 1) * 25"
+      [rows]="25"
+      [totalRecords]="total"
+      (onPageChange)="preview(selected, ($event.page ?? 0) + 1)"
+    />
+  }
+  <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
+    Figures come from saved records. File export is not available yet.
+  </p>
+</p-dialog>

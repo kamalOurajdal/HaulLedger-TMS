@@ -1,0 +1,75 @@
+<a
+  class="skip-link fixed -top-25 left-3.75 z-1000 bg-(--accent) text-[white] p-3 rounded-[7px] focus:top-2.5"
+  href="#main"
+  >Skip to content</a
+>
+@if (auth.authenticated()) {
+  <div
+    class="app-layout flex min-h-screen [&.sidebar-collapsed]:[--sidebar-width:78px]"
+    [class.sidebar-collapsed]="collapsed()"
+  >
+    <div
+      class="desktop-sidebar w-(--sidebar-width) shrink-0 [transition:width_0.2s] max-[999.01px]:hidden"
+    >
+      <app-sidebar [collapsed]="collapsed()" />
+    </div>
+    <div class="main-shell min-w-0 flex-1">
+      @defer (on immediate) {
+        <app-header [dark]="dark()" (toggleSidebar)="toggleNav()" (toggleTheme)="toggleTheme()" />
+      } @placeholder {
+        <header
+          class="topbar h-16.5 bg-(--surface) [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) flex items-center justify-between pt-0 pr-8 pb-0 pl-8 gap-5 sticky top-0 z-30 max-[1350.01px]:pt-0 max-[1350.01px]:pr-6.25 max-[1350.01px]:pb-0 max-[1350.01px]:pl-6.25 max-[999.01px]:pt-0 max-[999.01px]:pr-5.5 max-[999.01px]:pb-0 max-[999.01px]:pl-5.5 max-[999.01px]:h-15.5 max-[760.01px]:pt-0 max-[760.01px]:pr-3.75 max-[760.01px]:pb-0 max-[760.01px]:pl-3.75 max-[760.01px]:gap-2.5"
+        >
+          <span>HaulLedger</span>
+        </header>
+      }
+      <main
+        class="pt-7.75 pr-8.25 pb-6 pl-8.25 max-w-[1720px] mt-0 mr-auto mb-0 ml-auto min-h-[calc(100vh-115px)] [outline:none]! max-[1350.01px]:pt-7 max-[1350.01px]:pr-6.25 max-[1350.01px]:pb-7 max-[1350.01px]:pl-6.25 max-[999.01px]:pt-6.75 max-[999.01px]:pr-5.5 max-[999.01px]:pb-6.75 max-[999.01px]:pl-5.5 max-[480.01px]:pt-5.75 max-[480.01px]:pr-3.75 max-[480.01px]:pb-5.75 max-[480.01px]:pl-3.75"
+        id="main"
+        tabindex="-1"
+      >
+        @defer (on immediate) {
+          <app-remote-page-state part="status" />
+        }
+        <router-outlet />
+        @defer (on immediate) {
+          <app-remote-page-state part="pager" />
+        }
+      </main>
+      <footer
+        class="app-footer flex justify-between gap-5 pt-2.5 pr-8.25 pb-5 pl-8.25 text-xs text-(--muted) max-w-[1720px] mt-0 mr-auto mb-0 ml-auto [&_.pi]:text-[5px] [&_.pi]:text-[#8ba77c] [&_.pi]:mr-1 in-[.app-dark]:text-[#91a48a] max-[999.01px]:pl-5.5 max-[999.01px]:pr-5.5 max-[760.01px]:flex-col max-[760.01px]:gap-1.5 max-[760.01px]:text-center max-[760.01px]:text-xs"
+      >
+        <span
+          >HaulLedger <span class="footer-dot mt-0 mr-1.75 mb-0 ml-1.75">·</span> Know what every
+          load really makes.</span
+        >
+        <span>
+          <i aria-hidden="true" class="pi pi-circle-fill"> </i> {{ auth.company()?.name }}</span
+        >
+      </footer>
+    </div>
+  </div>
+} @else {
+  <main
+    id="main"
+    class="public-shell pt-7.75 pr-8.25 pb-6 pl-8.25 max-w-[1720px] mt-0 mr-auto mb-0 ml-auto min-h-[calc(100vh-115px)] [outline:none]! max-[1350.01px]:pt-7 max-[1350.01px]:pr-6.25 max-[1350.01px]:pb-7 max-[1350.01px]:pl-6.25 max-[999.01px]:pt-6.75 max-[999.01px]:pr-5.5 max-[999.01px]:pb-6.75 max-[999.01px]:pl-5.5 max-[480.01px]:pt-5.75 max-[480.01px]:pr-3.75 max-[480.01px]:pb-5.75 max-[480.01px]:pl-3.75"
+  >
+    <router-outlet />
+  </main>
+}
+@defer (when mobileNav) {
+  <p-drawer
+    [(visible)]="mobileNav"
+    [showCloseIcon]="true"
+    styleClass="mobile-nav [&_.p-drawer-content]:p-0! [&_.sidebar]:static [&_.sidebar]:[border-width:0px] [&_.sidebar]:size-full [&_.brand]:hidden [&_.sidebar-bottom]:mt-3.75 [&_.nav-group]:mb-3.75 max-[999.01px]:w-72.5! max-[999.01px]:[&_.sidebar]:[--sidebar-width:100%] max-[999.01px]:[&_.sidebar]:pt-0 max-[999.01px]:[&_.sidebar]:pr-4.25 max-[999.01px]:[&_.sidebar]:pb-0 max-[999.01px]:[&_.sidebar]:pl-4.25 max-[999.01px]:[&_.nav-group_a]:min-h-10 max-[999.01px]:[&_.nav-group_a]:text-sm max-[999.01px]:[&_.nav-label]:text-xs max-[999.01px]:[&_.workspace-switch_strong]:text-sm max-[999.01px]:[&_.workspace-switch_small]:text-xs max-[999.01px]:[&_.company_strong]:text-sm max-[999.01px]:[&_.company_small]:text-xs max-[999.01px]:[&_.company]:pt-3.25 max-[999.01px]:[&_.company]:pr-0 max-[999.01px]:[&_.company]:pb-3.25 max-[999.01px]:[&_.company]:pl-0 max-[999.01px]:[&_.help-link]:mb-2.5 max-[760.01px]:max-w-[90vw]"
+    header="Navigation"
+  >
+    <app-sidebar (navigate)="mobileNav = false" />
+  </p-drawer>
+}
+@defer (when actions.visible()) {
+  <app-action-dialog />
+}
+<p-toast position="bottom-right" />
+<p-confirmdialog [style]="{ width: '400px' }" />
+

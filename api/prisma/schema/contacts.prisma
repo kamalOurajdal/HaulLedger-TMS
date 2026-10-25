@@ -1,0 +1,51 @@
+model Customer {
+  id               String       @id @default(uuid()) @db.Uuid
+  companyId        String       @db.Uuid
+  company          Company      @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  name             String
+  type             CustomerType @default(BROKER)
+  mcNumber         String?
+  dotNumber        String?
+  contactName      String?
+  phone            String?
+  email            String?
+  billingEmail     String?
+  city             String?
+  state            String?
+  zip              String?
+  billingAddress   String?
+  paymentTermsDays Int          @default(30)
+  creditLimit      Decimal?     @db.Decimal(14, 2)
+  status           EntityStatus @default(ACTIVE)
+  notes            String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  load_customer    Load[]       @relation("Load_customer")
+  invoice_customer Invoice[]    @relation("Invoice_customer")
+  payment_customer Payment[]    @relation("Payment_customer")
+
+  @@unique([companyId, id])
+  @@index([companyId, createdAt])
+  @@index([companyId, name])
+}
+
+model Vendor {
+  id                       String              @id @default(uuid()) @db.Uuid
+  companyId                String              @db.Uuid
+  company                  Company             @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  name                     String
+  type                     VendorType          @default(OTHER)
+  phone                    String?
+  email                    String?
+  address                  String?
+  status                   EntityStatus        @default(ACTIVE)
+  notes                    String?
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+  expense_vendor           Expense[]           @relation("Expense_vendor")
+  fuelTransaction_vendor   FuelTransaction[]   @relation("FuelTransaction_vendor")
+  maintenanceRecord_vendor MaintenanceRecord[] @relation("MaintenanceRecord_vendor")
+
+  @@unique([companyId, id])
+  @@index([companyId, createdAt])
+}

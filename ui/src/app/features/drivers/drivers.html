@@ -1,0 +1,111 @@
+<app-page-header
+  title="Drivers"
+  subtitle="The people behind every successful delivery."
+  eyebrow="YOUR TEAM ON THE ROAD"
+>
+  <button pButton type="button" aria-label="Add driver" (click)="a.open('Add Driver')">
+    <i class="pi pi-user-plus" aria-hidden="true"></i>
+    Add driver
+  </button>
+</app-page-header>
+<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+  <app-stat label="Active drivers" [value]="'' + activeCount()" icon="pi-users" />
+  <app-stat label="On active trips" [value]="'' + onTripCount()" icon="pi-directions" />
+  <app-stat label="Available" [value]="'' + availableCount()" icon="pi-check" />
+  <app-stat
+    label="Compliance attention"
+    [value]="'' + attentionCount()"
+    icon="pi-exclamation-triangle"
+  />
+  <app-stat label="Pending settlements" [value]="'' + pendingSettlements()" [featured]="true" />
+</div>
+<div
+  class="table-toolbar standalone-toolbar flex items-center gap-2.5 pt-0 pr-0 pb-5 pl-0 flex-wrap max-[480.01px]:p-3.75 max-[480.01px]:gap-2.5 max-[480.01px]:[&_>_.search-input]:max-w-none max-[480.01px]:[&_>_.search-input]:basis-full max-[480.01px]:[&_>_.p-select]:flex-1 max-[480.01px]:[&_>_.p-select]:min-w-30"
+>
+  <div
+    class="search-input flex items-center relative flex-1 min-w-0 max-w-85 [&_>_.pi]:absolute [&_>_.pi]:left-3 [&_>_.pi]:text-(--muted) [&_>_.pi]:text-sm [&_>_.pi]:z-1 [&_>_.p-inputtext]:pl-10! [&_>_.p-inputtext]:bg-(--surface)! [&_>_.p-inputtext]:w-full in-[.p-dialog]:max-w-none"
+  >
+    <i aria-hidden="true" class="pi pi-search"></i>
+    <input
+      pInputText
+      aria-label="Search drivers"
+      placeholder="Search your team..."
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+    />
+  </div>
+  <p-select
+    [options]="statuses"
+    [ngModel]="status()"
+    (ngModelChange)="status.set($event)"
+    placeholder="All statuses"
+    [showClear]="true"
+    ariaLabel="Driver status"
+  />
+</div>
+<div class="driver-mobile hidden max-[700.01px]:grid max-[700.01px]:gap-3.5">
+  @for (d of filtered(); track d.id) {
+    <article
+      class="driver-card bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.75 [&_.truck-metrics]:grid-cols-4 [&_.truck-metrics]:mt-5.75 [&_.truck-metrics_strong]:text-base max-[1350.01px]:[&_.truck-metrics]:grid-cols-2 max-[480.01px]:p-5"
+    >
+      <div
+        class="driver-top flex items-center gap-3.25 [&_h2]:text-[17px] [&_.muted]:text-sm max-[480.01px]:[&_h2]:text-base max-[480.01px]:[&_.status]:text-xs"
+      >
+        <span
+          class="avatar driver-avatar inline-flex items-center justify-center shrink-0 rounded-[50%] bg-[#e8eee4] text-(--muted) [border-width:1px] border-solid border-[#dde5d5] text-sm font-[650] size-11.5 in-[.app-dark]:bg-[#483e31] in-[.app-dark]:border-[#5c4d37] in-[.app-dark]:text-[#d3b993]"
+          >{{ d.initials }}</span
+        >
+        <div class="min-w-0 flex-1">
+          <h2>{{ d.fullName }}</h2>
+          <span class="muted">{{ d.compliance }} · {{ d.availability }}</span>
+        </div>
+        <div class="inline-flex flex-nowrap items-center gap-2 shrink-0 [&_app-status]:inline-flex">
+          <app-status [value]="d.status" />
+          <button
+            pButton
+            type="button"
+            size="small"
+            severity="secondary"
+            variant="text"
+            [attr.aria-label]="'Edit ' + d.fullName"
+            (click)="a.open('Edit Driver', d.id)"
+          >
+            <i class="pi pi-pencil" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <a class="block" [routerLink]="'/drivers/' + d.id">
+      <div
+        class="truck-metrics grid grid-cols-3 gap-[22px_10px] pt-5 pr-0 pb-5 pl-0 [border-top-width:1px] [border-top-style:solid] border-t-(--border) [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mb-1.25 [&_strong]:text-[18px] [&_strong]:[letter-spacing:-0.4px] [&_strong]:font-[550] max-[760.01px]:[&_strong]:text-[20px] max-[480.01px]:gap-[20px_9px] max-[480.01px]:[&_strong]:text-[17px] max-[480.01px]:[&_small]:text-xs"
+      >
+        <div>
+          <small>Current truck</small>
+          <strong>{{ d.currentTruck }}</strong>
+        </div>
+        <div>
+          <small>Current trip</small>
+          <strong>{{ d.currentTrip }}</strong>
+        </div>
+        <div>
+          <small>Default pay</small>
+          <strong>{{ d.defaultPay }}</strong>
+        </div>
+        <div>
+          <small>Compliance</small>
+          <strong>{{ d.compliance }}</strong>
+        </div>
+      </div>
+      </a>
+    </article>
+  }
+</div>
+<section
+  class="driver-desktop bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden max-[700.01px]:hidden"
+>
+  <app-data-table
+    [rows]="filtered()"
+    [columns]="columns"
+    action="Edit"
+    (activate)="a.open('Edit Driver', $event.id)"
+  />
+</section>

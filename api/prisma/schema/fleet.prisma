@@ -1,0 +1,105 @@
+model Truck {
+  id                            String                    @id @default(uuid()) @db.Uuid
+  companyId                     String                    @db.Uuid
+  company                       Company                   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  unitNumber                    String
+  vin                           String?
+  plate                         String?
+  year                          Int?
+  make                          String?
+  model                         String?
+  status                        AssetStatus               @default(AVAILABLE)
+  odometer                      Decimal?                  @db.Decimal(14, 2)
+  averageMpg                    Decimal?                  @db.Decimal(8, 3)
+  state                         String?
+  registrationExpiration        DateTime?                 @db.Date
+  inspectionExpiration          DateTime?                 @db.Date
+  insuranceExpiration           DateTime?                 @db.Date
+  currentLocation               String?
+  createdAt                     DateTime                  @default(now())
+  updatedAt                     DateTime                  @updatedAt
+  trip_truck                    Trip[]                    @relation("Trip_truck")
+  expense_truck                 Expense[]                 @relation("Expense_truck")
+  fuelTransaction_truck         FuelTransaction[]         @relation("FuelTransaction_truck")
+  maintenanceRecord_truck       MaintenanceRecord[]       @relation("MaintenanceRecord_truck")
+  maintenanceSchedule_truck     MaintenanceSchedule[]     @relation("MaintenanceSchedule_truck")
+  tripJurisdictionMileage_truck TripJurisdictionMileage[] @relation("TripJurisdictionMileage_truck")
+
+  @@unique([companyId, id])
+  @@unique([companyId, unitNumber])
+  @@index([companyId, createdAt])
+}
+
+model Trailer {
+  id                          String                @id @default(uuid()) @db.Uuid
+  companyId                   String                @db.Uuid
+  company                     Company               @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  unitNumber                  String
+  type                        EquipmentType         @default(DRY_VAN)
+  vin                         String?
+  plate                       String?
+  year                        Int?
+  make                        String?
+  model                       String?
+  status                      AssetStatus           @default(AVAILABLE)
+  registrationExpiration      DateTime?             @db.Date
+  inspectionExpiration        DateTime?             @db.Date
+  createdAt                   DateTime              @default(now())
+  updatedAt                   DateTime              @updatedAt
+  trip_trailer                Trip[]                @relation("Trip_trailer")
+  expense_trailer             Expense[]             @relation("Expense_trailer")
+  maintenanceRecord_trailer   MaintenanceRecord[]   @relation("MaintenanceRecord_trailer")
+  maintenanceSchedule_trailer MaintenanceSchedule[] @relation("MaintenanceSchedule_trailer")
+
+  @@unique([companyId, id])
+  @@unique([companyId, unitNumber])
+  @@index([companyId, createdAt])
+}
+
+model Driver {
+  perDiemConfig                  DriverPerDiemConfig?
+  id                             String                    @id @default(uuid()) @db.Uuid
+  companyId                      String                    @db.Uuid
+  company                        Company                   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  firstName                      String
+  lastName                       String
+  phone                          String?
+  email                          String?
+  employeeNumber                 String?
+  engagementType                 EngagementType            @default(EMPLOYEE)
+  status                         DriverStatus              @default(ACTIVE)
+  hireDate                       DateTime?                 @db.Date
+  homeLocation                   String?
+  notes                          String?
+  endorsements                   String[]                  @default([])
+  salaryPeriod                   String?
+  customPayDescription           String?
+  payNotes                       String?
+  emergencyContactName           String?
+  emergencyContactPhone          String?
+  emergencyContactRelationship   String?
+  cdlNumber                      String?
+  cdlState                       String?
+  cdlClass                       String?
+  cdlExpiration                  DateTime?                 @db.Date
+  medicalCardExpiration          DateTime?                 @db.Date
+  defaultPayMethod               PayMethod                 @default(PER_MILE)
+  defaultPayRate                 Decimal                   @default(0.65) @db.Decimal(12, 4)
+  defaultReimbursementPercent    Decimal                   @default(100) @db.Decimal(5, 2)
+  defaultDeductionPercent        Decimal                   @default(100) @db.Decimal(5, 2)
+  userId                         String?                   @db.Uuid
+  user                           User?                     @relation("Driver_user", fields: [companyId, userId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt                      DateTime                  @default(now())
+  updatedAt                      DateTime                  @updatedAt
+  trip_driver                    Trip[]                    @relation("Trip_driver")
+  expense_driver                 Expense[]                 @relation("Expense_driver")
+  driverExpenseAdjustment_driver DriverExpenseAdjustment[] @relation("DriverExpenseAdjustment_driver")
+  fuelTransaction_driver         FuelTransaction[]         @relation("FuelTransaction_driver")
+  driverSettlement_driver        DriverSettlement[]        @relation("DriverSettlement_driver")
+  perDiemEntry_driver            PerDiemEntry[]            @relation("PerDiemEntry_driver")
+
+  @@unique([companyId, id])
+  @@unique([companyId, employeeNumber])
+  @@unique([companyId, userId])
+  @@index([companyId, createdAt])
+}

@@ -1,0 +1,282 @@
+<app-page-header
+  title="Settings"
+  subtitle="Make HaulLedger work the way you do."
+  eyebrow="YOUR WORKSPACE"
+/>
+@if (error()) {
+  <p class="error-text" role="alert">{{ error() }}</p>
+}
+<div
+  class="settings-layout grid grid-cols-[190px_minmax(0,800px)] gap-7.5 [align-items:start] max-[1350.01px]:gap-5 max-[1350.01px]:grid-cols-[170px_minmax(0,1fr)] max-[760.01px]:grid-cols-[1fr] max-[760.01px]:gap-4.5"
+>
+  <nav
+    class="settings-nav flex flex-col gap-1.25 [&_button]:flex [&_button]:items-center [&_button]:gap-3 [&_button]:[border-width:0px] [&_button]:bg-[none] [&_button]:pt-3 [&_button]:pr-3.75 [&_button]:pb-3 [&_button]:pl-3.75 [&_button]:text-(--muted) [&_button]:text-left [&_button]:rounded-[7px] [&_button]:text-sm [&_button.active]:bg-(--accent-soft) [&_button.active]:text-(--accent) [&_button.active]:font-[550] max-[760.01px]:flex-row max-[760.01px]:overflow-auto max-[760.01px]:pb-1.75 max-[760.01px]:[&_button]:whitespace-nowrap max-[760.01px]:[&_button]:p-2.5 max-[760.01px]:[&_button]:text-sm max-[760.01px]:[&_button_.pi]:text-sm"
+    aria-label="Settings sections"
+  >
+    @for (t of sections; track t.name) {
+      <button [class.active]="section === t.name" (click)="selectSection(t.name)">
+        <i aria-hidden="true" [class]="'pi ' + t.icon"> </i>{{ t.name }}
+      </button>
+    }
+  </nav>
+  <section
+    class="panel-pad settings-content bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-7.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75 [&_>_h2]:text-[18px] max-[1100.01px]:p-6.25 max-[760.01px]:p-5.75"
+  >
+    @switch (section) {
+      @case ('Per Diem') { <app-company-per-diem-policy /> }
+      @case ('Profitability') {
+        <section
+          class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+        >
+          <h2>Profitability defaults</h2>
+          <div
+            class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
+          >
+            <div
+              class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+            >
+              <label for="allocation-default">Default cost allocation</label
+              ><p-select
+                inputId="allocation-default"
+                [options]="allocationOptions"
+                optionLabel="label"
+                optionValue="value"
+                [(ngModel)]="profitability.allocationMethod"
+              />
+            </div>
+            <div
+              class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+            >
+              <label for="target-profit">Target profit / mile ($)</label
+              ><input
+                pInputText
+                id="target-profit"
+                type="number"
+                min="0"
+                step=".01"
+                [(ngModel)]="profitability.targetProfitPerMile"
+              />
+            </div>
+            <div
+              class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+            >
+              <label for="operating-allowance">Additional operating allowance / mile ($)</label
+              ><input
+                pInputText
+                id="operating-allowance"
+                type="number"
+                min="0"
+                step=".01"
+                [(ngModel)]="profitability.operatingCostPerMile"
+              /><small>Only include costs not already recorded as expenses.</small>
+            </div>
+          </div>
+          <button pButton [disabled]="busy()" (click)="saveProfitability()">Save settings</button>
+        </section>
+      }
+      @case ('IFTA Preferences') {
+        <section
+          class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+        >
+          <h2>IFTA preparation</h2>
+          <p>
+            Miles and US gallons are used for quarterly summaries. DEF purchases are excluded.
+            Mileage sources are identified in each quarter.
+          </p>
+          <p>
+            IFTA values are estimates based on recorded mileage and fuel data. Verify before filing.
+          </p>
+        </section>
+      }
+
+      @case ('Expense Categories') {
+        <app-expense-categories />
+      }
+      @case ('Company') {
+        <h2>Company details</h2>
+        <p class="muted">The business behind your operation.</p>
+        <div
+          class="company-settings-logo flex items-center gap-3.25 mt-6.75 mr-0 mb-7.5 ml-0 pb-6.25 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_.avatar]:bg-[#e9eee3] [&_.avatar]:[border-width:1px] [&_.avatar]:border-solid [&_.avatar]:border-[#dfe6d6] [&_.avatar]:text-(--muted) [&_.avatar]:text-sm [&_.avatar]:size-11.75 [&_small]:block [&_small]:text-(--muted) [&_small]:mt-0.75 [&_small]:text-xs [.app-dark_&_.avatar]:bg-[#2a392b] [.app-dark_&_.avatar]:text-[#b7c8a4] [.app-dark_&_.avatar]:border-[#394b36]"
+        >
+          <span
+            class="avatar inline-flex items-center justify-center shrink-0 rounded-[50%] bg-[#eee4d7] text-[#8c7154] [border-width:1px] border-solid border-[#e6d8c7] text-xs font-[650] size-8 in-[.app-dark]:bg-[#483e31] in-[.app-dark]:border-[#5c4d37] in-[.app-dark]:text-[#d3b993]"
+            >{{ data.auth.initials() }}</span
+          >
+          <div>
+            <strong>{{ data.company().name }}</strong>
+            <small>{{ data.auth.user()?.email }}</small>
+          </div>
+        </div>
+        <form (ngSubmit)="save()">
+          <div
+            class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
+          >
+            @for (f of companyFields; track f.key) {
+              <div
+                class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+                [class.full]="f.key === 'address'"
+              >
+                <label [for]="'company-' + f.key">{{ f.label }}</label>
+                <input
+                  pInputText
+                  [id]="'company-' + f.key"
+                  [type]="f.key === 'email' ? 'email' : 'text'"
+                  [name]="f.key"
+                  [(ngModel)]="company[f.key]"
+                  [required]="f.key === 'name'"
+                />
+              </div>
+            }
+          </div>
+          <div
+            class="dialog-footer flex justify-end gap-2.5 pt-6 mt-6 [border-top-width:1px] [border-top-style:solid] border-t-(--border)"
+          >
+            <button pButton type="submit" aria-label="Save changes" [disabled]="busy()">
+              Save changes
+            </button>
+          </div>
+        </form>
+      }
+      @case ('Preferences') {
+        <h2>Preferences</h2>
+        <p class="muted">A familiar view of your operation.</p>
+        <div
+          class="preference-row flex justify-between items-center pt-5.75 pr-0 pb-5.75 pl-0 gap-6.25 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 max-[480.01px]:gap-3.75 max-[480.01px]:[&_h3]:text-base max-[480.01px]:[&_p]:text-sm max-[480.01px]:[&_.p-select]:min-w-25"
+        >
+          <div>
+            <h3>Distance</h3>
+            <p>Used throughout loads and reporting</p>
+          </div>
+          <p-select [options]="['Miles']" [(ngModel)]="distance" ariaLabel="Distance unit" />
+        </div>
+        <div
+          class="preference-row flex justify-between items-center pt-5.75 pr-0 pb-5.75 pl-0 gap-6.25 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 max-[480.01px]:gap-3.75 max-[480.01px]:[&_h3]:text-base max-[480.01px]:[&_p]:text-sm max-[480.01px]:[&_.p-select]:min-w-25"
+        >
+          <div>
+            <h3>Currency</h3>
+            <p>Revenue, expenses, and rates</p>
+          </div>
+          <p-select [options]="['USD']" [(ngModel)]="currency" ariaLabel="Currency" />
+        </div>
+        <div
+          class="preference-row flex justify-between items-center pt-5.75 pr-0 pb-5.75 pl-0 gap-6.25 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 max-[480.01px]:gap-3.75 max-[480.01px]:[&_h3]:text-base max-[480.01px]:[&_p]:text-sm max-[480.01px]:[&_.p-select]:min-w-25"
+        >
+          <div>
+            <h3>Fuel</h3>
+            <p>Volume and efficiency</p>
+          </div>
+          <p-select [options]="['Gallons']" [(ngModel)]="fuel" ariaLabel="Fuel unit" />
+        </div>
+        <div
+          class="preference-row flex justify-between items-center pt-5.75 pr-0 pb-5.75 pl-0 gap-6.25 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 max-[480.01px]:gap-3.75 max-[480.01px]:[&_h3]:text-base max-[480.01px]:[&_p]:text-sm max-[480.01px]:[&_.p-select]:min-w-25"
+        >
+          <div>
+            <h3>Appearance</h3>
+            <p>Use the sun / moon control in the header to switch themes.</p>
+          </div>
+          <i aria-hidden="true" class="pi pi-palette"> </i>
+        </div>
+        <div
+          class="dialog-footer flex justify-end gap-2.5 pt-6 mt-6 [border-top-width:1px] [border-top-style:solid] border-t-(--border)"
+        >
+          <button pButton type="button" aria-label="Save preferences" disabled>
+            Units are fixed for this workspace
+          </button>
+        </div>
+      }
+      @case ('Driver Defaults') {
+        <h2>Driver defaults</h2>
+        <p class="muted">
+          Used when you create a new driver. Existing drivers keep their own values.
+        </p>
+        <form (ngSubmit)="saveDriverDefaults()">
+          <div
+            class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
+          >
+            <div
+              class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+            >
+              <label for="default-reimburse">Default reimbursement rate</label>
+              <div
+                class="rate-field flex items-center gap-2 [&_input]:flex-1 [&_input]:min-w-0 [&_span]:text-(--muted) [&_span]:whitespace-nowrap [&_small]:text-(--muted) [&_small]:whitespace-nowrap"
+              >
+                <input
+                  pInputText
+                  id="default-reimburse"
+                  name="reimburse"
+                  type="number"
+                  min="0"
+                  max="100"
+                  [(ngModel)]="driverDefaultsForm.defaultReimbursementPercent"
+                />
+                <small>%</small>
+              </div>
+            </div>
+            <div
+              class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+            >
+              <label for="default-deduct">Default deduction rate</label>
+              <div
+                class="rate-field flex items-center gap-2 [&_input]:flex-1 [&_input]:min-w-0 [&_span]:text-(--muted) [&_span]:whitespace-nowrap [&_small]:text-(--muted) [&_small]:whitespace-nowrap"
+              >
+                <input
+                  pInputText
+                  id="default-deduct"
+                  name="deduct"
+                  type="number"
+                  min="0"
+                  max="100"
+                  [(ngModel)]="driverDefaultsForm.defaultDeductionPercent"
+                />
+                <small>%</small>
+              </div>
+            </div>
+
+            <div
+              class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_textarea]:[border-width:1px] [&_textarea]:border-solid [&_textarea]:border-(--border) [&_textarea]:rounded-md [&_textarea]:p-2.5 [&_textarea]:bg-(--surface) [&_textarea]:text-(--text) [&_textarea]:resize-y [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+            >
+              <label for="compliance-days">Compliance warning days</label>
+              <input
+                pInputText
+                id="compliance-days"
+                name="warningDays"
+                type="number"
+                min="1"
+                [(ngModel)]="driverDefaultsForm.complianceWarningDays"
+              />
+            </div>
+          </div>
+          <div
+            class="dialog-footer flex justify-end gap-2.5 pt-6 mt-6 [border-top-width:1px] [border-top-style:solid] border-t-(--border)"
+          >
+            <button pButton type="submit" [disabled]="busy()">Save defaults</button>
+          </div>
+        </form>
+      }
+      @case ('Team') {
+        <h2>Your team</h2>
+        @if (teamLoading()) {
+          <p role="status">Loading team…</p>
+        }
+        @for (member of team(); track member.id) {
+          <div
+            class="team-member flex items-center gap-3 pt-5.75 pr-0 pb-5.75 pl-0 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_small]:block [&_small]:text-(--muted) [&_small]:mt-0.75 [&_small]:text-xs [&_app-status]:ml-auto"
+          >
+            <span
+              class="avatar inline-flex items-center justify-center shrink-0 rounded-[50%] bg-[#eee4d7] text-[#8c7154] [border-width:1px] border-solid border-[#e6d8c7] text-xs font-[650] size-8 in-[.app-dark]:bg-[#483e31] in-[.app-dark]:border-[#5c4d37] in-[.app-dark]:text-[#d3b993]"
+              >{{ member.firstName[0] }}{{ member.lastName[0] }}</span
+            >
+            <div>
+              <strong>{{ member.firstName }} {{ member.lastName }}</strong
+              ><small>{{ member.email }}</small>
+            </div>
+            <app-status [value]="member.role" />
+          </div>
+        }
+        <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
+          Team invitations are not available yet.
+        </p>
+      }
+    }
+  </section>
+</div>

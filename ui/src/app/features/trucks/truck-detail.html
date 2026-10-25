@@ -1,0 +1,227 @@
+@if (truck(); as t) {
+  <a
+    routerLink="/trucks"
+    class="back-link text-sm text-(--muted) flex items-center gap-1.75 mb-4.75 [&_.pi]:text-xs"
+  >
+    <i aria-hidden="true" class="pi pi-arrow-left"> </i> Your fleet</a
+  >
+  <app-page-header [title]="t.name" [subtitle]="t.model" eyebrow="TRUCK PERFORMANCE">
+    <app-status [value]="t.status" />
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      variant="outlined"
+      aria-label="Edit truck"
+      (click)="a.open('Edit Truck', t.id)"
+    >
+      <i class="pi pi-pencil" aria-hidden="true"></i>
+      Edit truck
+    </button>
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      variant="outlined"
+      aria-label="Add expense"
+      (click)="a.open('Add Expense', t.id)"
+    >
+      <i class="pi pi-plus" aria-hidden="true"></i>
+      Add expense
+    </button>
+    <button
+      pButton
+      type="button"
+      aria-label="Log service"
+      (click)="a.open('Add Maintenance', t.id)"
+    >
+      <i class="pi pi-wrench" aria-hidden="true"></i>
+      Log service
+    </button>
+  </app-page-header>
+  <div
+    class="truck-context flex gap-7 flex-wrap mt-0 mr-0 mb-6.25 ml-0 text-sm text-(--muted) [&_span]:flex [&_span]:gap-1.75 [&_span]:items-center [&_.pi]:text-sm max-[480.01px]:gap-3.75"
+  >
+    <span> <i aria-hidden="true" class="pi pi-user"> </i> {{ t.driver }}</span>
+    <span>
+      <i aria-hidden="true" class="pi pi-gauge"> </i> {{ t.odometer | number }} mi odometer</span
+    >
+    <span> <i aria-hidden="true" class="pi pi-map-marker"> </i> {{ t.location }}</span>
+  </div>
+  <p-tabs value="Overview">
+    <p-tablist>
+      @for (
+        tab of ['Overview', 'Trips', 'Loads', 'Expenses', 'Fuel', 'Maintenance', 'Documents'];
+        track tab
+      ) {
+        <p-tab [value]="tab">{{ tab }}</p-tab>
+      }
+    </p-tablist>
+    <p-tabpanels>
+      <p-tabpanel value="Overview">
+        <div
+          class="overview-kpis grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7"
+        >
+          <app-stat
+            label="Recorded revenue"
+            [value]="t.revenue | currency: 'USD' : 'symbol' : '1.0-0'"
+          />
+          <app-stat
+            label="Estimated profit"
+            [value]="t.profit | currency: 'USD' : 'symbol' : '1.0-0'"
+            [featured]="true"
+          />
+          <app-stat label="Miles" [value]="t.miles | number" icon="pi-map" />
+          <app-stat label="Fuel economy" [value]="t.mpg + ' MPG'" icon="pi-gauge" />
+          <app-stat label="Cost / mile" [value]="(t.miles ? t.expenses / t.miles : 0) | currency" />
+          <app-stat
+            label="Deadhead"
+            [value]="finance().deadheadMiles / (finance().totalMiles || 1) | percent: '1.1-1'"
+            note="Recorded trip miles"
+            icon="pi-directions"
+          />
+        </div>
+        <div
+          class="detail-grid mt grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5.5 mt-5.5 max-[1100.01px]:grid-cols-[1fr] max-[1100.01px]:[&_>_.stack:last-child]:grid max-[1100.01px]:[&_>_.stack:last-child]:grid-cols-[1fr_1fr] max-[1100.01px]:[&_>_.stack:last-child]:[align-items:start] max-[760.01px]:[&_>_.stack:last-child]:flex *:min-w-0"
+        >
+          <div class="stack flex flex-col gap-5 min-w-0">
+            <section
+              class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+            >
+              <h2>Recorded mileage</h2>
+              <dl
+                class="financial-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-3.25 [&_>_div]:pr-0 [&_>_div]:pb-3.25 [&_>_div]:pl-0 [&_>_div]:text-sm [&_>_div]:[border-bottom-width:1px] [&_>_div]:[border-bottom-style:solid] [&_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&_>_div:last-child]:[border-width:0px] max-[480.01px]:[&_>_div]:text-sm"
+              >
+                <div>
+                  <dt>Loaded miles</dt>
+                  <dd>{{ finance().loadedMiles | number }}</dd>
+                </div>
+                <div>
+                  <dt>Deadhead miles</dt>
+                  <dd>{{ finance().deadheadMiles | number }}</dd>
+                </div>
+              </dl>
+              <a
+                class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
+                routerLink="/maintenance"
+                >View maintenance schedules</a
+              >
+            </section>
+            <section
+              class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+            >
+              <div
+                class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+              >
+                <h2>Recent loads</h2>
+                <a
+                  class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
+                  routerLink="/loads"
+                  >View all</a
+                >
+              </div>
+              <app-load-table [loads]="loads()" [compact]="true" [paginate]="false" />
+            </section>
+          </div>
+          <section
+            class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+          >
+            <h2>Truck information</h2>
+            <dl
+              class="detail-list vertical mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-2.5 [&_>_div]:pr-0 [&_>_div]:pb-2.5 [&_>_div]:pl-0 [&_>_div]:text-sm [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&.vertical_>_div]:flex-col [&.vertical_>_div]:gap-1.25 [&.vertical_>_div]:pt-3.75 [&.vertical_>_div]:pr-0 [&.vertical_>_div]:pb-3.75 [&.vertical_>_div]:pl-0 [&.vertical_>_div]:[border-bottom-width:1px] [&.vertical_>_div]:[border-bottom-style:solid] [&.vertical_>_div]:border-b-(--border) [&.vertical_dd]:text-left max-[480.01px]:[&_>_div]:text-sm"
+            >
+              <div>
+                <dt>VIN</dt>
+                <dd>{{ t.vin || 'Not recorded' }}</dd>
+              </div>
+              <div>
+                <dt>Plate</dt>
+                <dd>{{ t.state }} · {{ t.plateNumber || 'Not recorded' }}</dd>
+              </div>
+              <div>
+                <dt>Year / make / model</dt>
+                <dd>{{ t.model }}</dd>
+              </div>
+              <div>
+                <dt>Odometer</dt>
+                <dd>{{ t.odometer | number }} mi</dd>
+              </div>
+              <div>
+                <dt>Trailer</dt>
+                <dd>
+                  @for (tr of data.trailers(); track tr.id) {
+                    @if (activeTrailerForTruck(t.id) === tr.id) {
+                      <a [routerLink]="'/trailers/' + tr.id">{{ tr.unitNumber }} · {{ tr.type }}</a>
+                    }
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>Insurance expiration</dt>
+                <dd>{{ (t.insuranceExpiration | date) || 'Not recorded' }}</dd>
+              </div>
+              <div>
+                <dt>Registration expiration</dt>
+                <dd>{{ (t.registrationExpiration | date) || 'Not recorded' }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      </p-tabpanel>
+      <p-tabpanel value="Trips"
+        ><section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table [rows]="trips()" [columns]="tripColumns" /></section></p-tabpanel
+      ><p-tabpanel value="Loads">
+        <section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-load-table [loads]="loads()" />
+        </section>
+      </p-tabpanel>
+      <p-tabpanel value="Expenses">
+        <section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table [rows]="expenses()" [columns]="expenseColumns" />
+        </section>
+      </p-tabpanel>
+      <p-tabpanel value="Fuel">
+        <section
+          class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+        >
+          <h2>Recorded fuel purchases</h2>
+
+          <app-data-table [rows]="fuel()" [columns]="fuelColumns" />
+        </section>
+      </p-tabpanel>
+      <p-tabpanel value="Maintenance">
+        <section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table [rows]="maintenance()" [columns]="maintenanceColumns" />
+        </section>
+      </p-tabpanel>
+      <p-tabpanel value="Documents">
+        <section
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+        >
+          <app-data-table
+            [rows]="documents()"
+            [columns]="documentColumns"
+            action="Review"
+            (activate)="reviewDocuments()"
+          />
+        </section>
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+} @else {
+  <app-empty title="Truck not found" description="Choose a truck from your fleet." />
+  <a
+    routerLink="/trucks"
+    class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
+    >View fleet</a
+  >
+}

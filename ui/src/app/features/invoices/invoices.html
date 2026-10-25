@@ -1,0 +1,36 @@
+<app-page-header
+  title="Invoices"
+  subtitle="From delivered freight to collected revenue."
+  eyebrow="FINANCE"
+  ><a pButton severity="secondary" variant="outlined" routerLink="/payments">Payments</a
+  ><button pButton (click)="a.open('Create Invoice')">Create Invoice</button></app-page-header
+>
+<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+  <app-stat label="Outstanding" [value]="outstanding() | currency" />
+  <app-stat label="Due this week" [value]="due() | currency" />
+  <app-stat label="Overdue" [value]="overdue() | currency" />
+  <app-stat label="Paid this month" [value]="paid() | currency" />
+</div>
+<section
+  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+>
+  <div
+    class="filter-bar flex items-center flex-wrap gap-3 pt-4.5 pr-5 pb-4.5 pl-5 [&_>_input]:min-w-45 [&_>_input]:flex-1 [&_.p-select]:min-w-40 [&_.p-select]:max-w-full max-[700.01px]:p-3.5 max-[700.01px]:gap-2 max-[700.01px]:*:max-w-full max-[700.01px]:[&_.p-select]:flex-1 max-[700.01px]:[&_.p-select]:min-w-32.5"
+  >
+    <input
+      pInputText
+      aria-label="Search invoices"
+      placeholder="Search invoice or customer…"
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+    /><p-select
+      [options]="statuses"
+      [ngModel]="status()"
+      (ngModelChange)="status.set($event)"
+      placeholder="All statuses"
+      ariaLabel="Invoice status"
+      [showClear]="true"
+    />
+  </div>
+  <app-data-table [rows]="rows()" [columns]="columns" />
+</section>

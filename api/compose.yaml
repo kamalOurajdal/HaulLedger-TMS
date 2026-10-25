@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: haulledger
+      POSTGRES_PASSWORD: local-dev-only
+      POSTGRES_DB: haulledger_dev
+    ports:
+      - '127.0.0.1:55432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U haulledger -d haulledger_dev']
+      interval: 5s
+      retries: 10
+volumes:
+  postgres_data:

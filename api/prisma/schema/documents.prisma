@@ -1,0 +1,61 @@
+model Document {
+  id                 String         @id @default(uuid()) @db.Uuid
+  companyId          String         @db.Uuid
+  company            Company        @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  type               DocumentType   @default(OTHER)
+  fileName           String
+  storageKey         String
+  mimeType           String?
+  size               Int?
+  status             DocumentStatus @default(UPLOADED)
+  loadId             String?        @db.Uuid
+  load               Load?          @relation("Document_load", fields: [companyId, loadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  tripId             String?        @db.Uuid
+  trip               Trip?          @relation("Document_trip", fields: [companyId, tripId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  expenseId          String?        @db.Uuid
+  expense            Expense?       @relation("Document_expense", fields: [companyId, expenseId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  inboxItem_document InboxItem[]    @relation("InboxItem_document")
+
+  @@unique([companyId, id])
+  @@unique([companyId, storageKey])
+  @@index([companyId, createdAt])
+}
+
+model InboxItem {
+  id                         String             @id @default(uuid()) @db.Uuid
+  companyId                  String             @db.Uuid
+  company                    Company            @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  source                     InboxSource
+  rawText                    String?
+  status                     InboxStatus        @default(NEW)
+  receivedAt                 DateTime           @default(now())
+  documentId                 String?            @db.Uuid
+  document                   Document?          @relation("InboxItem_document", fields: [companyId, documentId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt                  DateTime           @default(now())
+  updatedAt                  DateTime           @updatedAt
+  extractionResult_inboxItem ExtractionResult[] @relation("ExtractionResult_inboxItem")
+
+  @@unique([companyId, id])
+  @@index([companyId, createdAt])
+  @@index([companyId, status])
+}
+
+model ExtractionResult {
+  id             String    @id @default(uuid()) @db.Uuid
+  companyId      String    @db.Uuid
+  company        Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  field          String
+  extractedValue String
+  confidence     Decimal   @db.Decimal(5, 4)
+  confirmed      Boolean   @default(false)
+  inboxItemId    String    @db.Uuid
+  inboxItem      InboxItem @relation("ExtractionResult_inboxItem", fields: [companyId, inboxItemId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([companyId, id])
+  @@unique([companyId, inboxItemId, field])
+  @@index([companyId, createdAt])
+}

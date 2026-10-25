@@ -1,0 +1,87 @@
+<app-page-header
+  title="IFTA preparation"
+  subtitle="Review recorded mileage and diesel purchases by quarter."
+  eyebrow="TAX & REPORTING"
+  ><p-select
+    [options]="years"
+    [ngModel]="year()"
+    (ngModelChange)="year.set($event)"
+    ariaLabel="IFTA year" /><p-select
+    [options]="quarters"
+    [ngModel]="quarter()"
+    (ngModelChange)="quarter.set($event)"
+    ariaLabel="IFTA quarter"
+/></app-page-header>
+<div
+  class="soft-callout flex gap-3.5 items-start bg-(--accent-soft) [border-width:1px] border-solid border-[#dce9df] rounded-lg p-4.75 [&_>_.pi]:mt-0.75 [&_>_.pi]:text-(--accent) [&_>_.pi]:text-[17px] [&_h3]:text-base [&_h3]:mb-1.5 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:leading-[1.7] [&_.p-button]:mt-1.25 [&_.text-link]:mt-2 [&_>_div]:flex-1 [&_>_a]:self-center [&_>_a]:whitespace-nowrap in-[.app-dark]:border-[#3b513d] max-[760.01px]:flex-wrap max-[760.01px]:[&_>_.text-link]:ml-7.5"
+>
+  <i class="pi pi-info-circle" aria-hidden="true"></i>
+  <div>
+    <h3>Preparation totals from recorded mileage and fuel.</h3>
+    <p>
+      DEF is excluded. Tax rates, tax due, credits, exemptions, and filing are not calculated.
+      Review source records before filing.
+    </p>
+  </div>
+</div>
+@if (error()) {
+  <p role="alert">{{ error() }} <button pButton variant="text" (click)="load()">Retry</button></p>
+}
+@if (summary(); as s) {
+  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+    <app-stat label="Total miles" [value]="s.totalMiles | number" /><app-stat
+      label="Diesel gallons"
+      [value]="s.totalGallons | number: '1.1-1'"
+    /><app-stat
+      label="Gallons without state"
+      [value]="s.unassignedGallons | number: '1.1-1'"
+    /><app-stat label="Jurisdictions" [value]="'' + s.jurisdictions.length" /><app-stat
+      label="Tax calculation"
+      value="Not calculated"
+    />
+  </div>
+}
+<section
+  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+>
+  <p-tabs [value]="tab()" (valueChange)="tab.set('' + $event)"
+    ><p-tablist
+      ><p-tab value="summary">Summary</p-tab><p-tab value="mileage">Mileage</p-tab
+      ><p-tab value="fuel">Fuel</p-tab><p-tab value="exceptions">Exceptions</p-tab></p-tablist
+    ></p-tabs
+  >
+  @if (loading()) {
+    <p class="panel-pad p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75" role="status">
+      Loading quarter…
+    </p>
+  } @else if (tab() === 'summary') {
+    <app-data-table [rows]="summary()?.jurisdictions ?? []" [columns]="columns" />
+  } @else if (tab() === 'exceptions') {
+    @for (e of exceptions(); track e.id) {
+      <a
+        class="exception-row flex gap-5 items-center justify-between pt-4.5 pr-0 pb-4.5 pl-0 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_p]:mt-1.75 [&_p]:mr-0 [&_p]:mb-1.75 [&_p]:ml-0 [&_p]:text-sm [&_p]:text-(--muted)"
+        [routerLink]="e.route"
+        ><i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+        <div>
+          <strong>{{ e.type }}</strong>
+          <p>{{ e.detail }}</p>
+        </div></a
+      >
+    } @empty {
+      <app-empty
+        title="No recorded exceptions"
+        description="Review the quarter's source data before filing."
+      />
+    }
+  } @else {
+    <app-data-table [rows]="rows()" [columns]="tab() === 'fuel' ? fuelColumns : mileageColumns" />
+  }
+  @if (tab() !== 'summary') {
+    <p-paginator
+      [first]="(page() - 1) * 25"
+      [rows]="25"
+      [totalRecords]="total()"
+      (onPageChange)="load(year(), quarter(), tab(), ($event.page ?? 0) + 1)"
+    />
+  }
+</section>

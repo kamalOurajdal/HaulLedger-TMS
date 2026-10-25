@@ -1,0 +1,174 @@
+# HaulLedger API
+
+NestJS 12 modular monolith for commercial loads, physical dispatch, operating expenses, customer billing, driver settlements, and IFTA preparation. It preserves the starter's TypeScript 6 and Vitest stack. PostgreSQL 17 and Prisma 7 provide persistence; money is stored as `NUMERIC` and calculated with `Prisma.Decimal`.
+
+## Local setup
+
+Requires Node 24.11+ and Docker Compose, or an existing PostgreSQL database.
+
+```bash
+npm ci
+cp .env.example .env
+docker compose up -d postgres
+npm run prisma:generate
+npm run prisma:deploy
+npm run prisma:seed
+npm run dev
+```
+
+The example database listens on `localhost:55432`. Its credentials are for local development only. `prisma:seed` refuses production, creates a dedicated development tenant, and prints its company and owner UUIDs. Repeating it leaves existing tenant records unchanged.
+
+- API: `http://localhost:3000/api/v1`
+- Swagger UI: `http://localhost:3000/api/docs`
+- OpenAPI JSON: `http://localhost:3000/api/docs-json`
+- Public health: `GET /api/v1/health`
+
+Authentication is **disabled and denies access by default**. To use the seeded owner locally, set these values in your ignored `.env` and restart:
+
+```dotenv
+AUTH_MODE=development
+DEV_USER_ID=<ownerId printed by seed>
+DEV_AUTH_TOKEN=<random local token of at least 32 characters>
+```
+
+Send `Authorization: Bearer <your local token>`, including through Swagger's **Authorize** button. Generate a local token with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Development credentials are rejected in production. The Angular UI currently remains mock-backed; replacing its repository implementations with HTTP adapters is a separate integration step.
+
+## Architecture and invariants
+
+`src/modules/` owns business capabilities. Controllers only handle HTTP input and delegate to application services. `common/domain/` contains pure Decimal calculations and route validation. `database/` owns Prisma lifecycle, serializable transactions with bounded retries, business-number sequences, audit writes, and reference validation. Schemas are split across files in `prisma/schema/` by domain.
+
+| Module                       | Responsibility                                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Auth, companies, users       | Verified identity, tenant context, roles and tenant administration                                            |
+| Customers, vendors, fleet    | Commercial parties and independently managed trucks, trailers, drivers                                        |
+| Loads                        | Customer revenue and ordered commercial stop requirements                                                     |
+| Trips and dispatch           | Asset assignments, retained load assignment history, physical stops and segments                              |
+| Expenses                     | Operating-cost ledger, categories, allocation, driver adjustments                                             |
+| Fuel, maintenance            | Operational detail with exactly one linked ledger expense                                                     |
+| Invoices, payments           | Multiple-load invoices, partial payments, payment allocations and reversal                                    |
+| Settlements, per diems       | Source-linked earnings, reimbursement, recovery, allowances and payment                                       |
+| Documents, inbox             | Metadata, extraction review, and confirmed fields; no binary database storage                                 |
+| Profitability, IFTA, reports | Calculated reporting with explicit unallocated costs and preparation limits                                   |
+| Integrations                 | Typed boundaries for routing, telematics, fuel cards, object storage, extraction, notification and accounting |
+
+A **Load** is commercial. Its customer and stops define the freight obligation; it has no required truck, driver, trailer, or deadhead fields. A **Trip** is physical execution. `TripLoad` retains removed assignments while a partial unique index permits one active assignment per load. Active-trip indexes also prevent conflicting truck, driver, and trailer assignments.
+
+`LoadStop` preserves customer order. `TripStop` defines physical visit order; commercial stop order must remain valid when multiple loads are interleaved. `TripSegmentLoad` represents overlapping freight. Physical miles are counted once, overlap is apportioned for attribution, and positioning miles are tracked separately. Actual zero mileage overrides estimates. No routing provider is installed: new legs start with unknown mileage represented by zero plus `missingMileageSegments`, and the API accepts manual planned or actual miles.
+
+**Expense is the cost ledger.** Fuel and maintenance costs are never added again to profitability. Allocations use whole-cent largest-remainder distribution and support attributable miles, loaded miles, revenue, equal shares, partial manual allocation, or none. Direct-load expenses are not allocated again. PostgreSQL deferred constraints prevent allocations exceeding their source amounts. Unallocated cost is returned explicitly.
+
+Driver reimbursements repay an expense already counted in the ledger. Deductions are recoveries, exposed separately from trip profit. Settlement totals come from line items; expense adjustment and per-diem amounts come from the source record, not a submitted replacement amount. Drafts reserve sources, payment settles them, and voiding releases reservations while retaining history. Hourly, salary, and custom pay require confirmed input. Approved/paid load-pay lines replace estimates in profitability; approved unassigned bonuses and allowances remain visible in overview costs.
+
+## Security and tenancy
+
+Every business row carries `companyId`, including child records. Composite foreign keys require parent and child to share that tenant. Services scope reads and writes with the authenticated actor's company; request bodies cannot choose a tenant. `AuthGuard` resolves the verified identity to an active database user before `RoleGuard` runs.
+
+- Owners/admins administer their tenant; only owners can grant or modify owner access. The last active owner cannot be removed.
+- Dispatchers write loads, trips, fleet, and documents.
+- Accountants write expenses, billing, settlements, preparation reports, and documents.
+- Viewers can read business resources and cannot mutate them.
+- Driver self-service is reserved for a future own-record policy and currently denied.
+
+Production requires `AUTH_MODE=jwks`, HTTPS issuer/JWKS URLs, and an audience. JWT signature, issuer, audience, subject, issue time and expiration are verified; the token subject maps to `User.authSubject`. No password storage or sign-in endpoint is implemented. Connect an identity provider and provision its verified subjects.
+
+Tenant provisioning is an operator command, outside the tenant-scoped HTTP API. Company HTTP administration is `GET/PATCH /companies/current`; there is no cross-tenant listing or tenant-deletion endpoint.
+
+```bash
+npm run company:provision -- \
+  --name "Carrier LLC" \
+  --owner-email owner@example.com \
+  --owner-subject "verified-provider-subject" \
+  --first-name First --last-name Last
+```
+
+The command atomically creates the tenant, its owner, and system expense categories. Additional users can be provisioned by an authorized tenant administrator through `/users`.
+
+Helmet, explicit CORS origins, strict DTO whitelisting, pagination limits, and 120 requests/minute per client are enabled. Rate-limit storage is process-local; use a shared adapter before running multiple API replicas. Forwarded client addresses are not trusted by default. Financial deletion archives or reverses records; FK restrictions preserve history. Error responses contain safe codes and request IDs. Structured logs contain route, duration, tenant and user IDs, with no bearer tokens or request bodies.
+
+## Configuration
+
+| Variable                                        | Purpose                                                              |
+| ----------------------------------------------- | -------------------------------------------------------------------- |
+| `DATABASE_URL`                                  | PostgreSQL connection URL; required                                  |
+| `NODE_ENV`                                      | `development`, `test`, or `production`                               |
+| `PORT`                                          | HTTP port; default `3000`                                            |
+| `CORS_ORIGINS`                                  | Comma-separated exact origins; required in production                |
+| `SWAGGER_ENABLED`                               | Enabled by default outside production; explicit opt-in in production |
+| `AUTH_MODE`                                     | `disabled`, local-only `development`, or `jwks`                      |
+| `DEV_USER_ID`, `DEV_AUTH_TOKEN`                 | Explicit local credentials, never production                         |
+| `AUTH_ISSUER`, `AUTH_AUDIENCE`, `AUTH_JWKS_URL` | Identity-provider verification                                       |
+| `TEST_DATABASE_URL`                             | Dedicated migrated database ending in `_test`                        |
+
+Future provider credentials belong in validated configuration when a provider is installed. S3, ELD/GPS, fuel-card, QuickBooks, Telegram/email, notification, OCR and queue providers are not installed. `DocumentProcessingService` is ready for a queue consumer and writes review suggestions without creating expenses, invoices, or loads.
+
+## API contracts
+
+All paths below are relative to `/api/v1`. See Swagger for DTO fields and enums.
+
+- Decimal money, quantities and rates are JSON **strings**, for example `"2500.00"`. Responses may omit trailing zeros (`"2500"`); HTTP adapters should parse intentionally.
+- Dates use ISO strings; financial day fields are stored as PostgreSQL dates. Invoice aging uses UTC days. Jurisdiction mileage records include an explicit reporting date.
+- UUIDs identify records. The server assigns `HL-1001`, `T-1001`, `INV-1001`, and `SET-1001` using atomic per-company counters.
+- Lists accept `page`, `pageSize` (max 100), `sortBy` (`createdAt`/`updatedAt`) and `sortOrder`. Domain query DTOs add relevant status, party, asset, trip, date and search filters.
+- A list returns `{ data: [...], meta: { page, pageSize, total, totalPages } }`.
+- PATCH preserves omitted fields and rejects explicit nulls. Use workflow endpoints for lifecycle transitions.
+- Errors return `{ statusCode, code, message, requestId }`. `message` can be a validation-message array. `x-request-id` is included on responses.
+
+Key workflow routes:
+
+| Action                                          | Route                                                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Create/edit/archive commercial load             | `POST /loads`, `PATCH/DELETE /loads/:id`                                                   |
+| Dispatch to an existing or new trip             | `POST /loads/:id/dispatch` with `{ tripId }` or `{ newTrip: {...} }`                       |
+| Reassign/remove before execution                | `POST /loads/:id/reassign`, `DELETE /loads/:id/dispatch`                                   |
+| Create/update trip and transition status        | `POST /trips`, `PATCH /trips/:id`                                                          |
+| Add/remove trip load                            | `POST /trips/:id/loads`, `DELETE /trips/:id/loads/:loadId`                                 |
+| Confirm one delivery while trip continues       | `POST /trips/:id/loads/:loadId/deliver`                                                    |
+| Reorder planned physical stops                  | `PATCH /trips/:id/stops/reorder` with ordered `stopIds`                                    |
+| Add operational stop / record actual timestamps | `POST /trips/:id/stops`, `PATCH /trips/:id/stops/:stopId`                                  |
+| Enter segment mileage                           | `PATCH /trips/:id/segments/:segmentId`                                                     |
+| Allocate an expense                             | `POST/PATCH /expenses/:id/allocations`                                                     |
+| Record linked operational cost                  | `POST /fuel`, `POST /maintenance` (`partsOnly` creates only an expense)                    |
+| Issue or void draft/issued invoice              | `POST /invoices/:id/send`, `POST /invoices/:id/void`                                       |
+| Receive money                                   | `POST /payments` or `POST /invoices/:id/payments`                                          |
+| Reverse payment while retaining allocations     | `DELETE /payments/:id`                                                                     |
+| Draft/approve/pay/void settlement               | `POST /settlements`, `POST /settlements/:id/approve`, `/pay`, `/void`                      |
+| Calculate profitability                         | `GET /profitability/overview`, `/trips/:id`, `/loads/:id`, `/trucks/:id`, `/customers/:id` |
+| IFTA preparation                                | `GET /ifta/summary?year=2026&quarter=4`, `POST /ifta/prepare`                              |
+| Jurisdiction mileage                            | `GET/POST /ifta/mileage`, `PATCH /ifta/mileage/:id`                                        |
+
+Customer/vendor/asset deletion disables the record. Invoice deletion voids and archives only when no live payment remains. Paid settlements cannot be voided. Per-diem edits are locked once reserved or paid. Document deletion archives metadata and does not delete an object from storage.
+
+IFTA excludes DEF and reefer fuel from diesel totals, retains unassigned-state gallons, and selects one mileage source per trip/day/jurisdiction (manual, then ECU, ELD/GPS, driver odometer, estimate). Preparation snapshots can be refreshed. Tax rates, tax eligibility, credits, exemptions, and filing are **not calculated**. Jurisdiction-level mileage remains an operator/provider input; segment mileage does not invent state boundaries.
+
+## Migrations, testing, and production build
+
+```bash
+# After editing prisma/schema/*.prisma:
+npm run prisma:migrate -- --name describe_change
+npm run prisma:generate
+
+# Apply checked-in migrations in another environment:
+npm run prisma:deploy
+
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run start:prod
+```
+
+The initial migration includes hand-written active-assignment indexes, financial check constraints and deferred allocation-budget triggers. Preserve these when editing migrations; Prisma's schema does not express all of them.
+
+Integration and HTTP tests use real PostgreSQL and refuse a database name that does not end in `_test`. Tests create independent tenants; they do not truncate the development database.
+
+```bash
+docker compose exec postgres createdb -U haulledger haulledger_test
+export TEST_DATABASE_URL='postgresql://haulledger:local-dev-only@localhost:55432/haulledger_test'
+DATABASE_URL="$TEST_DATABASE_URL" npm run prisma:deploy
+npm run test:integration
+npm run test:e2e
+```
+
+Unit tests cover stop order, overlapping freight, actual-zero mileage, allocation rounding, reimbursement/recovery, settlement signs, payment bounds, JWT verification, invoice aging and IFTA source selection. Database tests cover transaction rollback, tenant FKs, concurrent number generation/dispatch, source reservations, billing, ledger linkage, and profitability reconciliation. HTTP tests cover Swagger boot, validation, role enforcement, CORS, authentication, safe errors and rate limiting.
+
+Before deploying, configure the identity provider, provision the tenant/subjects, use managed database credentials and backups, apply migrations, and intentionally choose whether Swagger is enabled. This repository does not provision external services or claim jurisdictional tax or payroll compliance.

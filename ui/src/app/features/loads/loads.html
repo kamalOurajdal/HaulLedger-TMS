@@ -1,0 +1,100 @@
+<app-page-header
+  title="Loads"
+  subtitle="Manage customer freight and dispatch it when your operation is ready."
+  eyebrow="CUSTOMER FREIGHT & REVENUE"
+>
+  <button
+    pButton
+    type="button"
+    severity="secondary"
+    variant="outlined"
+    (click)="data.repository.refresh()"
+    [disabled]="data.repository.loading()"
+    aria-label="Refresh records"
+  >
+    @if (data.repository.loading()) {
+      <i class="pi pi-spinner pi-spin"></i>
+    } @else {
+      <i class="pi pi-refresh" aria-hidden="true"></i>
+    }
+    Refresh
+  </button>
+  <a pButton severity="secondary" variant="outlined" routerLink="/loads/analyze">
+    <i class="pi pi-sparkles"></i>
+    Analyze a load
+  </a>
+  <button pButton (click)="actions.open('New Load')">
+    <i class="pi pi-plus"></i>New Load
+  </button></app-page-header
+>
+<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+  <app-stat
+    label="Dispatched loads"
+    [value]="active().toString()"
+    note="Assigned to physical trips"
+    icon="pi-directions"
+  /><app-stat
+    label="Delivered on this page"
+    [value]="delivered().toString()"
+    icon="pi-check-circle"
+  /><app-stat
+    label="Revenue"
+    [value]="revenue() | currency: 'USD' : 'symbol' : '1.0-0'"
+    note="Loads on this page"
+  /><app-stat
+    label="Avg revenue / estimated mile"
+    [value]="rpm() | currency"
+    note="Commercial route estimate"
+    icon="pi-map"
+  />
+</div>
+<section
+  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 p-2"
+>
+  <p-tabs [value]="tab()" (valueChange)="tab.set($event?.toString() || 'All')"
+    ><p-tablist>
+      @for (item of tabs; track item) {
+        <p-tab [value]="item"
+          >{{ item }}
+          @if (item === 'All') {
+            <span
+              class="count-badge [border-width:1px] border-solid border-(--border) rounded-sm pt-0 pr-1.25 pb-0 pl-1.25 text-xs text-(--muted) font-medium bg-(--surface-alt) min-w-4.5 text-center"
+              >{{ data.loads().length }}</span
+            >
+          }
+        </p-tab>
+      }
+    </p-tablist></p-tabs
+  >
+  <div
+    class="flex items-center justify-between gap-2.5 pt-4.5 pr-5 pb-4.5 pl-5 flex-wrap max-[480.01px]:p-3.75 max-[480.01px]:gap-2.5 max-[480.01px]:[&_>_.search-input]:max-w-none max-[480.01px]:[&_>_.search-input]:basis-full max-[480.01px]:[&_>_.p-select]:flex-1 max-[480.01px]:[&_>_.p-select]:min-w-30"
+  >
+    <p-iconfield
+      class="min-w-0 w-full max-[700px]:max-w-none min-[700.01px]:max-w-sm min-[1100px]:max-w-xl [&_.p-inputtext]:w-full"
+    >
+      <p-inputicon>
+        <i class="pi pi-search"></i>
+      </p-inputicon>
+      <input
+        type="text"
+        pInputText
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+        placeholder="Search loads, routes, customers…"
+      />
+    </p-iconfield>
+    <div class="flex items-center gap-2.5">
+      <button
+        pButton
+        variant="outlined"
+        severity="secondary"
+        (click)="actions.open('Upload Document')"
+      >
+        <i class="pi pi-upload"></i>Import</button
+      ><button pButton variant="outlined" severity="secondary" (click)="actions.export('Loads')">
+        <i class="pi pi-download"></i>Export
+      </button>
+    </div>
+  </div>
+  <app-load-table [loads]="filtered()" />
+</section>

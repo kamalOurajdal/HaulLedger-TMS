@@ -1,0 +1,195 @@
+model Load {
+  id                             String               @id @default(uuid()) @db.Uuid
+  companyId                      String               @db.Uuid
+  company                        Company              @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  loadNumber                     String
+  customerLoadNumber             String?
+  poNumber                       String?
+  rate                           Decimal              @db.Decimal(14, 2)
+  commodity                      String?
+  weightLb                       Decimal?             @db.Decimal(12, 2)
+  equipmentRequired              EquipmentType?
+  estimatedRouteMiles            Decimal?             @db.Decimal(12, 2)
+  status                         LoadStatus           @default(DRAFT)
+  notes                          String?
+  deletedAt                      DateTime?
+  deletedBy                      String?
+  customerId                     String               @db.Uuid
+  customer                       Customer             @relation("Load_customer", fields: [companyId, customerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt                      DateTime             @default(now())
+  updatedAt                      DateTime             @updatedAt
+  loadStop_load                  LoadStop[]           @relation("LoadStop_load")
+  tripLoad_load                  TripLoad[]           @relation("TripLoad_load")
+  tripSegment_positioningForLoad TripSegment[]        @relation("TripSegment_positioningForLoad")
+  tripSegmentLoad_load           TripSegmentLoad[]    @relation("TripSegmentLoad_load")
+  expense_load                   Expense[]            @relation("Expense_load")
+  expenseAllocation_load         ExpenseAllocation[]  @relation("ExpenseAllocation_load")
+  fuelTransaction_load           FuelTransaction[]    @relation("FuelTransaction_load")
+  invoiceLineItem_load           InvoiceLineItem[]    @relation("InvoiceLineItem_load")
+  settlementLineItem_load        SettlementLineItem[] @relation("SettlementLineItem_load")
+  document_load                  Document[]           @relation("Document_load")
+
+  @@unique([companyId, id])
+  @@unique([companyId, loadNumber])
+  @@index([companyId, createdAt])
+  @@index([companyId, status])
+  @@index([companyId, customerId])
+}
+
+model LoadStop {
+  id                String       @id @default(uuid()) @db.Uuid
+  companyId         String       @db.Uuid
+  company           Company      @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  sequence          Int
+  type              LoadStopType
+  facilityName      String?
+  address           String?
+  city              String
+  state             String
+  zip               String?
+  appointmentStart  DateTime?
+  appointmentEnd    DateTime?
+  contactName       String?
+  contactPhone      String?
+  referenceNumber   String?
+  notes             String?
+  loadId            String       @db.Uuid
+  load              Load         @relation("LoadStop_load", fields: [companyId, loadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  tripStop_loadStop TripStop[]   @relation("TripStop_loadStop")
+
+  @@unique([companyId, id])
+  @@unique([companyId, loadId, sequence])
+  @@index([companyId, createdAt])
+}
+
+model Trip {
+  actualStartDate              DateTime?
+  actualEndDate                DateTime?
+  id                           String                    @id @default(uuid()) @db.Uuid
+  companyId                    String                    @db.Uuid
+  company                      Company                   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  tripNumber                   String
+  startLocation                String?
+  endLocation                  String?
+  startDate                    DateTime?
+  endDate                      DateTime?
+  startOdometer                Decimal?                  @db.Decimal(14, 2)
+  endOdometer                  Decimal?                  @db.Decimal(14, 2)
+  status                       TripStatus                @default(PLANNED)
+  notes                        String?
+  truckId                      String                    @db.Uuid
+  truck                        Truck                     @relation("Trip_truck", fields: [companyId, truckId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  driverId                     String                    @db.Uuid
+  driver                       Driver                    @relation("Trip_driver", fields: [companyId, driverId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  trailerId                    String?                   @db.Uuid
+  trailer                      Trailer?                  @relation("Trip_trailer", fields: [companyId, trailerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt                    DateTime                  @default(now())
+  updatedAt                    DateTime                  @updatedAt
+  tripLoad_trip                TripLoad[]                @relation("TripLoad_trip")
+  tripStop_trip                TripStop[]                @relation("TripStop_trip")
+  tripSegment_trip             TripSegment[]             @relation("TripSegment_trip")
+  expense_trip                 Expense[]                 @relation("Expense_trip")
+  fuelTransaction_trip         FuelTransaction[]         @relation("FuelTransaction_trip")
+  perDiemEntry_trip            PerDiemEntry[]            @relation("PerDiemEntry_trip")
+  document_trip                Document[]                @relation("Document_trip")
+  tripJurisdictionMileage_trip TripJurisdictionMileage[] @relation("TripJurisdictionMileage_trip")
+
+  @@unique([companyId, id])
+  @@unique([companyId, tripNumber])
+  @@index([companyId, createdAt])
+  @@index([companyId, status])
+  @@index([companyId, driverId])
+  @@index([companyId, truckId])
+}
+
+model TripLoad {
+  id           String         @id @default(uuid()) @db.Uuid
+  companyId    String         @db.Uuid
+  company      Company        @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  sequence     Int
+  status       TripLoadStatus @default(DISPATCHED)
+  dispatchedAt DateTime       @default(now())
+  tripId       String         @db.Uuid
+  trip         Trip           @relation("TripLoad_trip", fields: [companyId, tripId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  loadId       String         @db.Uuid
+  load         Load           @relation("TripLoad_load", fields: [companyId, loadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@unique([companyId, id])
+  @@index([companyId, createdAt])
+  @@index([companyId, tripId])
+  @@index([companyId, loadId])
+}
+
+model TripStop {
+  id                       String        @id @default(uuid()) @db.Uuid
+  companyId                String        @db.Uuid
+  company                  Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  type                     TripStopType
+  plannedSequence          Int
+  actualSequence           Int?
+  location                 String
+  plannedArrival           DateTime?
+  plannedDeparture         DateTime?
+  actualArrival            DateTime?
+  actualDeparture          DateTime?
+  status                   String?
+  tripId                   String        @db.Uuid
+  trip                     Trip          @relation("TripStop_trip", fields: [companyId, tripId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  loadStopId               String?       @db.Uuid
+  loadStop                 LoadStop?     @relation("TripStop_loadStop", fields: [companyId, loadStopId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
+  tripSegment_fromTripStop TripSegment[] @relation("TripSegment_fromTripStop")
+  tripSegment_toTripStop   TripSegment[] @relation("TripSegment_toTripStop")
+
+  @@unique([companyId, id])
+  @@index([companyId, createdAt])
+  @@index([companyId, tripId, plannedSequence])
+}
+
+model TripSegment {
+  id                          String            @id @default(uuid()) @db.Uuid
+  companyId                   String            @db.Uuid
+  company                     Company           @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  plannedMiles                Decimal           @default(0) @db.Decimal(12, 2)
+  actualMiles                 Decimal?          @db.Decimal(12, 2)
+  plannedMilesSource          MileageSource     @default(ROUTE_ESTIMATE)
+  actualMilesSource           MileageSource?
+  movementType                MovementType      @default(EMPTY)
+  tripId                      String            @db.Uuid
+  trip                        Trip              @relation("TripSegment_trip", fields: [companyId, tripId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  fromTripStopId              String            @db.Uuid
+  fromTripStop                TripStop          @relation("TripSegment_fromTripStop", fields: [companyId, fromTripStopId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  toTripStopId                String            @db.Uuid
+  toTripStop                  TripStop          @relation("TripSegment_toTripStop", fields: [companyId, toTripStopId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  positioningForLoadId        String?           @db.Uuid
+  positioningForLoad          Load?             @relation("TripSegment_positioningForLoad", fields: [companyId, positioningForLoadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt                   DateTime          @default(now())
+  updatedAt                   DateTime          @updatedAt
+  tripSegmentLoad_tripSegment TripSegmentLoad[] @relation("TripSegmentLoad_tripSegment")
+
+  @@unique([companyId, id])
+  @@unique([companyId, tripId, fromTripStopId, toTripStopId])
+  @@index([companyId, createdAt])
+}
+
+model TripSegmentLoad {
+  id                String      @id @default(uuid()) @db.Uuid
+  companyId         String      @db.Uuid
+  company           Company     @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  allocationPercent Decimal?    @db.Decimal(5, 2)
+  tripSegmentId     String      @db.Uuid
+  tripSegment       TripSegment @relation("TripSegmentLoad_tripSegment", fields: [companyId, tripSegmentId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  loadId            String      @db.Uuid
+  load              Load        @relation("TripSegmentLoad_load", fields: [companyId, loadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@unique([companyId, id])
+  @@unique([companyId, tripSegmentId, loadId])
+  @@index([companyId, createdAt])
+}

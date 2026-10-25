@@ -1,0 +1,222 @@
+<app-page-header
+  title="Your inbox, organized"
+  subtitle="From a forwarded message to your next profitable load."
+  eyebrow="LESS PAPERWORK. MORE OPEN ROAD."
+>
+  <span
+    class="demo-pill text-xs text-(--muted) [border-width:1px] border-solid border-(--border) bg-(--surface) rounded-[5px] pt-1.25 pr-2 pb-1.25 pl-2 inline-flex items-center gap-1.25 [&_.pi]:text-xs"
+  >
+    <i aria-hidden="true" class="pi pi-sparkles"> </i> Recorded inbox items</span
+  >
+  <button pButton type="button" aria-label="Upload document" (click)="a.open('Upload Document')">
+    <i class="pi pi-upload" aria-hidden="true"></i>
+    Upload document
+  </button>
+</app-page-header>
+<div
+  class="inbox-layout grid grid-cols-[190px_minmax(250px,0.95fr)_minmax(360px,1.35fr)] gap-4 [align-items:start] max-[1350.01px]:grid-cols-[150px_minmax(230px,1fr)_minmax(290px,1.25fr)] max-[1350.01px]:gap-3 max-[1100.01px]:grid-cols-[230px_minmax(0,1fr)] max-[760.01px]:grid-cols-[1fr]"
+>
+  <aside
+    class="inbox-categories bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden pt-4.5 pr-2.5 pb-4.5 pl-2.5 [&_>_button]:flex [&_>_button]:items-center [&_>_button]:gap-2.5 [&_>_button]:[border-width:0px] [&_>_button]:bg-[none] [&_>_button]:w-full [&_>_button]:pt-2.75 [&_>_button]:pr-2.25 [&_>_button]:pb-2.75 [&_>_button]:pl-2.25 [&_>_button]:rounded-[5px] [&_>_button]:text-(--muted) [&_>_button]:text-left [&_>_button]:text-sm [&_>_button_>_.pi]:text-sm [&_>_button_>_span]:ml-auto [&_>_button_>_span]:text-xs [&_>_button.active]:bg-(--accent-soft) [&_>_button.active]:text-(--accent) [&_>_button.active]:font-[550] max-[1350.01px]:pt-3.75 max-[1350.01px]:pr-1.75 max-[1350.01px]:pb-3.75 max-[1350.01px]:pl-1.75 max-[1350.01px]:[&_>_button]:text-xs max-[1350.01px]:[&_>_button]:gap-1.75 max-[1100.01px]:col-span-full max-[1100.01px]:flex max-[1100.01px]:flex-wrap max-[1100.01px]:gap-1.25 max-[1100.01px]:p-2.5 max-[1100.01px]:[&_>_button]:w-auto max-[1100.01px]:[&_>_button]:gap-1.75 max-[1100.01px]:[&_>_button]:pt-2.25 max-[1100.01px]:[&_>_button]:pr-3 max-[1100.01px]:[&_>_button]:pb-2.25 max-[1100.01px]:[&_>_button]:pl-3 max-[760.01px]:[&_>_button]:text-sm max-[760.01px]:[&_>_button]:p-2.5"
+  >
+    <div
+      class="inbox-category-title text-xs tracking-[1px] text-(--muted) pt-0 pr-2.5 pb-3.75 pl-2.5 max-[1350.01px]:text-xs max-[1100.01px]:hidden"
+    >
+      WORKSPACE INBOX
+    </div>
+    @for (c of categories; track c.name) {
+      <button [class.active]="category() === c.name" (click)="category.set(c.name)">
+        <i aria-hidden="true" [class]="'pi ' + c.icon"> </i>{{ c.name
+        }}<span>{{ count(c.name) }}</span>
+      </button>
+    }
+    <div
+      class="inbox-help pt-7.5 pr-2.5 pb-2.5 pl-2.5 mt-6.25 [border-top-width:1px] [border-top-style:solid] border-t-(--border) [&_>_.pi]:text-[23px] [&_>_.pi]:text-[#79a18b] [&_>_.pi]:mb-3.75 [&_h3]:text-base [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-2.5 [&_p]:mr-0 [&_p]:mb-4 [&_p]:ml-0 [&_p]:leading-[1.7] [&_a]:text-xs [&_a]:text-(--accent) [&_small]:text-xs [&_small]:text-(--muted) [&_small]:block [&_small]:mt-3.75 max-[1100.01px]:hidden"
+    >
+      <i aria-hidden="true" class="pi pi-send"> </i>
+      <h3>Your recorded messages</h3>
+      <p>Your load offers, receipts, and documents, all in one place.</p>
+      <a routerLink="/integrations"
+        >Manage integrations <i aria-hidden="true" class="pi pi-arrow-up-right"> </i>
+      </a>
+      <small>Recorded messages · Live imports unavailable</small>
+    </div>
+  </aside>
+  <section
+    class="inbox-messages bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden [&_.panel-heading]:p-4.25 max-[760.01px]:max-h-100 max-[760.01px]:overflow-auto"
+  >
+    <div
+      class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+    >
+      <h2>{{ category() }}</h2>
+      <span
+        class="count-badge [border-width:1px] border-solid border-(--border) rounded-sm pt-0 pr-1.25 pb-0 pl-1.25 text-xs text-(--muted) font-medium bg-(--surface-alt) min-w-4.5 text-center"
+        >{{ filtered().length }}</span
+      >
+    </div>
+    @for (item of filtered(); track item.id) {
+      <button
+        class="inbox-message block w-full pt-4.75 pr-4.25 pb-4.75 pl-4.25 bg-transparent [border-width:0px] [border-top-width:1px] [border-top-style:solid] border-t-(--border) text-left [border-left-width:3px] [border-left-style:solid] border-l-transparent text-(--text) [&.selected]:bg-(--accent-soft) [&.selected]:border-l-(--accent) [&_h3]:text-base [&_p]:text-sm [&_p]:text-(--muted) [&_p]:leading-[1.7] [&_p]:whitespace-pre-line [&_p]:mt-1.75 [&_p]:mr-0 [&_p]:mb-3 [&_p]:ml-0 max-[760.01px]:pt-3.75 max-[760.01px]:pr-4.5 max-[760.01px]:pb-3.75 max-[760.01px]:pl-4.5 max-[760.01px]:[&_h3]:text-base max-[760.01px]:[&_p]:text-sm"
+        [class.selected]="selected() === item.id"
+        (click)="select(item.id)"
+      >
+        <div
+          class="message-meta flex justify-between items-center text-(--muted) text-xs mb-2.75 [&_span]:flex [&_span]:items-center [&_span]:gap-1.25 [&_.pi]:text-xs [&_small]:text-xs max-[760.01px]:text-xs max-[760.01px]:[&_small]:text-xs"
+        >
+          <span>
+            <i
+              aria-hidden="true"
+              [class]="
+                item.source === 'Telegram'
+                  ? 'pi pi-send'
+                  : item.source === 'Email'
+                    ? 'pi pi-envelope'
+                    : 'pi pi-upload'
+              "
+            >
+            </i
+            >{{ item.source }}</span
+          >
+          <small>{{ item.time }}</small>
+        </div>
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.body }}</p>
+        <app-status [value]="item.status" />
+      </button>
+    } @empty {
+      <app-empty title="All caught up" description="New messages and documents will appear here." />
+    }
+  </section>
+  <section
+    class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden [&_.panel-heading]:pt-4.75 [&_.panel-heading]:pr-5 [&_.panel-heading]:pb-4.75 [&_.panel-heading]:pl-5 [&_.panel-heading]:[border-bottom-width:1px] [&_.panel-heading]:[border-bottom-style:solid] [&_.panel-heading]:border-b-(--border) [&_.panel-heading]:gap-1.75 [&_.panel-heading]:flex-wrap [&_h2]:text-lg max-[760.01px]:[&_h2]:text-base"
+  >
+    @if (item(); as selectedItem) {
+      <div
+        class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+      >
+        <div class="heading-inline flex items-center gap-2">
+          <span
+            class="extraction-icon rounded-md flex items-center justify-center bg-(--accent-soft) text-(--accent) size-6.5"
+          >
+            <i aria-hidden="true" class="pi pi-sparkles"> </i>
+          </span>
+          <h2>Extraction preview</h2>
+        </div>
+        <span
+          class="confidence text-xs text-(--muted) flex items-center gap-1 [&_.small-dot]:size-1 max-[1350.01px]:text-xs max-[760.01px]:text-xs"
+        >
+          <span
+            class="small-dot inline-block rounded-[50%] bg-(--accent) size-1.5 in-[.fleet-note]:size-1"
+          >
+          </span>
+          Review required</span
+        >
+      </div>
+      @if (loading()) {
+        <div class="panel-pad p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75">
+          <p class="muted">Analyzing document...</p>
+          <p-skeleton height="100px" />
+          <p-skeleton styleClass="mt mt-5.5" height="36px" />
+          <p-skeleton styleClass="mt mt-5.5" height="36px" />
+          <p-skeleton styleClass="mt mt-5.5" height="36px" />
+        </div>
+      } @else {
+        <div class="extraction-content p-5.25">
+          <div
+            class="detected-type [&_>_small]:block [&_>_small]:text-xs [&_>_small]:tracking-[1px] [&_>_small]:text-(--muted) [&_>_small]:mb-1.5 [&_>_strong]:flex [&_>_strong]:items-center [&_>_strong]:gap-1.75 [&_>_strong]:text-base [&_.pi]:text-sm [&_.pi]:text-(--accent)"
+          >
+            <small>DETECTED TYPE</small>
+            <strong>
+              <i aria-hidden="true" [class]="isOffer() ? 'pi pi-box' : 'pi pi-file'"> </i
+              >{{
+                isOffer()
+                  ? 'Load Offer'
+                  : isReceipt()
+                    ? 'Fuel Receipt'
+                    : selectedItem.title.includes('Repair')
+                      ? 'Repair Invoice'
+                      : selectedItem.title.includes('POD')
+                        ? 'Proof of Delivery'
+                        : 'Rate Confirmation'
+              }}</strong
+            >
+          </div>
+          <div
+            class="source-preview bg-(--surface-alt) [border-width:1px] border-solid border-(--border) p-3.75 rounded-md mt-5 mr-0 mb-5 ml-0 [&_>_span]:text-xs [&_>_span]:tracking-[1px] [&_>_span]:text-(--muted) [&_p]:whitespace-pre-line [&_p]:text-sm [&_p]:leading-[1.8] [&_p]:mt-1.75"
+          >
+            <span>ORIGINAL {{ selectedItem.source === 'Telegram' ? 'MESSAGE' : 'DOCUMENT' }}</span>
+            <p>{{ selectedItem.body }}</p>
+          </div>
+          <dl
+            class="financial-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-3.25 [&_>_div]:pr-0 [&_>_div]:pb-3.25 [&_>_div]:pl-0 [&_>_div]:text-sm [&_>_div]:[border-bottom-width:1px] [&_>_div]:[border-bottom-style:solid] [&_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&_>_div:last-child]:[border-width:0px] max-[480.01px]:[&_>_div]:text-sm"
+          >
+            @for (field of selectedItem.extraction || []; track field.field) {
+              <div>
+                <dt>
+                  {{ field.field }} <small>{{ field.confidence | percent }} confidence</small>
+                </dt>
+                <dd>
+                  {{ field.value }}
+                  <app-status [value]="field.confirmed ? 'Confirmed' : 'AI suggested'" />
+                  @if (!field.confirmed) {
+                    <button
+                      pButton
+                      size="small"
+                      variant="text"
+                      (click)="confirmField(selectedItem.id, field.field)"
+                    >
+                      Confirm field
+                    </button>
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+          <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
+            <i aria-hidden="true" class="pi pi-info-circle"> </i> Recorded extracted fields. Review
+            the details before confirming.
+          </p>
+          <div
+            class="extraction-actions flex flex-wrap gap-1.75 mt-6.25 pt-5 [border-top-width:1px] [border-top-style:solid] border-t-(--border)"
+          >
+            <button
+              pButton
+              type="button"
+              [attr.aria-label]="isOffer() ? 'Create load' : 'Confirm & match'"
+              [disabled]="selectedItem.status === 'Processed'"
+              (click)="process()"
+            >
+              <i aria-hidden="true" [class]="isOffer() ? 'pi pi-plus' : 'pi pi-check'"></i>
+              {{ isOffer() ? 'Create load' : 'Confirm & match' }}
+            </button>
+            <button
+              pButton
+              type="button"
+              severity="secondary"
+              variant="outlined"
+              [attr.aria-label]="isOffer() ? 'Edit extracted data' : 'Edit / change load'"
+              (click)="edit()"
+            >
+              {{ isOffer() ? 'Edit extracted data' : 'Edit / change load' }}
+            </button>
+            <button
+              pButton
+              type="button"
+              severity="secondary"
+              variant="text"
+              aria-label="Ignore"
+              (click)="ignore()"
+            >
+              Ignore
+            </button>
+          </div>
+        </div>
+      }
+    } @else {
+      <app-empty
+        title="Select an incoming item"
+        description="Review a message or document to see extracted details."
+      />
+    }
+  </section>
+</div>
