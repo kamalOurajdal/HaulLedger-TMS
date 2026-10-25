@@ -44,8 +44,6 @@ export class WorkspaceService {
   readonly schedules = this.rows<M.MaintenanceSchedule>('schedules');
   readonly documents = this.rows<M.DocumentRecord>('documents');
   readonly expenseCategories = this.rows<M.ExpenseCategory>('expenseCategories');
-  readonly iftaQuarters = this.rows<M.IFTAQuarter>('iftaQuarters');
-  readonly jurisdictionMiles = this.rows<M.TripJurisdictionMileage>('jurisdictionMiles');
   readonly inbox = this.rows<M.InboxItem>('inbox');
   readonly users = computed(() =>
     this.auth.user()
@@ -105,18 +103,6 @@ export class WorkspaceService {
     targetProfitPerMile: Number(this.auth.company()?.targetProfitPerMile ?? 1),
     operatingCostPerMile: Number(this.auth.company()?.operatingCostPerMile ?? 0),
   }));
-  readonly jurisdictions = computed<M.IFTAJurisdictionSummary[]>(() =>
-    (this.repository.dashboard()['ifta']?.jurisdictions ?? []).map((r: ApiRecord) => ({
-      ...r,
-      quarterId: '',
-      totalMiles: Number(r['totalMiles']),
-      taxableMiles: Number(r['taxableMiles']),
-      fuelGallonsPurchased: Number(r['taxPaidGallons'] ?? 0),
-      taxPaid: 0,
-      estimatedTaxDue: 0,
-      credit: 0,
-    })),
-  );
   locationLabel = locationLabel;
   loadLabel(id?: string) {
     return !id

@@ -76,6 +76,38 @@ describe('HTTP contract and security', () => {
     expect(res.body.paths['/api/v1/loads/{id}/dispatch']).toBeDefined();
     expect(res.body.components.schemas.CreateLoadDto).toBeDefined();
     expect(res.body.components.securitySchemes.bearer).toBeDefined();
+    expect(JSON.stringify(res.body)).not.toMatch(/ifta/i);
+  });
+  // Regression coverage for removed endpoints; no legacy runtime routes remain.
+  it('rejects retired reporting endpoints', async () => {
+    for (const path of ['/ifta/summary', '/ifta/quarters', '/reports/ifta']) {
+      await api()
+        .get('/api/v1' + path)
+        .set('Authorization', 'Bearer owner')
+        .expect(404);
+    }
+    // The generic workspace route rejects unknown resource names with 400.
+    for (const path of [
+      '/workspace/ifta-quarters',
+      '/workspace/ifta-mileage',
+    ]) {
+      const response = await api()
+        .get('/api/v1' + path)
+        .set('Authorization', 'Bearer owner')
+        .expect(400);
+      expect(response.body.message).toBe('Unknown resource.');
+    }
+    await api()
+      .post('/api/v1/ifta/prepare')
+      .set('Authorization', 'Bearer owner')
+      .send({ year: 2026, quarter: 4 })
+      .expect(404);
+    const dashboard = await api()
+      .get('/api/v1/workspace/dashboard')
+      .set('Authorization', 'Bearer owner')
+      .expect(200);
+    expect(dashboard.body.finance).toBeDefined();
+    expect(dashboard.body).not.toHaveProperty('iftaExceptions');
   });
   it('rejects absent and invalid authentication', async () => {
     expect((await api().get('/api/v1/loads').expect(401)).body.code).toBe(

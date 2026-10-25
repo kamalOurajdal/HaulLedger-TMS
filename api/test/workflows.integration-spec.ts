@@ -13,7 +13,6 @@ import { PaymentsService } from '../src/modules/payments/payments.service.js';
 import { SettlementsService } from '../src/modules/settlements/settlements.service.js';
 import { PerDiemsService } from '../src/modules/per-diems/per-diems.module.js';
 import { ProfitabilityService } from '../src/modules/profitability/profitability.service.js';
-import { IftaService } from '../src/modules/ifta/ifta.module.js';
 import { PageQuery } from '../src/common/dto/query.dto.js';
 import { fixture, loadInput, date } from './fixtures.js';
 let app: INestApplicationContext;
@@ -30,7 +29,6 @@ let payments: PaymentsService;
 let settlements: SettlementsService;
 let perDiems: PerDiemsService;
 let profits: ProfitabilityService;
-let ifta: IftaService;
 beforeAll(async () => {
   app = await Test.createTestingModule({ imports: [AppModule] }).compile();
   await app.init();
@@ -46,7 +44,6 @@ beforeAll(async () => {
   settlements = app.get(SettlementsService);
   perDiems = app.get(PerDiemsService);
   profits = app.get(ProfitabilityService);
-  ifta = app.get(IftaService);
 });
 beforeEach(async () => {
   f = await fixture(db);
@@ -438,43 +435,6 @@ describe('transactional domain workflows against PostgreSQL', () => {
     expect(result.driverCost.toString()).toBe('1069');
     expect(result.driverRecovery.toString()).toBe('200');
     expect(result.reconciliationDifference.toString()).toBe('0');
-  });
-  it('builds IFTA preparation from diesel and jurisdiction mileage', async () => {
-    const { tripId } = await assignedLoad();
-    await fuel.create(f.actor, {
-      truckId: f.truck.id,
-      tripId,
-      date,
-      gallons: '100',
-      pricePerGallon: '3',
-      state: 'IL',
-    });
-    await fuel.create(f.actor, {
-      truckId: f.truck.id,
-      tripId,
-      date,
-      gallons: '20',
-      pricePerGallon: '3',
-      state: 'IL',
-      fuelType: 'DEF',
-    });
-    await ifta.createMileage(f.actor, {
-      truckId: f.truck.id,
-      tripId,
-      date,
-      jurisdiction: 'IL',
-      totalMiles: '600',
-      taxableMiles: '580',
-    });
-    const summary = await ifta.prepare(f.actor, { year: 2026, quarter: 4 });
-    expect(summary.totalGallons.toString()).toBe('100');
-    expect(summary.fleetMpg?.toString()).toBe('6');
-    expect(summary.taxCalculation).toBeNull();
-    expect(
-      await db.iftaJurisdictionSummary.count({
-        where: { companyId: f.actor.companyId },
-      }),
-    ).toBe(1);
   });
   it('retains adjustment identity after a draft settlement is voided', async () => {
     const parking = await expenses.create(f.actor, {

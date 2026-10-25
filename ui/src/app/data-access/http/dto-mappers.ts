@@ -7,12 +7,10 @@ export const resourceKeys: Record<string, string> = {
   'per-diems': 'perDiems',
   'expense-categories': 'expenseCategories',
   'maintenance-schedules': 'schedules',
-  'ifta-quarters': 'iftaQuarters',
-  'ifta-mileage': 'jurisdictionMiles',
 };
 export const collectionKey = (resource: string) => resourceKeys[resource] ?? resource;
 const numeric = new Set(
-  'rate weightLb estimatedRouteMiles odometer averageMpg amount percent gallons pricePerGallon totalAmount cost nextDueMiles nextDueMileage creditLimit subtotal adjustments total paidAmount balance quantity grossPay reimbursements deductions perDiem bonuses netPay dailyRate plannedMiles actualMiles defaultPayRate baseRate percentage customDailyRate customDepartureDayPercent customFullDayPercent customReturnDayPercent defaultReimbursementPercent defaultDeductionPercent operatingCostPerMile targetProfitPerMile totalMiles taxableMiles confidence'.split(
+  'rate weightLb estimatedRouteMiles odometer averageMpg amount percent gallons pricePerGallon totalAmount cost nextDueMiles nextDueMileage creditLimit subtotal adjustments total paidAmount balance quantity grossPay reimbursements deductions perDiem bonuses netPay dailyRate plannedMiles actualMiles defaultPayRate baseRate percentage customDailyRate customDepartureDayPercent customFullDayPercent customReturnDayPercent defaultReimbursementPercent defaultDeductionPercent operatingCostPerMile targetProfitPerMile totalMiles confidence'.split(
     ' ',
   ),
 );
@@ -228,7 +226,6 @@ export function mapRecord(key: string, raw: ApiRecord): ApiRecord {
         confidence: Number(x['confidence']),
       })),
     });
-  if (key === 'jurisdictionMiles') row['miles'] = row['totalMiles'];
   return row;
 }
 export function collectRecords(resource: string, rows: ApiRecord[]): Record<string, ApiRecord[]> {

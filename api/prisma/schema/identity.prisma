@@ -56,9 +56,6 @@ model Company {
   documents                   Document[]
   inboxItems                  InboxItem[]
   extractionResults           ExtractionResult[]
-  iftaQuarters                IftaQuarter[]
-  tripJurisdictionMileages    TripJurisdictionMileage[]
-  iftaJurisdictionSummarys    IftaJurisdictionSummary[]
 }
 
 model User {

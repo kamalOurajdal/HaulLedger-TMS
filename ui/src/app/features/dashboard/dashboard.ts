@@ -79,12 +79,6 @@ export class Dashboard {
       icon: 'pi-wrench',
       link: '/maintenance',
     },
-    {
-      title: 'IFTA exceptions',
-      value: this.data.repository.dashboard()['iftaExceptions'] ?? 0,
-      icon: 'pi-flag',
-      link: '/ifta',
-    },
   ]);
   bridge = computed(() => [
     { label: 'Gross revenue', value: this.financial().revenue },

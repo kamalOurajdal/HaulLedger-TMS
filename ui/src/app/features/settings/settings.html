@@ -74,21 +74,6 @@
           <button pButton [disabled]="busy()" (click)="saveProfitability()">Save settings</button>
         </section>
       }
-      @case ('IFTA Preferences') {
-        <section
-          class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-        >
-          <h2>IFTA preparation</h2>
-          <p>
-            Miles and US gallons are used for quarterly summaries. DEF purchases are excluded.
-            Mileage sources are identified in each quarter.
-          </p>
-          <p>
-            IFTA values are estimates based on recorded mileage and fuel data. Verify before filing.
-          </p>
-        </section>
-      }
-
       @case ('Expense Categories') {
         <app-expense-categories />
       }

@@ -1,29 +1,28 @@
 model Truck {
-  id                            String                    @id @default(uuid()) @db.Uuid
-  companyId                     String                    @db.Uuid
-  company                       Company                   @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  unitNumber                    String
-  vin                           String?
-  plate                         String?
-  year                          Int?
-  make                          String?
-  model                         String?
-  status                        AssetStatus               @default(AVAILABLE)
-  odometer                      Decimal?                  @db.Decimal(14, 2)
-  averageMpg                    Decimal?                  @db.Decimal(8, 3)
-  state                         String?
-  registrationExpiration        DateTime?                 @db.Date
-  inspectionExpiration          DateTime?                 @db.Date
-  insuranceExpiration           DateTime?                 @db.Date
-  currentLocation               String?
-  createdAt                     DateTime                  @default(now())
-  updatedAt                     DateTime                  @updatedAt
-  trip_truck                    Trip[]                    @relation("Trip_truck")
-  expense_truck                 Expense[]                 @relation("Expense_truck")
-  fuelTransaction_truck         FuelTransaction[]         @relation("FuelTransaction_truck")
-  maintenanceRecord_truck       MaintenanceRecord[]       @relation("MaintenanceRecord_truck")
-  maintenanceSchedule_truck     MaintenanceSchedule[]     @relation("MaintenanceSchedule_truck")
-  tripJurisdictionMileage_truck TripJurisdictionMileage[] @relation("TripJurisdictionMileage_truck")
+  id                        String                @id @default(uuid()) @db.Uuid
+  companyId                 String                @db.Uuid
+  company                   Company               @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  unitNumber                String
+  vin                       String?
+  plate                     String?
+  year                      Int?
+  make                      String?
+  model                     String?
+  status                    AssetStatus           @default(AVAILABLE)
+  odometer                  Decimal?              @db.Decimal(14, 2)
+  averageMpg                Decimal?              @db.Decimal(8, 3)
+  state                     String?
+  registrationExpiration    DateTime?             @db.Date
+  inspectionExpiration      DateTime?             @db.Date
+  insuranceExpiration       DateTime?             @db.Date
+  currentLocation           String?
+  createdAt                 DateTime              @default(now())
+  updatedAt                 DateTime              @updatedAt
+  trip_truck                Trip[]                @relation("Trip_truck")
+  expense_truck             Expense[]             @relation("Expense_truck")
+  fuelTransaction_truck     FuelTransaction[]     @relation("FuelTransaction_truck")
+  maintenanceRecord_truck   MaintenanceRecord[]   @relation("MaintenanceRecord_truck")
+  maintenanceSchedule_truck MaintenanceSchedule[] @relation("MaintenanceSchedule_truck")
 
   @@unique([companyId, id])
   @@unique([companyId, unitNumber])

@@ -12,7 +12,6 @@ import {
   validatePaymentAllocation,
   driverPay,
 } from './finance.js';
-import { aggregateIfta } from '../../modules/ifta/ifta.domain.js';
 const requirements = [
   { id: 'ap', loadId: 'A', sequence: 1, type: 'PICKUP' as const },
   { id: 'ad', loadId: 'A', sequence: 2, type: 'DELIVERY' as const },
@@ -175,36 +174,4 @@ describe('decimal financial calculations', () => {
       '352.3',
     );
   });
-});
-describe('IFTA preparation', () => {
-  it('combines jurisdiction miles and diesel gallons without DEF or fabricated tax', () => {
-    const result = aggregateIfta(
-      [{ jurisdiction: 'IL', totalMiles: '600', taxableMiles: '580' }],
-      [
-        { state: 'IL', fuelType: 'DIESEL', gallons: '100' },
-        { state: 'IL', fuelType: 'DEF', gallons: '20' },
-        { state: null, fuelType: 'DIESEL', gallons: '10' },
-      ],
-    );
-    expect(result.totalGallons.toString()).toBe('110');
-    expect(result.jurisdictions[0]?.taxPaidGallons.toString()).toBe('100');
-    expect(result.unassignedGallons.toString()).toBe('10');
-    expect(result.preparationOnly).toBe(true);
-    expect(result.taxCalculation).toBeNull();
-  });
-});
-
-import { selectJurisdictionMileage } from '../../modules/ifta/ifta.domain.js';
-it('prefers confirmed mileage over another observation of the same trip and jurisdiction', () => {
-  const base = {
-    tripId: 'trip',
-    date: new Date('2026-10-10'),
-    jurisdiction: 'IL',
-  };
-  const selected = selectJurisdictionMileage([
-    { ...base, source: 'ROUTE_ESTIMATE', totalMiles: '100' },
-    { ...base, source: 'MANUAL', totalMiles: '112' },
-  ]);
-  expect(selected).toHaveLength(1);
-  expect(selected[0]?.totalMiles).toBe('112');
 });

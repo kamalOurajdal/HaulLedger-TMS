@@ -26,12 +26,10 @@ import {
   DriverSettlement,
   SettlementLineItem,
   PerDiemEntry,
-  IFTAQuarter,
-  TripJurisdictionMileage,
 } from '../../domain/models/models';
 import { mockTrucks, mockInbox } from './legacy-fixtures';
 import { hydrateDriver } from '../../core/utils/driver';
-import { buildTripSegments, parseLocation, calculateTripMiles } from '../../domain/utils/route';
+import { buildTripSegments, parseLocation } from '../../domain/utils/route';
 import { allocateExpense, calculateSettlement } from '../../domain/utils/finance';
 import { money } from '../../domain/utils/money';
 export { mockInbox };
@@ -820,28 +818,3 @@ export const allocations: ExpenseAllocation[] = expenses
       ...a,
     })),
   );
-export const iftaQuarters: IFTAQuarter[] = Array.from({ length: 4 }, (_, i) => ({
-  id: `IFTA-2026-Q${i + 1}`,
-  companyId: COMPANY_ID,
-  year: 2026,
-  quarter: i + 1,
-  status: i < 3 ? 'Reviewed' : 'In preparation',
-}));
-export const jurisdictionMiles: TripJurisdictionMileage[] = trips
-  .filter((t) => t.status === 'COMPLETED')
-  .flatMap((t) => {
-    const states = [
-      ...new Set(tripStops.filter((s) => s.tripId === t.id).map((s) => s.location.state)),
-    ];
-    const miles = calculateTripMiles(tripSegments.filter((s) => s.tripId === t.id)).totalMiles;
-    return states.map((jurisdiction, i) => ({
-      id: `JM-${t.id}-${jurisdiction}`,
-      quarterId: 'IFTA-2026-Q4',
-      tripId: t.id,
-      truckId: t.truckId,
-      jurisdiction,
-      miles:
-        Math.floor(miles / states.length) + (i === states.length - 1 ? miles % states.length : 0),
-      source: 'Route Estimate',
-    }));
-  });

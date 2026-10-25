@@ -136,8 +136,6 @@ export class WorkspaceRepository {
         await this.auth.reload();
         if (resource === 'settings') await this.options('expense-categories');
       } else if (resource === 'analyze') {
-      } else if (resource === 'ifta') {
-        /* The quarter component owns its request and pagination. */
       } else if (this.detailId()) {
         const value = await this.api.read<{
           data: ApiRecord;
@@ -250,15 +248,6 @@ export class WorkspaceRepository {
     this.ingest(resource, [value.data]);
     this.financials.update((f) => ({ ...f, ...value.financials }));
     return value.data;
-  }
-  async loadIfta(
-    year = new Date().getUTCFullYear(),
-    quarter = Math.floor(new Date().getUTCMonth() / 3) + 1,
-  ) {
-    const summary = await this.api.read<ApiRecord>('ifta/summary', { year, quarter });
-    this.dashboard.update((d) => ({ ...d, ifta: summary }));
-    await this.options('ifta-quarters');
-    await this.options('ifta-mileage');
   }
   async relatedPage(resource: string, page: number) {
     const key = (

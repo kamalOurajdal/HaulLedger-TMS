@@ -440,30 +440,6 @@ try {
               status: 'APPROVED',
             },
           });
-          await tx.tripJurisdictionMileage.createMany({
-            data: [
-              {
-                companyId,
-                tripId,
-                truckId,
-                date: day(i + 1),
-                jurisdiction: 'WI',
-                totalMiles: 92,
-                taxableMiles: 92,
-                source: 'MANUAL',
-              },
-              {
-                companyId,
-                tripId,
-                truckId,
-                date: day(i + 1),
-                jurisdiction: 'IL',
-                totalMiles: 280,
-                taxableMiles: 280,
-                source: 'MANUAL',
-              },
-            ],
-          });
         }
         for (let i = 0; i < 6; i++) {
           const expenseId = id(`maintenance-expense-${i}`);

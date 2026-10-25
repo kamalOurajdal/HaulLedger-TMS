@@ -52,7 +52,7 @@ export function configureApplication(app: INestApplication) {
         .setTitle('HaulLedger API')
         .setVersion('1.0')
         .setDescription(
-          'Tenant-scoped trucking operations. Decimal monetary amounts use strings. IFTA is preparation only.',
+          'Tenant-scoped trucking operations. Decimal monetary amounts use strings.',
         )
         .addBearerAuth()
         .build(),

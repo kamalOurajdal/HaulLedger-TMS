@@ -41,11 +41,8 @@ export const navigation = [
     ],
   },
   {
-    label: 'Tax & Reporting',
-    items: [
-      ['IFTA', 'ifta', 'pi-map'],
-      ['Reports', 'reports', 'pi-chart-bar'],
-    ],
+    label: 'Reporting',
+    items: [['Reports', 'reports', 'pi-chart-bar']],
   },
   {
     label: 'Workspace',

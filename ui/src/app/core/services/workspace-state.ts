@@ -36,8 +36,6 @@ export class WorkspaceState {
   readonly schedules = collection(inject(R.MaintenanceScheduleRepository));
   readonly documents = collection(inject(R.DocumentRecordRepository));
   readonly expenseCategories = collection(inject(R.ExpenseCategoryRepository));
-  readonly iftaQuarters = collection(inject(R.IFTAQuarterRepository));
-  readonly jurisdictionMiles = collection(inject(R.TripJurisdictionMileageRepository));
   readonly inbox = collection(inject(R.InboxItemRepository));
   readonly users = collection(inject(R.UserRepository));
   company = signal({

@@ -21,7 +21,7 @@ Reviewed the Angular feature templates and shared components. The reference URL 
 - Dashboard, loads, load analyzer, load details, dispatch, and trips/routes.
 - Trucks, trailers, drivers, customers, vendors, and their detail pages.
 - Expenses, fuel, maintenance, invoices, payments, settlements, and per diems.
-- Profitability, reports, IFTA, inbox, documents, and integrations.
+- Profitability, reports, inbox, documents, and integrations.
 - Settings, expense categories, onboarding, authentication, and not-found states.
 - Shared navigation, headers, cards, badges, tables, filters, metric bars, forms, dialogs, and pagination.
 

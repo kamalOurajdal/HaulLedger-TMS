@@ -25,8 +25,6 @@ import {
   MaintenanceSchedule,
   DocumentRecord,
   ExpenseCategory,
-  IFTAQuarter,
-  TripJurisdictionMileage,
   InboxItem,
   User,
 } from '../../domain/models/models';
@@ -197,20 +195,6 @@ export abstract class ExpenseCategoryRepository extends Repository<ExpenseCatego
 export class MockExpenseCategoryRepository extends MockRepository<ExpenseCategory> {
   constructor() {
     super(seed.expenseCategories);
-  }
-}
-@Injectable({ providedIn: 'root', useFactory: () => new MockIFTAQuarterRepository() })
-export abstract class IFTAQuarterRepository extends Repository<IFTAQuarter> {}
-export class MockIFTAQuarterRepository extends MockRepository<IFTAQuarter> {
-  constructor() {
-    super(seed.iftaQuarters);
-  }
-}
-@Injectable({ providedIn: 'root', useFactory: () => new MockTripJurisdictionMileageRepository() })
-export abstract class TripJurisdictionMileageRepository extends Repository<TripJurisdictionMileage> {}
-export class MockTripJurisdictionMileageRepository extends MockRepository<TripJurisdictionMileage> {
-  constructor() {
-    super(seed.jurisdictionMiles);
   }
 }
 @Injectable({ providedIn: 'root', useFactory: () => new MockInboxItemRepository() })

@@ -64,7 +64,10 @@ try {
       '/loads',
       '/trips',
       '/profitability/overview',
-      '/ifta/summary?year=2026&quarter=4',
+      '/workspace/dashboard',
+      '/fuel',
+      '/reports/profitability',
+      '/companies/current',
     ]) {
       const response = await fetch(`${base}/api/v1${path}`, {
         headers: { Authorization: `Bearer ${token}` },

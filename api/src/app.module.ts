@@ -23,7 +23,6 @@ import { PerDiemsModule } from './modules/per-diems/per-diems.module.js';
 import { DocumentsModule } from './modules/documents/documents.module.js';
 import { InboxModule } from './modules/inbox/inbox.module.js';
 import { ProfitabilityModule } from './modules/profitability/profitability.module.js';
-import { IftaModule } from './modules/ifta/ifta.module.js';
 import { IntegrationsModule } from './modules/integrations/integrations.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { AppController } from './app.controller.js';
@@ -51,7 +50,6 @@ import { AppController } from './app.controller.js';
     DocumentsModule,
     InboxModule,
     ProfitabilityModule,
-    IftaModule,
     IntegrationsModule,
     ReportsModule,
   ],

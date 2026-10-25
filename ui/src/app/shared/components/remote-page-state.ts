@@ -97,7 +97,6 @@ export class RemotePageState {
         'dashboard',
         'profitability',
         'reports',
-        'ifta',
         'settings',
         'onboarding',
         'integrations',

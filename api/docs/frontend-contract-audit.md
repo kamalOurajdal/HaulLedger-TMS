@@ -17,7 +17,6 @@ Audit performed against the existing Angular 22/PrimeNG 22 UI and NestJS 12/Pris
 | Invoice/payment      | MINOR MISMATCH         | Map invoice lines/payment allocations; use authoritative balances and generated numbers; eligible load selector                                       |
 | Settlement/per diem  | MINOR MISMATCH         | Backend preview/eligibility and source IDs; authoritative totals and lifecycle transitions                                                            |
 | Profitability        | FRONTEND OUTDATED      | Replace local business calculations with backend read results; distinguish unavailable/loading from zero                                              |
-| IFTA                 | FRONTEND OUTDATED      | Fetch quarter preparation, jurisdiction/source selection and exceptions; remove fixed demo quarter assumptions                                        |
 | Dashboard            | BACKEND MISSING        | Focused backend projection with totals, counts, recent trips and attention items                                                                      |
 | Documents/inbox      | MINOR MISMATCH         | Real metadata and extraction review; upload must clearly require configured storage rather than claim a file was uploaded                             |
 | Settings/onboarding  | BACKEND MISSING        | Persist company profile, driver/profitability defaults, onboarding progress; no fake Telegram connection                                              |

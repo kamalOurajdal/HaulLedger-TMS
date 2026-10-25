@@ -53,7 +53,6 @@ export class Settings {
     { name: 'Per Diem', icon: 'pi-wallet' },
     { name: 'Driver Defaults', icon: 'pi-id-card' },
     { name: 'Profitability', icon: 'pi-calculator' },
-    { name: 'IFTA Preferences', icon: 'pi-flag' },
     { name: 'Team', icon: 'pi-users' },
   ];
   companyFields = [

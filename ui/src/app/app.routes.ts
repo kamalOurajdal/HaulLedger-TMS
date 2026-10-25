@@ -144,11 +144,6 @@ const featureRoutes: Routes = [
     loadComponent: () => import('./features/settlements/per-diems').then((m) => m.PerDiems),
   },
   {
-    path: 'ifta',
-    title: 'IFTA · HaulLedger',
-    loadComponent: () => import('./features/ifta/ifta').then((m) => m.Ifta),
-  },
-  {
     path: 'trailers',
     title: 'Trailers · HaulLedger',
     loadComponent: () => import('./features/trailers/trailers').then((m) => m.Trailers),

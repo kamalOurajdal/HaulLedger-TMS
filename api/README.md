@@ -1,6 +1,6 @@
 # HaulLedger API
 
-NestJS 12 modular monolith for commercial loads, physical dispatch, operating expenses, customer billing, driver settlements, and IFTA preparation. It preserves the starter's TypeScript 6 and Vitest stack. PostgreSQL 17 and Prisma 7 provide persistence; money is stored as `NUMERIC` and calculated with `Prisma.Decimal`.
+NestJS 12 modular monolith for commercial loads, physical dispatch, operating expenses, customer billing, driver settlements, and profitability reporting. It preserves the starter's TypeScript 6 and Vitest stack. PostgreSQL 17 and Prisma 7 provide persistence; money is stored as `NUMERIC` and calculated with `Prisma.Decimal`.
 
 ## Local setup
 
@@ -48,7 +48,7 @@ Send `Authorization: Bearer <your local token>`, including through Swagger's **A
 | Invoices, payments           | Multiple-load invoices, partial payments, payment allocations and reversal                                    |
 | Settlements, per diems       | Source-linked earnings, reimbursement, recovery, allowances and payment                                       |
 | Documents, inbox             | Metadata, extraction review, and confirmed fields; no binary database storage                                 |
-| Profitability, IFTA, reports | Calculated reporting with explicit unallocated costs and preparation limits                                   |
+| Profitability, reports       | Calculated reporting with explicit unallocated costs                                                        |
 | Integrations                 | Typed boundaries for routing, telematics, fuel cards, object storage, extraction, notification and accounting |
 
 A **Load** is commercial. Its customer and stops define the freight obligation; it has no required truck, driver, trailer, or deadhead fields. A **Trip** is physical execution. `TripLoad` retains removed assignments while a partial unique index permits one active assignment per load. Active-trip indexes also prevent conflicting truck, driver, and trailer assignments.
@@ -133,12 +133,8 @@ Key workflow routes:
 | Reverse payment while retaining allocations     | `DELETE /payments/:id`                                                                     |
 | Draft/approve/pay/void settlement               | `POST /settlements`, `POST /settlements/:id/approve`, `/pay`, `/void`                      |
 | Calculate profitability                         | `GET /profitability/overview`, `/trips/:id`, `/loads/:id`, `/trucks/:id`, `/customers/:id` |
-| IFTA preparation                                | `GET /ifta/summary?year=2026&quarter=4`, `POST /ifta/prepare`                              |
-| Jurisdiction mileage                            | `GET/POST /ifta/mileage`, `PATCH /ifta/mileage/:id`                                        |
 
 Customer/vendor/asset deletion disables the record. Invoice deletion voids and archives only when no live payment remains. Paid settlements cannot be voided. Per-diem edits are locked once reserved or paid. Document deletion archives metadata and does not delete an object from storage.
-
-IFTA excludes DEF and reefer fuel from diesel totals, retains unassigned-state gallons, and selects one mileage source per trip/day/jurisdiction (manual, then ECU, ELD/GPS, driver odometer, estimate). Preparation snapshots can be refreshed. Tax rates, tax eligibility, credits, exemptions, and filing are **not calculated**. Jurisdiction-level mileage remains an operator/provider input; segment mileage does not invent state boundaries.
 
 ## Migrations, testing, and production build
 
@@ -169,6 +165,25 @@ npm run test:integration
 npm run test:e2e
 ```
 
-Unit tests cover stop order, overlapping freight, actual-zero mileage, allocation rounding, reimbursement/recovery, settlement signs, payment bounds, JWT verification, invoice aging and IFTA source selection. Database tests cover transaction rollback, tenant FKs, concurrent number generation/dispatch, source reservations, billing, ledger linkage, and profitability reconciliation. HTTP tests cover Swagger boot, validation, role enforcement, CORS, authentication, safe errors and rate limiting.
+Unit tests cover stop order, overlapping freight, actual-zero mileage, allocation rounding, reimbursement/recovery, settlement signs, payment bounds, JWT verification, invoice aging. Database tests cover transaction rollback, tenant FKs, concurrent number generation/dispatch, source reservations, billing, ledger linkage, and profitability reconciliation. HTTP tests cover Swagger boot, validation, role enforcement, CORS, authentication, safe errors and rate limiting.
 
 Before deploying, configure the identity provider, provision the tenant/subjects, use managed database credentials and backups, apply migrations, and intentionally choose whether Swagger is enabled. This repository does not provision external services or claim jurisdictional tax or payroll compliance.
+
+## Future reporting
+
+IFTA preparation/reporting is deferred from the MVP. Trip stops, planned and actual
+segment mileage, mileage sources, odometers, fuel types, gallons, state/location,
+and fuel-to-expense links remain operational source data. A future implementation
+can consume these together with actual jurisdiction mileage and official quarterly
+rates. No state boundaries are inferred from segment endpoints.
+
+The retired `TripJurisdictionMileage` model had no consumers outside IFTA; its
+quarter-bound mock records and dedicated API were removed. The generic telematics
+provider contract remains available for future integrations.
+
+The removal migration preserves historical migrations and drops only the three
+retired tables. It refuses to proceed if filing snapshots or mileage outside the
+known development seed company exist. Before applying it to another database,
+inspect and export those tables with `pg_dump --data-only` and verify the export.
+If the guard fires, preserve the database and plan an explicit archival migration;
+do not reset the database or delete records to bypass the guard.

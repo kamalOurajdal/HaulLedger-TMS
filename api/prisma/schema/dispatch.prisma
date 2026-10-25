@@ -65,36 +65,35 @@ model LoadStop {
 }
 
 model Trip {
-  actualStartDate              DateTime?
-  actualEndDate                DateTime?
-  id                           String                    @id @default(uuid()) @db.Uuid
-  companyId                    String                    @db.Uuid
-  company                      Company                   @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  tripNumber                   String
-  startLocation                String?
-  endLocation                  String?
-  startDate                    DateTime?
-  endDate                      DateTime?
-  startOdometer                Decimal?                  @db.Decimal(14, 2)
-  endOdometer                  Decimal?                  @db.Decimal(14, 2)
-  status                       TripStatus                @default(PLANNED)
-  notes                        String?
-  truckId                      String                    @db.Uuid
-  truck                        Truck                     @relation("Trip_truck", fields: [companyId, truckId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  driverId                     String                    @db.Uuid
-  driver                       Driver                    @relation("Trip_driver", fields: [companyId, driverId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  trailerId                    String?                   @db.Uuid
-  trailer                      Trailer?                  @relation("Trip_trailer", fields: [companyId, trailerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  createdAt                    DateTime                  @default(now())
-  updatedAt                    DateTime                  @updatedAt
-  tripLoad_trip                TripLoad[]                @relation("TripLoad_trip")
-  tripStop_trip                TripStop[]                @relation("TripStop_trip")
-  tripSegment_trip             TripSegment[]             @relation("TripSegment_trip")
-  expense_trip                 Expense[]                 @relation("Expense_trip")
-  fuelTransaction_trip         FuelTransaction[]         @relation("FuelTransaction_trip")
-  perDiemEntry_trip            PerDiemEntry[]            @relation("PerDiemEntry_trip")
-  document_trip                Document[]                @relation("Document_trip")
-  tripJurisdictionMileage_trip TripJurisdictionMileage[] @relation("TripJurisdictionMileage_trip")
+  actualStartDate      DateTime?
+  actualEndDate        DateTime?
+  id                   String            @id @default(uuid()) @db.Uuid
+  companyId            String            @db.Uuid
+  company              Company           @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  tripNumber           String
+  startLocation        String?
+  endLocation          String?
+  startDate            DateTime?
+  endDate              DateTime?
+  startOdometer        Decimal?          @db.Decimal(14, 2)
+  endOdometer          Decimal?          @db.Decimal(14, 2)
+  status               TripStatus        @default(PLANNED)
+  notes                String?
+  truckId              String            @db.Uuid
+  truck                Truck             @relation("Trip_truck", fields: [companyId, truckId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  driverId             String            @db.Uuid
+  driver               Driver            @relation("Trip_driver", fields: [companyId, driverId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  trailerId            String?           @db.Uuid
+  trailer              Trailer?          @relation("Trip_trailer", fields: [companyId, trailerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  tripLoad_trip        TripLoad[]        @relation("TripLoad_trip")
+  tripStop_trip        TripStop[]        @relation("TripStop_trip")
+  tripSegment_trip     TripSegment[]     @relation("TripSegment_trip")
+  expense_trip         Expense[]         @relation("Expense_trip")
+  fuelTransaction_trip FuelTransaction[] @relation("FuelTransaction_trip")
+  perDiemEntry_trip    PerDiemEntry[]    @relation("PerDiemEntry_trip")
+  document_trip        Document[]        @relation("Document_trip")
 
   @@unique([companyId, id])
   @@unique([companyId, tripNumber])

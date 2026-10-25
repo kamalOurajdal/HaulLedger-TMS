@@ -61,7 +61,6 @@ export class DataTable {
         'dashboard',
         'profitability',
         'reports',
-        'ifta',
         'settings',
         'onboarding',
         'integrations',
@@ -91,7 +90,7 @@ export class DataTable {
   tableRows = computed(() => prepareTableRows(this.rows(), this.columns()));
 
   constructor() {
-    // A different schema (for example IFTA fuel vs mileage) cannot reuse old filter fields.
+    // A different table schema cannot reuse old filter fields.
     let previous = '';
     const fetched = new Set<string>();
     const related: Record<string, string> = {

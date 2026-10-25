@@ -295,14 +295,6 @@ const registry: Record<
     date: 'receivedAt',
   },
   'expense-categories': { model: 'expenseCategory', search: ['name'] },
-  'ifta-quarters': { model: 'iftaQuarter', search: [] },
-  'ifta-mileage': {
-    model: 'tripJurisdictionMileage',
-    search: ['jurisdiction'],
-    include: { trip: tripNumber },
-    fields: ['tripId', 'truckId'],
-    date: 'date',
-  },
 };
 class WorkspaceQuery extends PageQuery {
   @Text(false, 40) status?: string;
@@ -361,7 +353,6 @@ class WorkspaceReadService {
       delete where.loadId;
       where.invoiceLineItem_invoice = { some: { loadId: q.loadId } };
     }
-    if (name === 'fuel' && q.purpose === 'ifta') where.fuelType = 'DIESEL';
     if (name === 'loads') {
       if (q.search)
         where.OR.push(
@@ -942,7 +933,7 @@ class WorkspaceReadService {
       ),
       this.db.inboxItem.count({ where: { ...where, status: 'NEW' } }),
     ]);
-    const [availableLoads, maintenanceDue, missingFuelState, missingMileage] =
+    const [availableLoads, maintenanceDue] =
       await Promise.all([
         this.db.load.count({
           where: { ...where, deletedAt: null, status: 'AVAILABLE' },
@@ -954,16 +945,6 @@ class WorkspaceReadService {
             nextDueDate: { lte: new Date(Date.now() + 30 * 86400000) },
           },
         }),
-        this.db.fuelTransaction.count({
-          where: { ...where, deletedAt: null, state: null, fuelType: 'DIESEL' },
-        }),
-        this.db.trip.count({
-          where: {
-            ...where,
-            status: 'COMPLETED',
-            tripJurisdictionMileage_trip: { none: {} },
-          },
-        }),
       ]);
     return {
       finance,
@@ -971,7 +952,6 @@ class WorkspaceReadService {
       availableTrucks,
       availableLoads,
       maintenanceDue,
-      iftaExceptions: missingFuelState + missingMileage,
       outstandingBalance: sum(openInvoices.map((i) => this.invoice(i).balance)),
       overdueInvoices: openInvoices.filter((i) => i.dueDate < new Date())
         .length,

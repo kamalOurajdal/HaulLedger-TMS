@@ -40,7 +40,6 @@ export class MileageService {
       this.data.tripSegments().filter((s) => s.tripId === id),
     );
     this.data.tripSegments.update((rows) => [...rows.filter((s) => s.tripId !== id), ...segments]);
-    this.syncJurisdictions(id);
   }
   updateMiles(id: string, miles: number, actual = false) {
     if (!Number.isFinite(miles) || miles < 0) throw Error('Miles must be zero or greater.');
@@ -58,49 +57,5 @@ export class MileageService {
           : s,
       ),
     );
-    this.syncJurisdictions(segment.tripId);
-  }
-  syncJurisdictions(id: string) {
-    const trip = this.data.trips().find((t) => t.id === id);
-    if (!trip?.startDate) return;
-    const quarter = this.data
-      .iftaQuarters()
-      .find(
-        (q) =>
-          q.year === Number(trip.startDate!.slice(0, 4)) &&
-          q.quarter === Math.ceil(Number(trip.startDate!.slice(5, 7)) / 3),
-      );
-    if (!quarter) return;
-    const totals = new Map<string, number>();
-    for (const segment of this.data
-      .tripSegments()
-      .filter((s) => s.tripId === id && s.movementType !== 'PERSONAL')) {
-      const from = this.data.tripStops().find((s) => s.id === segment.fromTripStopId)
-        ?.location.state;
-      const to = this.data.tripStops().find((s) => s.id === segment.toTripStopId)?.location.state;
-      // Mock jurisdiction split only. Actual state mileage can be entered independently and is preserved.
-      const states = [...new Set([from, to].filter((s): s is string => !!s))];
-      states.forEach((state) =>
-        totals.set(state, (totals.get(state) || 0) + segmentMiles(segment) / states.length),
-      );
-    }
-    const protectedStates = this.data
-      .jurisdictionMiles()
-      .filter((m) => m.tripId === id && m.source !== 'Route Estimate')
-      .map((m) => m.jurisdiction);
-    this.data.jurisdictionMiles.update((rows) => [
-      ...rows.filter((m) => m.tripId !== id || m.source !== 'Route Estimate'),
-      ...[...totals]
-        .filter(([state]) => !protectedStates.includes(state))
-        .map(([jurisdiction, miles]) => ({
-          id: `JM-${id}-${jurisdiction}`,
-          tripId: id,
-          truckId: trip.truckId,
-          quarterId: quarter.id,
-          jurisdiction,
-          miles,
-          source: 'Route Estimate' as const,
-        })),
-    ]);
   }
 }

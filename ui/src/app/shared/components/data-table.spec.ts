@@ -22,7 +22,7 @@ describe('DataTable column menus', () => {
     });
   });
 
-  it('combines text, numeric, status and date filters, then clears them', async () => {
+  it('combines local text, numeric, status and date filters, then clears them', async () => {
     const fixture = TestBed.createComponent(DataTable);
     fixture.componentRef.setInput('columns', [
       { field: 'name', label: 'Name' },
@@ -39,7 +39,7 @@ describe('DataTable column menus', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const table = fixture.debugElement.query(By.directive(Table)).componentInstance as Table;
-    expect(fixture.debugElement.queryAll(By.directive(ColumnFilter))).toHaveLength(4);
+    expect(fixture.debugElement.queryAll(By.directive(ColumnFilter))).toHaveLength(0);
     const fields = fixture.componentInstance.filters().map((filter) => filter.field);
     table.filter('Alpha', fields[0], 'contains');
     table.filter(100, fields[1], 'gte');
@@ -53,6 +53,26 @@ describe('DataTable column menus', () => {
     fixture.detectChanges();
     expect(table.filteredValue).toBeNull();
     expect(fixture.componentInstance.activeFilters()).toBe(0);
+  });
+
+  it('renders column menus for server-filtered lists', async () => {
+    const repository = TestBed.inject(WorkspaceRepository);
+    await repository.route('invoices');
+    const fixture = TestBed.createComponent(DataTable);
+    fixture.componentRef.setInput('columns', [
+      { field: 'name', label: 'Name' },
+      { field: 'amount', label: 'Amount', type: 'money' },
+      { field: 'status', label: 'Status', type: 'status' },
+      { field: 'invoiceDate', label: 'Date', type: 'date' },
+      { field: 'note', label: 'Note', filter: false },
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.debugElement.queryAll(By.directive(ColumnFilter))).toHaveLength(4);
+    const table = fixture.debugElement.query(By.directive(Table)).componentInstance as Table;
+    table.filter('Alpha', '__columnFilters.c0', 'contains');
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(repository.setColumnFilters).toHaveBeenCalledWith(expect.stringContaining('Alpha'));
   });
 
   it('clears stale filters when a table changes its columns', async () => {

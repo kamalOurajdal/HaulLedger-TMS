@@ -387,32 +387,6 @@ export interface SettlementLineItem {
   amount: number;
 }
 
-export interface IFTAQuarter {
-  id: string;
-  companyId: string;
-  year: number;
-  quarter: number;
-  status: string;
-}
-export interface IFTAJurisdictionSummary {
-  quarterId: string;
-  jurisdiction: string;
-  totalMiles: number;
-  taxableMiles: number;
-  fuelGallonsPurchased: number;
-  taxPaid: number;
-  estimatedTaxDue: number;
-  credit: number;
-}
-export interface TripJurisdictionMileage {
-  id: string;
-  quarterId: string;
-  tripId: string;
-  truckId: string;
-  jurisdiction: string;
-  miles: number;
-  source: 'Manual' | 'Route Estimate' | 'ELD' | 'GPS';
-}
 export interface Integration {
   id: string;
   name: string;
