@@ -69,13 +69,11 @@ model Driver {
   status                         DriverStatus              @default(ACTIVE)
   hireDate                       DateTime?                 @db.Date
   notes                          String?
-  endorsements                   String[]                  @default([])
   salaryPeriod                   String?
   customPayDescription           String?
   payNotes                       String?
   cdlNumber                      String?
   cdlState                       String?
-  cdlClass                       String?
   cdlExpiration                  DateTime?                 @db.Date
   medicalCardExpiration          DateTime?                 @db.Date
   defaultPayMethod               PayMethod                 @default(PER_MILE)

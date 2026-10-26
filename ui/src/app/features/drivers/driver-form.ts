@@ -14,8 +14,6 @@ import {
   DriverPayMethod,
   DriverStatus,
   SalaryPeriod,
-  DriverEndorsement,
-  COMPANY_ID,
 } from '../../domain/models/models';
 import { PAY_METHOD_LABELS } from '../../core/utils/driver';
 @Component({
@@ -45,9 +43,7 @@ export class DriverForm {
     hireDate: [this.dateValue(this.d?.hireDate)],
     licenseNumber: [this.d?.license?.licenseNumber || ''],
     licenseState: [this.d?.license?.state || ''],
-    licenseClass: [this.d?.license?.class || 'A'],
     licenseExpiration: [this.dateValue(this.d?.license?.expirationDate)],
-    endorsements: [this.d?.license?.endorsements?.join(', ') || ''],
     medicalCardExpiration: [this.dateValue(this.d?.license?.medicalCardExpiration)],
     payMethod: [this.d?.payConfig?.method || 'PER_MILE'],
     payRate: [this.d?.payConfig?.rate || 0.65, Validators.min(0)],
@@ -96,13 +92,7 @@ export class DriverForm {
       fields: [
         { key: 'licenseNumber', label: 'CDL number' },
         { key: 'licenseState', label: 'CDL state' },
-        { key: 'licenseClass', label: 'Class' },
         { key: 'licenseExpiration', label: 'CDL expiration', type: 'date' },
-        {
-          key: 'endorsements',
-          label: 'Endorsements',
-          hint: 'Comma-separated: HAZMAT, TANKER, DOUBLE_TRIPLE, PASSENGER, SCHOOL_BUS, OTHER',
-        },
         { key: 'medicalCardExpiration', label: 'Medical card expiration', type: 'date' },
       ],
     },
@@ -161,13 +151,6 @@ export class DriverForm {
       const v = this.form.getRawValue();
       if (v.payMethod === 'PERCENTAGE_OF_LOAD' && v.payRate > 100)
         throw Error('Percentage pay must be from 0 to 100.');
-      const allowed = ['HAZMAT', 'TANKER', 'DOUBLE_TRIPLE', 'PASSENGER', 'SCHOOL_BUS', 'OTHER'];
-      const endorsements = v.endorsements
-        .split(',')
-        .map((s) => s.trim().toUpperCase())
-        .filter(Boolean);
-      if (endorsements.some((e) => !allowed.includes(e)))
-        throw Error('Choose one of the listed endorsements.');
       const row: Driver = {
         id: this.d?.id || this.data.id('driver'),
         companyId: this.data.company().id,
@@ -184,9 +167,7 @@ export class DriverForm {
         license: {
           licenseNumber: v.licenseNumber,
           state: v.licenseState,
-          class: v.licenseClass,
           expirationDate: this.dateString(v.licenseExpiration),
-          endorsements: endorsements as DriverEndorsement[],
           medicalCardExpiration: this.dateString(v.medicalCardExpiration),
         },
         payConfig: {

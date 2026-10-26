@@ -434,14 +434,6 @@
       max-width: calc(100vw - 16px);
       max-height: 96dvh;
     }
-    /* .p-dialog-header,
-    .p-dialog-content {
-      padding: 16px;
-    } */
-    .p-toast {
-      right: 16px;
-      bottom: 16px;
-    }
     .p-paginator {
       flex-wrap: wrap;
     }

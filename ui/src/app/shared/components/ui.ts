@@ -28,7 +28,7 @@ export const UI = [
 ];
 @Component({
   selector: 'app-page-header',
-  template: `<div class="page-heading flex flex-wrap items-start justify-between gap-5 mb-8">
+  template: `<div class="page-heading flex flex-wrap items-start justify-between gap-5 mb-6">
     <div class="min-w-0 flex-1 basis-80">
       <div class="eyebrow text-xs font-semibold tracking-wide text-(--muted) mb-2 empty:hidden">
         {{ eyebrow() }}

@@ -398,18 +398,14 @@ export interface Report {
   description: string;
 }
 export type DriverStatus = 'ACTIVE' | 'INACTIVE' | 'ON_LEAVE';
-export type DriverEndorsement =
-  'HAZMAT' | 'TANKER' | 'DOUBLE_TRIPLE' | 'PASSENGER' | 'SCHOOL_BUS' | 'OTHER';
 export type DriverPayMethod =
   'PER_MILE' | 'PERCENTAGE_OF_LOAD' | 'FLAT_PER_LOAD' | 'HOURLY' | 'SALARY' | 'CUSTOM';
 export type SalaryPeriod = 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'YEARLY';
 export type ExpirationStatus = 'VALID' | 'EXPIRING_SOON' | 'EXPIRED' | 'MISSING';
 export interface DriverLicense {
-  class?: string;
   licenseNumber?: string;
   state?: string;
   expirationDate?: string;
-  endorsements?: DriverEndorsement[];
   medicalCardExpiration?: string;
 }
 export interface DriverPayConfig {

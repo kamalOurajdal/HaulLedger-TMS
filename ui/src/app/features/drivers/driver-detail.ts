@@ -19,7 +19,6 @@ import { tripRow } from '../../shared/utils/view-rows';
 import {
   daysUntil,
   driverCompliance,
-  ENDORSEMENT_LABELS,
   expirationLabel,
   expirationStatus,
   formatPayConfig,
@@ -119,9 +118,6 @@ export class DriverDetail {
     })),
   );
   activity = computed(() => this.data.driverActivity(this.driver()?.id || ''));
-  endorsementLabels = computed(() =>
-    (this.driver()?.license?.endorsements || []).map((item) => ENDORSEMENT_LABELS[item]).join(', '),
-  );
   moreItems: MenuItem[] = [
     { label: 'Upload Document', command: () => this.a.open('Upload Document') },
     { label: 'Add Fuel', command: () => this.a.open('Add Fuel', this.driver()?.id) },
@@ -164,7 +160,6 @@ export class DriverDetail {
   ];
   loadColumnsNote = 'Driver assignment came from Trip.';
   PAY_METHOD_LABELS = PAY_METHOD_LABELS;
-  ENDORSEMENT_LABELS = ENDORSEMENT_LABELS;
   formatPayConfig = formatPayConfig;
   expirationLabel = expirationLabel;
   daysUntil = daysUntil;

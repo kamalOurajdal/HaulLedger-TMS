@@ -94,12 +94,10 @@ export function mapRecord(key: string, raw: ApiRecord): ApiRecord {
       engagementType:
         row['engagementType'] === 'EMPLOYEE' ? 'COMPANY_DRIVER' : row['engagementType'],
       license: {
-        class: row['cdlClass'],
         licenseNumber: row['cdlNumber'],
         state: row['cdlState'],
         expirationDate: row['cdlExpiration'],
         medicalCardExpiration: row['medicalCardExpiration'],
-        endorsements: row['endorsements'] ?? [],
       },
       payConfig: {
         method:

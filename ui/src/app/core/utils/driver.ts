@@ -1,6 +1,5 @@
 import {
   Driver,
-  DriverEndorsement,
   DriverPayConfig,
   DriverPayMethod,
   ExpirationStatus,
@@ -23,15 +22,6 @@ export const SALARY_PERIOD_LABELS: Record<SalaryPeriod, string> = {
   BIWEEKLY: 'Biweekly',
   MONTHLY: 'Monthly',
   YEARLY: 'Yearly',
-};
-
-export const ENDORSEMENT_LABELS: Record<DriverEndorsement, string> = {
-  HAZMAT: 'Hazmat',
-  TANKER: 'Tanker',
-  DOUBLE_TRIPLE: 'Double / Triple',
-  PASSENGER: 'Passenger',
-  SCHOOL_BUS: 'School Bus',
-  OTHER: 'Other',
 };
 
 export function hydrateDriver(driver: Driver): Driver {

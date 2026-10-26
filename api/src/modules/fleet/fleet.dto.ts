@@ -1,13 +1,6 @@
 import { Type } from 'class-transformer';
 import { ValidateNested, IsOptional } from 'class-validator';
 import { DriverPerDiemConfigDto } from '../per-diems/per-diem.dto.js';
-import {
-  IsArray,
-  IsString,
-  ArrayMaxSize,
-  ValidateIf,
-  MaxLength,
-} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { PartialType } from '@nestjs/swagger';
 import {
@@ -73,19 +66,11 @@ export class CreateDriverDto {
   @Choice(DriverStatus) status?: DriverStatus;
   @DateInput(false) hireDate?: Date;
   @Text(false, 5000) notes?: string;
-  @ApiProperty({ required: false, type: [String] })
-  @ValidateIf((_o: unknown, v: unknown) => v !== undefined)
-  @IsArray()
-  @ArrayMaxSize(10)
-  @IsString({ each: true })
-  @MaxLength(40, { each: true })
-  endorsements?: string[];
   @Text(false, 30) salaryPeriod?: string;
   @Text(false, 1000) customPayDescription?: string;
   @Text(false, 1000) payNotes?: string;
   @Text(false, 50) cdlNumber?: string;
   @Text(false, 2) cdlState?: string;
-  @Text(false, 10) cdlClass?: string;
   @DateInput(false) cdlExpiration?: Date;
   @DateInput(false) medicalCardExpiration?: Date;
   @Choice(PayMethod) defaultPayMethod?: PayMethod;

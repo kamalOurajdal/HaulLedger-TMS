@@ -164,10 +164,8 @@ export const driverDto = (v: ApiRecord) =>
     hireDate: iso(v['hireDate']),
     cdlNumber: v['license']?.licenseNumber,
     cdlState: v['license']?.state,
-    cdlClass: v['license']?.class,
     cdlExpiration: iso(v['license']?.expirationDate),
     medicalCardExpiration: iso(v['license']?.medicalCardExpiration),
-    endorsements: v['license']?.endorsements,
     defaultPayMethod:
       v['payConfig']?.method === 'PERCENTAGE_OF_LOAD'
         ? 'PERCENTAGE'
