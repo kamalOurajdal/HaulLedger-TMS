@@ -11,13 +11,15 @@ import { SelectModule } from 'primeng/select';
 import { TabsModule } from 'primeng/tabs';
 import { LOAD_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
-import { WorkspaceService } from '../../core/services/workspace.service';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { LoadsService } from './loads.service';
+
 import { bindRemoteFilters } from '../../data-access/http/remote-filters';
 import { LoadTable } from '../../shared/components/load-table';
 import { SHARED } from '../../shared/components/ui';
 
-
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: LoadsService }],
   selector: 'app-loads',
   imports: [
     CommonModule,
@@ -44,7 +46,7 @@ export class Loads {
     dateFrom: this.dates()?.[0]?.toISOString(),
     dateTo: this.dates()?.[1]?.toISOString(),
   }));
-  data = inject(WorkspaceService);
+  data = inject(LoadsService);
   actions = inject(ActionsService);
   tab = signal('All');
   tabs = ['All', 'Available', 'Dispatched', 'Needs Attention', 'Delivered', 'Unpaid', 'Paid'];
@@ -63,13 +65,16 @@ export class Loads {
   delivered = computed(
     () => this.data.loads().filter((load) => load.status === 'DELIVERED').length,
   );
-  revenue = computed(() => this.data.loads().reduce((sum, load) => sum + load.rate, 0));
+  revenue = computed(() =>
+    this.data.loads().reduce((sum, load) => sum + Number(load.rate ?? 0), 0),
+  );
   rpm = computed(
     () =>
       this.revenue() /
-      (this.data.loads().reduce((sum, load) => sum + (load.estimatedRouteMiles || 0), 0) || 1),
+      (this.data.loads().reduce((sum, load) => sum + Number(load.estimatedRouteMiles ?? 0), 0) ||
+        1),
   );
-  filtered = computed(() => this.data.loadRows());
+  filtered = computed(() => this.data.loads());
   reset() {
     this.search.set('');
     this.profitability.set(null);

@@ -5,10 +5,7 @@
   ><button pButton (click)="a.open('Record Payment')">Record Payment</button></app-page-header
 >
 <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  <app-stat label="Received" [value]="total() | currency" /><app-stat
-    label="Factoring fees"
-    [value]="fees() | currency"
-  /><app-stat label="Net receipts" [value]="total() - fees() | currency" />
+  <app-stat label="Received" [value]="total() | currency" />
 </div>
 <section
   class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"

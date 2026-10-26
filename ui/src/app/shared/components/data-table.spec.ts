@@ -1,11 +1,13 @@
-import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
-import { workspaceFixture } from '../../testing/workspace-fixture';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
 import { ColumnFilter, Table } from 'primeng/table';
+import { AuthStore } from '../../core/auth/auth-store';
 import { WorkspaceService } from '../../core/services/workspace.service';
+import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
+import { workspaceFixture } from '../../testing/workspace-fixture';
 import { DataTable } from './data-table';
 
 // Exercise the actual PrimeNG table so filtering and the shared wrapper stay compatible.
@@ -14,6 +16,7 @@ describe('DataTable column menus', () => {
     TestBed.configureTestingModule({
       imports: [DataTable],
       providers: [
+        { provide: AuthStore, useValue: { company: signal(null), user: signal(null) } },
         provideRouter([]),
         { provide: WorkspaceRepository, useFactory: workspaceFixture },
         providePrimeNG({ unstyled: true }),

@@ -11,8 +11,7 @@ export const labeledOptions = (values: readonly string[]) =>
     const label = statusMetadata(value).label;
     return {
       value,
-      label:
-        label === value && /^[A-Z0-9]+(_[A-Z0-9]+)*$/.test(value) ? titleCase(value) : label,
+      label: label === value && /^[A-Z0-9]+(_[A-Z0-9]+)*$/.test(value) ? titleCase(value) : label,
     };
   });
 
@@ -49,7 +48,13 @@ export const ENTITY_STATUSES = ['ACTIVE', 'INACTIVE'] as const;
 export const SETTLEMENT_STATUSES = ['DRAFT', 'APPROVED', 'PAID', 'VOID'] as const;
 export const PER_DIEM_STATUSES = ['SUGGESTED', 'APPROVED', 'REJECTED', 'SETTLED'] as const;
 export const DOCUMENT_STATUSES = ['UPLOADED', 'VERIFIED', 'ARCHIVED'] as const;
-export const INBOX_STATUSES = ['NEW', 'PROCESSING', 'NEEDS_REVIEW', 'PROCESSED', 'IGNORED'] as const;
+export const INBOX_STATUSES = [
+  'NEW',
+  'PROCESSING',
+  'NEEDS_REVIEW',
+  'PROCESSED',
+  'IGNORED',
+] as const;
 export const EXPENSE_STATUSES = ['RECORDED', 'ARCHIVED'] as const;
 export const PAYMENT_STATUSES = ['COMPLETED', 'REVERSED'] as const;
 
@@ -84,8 +89,16 @@ export const VENDOR_TYPES = [
   'OTHER',
 ] as const;
 export const PAID_BY = ['COMPANY', 'DRIVER', 'OTHER'] as const;
-export const PAYMENT_METHODS = ['ACH', 'CHECK', 'WIRE', 'CASH', 'CARD', 'FACTORING', 'OTHER'] as const;
-export const ENGAGEMENT_TYPES = ['COMPANY_DRIVER', 'OWNER_OPERATOR', 'CONTRACTOR'] as const;
+export const PAYMENT_METHODS = [
+  'ACH',
+  'CHECK',
+  'WIRE',
+  'CASH',
+  'CARD',
+  'FACTORING',
+  'OTHER',
+] as const;
+export const ENGAGEMENT_TYPES = ['EMPLOYEE', 'OWNER_OPERATOR', 'CONTRACTOR'] as const;
 export const DOCUMENT_TYPES = [
   'RATE_CONFIRMATION',
   'BOL',
@@ -123,8 +136,8 @@ const resourceStatuses: Record<string, readonly string[]> = {
 const fieldEnums: Record<string, readonly string[]> = {
   equipment: EQUIPMENT_TYPES,
   equipmentRequired: EQUIPMENT_TYPES,
-  paidByType: PAID_BY,
-  paymentMethod: PAYMENT_METHODS,
+  paidBy: PAID_BY,
+  method: PAYMENT_METHODS,
   engagement: ENGAGEMENT_TYPES,
   engagementType: ENGAGEMENT_TYPES,
   fuelType: FUEL_TYPES,

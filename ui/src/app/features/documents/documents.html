@@ -81,8 +81,8 @@
             <span> </span>
             <span> </span>
           </div>
-          <h3>{{ d.name }}</h3>
-          <p>{{ d.load }} · {{ d.truck }}</p>
+          <h3>{{ d.fileName }}</h3>
+          <p>{{ data.loadLabel(d.loadId) }} · {{ data.tripLabel(d.tripId) }}</p>
           <app-status [value]="d.status" />
         </button>
       } @empty {
@@ -101,7 +101,7 @@
     <section
       class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
     >
-      <h2>{{ d.name }}</h2>
+      <h2>{{ d.fileName }}</h2>
       <p class="muted">
         Document metadata only. File preview and download are unavailable until storage is
         configured.
@@ -111,11 +111,11 @@
       >
         <div>
           <dt>Created</dt>
-          <dd>{{ d.date | date: 'medium' }}</dd>
+          <dd>{{ d.createdAt | date: 'medium' }}</dd>
         </div>
         <div>
           <dt>Linked load</dt>
-          <dd>{{ d.load || 'Unassigned' }}</dd>
+          <dd>{{ data.loadLabel(d.loadId) }}</dd>
         </div>
         <div>
           <dt>Status</dt>

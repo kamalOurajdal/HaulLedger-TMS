@@ -45,7 +45,7 @@
             <span class="flex items-center gap-1"
               >{{ c.label }}<p-sorticon [field]="filters()[index].field"
             /></span>
-            @if(serverFiltered()) {
+            @if (serverFiltered()) {
               <app-table-column-filter [config]="filters()[index]" />
             }
           </div>
@@ -76,9 +76,13 @@
                   class="table-id text-sm font-[550] whitespace-nowrap [&:hover]:text-(--accent) [&:hover]:[text-decoration:underline]"
                   [routerLink]="(c.route || '') + '/' + (row[c.idField || c.field] || '')"
                   >{{
-                    c.field === 'date' || c.field.endsWith('Date')
-                      ? (row[c.field] | date: 'MMM d, y')
-                      : row[c.field] || '—'
+                    c.field === 'loadId'
+                      ? data.loadLabel(row[c.field])
+                      : c.field === 'tripId'
+                        ? data.tripLabel(row[c.field])
+                        : c.field === 'date' || c.field.endsWith('Date')
+                          ? (row[c.field] | date: 'MMM d, y')
+                          : row[c.field] || '—'
                   }}</a
                 >
               } @else {

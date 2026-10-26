@@ -1,9 +1,9 @@
-import { Component, inject, input, output } from '@angular/core';
-import { SelectModule } from 'primeng/select';
-import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { WorkspaceService } from '../../core/services/workspace.service';
+import { Component, input, output } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { SelectModule } from 'primeng/select';
 import { formatPayConfig } from '../../core/utils/driver';
+import { injectRecordContext } from '../utils/record-context';
 
 @Component({
   selector: 'app-driver-select',
@@ -12,7 +12,7 @@ import { formatPayConfig } from '../../core/utils/driver';
     <p-select
       [inputId]="inputId()"
       [options]="options()"
-      optionLabel="fullName"
+      optionLabel="label"
       optionValue="id"
       optionDisabled="disabled"
       [ngModel]="value()"
@@ -24,7 +24,7 @@ import { formatPayConfig } from '../../core/utils/driver';
     >
       <ng-template #item let-driver>
         <div class="driver-option grid gap-0.5 pt-0.5 pr-0 pb-0.5 pl-0 [&_small]:text-(--muted)">
-          <strong>{{ driver.fullName }}</strong>
+          <strong>{{ driver.firstName + ' ' + driver.lastName }}</strong>
           <small>{{ driver.availability }} · {{ driver.pay }}</small>
         </div>
       </ng-template>
@@ -41,7 +41,10 @@ import { formatPayConfig } from '../../core/utils/driver';
   `,
 })
 export class DriverSelect {
-  data = inject(WorkspaceService);
+  private recordContext = injectRecordContext();
+  get data() {
+    return this.recordContext();
+  }
   inputId = input('driver-select');
   placeholder = input('Select driver');
   allowBusy = input(false);
@@ -53,8 +56,9 @@ export class DriverSelect {
       const available = this.data.isDriverAvailable(driver.id);
       return {
         ...driver,
+        label: `${driver.firstName} ${driver.lastName}`,
         availability: available ? 'Available' : trip ? `On Trip ${trip.tripNumber}` : 'Unavailable',
-        pay: formatPayConfig(driver.payConfig),
+        pay: formatPayConfig(driver),
         disabled: !this.allowBusy() && !available,
       };
     });
@@ -67,6 +71,6 @@ export class DriverSelect {
   }
   selectedPay() {
     const driver = this.data.getDriver(this.value());
-    return driver ? `${driver.fullName} · ${formatPayConfig(driver.payConfig)}` : '';
+    return driver ? `${driver.firstName + ' ' + driver.lastName} · ${formatPayConfig(driver)}` : '';
   }
 }

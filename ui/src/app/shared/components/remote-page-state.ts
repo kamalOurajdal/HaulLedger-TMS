@@ -1,7 +1,7 @@
-import { Component, inject, computed, input } from '@angular/core';
-import { PaginatorModule } from 'primeng/paginator';
+import { Component, computed, input } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
-import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
+import { PaginatorModule } from 'primeng/paginator';
+import { injectRecordContext } from '../utils/record-context';
 @Component({
   selector: 'app-remote-page-state',
   imports: [PaginatorModule, ButtonModule],
@@ -41,7 +41,7 @@ import { WorkspaceRepository } from '../../data-access/http/workspace.repository
     @if (part() !== 'status') {
       @if (isList() && repository.resource() !== 'loads' && !repository.error()) {
         <p-paginator
-          class="bg-(--surface) border border-(--border) rounded-lg mt-5" 
+          class="bg-(--surface) border border-(--border) rounded-lg mt-5"
           [first]="(repository.meta().page - 1) * repository.meta().pageSize"
           [rows]="repository.meta().pageSize"
           [totalRecords]="repository.meta().total"
@@ -83,7 +83,10 @@ import { WorkspaceRepository } from '../../data-access/http/workspace.repository
 })
 export class RemotePageState {
   part = input<'status' | 'pager' | 'all'>('all');
-  repository = inject(WorkspaceRepository);
+  private recordContext = injectRecordContext();
+  get repository() {
+    return this.recordContext().repository;
+  }
   related = computed(() =>
     Object.entries(this.repository.relatedPages())
       .filter(([, page]) => page.meta.total > 10)

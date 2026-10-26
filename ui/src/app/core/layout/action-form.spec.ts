@@ -1,30 +1,28 @@
-import { PerDiemStore } from '../../features/per-diems/per-diem.store';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { providePrimeNG } from 'primeng/config';
-import { ActionForm } from './action-form';
-import { ActionsService } from '../services/actions.service';
-import { WorkspaceService } from '../services/workspace.service';
 import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
-import { truckDto } from '../../data-access/http/command-mappers';
+import { PerDiemStore } from '../../features/per-diems/per-diem.store';
+import { TruckForm } from '../../features/trucks/truck-form/truck-form';
+import { TrucksService } from '../../features/trucks/trucks.service';
+import { ActionsService } from '../services/actions.service';
 
 const existing = {
   id: 'truck-42',
-  name: '42',
+  unitNumber: '42',
   vin: '1M8GDM9AXKP042788',
   year: 2021,
   make: 'Volvo',
   model: 'VNL',
-  plateNumber: 'ABC123',
+  plate: 'ABC123',
   state: 'TX',
   status: 'MAINTENANCE',
-  odometer: 123456,
+  odometer: '123456',
   registrationExpiration: '2027-03-15T00:00:00.000Z',
   inspectionExpiration: '2027-04-16T00:00:00.000Z',
   insuranceExpiration: '2027-05-17T00:00:00.000Z',
-  location: 'Dallas',
-  mpg: 7.2,
-  maintenance: 100,
+  currentLocation: 'Dallas',
+  averageMpg: '7.2',
 };
 
 function setup(title: 'Add Truck' | 'Edit Truck') {
@@ -35,6 +33,10 @@ function setup(title: 'Add Truck' | 'Edit Truck') {
     finish: vi.fn().mockResolvedValue(undefined),
   };
   const workspace = {
+    repository: {
+      all: (key: string) => (key === 'trucks' ? [existing] : []),
+      selectors: signal({}),
+    },
     trucks: () => [existing],
     trailers: () => [],
     trips: () => [],
@@ -45,20 +47,20 @@ function setup(title: 'Add Truck' | 'Edit Truck') {
     driverDefaults: () => ({ defaultPerDiemRate: 69 }),
     id: () => 'new-truck',
     company: () => ({ id: 'company-1' }),
-    addTruck: vi.fn(async (row) => truckDto(row)),
-    saveTruck: vi.fn(async (_id, row) => truckDto(row)),
+    addTruck: vi.fn(async (row) => row),
+    saveTruck: vi.fn(async (_id, row) => row),
   };
   TestBed.configureTestingModule({
-    imports: [ActionForm],
+    imports: [TruckForm],
     providers: [
       providePrimeNG({ unstyled: true }),
       { provide: PerDiemStore, useValue: {} },
       { provide: ActionsService, useValue: actions },
-      { provide: WorkspaceService, useValue: workspace },
+      { provide: TrucksService, useValue: workspace },
       { provide: WorkspaceRepository, useValue: {} },
     ],
   });
-  const fixture = TestBed.createComponent(ActionForm);
+  const fixture = TestBed.createComponent(TruckForm);
   fixture.detectChanges();
   return { fixture, form: fixture.componentInstance, actions, workspace };
 }
@@ -105,11 +107,11 @@ describe('Truck master data forms', () => {
       ]);
       expect(Object.keys(form.form.controls)).toHaveLength(12);
       form.form.patchValue({
-        name: '42',
+        unitNumber: '42',
         year: 2021,
         make: 'Volvo',
         model: 'VNL',
-        plateNumber: 'ABC123',
+        plate: 'ABC123',
         state: 'TX',
       });
       form.wizard.go(2);
@@ -121,7 +123,7 @@ describe('Truck master data forms', () => {
       (review.querySelector('[aria-label="Edit Compliance"]') as HTMLButtonElement).click();
       fixture.detectChanges();
       expect(form.wizard.step()).toBe(1);
-      expect(form.form.controls['name'].value).toBe('42');
+      expect(form.form.controls['unitNumber'].value).toBe('42');
       form.wizard.go(2);
       fixture.detectChanges();
       (
@@ -135,7 +137,7 @@ describe('Truck master data forms', () => {
     const { form, workspace } = setup('Add Truck');
     expect(form.form.controls['status'].value).toBe('AVAILABLE');
     expect(form.form.valid).toBe(false);
-    form.form.controls['name'].setValue('42');
+    form.form.controls['unitNumber'].setValue('42');
     expect(form.form.valid).toBe(true);
     form.form.controls['status'].setValue('');
     await form.save();
@@ -145,12 +147,15 @@ describe('Truck master data forms', () => {
     expect(await workspace.addTruck.mock.results[0].value).toEqual({
       unitNumber: '42',
       status: 'AVAILABLE',
+      registrationExpiration: null,
+      inspectionExpiration: null,
+      insuranceExpiration: null,
     });
   });
 
   it('retains numeric business rules without making year or odometer required', () => {
     const { form } = setup('Add Truck');
-    form.form.patchValue({ name: '42', year: 1800, odometer: -1 });
+    form.form.patchValue({ unitNumber: '42', year: 1800, odometer: -1 });
     expect(form.form.controls['year'].invalid).toBe(true);
     expect(form.form.controls['odometer'].invalid).toBe(true);
     form.form.controls['year'].setValue(2021.5);

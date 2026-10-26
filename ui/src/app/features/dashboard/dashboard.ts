@@ -1,25 +1,20 @@
-import { ButtonModule } from 'primeng/button';
-import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { Component, inject, computed, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { DataTable } from '../../shared/components/data-table';
 import { SHARED } from '../../shared/components/ui';
-import { DataTable, Column } from '../../shared/components/data-table';
-import { WorkspaceService } from '../../core/services/workspace.service';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { DashboardService } from './dashboard.service';
+
 import { ActionsService } from '../../core/services/actions.service';
-import { RelationshipStrip } from '../../shared/components/relationship-strip';
-import {
-  expenseColumns,
-  fuelColumns,
-  invoiceColumns,
-  documentColumns,
-} from '../../shared/components/domain-columns';
-import { fuelRow, invoiceRow } from '../../shared/utils/view-rows';
+import { tripColumns } from '../../shared/components/domain-columns';
 import { LoadTable } from '../../shared/components/load-table';
 import { MetricBars } from '../../shared/components/metric-bars';
-import { tripColumns } from '../../shared/components/domain-columns';
 import { tripRow } from '../../shared/utils/view-rows';
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: DashboardService }],
   selector: 'app-dashboard',
   imports: [
     CommonModule,
@@ -34,7 +29,7 @@ import { tripRow } from '../../shared/utils/view-rows';
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
-  data = inject(WorkspaceService);
+  data = inject(DashboardService);
   a = inject(ActionsService);
   financial = computed(() => this.data.companyFinance());
   recent = computed(() =>

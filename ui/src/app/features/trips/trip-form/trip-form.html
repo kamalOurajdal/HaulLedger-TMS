@@ -1,0 +1,11 @@
+<app-form-shell
+  [wizard]="wizard"
+  saveLabel="Create Trip"
+  (cancel)="actions.close()"
+  (save)="save()"
+>
+  @if (wizard.step() < sections.length) {
+    <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
+  }
+  <p review>This trip starts without freight. Loads can be dispatched to it later.</p>
+</app-form-shell>

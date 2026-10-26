@@ -75,7 +75,9 @@
         <h2>Estimated profit</h2>
         <app-status
           [value]="
-            r.profitPerMile < r.targetProfitPerMile ? 'Below your target' : 'Above your target'
+            number(r.profitPerMile) < number(r.targetProfitPerMile)
+              ? 'Below your target'
+              : 'Above your target'
           "
         />
       </div>

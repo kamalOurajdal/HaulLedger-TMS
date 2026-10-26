@@ -1,6 +1,12 @@
-import { Load, LoadStop, LocationValue, TripSegment, TripStop } from '../models/domain';
-export const locationLabel = (location?: LocationValue): string =>
-  location ? [location.city, location.state].filter(Boolean).join(', ') : '';
+import { Load, LoadStop } from '../../features/loads/loads.models';
+import { TripSegment, TripStop } from '../../features/trips/trips.models';
+import { LocationValue } from '../models/domain';
+export const locationLabel = (location?: LocationValue | string | null): string =>
+  typeof location === 'string'
+    ? location
+    : location
+      ? [location.city, location.state].filter(Boolean).join(', ')
+      : '';
 export function parseLocation(value: string): LocationValue {
   const [city = '', state = ''] = value.split(',').map((part) => part.trim());
   return { city, state: state.toUpperCase() };
@@ -43,7 +49,10 @@ export function validateStopSequence(
   }
   return { valid: true };
 }
-export function estimateRouteMiles(from: LocationValue, to: LocationValue): number {
+export function estimateRouteMiles(
+  from: LocationValue | string,
+  to: LocationValue | string,
+): number {
   const a = locationLabel(from),
     b = locationLabel(to);
   if (a === b) return 0;
@@ -55,14 +64,29 @@ export function estimateRouteMiles(from: LocationValue, to: LocationValue): numb
     'Atlanta, GA|Nashville, TN': 250,
     'Houston, TX|Dallas, TX': 239,
   };
-  return known[a + '|' + b] ?? known[b + '|' + a] ?? (from.state === to.state ? 85 : 210);
+  return (
+    known[a + '|' + b] ?? known[b + '|' + a] ?? (a.split(',')[1] === b.split(',')[1] ? 85 : 210)
+  );
 }
 /** Reuse measured legs only when their endpoints still match; never overwrite the actual stop order. */
 export function buildTripSegments(
   stops: TripStop[],
   requirements: LoadStop[],
   previous: TripSegment[] = [],
-): TripSegment[] {
+): Pick<
+  TripSegment,
+  | 'id'
+  | 'tripId'
+  | 'fromTripStopId'
+  | 'toTripStopId'
+  | 'plannedMiles'
+  | 'actualMiles'
+  | 'plannedMilesSource'
+  | 'actualMilesSource'
+  | 'movementType'
+  | 'tripSegmentLoad_tripSegment'
+  | 'positioningForLoadId'
+>[] {
   const ordered = [...stops].sort((a, b) => a.plannedSequence - b.plannedSequence);
   const onboard = new Set<string>();
   return ordered.slice(0, -1).map((from, index) => {
@@ -88,24 +112,34 @@ export function buildTripSegments(
       tripId: from.tripId,
       fromTripStopId: from.id,
       toTripStopId: to.id,
-      plannedMiles: existing?.plannedMiles ?? estimateRouteMiles(from.location, to.location),
+      plannedMiles:
+        existing?.plannedMiles ?? String(estimateRouteMiles(from.location, to.location)),
       plannedMilesSource: existing?.plannedMilesSource || 'ROUTE_ESTIMATE',
       actualMiles: existing?.actualMiles,
       actualMilesSource: existing?.actualMilesSource,
       movementType: onboard.size ? 'LOADED' : 'EMPTY',
-      activeLoadIds: [...onboard],
+      tripSegmentLoad_tripSegment: [...onboard].map((loadId) => ({
+        id: from.id + '-' + loadId,
+        companyId: from.companyId,
+        tripSegmentId: existing?.id || `segment_${from.id}_${to.id}`,
+        loadId,
+        createdAt: from.createdAt,
+        updatedAt: from.updatedAt,
+      })),
       positioningForLoadId: onboard.size ? undefined : pickup?.loadId,
     };
   });
 }
-export const segmentMiles = (s: TripSegment) => s.actualMiles ?? s.plannedMiles;
+export const segmentMiles = (s: TripSegment) => Number(s.actualMiles ?? s.plannedMiles);
+export const activeLoadIds = (s: TripSegment) =>
+  (s.tripSegmentLoad_tripSegment ?? []).map((link) => link.loadId);
 export function calculateTripMiles(segments: TripSegment[]) {
   const physical = segments.filter((s) => s.movementType !== 'PERSONAL');
   const loadedMiles = physical
-    .filter((s) => s.activeLoadIds.length > 0)
+    .filter((s) => activeLoadIds(s).length > 0)
     .reduce((n, s) => n + segmentMiles(s), 0);
   const deadheadMiles = physical
-    .filter((s) => s.activeLoadIds.length === 0)
+    .filter((s) => activeLoadIds(s).length === 0)
     .reduce((n, s) => n + segmentMiles(s), 0);
   return { loadedMiles, deadheadMiles, totalMiles: loadedMiles + deadheadMiles };
 }
@@ -119,11 +153,11 @@ export function loadMileageWeights(
   return loadIds.map((id) =>
     segments.reduce((sum, segment) => {
       if (segment.movementType === 'PERSONAL') return sum;
-      if (segment.activeLoadIds.includes(id))
-        return sum + segmentMiles(segment) / segment.activeLoadIds.length;
+      if (activeLoadIds(segment).includes(id))
+        return sum + segmentMiles(segment) / activeLoadIds(segment).length;
       return (
         sum +
-        (includePositioning && !segment.activeLoadIds.length && segment.positioningForLoadId === id
+        (includePositioning && !activeLoadIds(segment).length && segment.positioningForLoadId === id
           ? segmentMiles(segment)
           : 0)
       );

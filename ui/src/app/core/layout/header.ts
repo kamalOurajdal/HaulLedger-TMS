@@ -1,19 +1,17 @@
-import { ApiClient } from '../../data-access/http/api-client';
-import { AuthStore } from '../auth/auth-store';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { Component, inject, output, input, computed, signal, effect } from '@angular/core';
-import { Router, NavigationEnd } from '@angular/router';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { filter, map } from 'rxjs';
+import { FormsModule } from '@angular/forms';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { Dialog } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
 import { MenuModule } from 'primeng/menu';
 import { PopoverModule } from 'primeng/popover';
-import { Dialog } from 'primeng/dialog';
+import { filter, map } from 'rxjs';
+import { ApiClient } from '../../data-access/http/api-client';
+import { AuthStore } from '../auth/auth-store';
 import { ActionsService } from '../services/actions.service';
-import { WorkspaceService } from '../services/workspace.service';
 @Component({
   selector: 'app-header',
   imports: [
@@ -31,7 +29,6 @@ import { WorkspaceService } from '../services/workspace.service';
 export class AppHeader {
   auth = inject(AuthStore);
   a = inject(ActionsService);
-  data = inject(WorkspaceService);
   router = inject(Router);
   dark = input(false);
   toggleSidebar = output<void>();

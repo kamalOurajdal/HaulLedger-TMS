@@ -1,29 +1,23 @@
-import { ButtonModule } from 'primeng/button';
-import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { Component, inject, computed, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { Column, DataTable } from '../../shared/components/data-table';
 import { SHARED } from '../../shared/components/ui';
-import { DataTable, Column } from '../../shared/components/data-table';
-import { WorkspaceService } from '../../core/services/workspace.service';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { MaintenanceService } from './maintenance.service';
+
 import { ActionsService } from '../../core/services/actions.service';
-import { RelationshipStrip } from '../../shared/components/relationship-strip';
-import {
-  expenseColumns,
-  fuelColumns,
-  invoiceColumns,
-  documentColumns,
-} from '../../shared/components/domain-columns';
-import { fuelRow, invoiceRow } from '../../shared/utils/view-rows';
 import { maintenanceColumns } from '../../shared/components/domain-columns';
 import { maintenanceRow } from '../../shared/utils/view-rows';
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: MaintenanceService }],
   selector: 'app-maintenance',
   imports: [CommonModule, FormsModule, ButtonModule, ...SHARED, DataTable],
   templateUrl: './maintenance.html',
 })
 export class MaintenancePage {
-  data = inject(WorkspaceService);
+  data = inject(MaintenanceService);
   a = inject(ActionsService);
   history = computed(() => this.data.maintenance().map((m) => maintenanceRow(this.data, m)));
   schedule = computed(() =>
@@ -32,28 +26,28 @@ export class MaintenancePage {
       equipment: s.truckId
         ? this.data.label(s.truckId, 'truck')
         : this.data.label(s.trailerId, 'trailer'),
-      due: s.nextDueDate || (s.nextDueMiles || 0).toLocaleString() + ' mi',
+      due: s.nextDueDate || Number(s.nextDueMileage ?? 0).toLocaleString() + ' mi',
     })),
   );
-  cost = computed(() =>
-    this.data
-      .maintenance()
-      .reduce(
-        (s, m) => s + (this.data.expenses().find((e) => e.id === m.expenseId)?.amount || 0),
-        0,
-      ),
-  );
+  cost = computed(() => this.data.maintenance().reduce((sum, m) => sum + Number(m.cost), 0));
   due = computed(
     () =>
-      this.data.schedules().filter((s) => s.status === 'Due Soon' || s.status === 'Overdue').length,
+      this.data
+        .schedules()
+        .filter(
+          (s) =>
+            s.status === 'ACTIVE' &&
+            ((s.nextDueDate && Date.parse(s.nextDueDate) <= Date.now()) ||
+              (s.nextDueMileage &&
+                Number(this.data.trucks().find((t) => t.id === s.truckId)?.odometer ?? 0) >=
+                  Number(s.nextDueMileage))),
+        ).length,
   );
   historyColumns = maintenanceColumns;
   scheduleColumns: Column[] = [
     { field: 'equipment', label: 'Equipment' },
     { field: 'serviceType', label: 'Service' },
-    { field: 'lastServiceDate', label: 'Last service', type: 'date' },
     { field: 'due', label: 'Next due' },
-    { field: 'remaining', label: 'Remaining' },
     { field: 'status', label: 'Status', type: 'status' },
   ];
   log(row: any) {

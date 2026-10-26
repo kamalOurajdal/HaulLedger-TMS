@@ -67,9 +67,9 @@
             <i
               aria-hidden="true"
               [class]="
-                item.source === 'Telegram'
+                item.source === 'TELEGRAM'
                   ? 'pi pi-send'
-                  : item.source === 'Email'
+                  : item.source === 'EMAIL'
                     ? 'pi pi-envelope'
                     : 'pi pi-upload'
               "
@@ -77,10 +77,10 @@
             </i
             >{{ item.source }}</span
           >
-          <small>{{ item.time }}</small>
+          <small>{{ item.receivedAt | date: 'short' }}</small>
         </div>
-        <h3>{{ item.title }}</h3>
-        <p>{{ item.body }}</p>
+        <h3>{{ title(item) }}</h3>
+        <p>{{ item.rawText }}</p>
         <app-status [value]="item.status" />
       </button>
     } @empty {
@@ -133,9 +133,9 @@
                   ? 'Load Offer'
                   : isReceipt()
                     ? 'Fuel Receipt'
-                    : selectedItem.title.includes('Repair')
+                    : selectedItem.document?.type === 'MAINTENANCE_INVOICE'
                       ? 'Repair Invoice'
-                      : selectedItem.title.includes('POD')
+                      : selectedItem.document?.type === 'POD'
                         ? 'Proof of Delivery'
                         : 'Rate Confirmation'
               }}</strong
@@ -144,19 +144,19 @@
           <div
             class="source-preview bg-(--surface-alt) [border-width:1px] border-solid border-(--border) p-3.75 rounded-md mt-5 mr-0 mb-5 ml-0 [&_>_span]:text-xs [&_>_span]:tracking-[1px] [&_>_span]:text-(--muted) [&_p]:whitespace-pre-line [&_p]:text-sm [&_p]:leading-[1.8] [&_p]:mt-1.75"
           >
-            <span>ORIGINAL {{ selectedItem.source === 'Telegram' ? 'MESSAGE' : 'DOCUMENT' }}</span>
-            <p>{{ selectedItem.body }}</p>
+            <span>ORIGINAL {{ selectedItem.source === 'TELEGRAM' ? 'MESSAGE' : 'DOCUMENT' }}</span>
+            <p>{{ selectedItem.rawText }}</p>
           </div>
           <dl
             class="financial-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-3.25 [&_>_div]:pr-0 [&_>_div]:pb-3.25 [&_>_div]:pl-0 [&_>_div]:text-sm [&_>_div]:[border-bottom-width:1px] [&_>_div]:[border-bottom-style:solid] [&_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&_>_div:last-child]:[border-width:0px] max-[480.01px]:[&_>_div]:text-sm"
           >
-            @for (field of selectedItem.extraction || []; track field.field) {
+            @for (field of selectedItem.extractionResult_inboxItem || []; track field.field) {
               <div>
                 <dt>
                   {{ field.field }} <small>{{ field.confidence | percent }} confidence</small>
                 </dt>
                 <dd>
-                  {{ field.value }}
+                  {{ field.extractedValue }}
                   <app-status [value]="field.confirmed ? 'Confirmed' : 'AI suggested'" />
                   @if (!field.confirmed) {
                     <button
@@ -183,7 +183,7 @@
               pButton
               type="button"
               [attr.aria-label]="isOffer() ? 'Create load' : 'Confirm & match'"
-              [disabled]="selectedItem.status === 'Processed'"
+              [disabled]="selectedItem.status === 'PROCESSED'"
               (click)="process()"
             >
               <i aria-hidden="true" [class]="isOffer() ? 'pi pi-plus' : 'pi pi-check'"></i>

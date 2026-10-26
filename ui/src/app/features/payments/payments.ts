@@ -1,23 +1,18 @@
-import { bindRemoteFilters } from '../../data-access/http/remote-filters';
-import { InputTextModule } from 'primeng/inputtext';
-import { ButtonModule } from 'primeng/button';
-import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { Component, inject, computed, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { bindRemoteFilters } from '../../data-access/http/remote-filters';
+import { Column, DataTable } from '../../shared/components/data-table';
 import { SHARED } from '../../shared/components/ui';
-import { DataTable, Column } from '../../shared/components/data-table';
-import { WorkspaceService } from '../../core/services/workspace.service';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { PaymentsService } from './payments.service';
+
 import { ActionsService } from '../../core/services/actions.service';
-import { RelationshipStrip } from '../../shared/components/relationship-strip';
-import {
-  expenseColumns,
-  fuelColumns,
-  invoiceColumns,
-  documentColumns,
-} from '../../shared/components/domain-columns';
-import { fuelRow, invoiceRow } from '../../shared/utils/view-rows';
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: PaymentsService }],
   selector: 'app-payments',
   imports: [
     CommonModule,
@@ -32,36 +27,32 @@ import { fuelRow, invoiceRow } from '../../shared/utils/view-rows';
 })
 export class Payments {
   private remoteFilters = bindRemoteFilters(() => ({ search: this.query() }));
-  data = inject(WorkspaceService);
+  data = inject(PaymentsService);
   a = inject(ActionsService);
   query = signal('');
   rows = computed(() =>
     this.data.payments().map((p) => ({
       ...p,
-      invoice: p.invoice || this.data.invoiceLabel(p.invoiceId),
-      customer: this.data.label(
-        this.data.invoices().find((i) => i.id === p.invoiceId)?.customerId,
-        'customer',
-      ),
+      customer: this.data.label(p.customerId, 'customer'),
+      invoices: this.data
+        .paymentInvoices(p.id)
+        .map((a) => this.data.invoiceLabel(a.invoiceId))
+        .join(', '),
+      status: p.deletedAt ? 'REVERSED' : 'COMPLETED',
     })),
   );
   total = computed(() =>
-    this.rows()
-      .filter((p) => p.status === 'COMPLETED')
-      .reduce((s, p) => s + p.amount, 0),
-  );
-  fees = computed(() =>
-    this.rows()
-      .filter((p) => p.status === 'COMPLETED')
-      .reduce((s, p) => s + p.factoringFee, 0),
+    this.data
+      .payments()
+      .filter((p) => !p.deletedAt)
+      .reduce((sum, p) => sum + Number(p.amount), 0),
   );
   columns: Column[] = [
-    { field: 'invoice', idField: 'invoiceId', label: 'Invoice', type: 'link', route: '/invoices' },
+    { field: 'invoices', label: 'Invoices', filter: false },
     { field: 'customer', label: 'Customer' },
     { field: 'paymentDate', label: 'Date', type: 'date' },
     { field: 'amount', label: 'Amount', type: 'money' },
-    { field: 'paymentMethod', label: 'Method' },
-    { field: 'factoringFee', label: 'Factoring fee', type: 'money' },
+    { field: 'method', label: 'Method' },
     { field: 'referenceNumber', label: 'Reference' },
     { field: 'status', label: 'Status', type: 'status' },
   ];

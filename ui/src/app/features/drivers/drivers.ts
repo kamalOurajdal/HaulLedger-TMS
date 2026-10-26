@@ -1,19 +1,22 @@
-import { bindRemoteFilters } from '../../data-access/http/remote-filters';
 import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { Component, computed, inject, signal } from '@angular/core';
+import { bindRemoteFilters } from '../../data-access/http/remote-filters';
+import { Column, DataTable } from '../../shared/components/data-table';
 import { SHARED } from '../../shared/components/ui';
-import { DataTable, Column } from '../../shared/components/data-table';
-import { WorkspaceService } from '../../core/services/workspace.service';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { DriversService } from './drivers.service';
+
+import { DRIVER_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { driverCompliance, formatPayConfig } from '../../core/utils/driver';
-import { DRIVER_STATUSES } from '../../core/config/domain-options';
 
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: DriversService }],
   selector: 'app-drivers',
   imports: [
     RouterLink,
@@ -32,7 +35,7 @@ export class Drivers {
     search: this.query(),
     status: this.status(),
   }));
-  data = inject(WorkspaceService);
+  data = inject(DriversService);
   a = inject(ActionsService);
   query = signal('');
   status = signal('');
@@ -50,7 +53,7 @@ export class Drivers {
         truckId: trip?.truckId || '',
         loadsThisMonth: stats.loads,
         milesThisMonth: stats.miles,
-        defaultPay: formatPayConfig(driver.payConfig),
+        defaultPay: formatPayConfig(driver),
         compliance: compliance.label,
         availability: this.data.isDriverAvailable(driver.id)
           ? 'Available'

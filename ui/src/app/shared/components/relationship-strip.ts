@@ -1,6 +1,6 @@
-import { Component, input, inject } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { WorkspaceService } from '../../core/services/workspace.service';
+import { injectRecordContext } from '../utils/record-context';
 @Component({
   selector: 'app-relationships',
   imports: [RouterLink],
@@ -66,12 +66,15 @@ import { WorkspaceService } from '../../core/services/workspace.service';
   </div>`,
 })
 export class RelationshipStrip {
-  data = inject(WorkspaceService);
-  trip = input<string | undefined>();
-  load = input<string | undefined>();
-  truck = input<string | undefined>();
-  trailer = input<string | undefined>();
-  driver = input<string | undefined>();
-  customer = input<string | undefined>();
-  vendor = input<string | undefined>();
+  private recordContext = injectRecordContext();
+  get data() {
+    return this.recordContext();
+  }
+  trip = input<string | null>();
+  load = input<string | null>();
+  truck = input<string | null>();
+  trailer = input<string | null>();
+  driver = input<string | null>();
+  customer = input<string | null>();
+  vendor = input<string | null>();
 }

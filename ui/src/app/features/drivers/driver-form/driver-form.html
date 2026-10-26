@@ -1,0 +1,32 @@
+<app-form-shell
+  [wizard]="wizard"
+  [saveLabel]="existing ? 'Save Driver' : 'Add Driver'"
+  (cancel)="actions.close()"
+  (save)="save()"
+>
+  @if (wizard.step() < sections.length) {
+    <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
+    @if (wizard.step() === 2) {
+      <app-driver-per-diem-policy [form]="form.controls.perDiemConfig" />
+    }
+  }
+  <section review class="rounded-xl border border-(--border) p-5">
+    <h3>Per diem policy</h3>
+    <p>
+      {{ form.controls.perDiemConfig.value.enabled ? 'Enabled for driver' : 'Disabled for driver' }}
+      ·
+      {{ form.controls.perDiemConfig.value.policyMode === 'CUSTOM' ? 'Custom' : 'Company Default' }}
+    </p>
+    @if (form.controls.perDiemConfig.value.policyMode === 'CUSTOM') {
+      <p>
+        {{ form.controls.perDiemConfig.value.customDailyRate | currency }}/day ·
+        {{ form.controls.perDiemConfig.value.customDepartureDayPercent }}% /
+        {{ form.controls.perDiemConfig.value.customFullDayPercent }}% /
+        {{ form.controls.perDiemConfig.value.customReturnDayPercent }}%
+      </p>
+    }
+    <button type="button" (click)="wizard.go(2)" class="text-(--accent) mt-3">
+      Edit per diem policy
+    </button>
+  </section>
+</app-form-shell>

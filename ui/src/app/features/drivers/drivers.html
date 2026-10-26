@@ -53,10 +53,10 @@
       >
         <span
           class="avatar driver-avatar inline-flex items-center justify-center shrink-0 rounded-[50%] bg-[#e8eee4] text-(--muted) [border-width:1px] border-solid border-[#dde5d5] text-sm font-[650] size-11.5 in-[.app-dark]:bg-[#483e31] in-[.app-dark]:border-[#5c4d37] in-[.app-dark]:text-[#d3b993]"
-          >{{ d.initials }}</span
+          >{{ (d.firstName[0] + d.lastName[0]).toUpperCase() }}</span
         >
         <div class="min-w-0 flex-1">
-          <h2>{{ d.fullName }}</h2>
+          <h2>{{ d.firstName + ' ' + d.lastName }}</h2>
           <span class="muted">{{ d.compliance }} · {{ d.availability }}</span>
         </div>
         <div class="inline-flex flex-nowrap items-center gap-2 shrink-0 [&_app-status]:inline-flex">
@@ -67,7 +67,7 @@
             size="small"
             severity="secondary"
             variant="text"
-            [attr.aria-label]="'Edit ' + d.fullName"
+            [attr.aria-label]="'Edit ' + (d.firstName + ' ' + d.lastName)"
             (click)="a.open('Edit Driver', d.id)"
           >
             <i class="pi pi-pencil" aria-hidden="true"></i>
@@ -75,26 +75,26 @@
         </div>
       </div>
       <a class="block" [routerLink]="'/drivers/' + d.id">
-      <div
-        class="truck-metrics grid grid-cols-3 gap-[22px_10px] pt-5 pr-0 pb-5 pl-0 [border-top-width:1px] [border-top-style:solid] border-t-(--border) [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mb-1.25 [&_strong]:text-[18px] [&_strong]:[letter-spacing:-0.4px] [&_strong]:font-[550] max-[760.01px]:[&_strong]:text-[20px] max-[480.01px]:gap-[20px_9px] max-[480.01px]:[&_strong]:text-[17px] max-[480.01px]:[&_small]:text-xs"
-      >
-        <div>
-          <small>Current truck</small>
-          <strong>{{ d.currentTruck }}</strong>
+        <div
+          class="truck-metrics grid grid-cols-3 gap-[22px_10px] pt-5 pr-0 pb-5 pl-0 [border-top-width:1px] [border-top-style:solid] border-t-(--border) [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mb-1.25 [&_strong]:text-[18px] [&_strong]:[letter-spacing:-0.4px] [&_strong]:font-[550] max-[760.01px]:[&_strong]:text-[20px] max-[480.01px]:gap-[20px_9px] max-[480.01px]:[&_strong]:text-[17px] max-[480.01px]:[&_small]:text-xs"
+        >
+          <div>
+            <small>Current truck</small>
+            <strong>{{ d.currentTruck }}</strong>
+          </div>
+          <div>
+            <small>Current trip</small>
+            <strong>{{ d.currentTrip }}</strong>
+          </div>
+          <div>
+            <small>Default pay</small>
+            <strong>{{ d.defaultPay }}</strong>
+          </div>
+          <div>
+            <small>Compliance</small>
+            <strong>{{ d.compliance }}</strong>
+          </div>
         </div>
-        <div>
-          <small>Current trip</small>
-          <strong>{{ d.currentTrip }}</strong>
-        </div>
-        <div>
-          <small>Default pay</small>
-          <strong>{{ d.defaultPay }}</strong>
-        </div>
-        <div>
-          <small>Compliance</small>
-          <strong>{{ d.compliance }}</strong>
-        </div>
-      </div>
       </a>
     </article>
   }

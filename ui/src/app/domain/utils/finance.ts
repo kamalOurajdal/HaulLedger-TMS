@@ -1,8 +1,12 @@
-import { AllocationMethod, Driver, Load, SettlementLineItem, TripSegment } from '../models/domain';
-import { loadMileageWeights, calculateTripMiles } from './route';
+import { Driver } from '../../features/drivers/drivers.models';
+import { AllocationMethod } from '../../features/expenses/expenses.models';
+import { Load } from '../../features/loads/loads.models';
+import { SettlementLineItem } from '../../features/settlements/settlements.models';
+import { TripSegment } from '../../features/trips/trips.models';
 import { money, splitMoney, sumMoney } from './money';
+import { calculateTripMiles, loadMileageWeights } from './route';
 export const calculateTripRevenue = (loads: Load[]) =>
-  sumMoney(loads.filter((l) => l.status !== 'CANCELLED').map((l) => l.rate));
+  sumMoney(loads.filter((l) => l.status !== 'CANCELLED').map((l) => Number(l.rate)));
 export const calculateTripProfit = (revenue: number, costs: number[]) =>
   money(revenue - sumMoney(costs));
 export const calculateLoadProfit = calculateTripProfit;
@@ -29,7 +33,7 @@ export function allocateExpense(
   }
   const weights =
     method === 'REVENUE'
-      ? loads.map((l) => l.rate)
+      ? loads.map((l) => Number(l.rate))
       : method === 'EQUAL'
         ? loads.map(() => 1)
         : loadMileageWeights(
@@ -45,14 +49,13 @@ export function estimatedDriverPay(
   loads: Load[],
   segments: TripSegment[],
 ): number {
-  const config = driver?.payConfig,
-    rate = config?.rate || 0;
-  switch (config?.method) {
+  const rate = Number(driver?.defaultPayRate ?? 0);
+  switch (driver?.defaultPayMethod) {
     case 'PER_MILE':
       return money(calculateTripMiles(segments).totalMiles * rate);
-    case 'PERCENTAGE_OF_LOAD':
+    case 'PERCENTAGE':
       return money((calculateTripRevenue(loads) * rate) / 100);
-    case 'FLAT_PER_LOAD':
+    case 'FLAT_RATE':
       return money(loads.length * rate);
     // Hourly/salary/custom need a confirmed period line; no invented hours or repeated salary per trip.
     default:
@@ -61,7 +64,7 @@ export function estimatedDriverPay(
 }
 export function calculateSettlement(lines: Pick<SettlementLineItem, 'type' | 'amount'>[]) {
   const sum = (type: SettlementLineItem['type']) =>
-    sumMoney(lines.filter((l) => l.type === type).map((l) => Math.abs(l.amount)));
+    sumMoney(lines.filter((l) => l.type === type).map((l) => Math.abs(Number(l.amount))));
   const grossPay = sum('LOAD_PAY'),
     reimbursements = sum('REIMBURSEMENT'),
     deductions = sum('DEDUCTION'),
@@ -80,7 +83,7 @@ export function calculateSettlement(lines: Pick<SettlementLineItem, 'type' | 'am
         reimbursements +
         perDiem +
         bonus +
-        sumMoney(lines.filter((l) => l.type === 'OTHER').map((l) => l.amount)) -
+        sumMoney(lines.filter((l) => l.type === 'OTHER').map((l) => Number(l.amount))) -
         deductions -
         advance,
     ),

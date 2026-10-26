@@ -2,22 +2,21 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { Table, TableModule, TableFilterEvent } from 'primeng/table';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
+import { Table, TableFilterEvent, TableModule } from 'primeng/table';
+import { TooltipModule } from 'primeng/tooltip';
+import { ActionsService } from '../../core/services/actions.service';
+import { Load } from '../../features/loads/loads.models';
+import { injectRecordContext } from '../utils/record-context';
 import { TableColumnFilter } from './table-column-filter';
 import {
   FilterableColumn,
+  activeColumnFilters,
   buildColumnFilters,
   prepareTableRows,
-  activeColumnFilters,
   serializeColumnFilters,
 } from './table-filtering';
-import { TooltipModule } from 'primeng/tooltip';
-import { Load } from '../../core/models/models';
-import { ActionsService } from '../../core/services/actions.service';
-import { WorkspaceService } from '../../core/services/workspace.service';
 import { EmptyState, StatusBadge } from './ui';
-import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
 
 @Component({
   selector: 'app-load-table',
@@ -35,8 +34,13 @@ import { WorkspaceRepository } from '../../data-access/http/workspace.repository
   templateUrl: './load-table.html',
 })
 export class LoadTable {
-  data = inject(WorkspaceService);
-  repository = inject(WorkspaceRepository);
+  private recordContext = injectRecordContext();
+  get data() {
+    return this.recordContext();
+  }
+  get repository() {
+    return this.recordContext().repository;
+  }
   actions = inject(ActionsService);
   router = inject(Router);
   loads = input<Load[]>([]);
@@ -68,7 +72,7 @@ export class LoadTable {
   rows = computed(() =>
     this.loads().map((load) => {
       const row = this.data.loadView(load);
-      return { ...row, rpm: row.rate / (row.miles || 1) };
+      return { ...row, rpm: Number(row.rate) / (row.miles || 1) };
     }),
   );
   filters = computed(() =>

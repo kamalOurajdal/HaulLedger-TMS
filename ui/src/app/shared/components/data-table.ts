@@ -1,29 +1,19 @@
-import { WorkspaceService } from '../../core/services/workspace.service';
 import { CommonModule } from '@angular/common';
+import { Component, computed, effect, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { Table, TableModule, TableFilterEvent } from 'primeng/table';
+import { Table, TableFilterEvent, TableModule } from 'primeng/table';
+import { injectRecordContext } from '../utils/record-context';
 import { TableColumnFilter } from './table-column-filter';
 import {
   FilterableColumn,
+  activeColumnFilters,
   buildColumnFilters,
   prepareTableRows,
-  activeColumnFilters,
   serializeColumnFilters,
 } from './table-filtering';
-import {
-  Component,
-  input,
-  output,
-  inject,
-  computed,
-  signal,
-  effect,
-  viewChild,
-} from '@angular/core';
 import { SHARED } from './ui';
-import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
 export interface Column extends FilterableColumn {
   field: string;
   label: string;
@@ -45,8 +35,13 @@ export interface Column extends FilterableColumn {
   templateUrl: './data-table.html',
 })
 export class DataTable {
-  data = inject(WorkspaceService);
-  repository = inject(WorkspaceRepository);
+  private recordContext = injectRecordContext();
+  get data() {
+    return this.recordContext();
+  }
+  get repository() {
+    return this.recordContext().repository;
+  }
   rows = input<any[]>([]);
   columns = input<Column[]>([]);
   action = input('');
@@ -75,11 +70,9 @@ export class DataTable {
         customer: cache.all<{ name: string }>('customers').map((row) => row.name),
         vendor: cache.all<{ name: string }>('vendors').map((row) => row.name),
         driver: cache
-          .all<{ fullName?: string; firstName?: string; lastName?: string }>('drivers')
-          .map((row) => row.fullName || [row.firstName, row.lastName].filter(Boolean).join(' ')),
-        truck: cache
-          .all<{ unitNumber?: string; name?: string }>('trucks')
-          .map((row) => row.unitNumber || row.name || ''),
+          .all<{ firstName?: string; lastName?: string }>('drivers')
+          .map((row) => [row.firstName, row.lastName].filter(Boolean).join(' ')),
+        truck: cache.all<{ unitNumber?: string }>('trucks').map((row) => row.unitNumber || ''),
         trailer: cache.all<{ unitNumber?: string }>('trailers').map((row) => row.unitNumber || ''),
         category: cache.all<{ name: string }>('expenseCategories').map((row) => row.name),
         trip: cache.all<{ tripNumber: string }>('trips').map((row) => row.tripNumber),

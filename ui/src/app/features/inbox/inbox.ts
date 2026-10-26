@@ -1,19 +1,23 @@
 import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
-import { Component, inject, signal, computed } from '@angular/core';
 import { SHARED } from '../../shared/components/ui';
-import { WorkspaceService } from '../../core/services/workspace.service';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import type { InboxItem } from './inbox.models';
+import { InboxService } from './inbox.service';
+
 import { ActionsService } from '../../core/services/actions.service';
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: InboxService }],
   selector: 'app-inbox',
   imports: [CommonModule, FormsModule, RouterLink, ButtonModule, SkeletonModule, ...SHARED],
   templateUrl: './inbox.html',
 })
 export class Inbox {
-  data = inject(WorkspaceService);
+  data = inject(InboxService);
   a = inject(ActionsService);
   category = signal('All');
   selected = signal(this.data.inbox()[0]?.id ?? '');
@@ -28,25 +32,30 @@ export class Inbox {
     { name: 'Processed', icon: 'pi-check-circle' },
   ];
   filtered = computed(() =>
-    this.data
-      .inbox()
-      .filter(
-        (i) =>
-          this.category() === 'All' ||
-          i.category === this.category() ||
-          i.status === this.category(),
-      ),
+    this.data.inbox().filter((i) => this.category() === 'All' || this.matches(i, this.category())),
   );
   item = computed(() => this.data.inbox().find((i) => i.id === this.selected()));
   count(c: string) {
-    return this.data.inbox().filter((i) => c === 'All' || i.category === c || i.status === c)
-      .length;
+    return this.data.inbox().filter((i) => this.matches(i, c)).length;
+  }
+  matches(item: InboxItem, category: string) {
+    if (category === 'All') return true;
+    if (category === 'Needs Review') return ['NEW', 'NEEDS_REVIEW'].includes(item.status);
+    if (category === 'Processed') return item.status === 'PROCESSED';
+    if (category === 'Load Offers') return item.document?.type === 'LOAD_OFFER';
+    if (category === 'Receipts') return item.document?.type === 'FUEL_RECEIPT';
+    return category === 'Documents' && !!item.documentId;
+  }
+  title(item: InboxItem) {
+    return (
+      item.rawText?.split('\n')[0]?.slice(0, 120) || item.document?.fileName || 'Document received'
+    );
   }
   isOffer() {
-    return this.item()?.category === 'Load Offers';
+    return this.item()?.document?.type === 'LOAD_OFFER';
   }
   isReceipt() {
-    return this.item()?.category === 'Receipts';
+    return this.item()?.document?.type === 'FUEL_RECEIPT';
   }
   select(id: string) {
     this.selected.set(id);
@@ -55,7 +64,7 @@ export class Inbox {
   async edit() {
     const item = this.item();
     if (!item) return;
-    if (item.extraction?.some((f) => !f.confirmed)) {
+    if (item.extractionResult_inboxItem?.some((f) => !f.confirmed)) {
       this.a.notify('Review and confirm each extracted field first.', 'Review required', 'warn');
       return;
     }
@@ -64,13 +73,15 @@ export class Inbox {
         ? 'New Load'
         : this.isReceipt()
           ? 'Add Fuel'
-          : item.title.includes('Repair')
+          : item.document?.type === 'MAINTENANCE_INVOICE'
             ? 'Add Maintenance'
             : 'Upload Document',
     );
-    this.a.values = Object.fromEntries((item.extraction || []).map((f) => [f.field, f.value]));
+    this.a.values = Object.fromEntries(
+      (item.extractionResult_inboxItem || []).map((f) => [f.field, f.extractedValue]),
+    );
     const id = item.id;
-    this.a.afterSave = async () => await this.data.setInboxStatus(id, 'Processed');
+    this.a.afterSave = async () => await this.data.setInboxStatus(id, 'PROCESSED');
   }
   async confirmField(id: string, field: string) {
     try {
@@ -80,7 +91,7 @@ export class Inbox {
     }
   }
   process() {
-    if (this.item()?.status !== 'Processed') this.edit();
+    if (this.item()?.status !== 'PROCESSED') this.edit();
   }
   ignore() {
     this.a.confirm('Dismiss this inbox item?', async () => {

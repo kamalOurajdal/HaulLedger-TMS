@@ -1,9 +1,14 @@
+import { Injectable, Injector, inject, signal } from '@angular/core';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ActiveResource } from '../../data-access/http/active-resource';
+import { ApiRecord, collectionKey } from '../../data-access/http/api-types';
+import { featureService } from '../../data-access/http/feature-registry';
 import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
-import { Injectable, inject, signal } from '@angular/core';
-import { MessageService, ConfirmationService } from 'primeng/api';
 @Injectable({ providedIn: 'root' })
 export class ActionsService {
-  private repository = inject(WorkspaceRepository);
+  private fallback = inject(WorkspaceRepository);
+  private injector = inject(Injector);
+  private active = inject(ActiveResource);
   preparing = signal(false);
   private messages = inject(MessageService);
   private confirmations = inject(ConfirmationService);
@@ -49,6 +54,34 @@ export class ActionsService {
       );
       return;
     }
+    const owner: Record<string, string> = {
+      'New Load': 'loads',
+      'Edit Load': 'loads',
+      'Dispatch Load': 'loads',
+      'Assign to Trip': 'loads',
+      'Assign Existing Load': 'loads',
+      'New Trip': 'trips',
+      'Add Truck': 'trucks',
+      'Edit Truck': 'trucks',
+      'Add Trailer': 'trailers',
+      'Edit Trailer': 'trailers',
+      'Add Driver': 'drivers',
+      'Edit Driver': 'drivers',
+      'Add Customer': 'customers',
+      'Edit Customer': 'customers',
+      'Add Vendor': 'vendors',
+      'Edit Vendor': 'vendors',
+      'Add Expense': 'expenses',
+      'Add Fuel': 'fuel',
+      'Add Maintenance': 'maintenance',
+      'Add Maintenance Record': 'maintenance',
+      'Create Invoice': 'invoices',
+      'Edit Invoice': 'invoices',
+      'Record Payment': 'payments',
+      'Create Settlement': 'settlements',
+      'Add Per Diem': 'per-diems',
+    };
+    const repository = featureService(this.injector, owner[type])?.repository ?? this.fallback;
     this.preparing.set(true);
     try {
       const resources: Record<string, string[]> = {
@@ -78,7 +111,7 @@ export class ActionsService {
       };
       await Promise.all(
         (resources[type] ?? []).map((resource) =>
-          this.repository.options(
+          repository.options(
             resource,
             '',
             ['New Trip', 'Dispatch Load', 'Assign to Trip', 'Assign Existing Load'].includes(type)
@@ -88,18 +121,35 @@ export class ActionsService {
         ),
       );
       const detail =
-        type === 'Edit Load'
+        type === 'Dispatch Load' || type === 'Assign to Trip'
           ? 'loads'
-          : type === 'Edit Driver'
-            ? 'drivers'
-            : type === 'Edit Truck'
-              ? 'trucks'
-              : type === 'Edit Trailer'
-                ? 'trailers'
-                : type === 'Edit Invoice'
-                ? 'invoices'
-                : '';
-      if (detail && context) await this.repository.detail(detail, context);
+          : type === 'Edit Customer'
+            ? 'customers'
+            : type === 'Edit Vendor'
+              ? 'vendors'
+              : type === 'Edit Load'
+                ? 'loads'
+                : type === 'Edit Driver'
+                  ? 'drivers'
+                  : type === 'Edit Truck'
+                    ? 'trucks'
+                    : type === 'Edit Trailer'
+                      ? 'trailers'
+                      : type === 'Edit Invoice'
+                        ? 'invoices'
+                        : '';
+      if (detail && context) await repository.detail(detail, context);
+      const current = this.active.current();
+      if (
+        context &&
+        current &&
+        current !== repository &&
+        !detail &&
+        current
+          .all<ApiRecord>(collectionKey(current.resource()))
+          .some((row) => row['id'] === context)
+      )
+        await repository.detail(current.resource(), context);
     } catch (error) {
       this.notify((error as Error).message, 'Could not open form', 'error');
       return;

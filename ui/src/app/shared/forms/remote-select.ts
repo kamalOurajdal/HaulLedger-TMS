@@ -1,12 +1,15 @@
-import { Directive, input, inject, DestroyRef } from '@angular/core';
+import { DestroyRef, Directive, inject, input } from '@angular/core';
 import { Select } from 'primeng/select';
-import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
 import { ActionsService } from '../../core/services/actions.service';
+import { injectRecordContext } from '../utils/record-context';
 @Directive({ selector: 'p-select[remoteOptions]' })
 export class RemoteSelect {
   remoteOptions = input.required<string>();
   private select = inject(Select);
-  private repository = inject(WorkspaceRepository);
+  private recordContext = injectRecordContext();
+  get repository() {
+    return this.recordContext().repository;
+  }
   private actions = inject(ActionsService);
   private destroy = inject(DestroyRef);
   private timer?: ReturnType<typeof setTimeout>;

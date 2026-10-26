@@ -1,15 +1,14 @@
-import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
-import { ActionsService } from '../../core/services/actions.service';
-import type { ApiRecord } from '../../data-access/http/dto-mappers';
-import { Component, input, inject, OnDestroy } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { Component, inject, input, OnDestroy } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { DatePickerModule } from 'primeng/datepicker';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { labeledOptions } from '../../core/config/domain-options';
-import { DatePickerModule } from 'primeng/datepicker';
-import { TextareaModule } from 'primeng/textarea';
+import { ActionsService } from '../../core/services/actions.service';
+import { injectRecordContext } from '../utils/record-context';
 export interface FormOption {
   label: string;
   value: string;
@@ -34,7 +33,15 @@ export interface FormSection {
 export const options = (values: string[]): FormOption[] => labeledOptions(values);
 @Component({
   selector: 'app-form-fields',
-  imports: [CommonModule, ReactiveFormsModule, InputTextModule, SelectModule, ToggleSwitchModule, DatePickerModule, TextareaModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    InputTextModule,
+    SelectModule,
+    ToggleSwitchModule,
+    DatePickerModule,
+    TextareaModule,
+  ],
   template: ` <div
     class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
     [formGroup]="form()"
@@ -81,14 +88,14 @@ export const options = (values: string[]): FormOption[] => labeledOptions(values
             <p-toggleswitch [inputId]="prefix() + field.key" [formControl]="control(field.key)" />
           }
           @case ('textarea') {
-              <textarea
-                pTextarea
-                [id]="prefix() + field.key"
-                [formControl]="control(field.key)"
-                [attr.aria-invalid]="control(field.key).invalid && control(field.key).touched"
-                [attr.aria-required]="field.required || null"
-                [attr.aria-describedby]="descriptionId(field)"
-                rows="4"
+            <textarea
+              pTextarea
+              [id]="prefix() + field.key"
+              [formControl]="control(field.key)"
+              [attr.aria-invalid]="control(field.key).invalid && control(field.key).touched"
+              [attr.aria-required]="field.required || null"
+              [attr.aria-describedby]="descriptionId(field)"
+              rows="4"
             ></textarea>
           }
           @case ('date') {
@@ -143,7 +150,10 @@ export const options = (values: string[]): FormOption[] => labeledOptions(values
   </div>`,
 })
 export class FormFields implements OnDestroy {
-  private repository = inject(WorkspaceRepository);
+  private recordContext = injectRecordContext();
+  get repository() {
+    return this.recordContext().repository;
+  }
   private actions = inject(ActionsService);
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
   private resources: Record<string, string> = {
@@ -152,7 +162,6 @@ export class FormFields implements OnDestroy {
     truckId: 'trucks',
     trailerId: 'trailers',
     driverId: 'drivers',
-    paidByDriverId: 'drivers',
     tripId: 'trips',
     loadId: 'loads',
     invoiceId: 'invoices',
@@ -170,12 +179,11 @@ export class FormFields implements OnDestroy {
     const rows = this.repository.selectors()[resource + ':' + this.purpose()];
     if (!rows) return field.options ?? [];
     const selected = this.control(field.key).value;
-    const candidates =
-      field.key === 'categoryId' ? rows.filter((r) => !r['parentId'] && r['isActive']) : rows;
+    const candidates = field.key === 'categoryId' ? rows.filter((r) => r['active']) : rows;
     const options = candidates.map((r) => ({
       value: r['id'] as string,
       label: (r['name'] ??
-        r['fullName'] ??
+        (r['firstName'] ? `${r['firstName']} ${r['lastName']}` : undefined) ??
         r['unitNumber'] ??
         r['loadNumber'] ??
         r['tripNumber'] ??

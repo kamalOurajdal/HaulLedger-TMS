@@ -1,0 +1,22 @@
+<form (ngSubmit)="save()">
+  <div
+    class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
+  >
+    <label for="category-name">Display name</label
+    ><input pInputText id="category-name" name="name" [(ngModel)]="draft().name" />
+  </div>
+  <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
+    Parent: {{ draft().parentId ? data.label(draft().parentId, 'category') : 'Top level' }} · System
+    key:
+    {{ systemKey() || 'None' }}
+  </p>
+  @if (error()) {
+    <p class="error-text" role="alert">{{ error() }}</p>
+  }
+  <div
+    class="dialog-footer flex justify-end gap-2.5 pt-6 mt-6 [border-top-width:1px] [border-top-style:solid] border-t-(--border)"
+  >
+    <button pButton type="button" severity="secondary" (click)="cancelled.emit()">Cancel</button
+    ><button pButton type="submit" [loading]="saving()" [disabled]="saving()">Save category</button>
+  </div>
+</form>

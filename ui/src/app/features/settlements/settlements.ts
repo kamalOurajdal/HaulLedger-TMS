@@ -1,25 +1,19 @@
-import { RemoteSelect } from '../../shared/forms/remote-select';
-import { bindRemoteFilters } from '../../data-access/http/remote-filters';
-import { SelectModule } from 'primeng/select';
-import { ButtonModule } from 'primeng/button';
-import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { Component, inject, computed, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { SelectModule } from 'primeng/select';
+import { bindRemoteFilters } from '../../data-access/http/remote-filters';
+import { Column, DataTable } from '../../shared/components/data-table';
 import { SHARED } from '../../shared/components/ui';
-import { DataTable, Column } from '../../shared/components/data-table';
-import { WorkspaceService } from '../../core/services/workspace.service';
-import { ActionsService } from '../../core/services/actions.service';
-import { RelationshipStrip } from '../../shared/components/relationship-strip';
-import {
-  expenseColumns,
-  fuelColumns,
-  invoiceColumns,
-  documentColumns,
-} from '../../shared/components/domain-columns';
-import { fuelRow, invoiceRow } from '../../shared/utils/view-rows';
+import { RemoteSelect } from '../../shared/forms/remote-select';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { SettlementsService } from './settlements.service';
+
 import { SETTLEMENT_STATUSES } from '../../core/config/domain-options';
+import { ActionsService } from '../../core/services/actions.service';
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: SettlementsService }],
   selector: 'app-settlements',
   imports: [
     RemoteSelect,
@@ -37,7 +31,7 @@ export class Settlements {
     driverId: this.driver(),
     status: this.status(),
   }));
-  data = inject(WorkspaceService);
+  data = inject(SettlementsService);
   a = inject(ActionsService);
   driver = signal('');
   status = signal('');
@@ -53,13 +47,13 @@ export class Settlements {
     this.data
       .settlements()
       .filter((s) => s.status !== 'PAID')
-      .reduce((s, x) => s + x.netPay, 0),
+      .reduce((s, x) => s + Number(x.netPay), 0),
   );
   paid = computed(() =>
     this.data
       .settlements()
       .filter((s) => s.status === 'PAID')
-      .reduce((s, x) => s + x.netPay, 0),
+      .reduce((s, x) => s + Number(x.netPay), 0),
   );
   columns: Column[] = [
     {

@@ -1,8 +1,8 @@
-import { AuthStore } from '../auth/auth-store';
-import { WorkspaceService } from '../services/workspace.service';
-import { Component, input, output, inject, computed } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TooltipModule } from 'primeng/tooltip';
+import { InboxService } from '../../features/inbox/inbox.service';
+import { AuthStore } from '../auth/auth-store';
 export const navigation = [
   {
     label: 'Overview',
@@ -60,8 +60,8 @@ export const navigation = [
 })
 export class AppSidebar {
   auth = inject(AuthStore);
-  data = inject(WorkspaceService);
-  unread = computed(() => this.data.inbox().filter((item) => item.status !== 'Processed').length);
+  data = inject(InboxService);
+  unread = computed(() => this.data.inbox().filter((item) => item.status !== 'PROCESSED').length);
   collapsed = input(false);
   navigate = output<void>();
   nav = navigation;

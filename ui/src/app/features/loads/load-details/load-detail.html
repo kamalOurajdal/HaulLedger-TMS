@@ -52,7 +52,7 @@
         note="Commercial route estimate"
       /><app-stat
         label="Estimated RPM"
-        [value]="load.rate / (load.estimatedRouteMiles || 1) | currency"
+        [value]="number(load.rate) / (number(load.estimatedRouteMiles) || 1) | currency"
       /><app-stat
         label="Estimated load profit"
         [value]="financial().profit | currency"
@@ -170,8 +170,8 @@
               <dd>{{ load.equipmentRequired || '—' }}</dd>
             </div>
             <div>
-              <dt>Commodity / weight</dt>
-              <dd>{{ load.commodity || '—' }} · {{ load.weight | number }} lb</dd>
+              <dt>Commodity / weightLb</dt>
+              <dd>{{ load.commodity || '—' }} · {{ load.weightLb | number }} lb</dd>
             </div>
             <div class="full">
               <dt>Notes</dt>

@@ -76,7 +76,7 @@
             size="small"
             severity="secondary"
             variant="text"
-            [attr.aria-label]="'Edit ' + t.name"
+            [attr.aria-label]="'Edit ' + t.unitNumber"
             (click)="a.open('Edit Truck', t.id)"
           >
             <i class="pi pi-pencil" aria-hidden="true"></i>
@@ -87,7 +87,7 @@
         <div
           class="flex items-center justify-between [&_h2]:text-[20px] [&_>_.pi]:text-(--muted) [&_>_.pi]:text-sm"
         >
-          <h2>{{ t.name }}</h2>
+          <h2>{{ t.unitNumber }}</h2>
           <i aria-hidden="true" class="pi pi-arrow-up-right"> </i>
         </div>
         <p class="muted">{{ t.model }}</p>
@@ -95,7 +95,7 @@
           class="flex flex-wrap gap-3.75 text-xs text-(--muted) py-4 [&_span]:flex [&_span]:gap-1.5 [&_span]:items-center [&_.pi]:text-xs"
         >
           <span> <i aria-hidden="true" class="pi pi-user"> </i>{{ t.driver }}</span>
-          <span> <i aria-hidden="true" class="pi pi-map-marker"> </i>{{ t.location }}</span>
+          <span> <i aria-hidden="true" class="pi pi-map-marker"> </i>{{ t.currentLocation }}</span>
         </div>
         <div
           class="truck-metrics grid grid-cols-3 gap-[22px_10px] pt-5 pr-0 pb-5 pl-0 [border-top-width:1px] [border-top-style:solid] border-t-(--border) [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mb-1.25 [&_strong]:text-[18px] [&_strong]:[letter-spacing:-0.4px] [&_strong]:font-[550] max-[760.01px]:[&_strong]:text-[20px] max-[480.01px]:gap-[20px_9px] max-[480.01px]:[&_strong]:text-[17px] max-[480.01px]:[&_small]:text-xs"
@@ -118,7 +118,7 @@
           </div>
           <div>
             <small>Fuel economy</small>
-            <strong>{{ t.mpg }} MPG</strong>
+            <strong>{{ t.averageMpg }} MPG</strong>
           </div>
           <div>
             <small>Cost / mile</small>
@@ -128,8 +128,8 @@
         <div
           class="truck-maintenance [border-top-width:1px] [border-top-style:solid] border-t-(--border) pt-4.5 flex items-center gap-1.75 text-xs text-(--muted) [&_strong]:ml-auto [&_strong]:text-(--text)"
         >
-          <i aria-hidden="true" class="pi pi-wrench"> </i> Next maintenance
-          <strong>{{ t.maintenance | number }} mi</strong>
+          <i aria-hidden="true" class="pi pi-gauge"> </i> Odometer
+          <strong>{{ t.odometer | number }} mi</strong>
         </div>
       </a>
     </article>

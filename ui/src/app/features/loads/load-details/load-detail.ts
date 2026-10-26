@@ -1,12 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TabsModule } from 'primeng/tabs';
 import { ActionsService } from '../../../core/services/actions.service';
-import { WorkspaceService } from '../../../core/services/workspace.service';
-import { DataTable, Column } from '../../../shared/components/data-table';
+import { RECORD_CONTEXT } from '../../../shared/utils/record-context';
+import { LoadsService } from '../loads.service';
+
+import { Column, DataTable } from '../../../shared/components/data-table';
 import {
   documentColumns,
   expenseColumns,
@@ -17,6 +19,7 @@ import { SHARED } from '../../../shared/components/ui';
 import { invoiceRow } from '../../../shared/utils/view-rows';
 
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: LoadsService }],
   selector: 'app-load-detail',
   imports: [
     CommonModule,
@@ -30,10 +33,11 @@ import { invoiceRow } from '../../../shared/utils/view-rows';
   templateUrl: './load-detail.html',
 })
 export class LoadDetail {
-  data = inject(WorkspaceService);
+  number = Number;
+  data = inject(LoadsService);
   actions = inject(ActionsService);
   params = toSignal(inject(ActivatedRoute).paramMap);
-  load = computed(() => this.data.loads().find((load) => load.id === this.params()?.get('id')));
+  load = this.data.detail;
   view = computed(() => (this.load() ? this.data.loadView(this.load()!) : undefined));
   financial = computed(() => this.data.loadFinance(this.load()?.id || ''));
   expenses = computed(() =>

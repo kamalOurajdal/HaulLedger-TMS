@@ -1,39 +1,10 @@
-import { Injectable, inject, signal, computed, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { ApiClient } from '../../data-access/http/api-client';
-export interface AuthUser {
-  id: string;
-  companyId: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  role: string;
-  active: boolean;
-}
-export interface AuthCompany {
-  id: string;
-  name: string;
-  email?: string;
-  phone?: string;
-  dotNumber?: string;
-  mcNumber?: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  zip?: string;
-  onboardingStep: number;
-  onboardingCompletedAt?: string;
-  operatingCostPerMile: string;
-  targetProfitPerMile: string;
-  defaultAllocationMethod: string;
-  defaultReimbursementPercent: string;
-  defaultDeductionPercent: string;
-  complianceWarningDays: number;
-}
-export interface AuthProfile {
-  user: AuthUser;
-  company: AuthCompany;
-}
+import type { AuthProfile } from '../../features/auth/auth.models';
+import type { Company as AuthCompany } from '../../features/settings/settings.models';
+export type { AuthProfile, User as AuthUser } from '../../features/auth/auth.models';
+export type { Company as AuthCompany } from '../../features/settings/settings.models';
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   private api = inject(ApiClient);

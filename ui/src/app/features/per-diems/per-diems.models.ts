@@ -1,0 +1,73 @@
+export type PerDiemStatus = 'SUGGESTED' | 'APPROVED' | 'REJECTED' | 'SETTLED';
+
+export type PerDiemDayType = 'DEPARTURE' | 'FULL' | 'RETURN' | 'MANUAL';
+
+export interface DriverPerDiemConfig {
+  enabled: boolean;
+  policyMode: 'COMPANY_DEFAULT' | 'CUSTOM';
+  customDailyRate?: string | null;
+  customDepartureDayPercent?: string | null;
+  customFullDayPercent?: string | null;
+  customReturnDayPercent?: string | null;
+}
+
+export interface PerDiemPolicy {
+  enabled: boolean;
+  defaultDailyRate: string;
+  departureDayPercent: string;
+  fullDayPercent: string;
+  returnDayPercent: string;
+  requireOvernightTravel: boolean;
+  autoSuggestOnTripCompletion: boolean;
+  timezone?: string;
+}
+
+export interface EffectivePerDiemPolicy extends Omit<PerDiemPolicy, 'defaultDailyRate'> {
+  dailyRate: string;
+  source: 'COMPANY_DEFAULT' | 'DRIVER_OVERRIDE';
+}
+
+export interface PerDiemEntry {
+  id: string;
+  companyId: string;
+  driverId: string;
+  tripId?: string | null;
+  date: string;
+  dayType: PerDiemDayType;
+  baseRate: string;
+  percentage: string;
+  amount: string;
+  status: PerDiemStatus;
+  policySource: 'COMPANY_DEFAULT' | 'DRIVER_OVERRIDE' | 'MANUAL';
+  settlementId?: string | null;
+  notes?: string | null;
+  rejectionReason?: string | null;
+  approvedAt?: string | null;
+  rejectedAt?: string | null;
+  driver?: { id: string; firstName: string; lastName: string };
+  trip?: { id: string; tripNumber: string } | null;
+  settlement?: { id: string; settlementNumber: string } | null;
+}
+
+export interface PerDiemSuggestion {
+  tripId: string;
+  tripNumber: string;
+  driver: { id: string; name: string };
+  actualStartDate: string | null;
+  actualEndDate: string | null;
+  timezone: string;
+  enabled: boolean;
+  reason: string | null;
+  entries: PerDiemEntry[];
+  suggestedDays: number;
+  suggestedTotal: string;
+}
+
+export interface ManualPerDiem {
+  driverId: string;
+  tripId?: string;
+  date: string;
+  baseRate: string;
+  percentage: string;
+  notes?: string;
+}

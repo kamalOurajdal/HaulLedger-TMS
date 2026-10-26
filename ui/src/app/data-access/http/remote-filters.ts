@@ -1,7 +1,7 @@
-import { effect, inject, untracked } from '@angular/core';
-import { WorkspaceRepository } from './workspace.repository';
+import { effect, untracked } from '@angular/core';
+import { injectRecordContext } from '../../shared/utils/record-context';
 export function bindRemoteFilters(read: () => Record<string, unknown>) {
-  const repository = inject(WorkspaceRepository);
+  const context = injectRecordContext();
   let previous = '';
   return effect((cleanup) => {
     const query = Object.fromEntries(
@@ -13,7 +13,7 @@ export function bindRemoteFilters(read: () => Record<string, unknown>) {
     previous = serialized;
     if (initial && serialized === '{}') return;
     const timer = setTimeout(
-      () => untracked(() => void repository.loadPage({ ...query, page: 1 })),
+      () => untracked(() => void context().repository.loadPage({ ...query, page: 1 })),
       350,
     );
     cleanup(() => clearTimeout(timer));

@@ -1,16 +1,20 @@
-import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { ActionsService } from '../../../core/services/actions.service';
-import { WorkspaceService } from '../../../core/services/workspace.service';
+import { decimalString, isoDate } from '../../../shared/forms/input-values';
+import { RECORD_CONTEXT } from '../../../shared/utils/record-context';
+import { TripsService } from '../../trips/trips.service';
+import { LoadsService } from '../loads.service';
+
+import { StatusBadge } from '../../../shared/components/ui';
 import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { StatusBadge } from '../../../shared/components/ui';
-import { parseLocation } from '../../../domain/utils/route';
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: LoadsService }],
   selector: 'app-dispatch-load',
   imports: [
     CommonModule,
@@ -24,10 +28,14 @@ import { parseLocation } from '../../../domain/utils/route';
   templateUrl: './dispatch-load.html',
 })
 export class DispatchLoad {
-  data = inject(WorkspaceService);
+  private tripsService = inject(TripsService);
+  data = inject(LoadsService);
   actions = inject(ActionsService);
   fb = inject(FormBuilder).nonNullable;
-  load = this.data.loads().find((l) => l.id === this.actions.context);
+  load =
+    this.data.detail()?.id === this.actions.context
+      ? this.data.detail()!
+      : this.data.loads().find((l) => l.id === this.actions.context);
   view = this.load ? this.data.loadView(this.load) : undefined;
   mode: 'existing' | 'new' = this.load ? 'existing' : 'new';
   search = new FormControl('', { nonNullable: true });
@@ -35,15 +43,14 @@ export class DispatchLoad {
   error = '';
   saving = false;
   form = this.fb.group({
-    tripNumber: [''],
     truckId: ['', Validators.required],
     driverId: ['', Validators.required],
     trailerId: [''],
     startLocation: ['', [Validators.required, Validators.pattern(/^.+,\s*[A-Za-z]{2}$/)]],
-    startDate: [new Date().toISOString().slice(0, 10), Validators.required],
+    startDate: [new Date(), Validators.required],
     startOdometer: [0, Validators.min(0)],
     endLocation: [''],
-    endDate: [''],
+    endDate: this.fb.control<Date | null>(null),
     notes: [''],
   });
   busy(kind: 'truckId' | 'driverId' | 'trailerId', id: string) {
@@ -62,8 +69,8 @@ export class DispatchLoad {
           required: true,
           options: this.data.trucks().map((t) => ({
             value: t.id,
-            label: t.name,
-            detail: `${t.model} · ${t.location} · ${this.busy('truckId', t.id) ? 'Assigned' : t.status}`,
+            label: t.unitNumber,
+            detail: `${t.model} · ${t.currentLocation} · ${this.busy('truckId', t.id) ? 'Assigned' : t.status}`,
             disabled: this.busy('truckId', t.id) || /maintenance/i.test(t.status),
           })),
         },
@@ -74,8 +81,8 @@ export class DispatchLoad {
           required: true,
           options: this.data.drivers().map((d) => ({
             value: d.id,
-            label: d.fullName,
-            detail: `${d.engagementType || 'Company driver'} · ${this.data.isDriverAvailable(d.id) ? 'Available' : d.status === 'ACTIVE' ? 'Assigned' : d.status} · ${d.payConfig?.rate || 0} ${d.payConfig?.method || ''}`,
+            label: d.firstName + ' ' + d.lastName,
+            detail: `${d.engagementType || 'Company driver'} · ${this.data.isDriverAvailable(d.id) ? 'Available' : d.status === 'ACTIVE' ? 'Assigned' : d.status} · ${d.defaultPayRate || 0} ${d.defaultPayMethod || ''}`,
             disabled: !this.data.isDriverAvailable(d.id),
           })),
         },
@@ -108,7 +115,11 @@ export class DispatchLoad {
   constructor() {
     this.form.controls.truckId.valueChanges.subscribe((id) => {
       const t = this.data.trucks().find((t) => t.id === id);
-      if (t) this.form.patchValue({ startLocation: t.location, startOdometer: t.odometer });
+      if (t)
+        this.form.patchValue({
+          startLocation: t.currentLocation ?? '',
+          startOdometer: Number(t.odometer ?? 0),
+        });
     });
   }
   trips() {
@@ -141,13 +152,15 @@ export class DispatchLoad {
             input = {
               ...v,
               trailerId: v.trailerId || undefined,
-              startLocation: parseLocation(v.startLocation),
-              endLocation: v.endLocation ? parseLocation(v.endLocation) : undefined,
-              endDate: v.endDate || undefined,
+              startLocation: v.startLocation,
+              endLocation: v.endLocation || undefined,
+              endDate: isoDate(v.endDate),
+              startDate: isoDate(v.startDate),
+              startOdometer: decimalString(v.startOdometer),
             };
           this.load
             ? await this.data.createTripAndDispatchLoad(this.load.id, input)
-            : await this.data.createTrip(input);
+            : await this.tripsService.createTrip(input);
         },
         this.load ? 'Trip created and load dispatched.' : 'Trip created.',
       );

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { providePrimeNG } from 'primeng/config';
 import { Paginator } from 'primeng/paginator';
+import { AuthStore } from '../../core/auth/auth-store';
 import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
 import { RemotePageState } from './remote-page-state';
 
@@ -20,6 +21,7 @@ function setup(resource = 'trips') {
   TestBed.configureTestingModule({
     imports: [RemotePageState],
     providers: [
+      { provide: AuthStore, useValue: { company: signal(null), user: signal(null) } },
       providePrimeNG({ unstyled: true }),
       { provide: WorkspaceRepository, useValue: repository },
     ],

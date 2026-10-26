@@ -1,16 +1,17 @@
 import { signal } from '@angular/core';
-import { workspaceFixture } from './testing/workspace-fixture';
-import { WorkspaceRepository } from './data-access/http/workspace.repository';
-import { ApiClient } from './data-access/http/api-client';
-import { AuthStore } from './core/auth/auth-store';
-import { PerDiemRepository } from './data-access/http/per-diem.repository';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
-import { MessageService, ConfirmationService } from 'primeng/api';
-import { navigation } from './core/layout/sidebar';
 import { routes } from './app.routes';
+import { AuthStore } from './core/auth/auth-store';
+import { navigation } from './core/layout/sidebar';
+import { ApiClient } from './data-access/http/api-client';
+import { PerDiemRepository } from './data-access/http/per-diem.repository';
+import { WorkspaceRepository } from './data-access/http/workspace.repository';
+import { apiFixture } from './testing/api-fixture';
+import { workspaceFixture } from './testing/workspace-fixture';
 // Exercise real route templates, including lazy-loaded PrimeNG components.
 describe('HaulLedger route templates', () => {
   beforeEach(() => {
@@ -37,15 +38,13 @@ describe('HaulLedger route templates', () => {
         { provide: WorkspaceRepository, useFactory: workspaceFixture },
         {
           provide: ApiClient,
-          useValue: {
-            read: vi.fn().mockResolvedValue({ data: [] }),
-            command: vi.fn().mockResolvedValue({}),
-          },
+          useFactory: apiFixture,
         },
         {
           provide: AuthStore,
           useValue: {
             initialize: vi.fn().mockResolvedValue(undefined),
+            reload: vi.fn().mockResolvedValue(undefined),
             authenticated: signal(true),
             user: signal({ id: 'owner', role: 'OWNER', firstName: 'Alex', lastName: 'Test' }),
             company: signal({ id: 'company-summit', name: 'Summit', onboardingStep: 0 }),

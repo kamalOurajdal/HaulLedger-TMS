@@ -1,26 +1,22 @@
-import { RemoteSelect } from '../../shared/forms/remote-select';
-import { bindRemoteFilters } from '../../data-access/http/remote-filters';
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { ButtonModule } from 'primeng/button';
-import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
-import { Component, inject, computed, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { bindRemoteFilters } from '../../data-access/http/remote-filters';
+import { DataTable } from '../../shared/components/data-table';
 import { SHARED } from '../../shared/components/ui';
-import { DataTable, Column } from '../../shared/components/data-table';
-import { WorkspaceService } from '../../core/services/workspace.service';
+import { RemoteSelect } from '../../shared/forms/remote-select';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { FuelService } from './fuel.service';
+
 import { ActionsService } from '../../core/services/actions.service';
-import { RelationshipStrip } from '../../shared/components/relationship-strip';
-import {
-  expenseColumns,
-  fuelColumns,
-  invoiceColumns,
-  documentColumns,
-} from '../../shared/components/domain-columns';
-import { fuelRow, invoiceRow } from '../../shared/utils/view-rows';
+import { fuelColumns } from '../../shared/components/domain-columns';
 import { MetricBars } from '../../shared/components/metric-bars';
+import { fuelRow } from '../../shared/utils/view-rows';
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: FuelService }],
   selector: 'app-fuel',
   imports: [
     RemoteSelect,
@@ -40,14 +36,14 @@ export class Fuel {
     search: this.query(),
     truckId: this.truck(),
   }));
-  data = inject(WorkspaceService);
+  data = inject(FuelService);
   a = inject(ActionsService);
   truck = signal('');
   query = signal('');
   rows = computed(() => this.data.fuels().map((f) => fuelRow(this.data, f)));
   columns = fuelColumns;
-  spend = computed(() => this.rows().reduce((s, f) => s + f.totalAmount, 0));
-  gallons = computed(() => this.rows().reduce((s, f) => s + f.gallons, 0));
+  spend = computed(() => this.rows().reduce((s, f) => s + Number(f.totalAmount), 0));
+  gallons = computed(() => this.rows().reduce((s, f) => s + Number(f.gallons), 0));
   miles = computed(() =>
     this.data
       .trips()
@@ -59,7 +55,7 @@ export class Fuel {
       label: state,
       value: this.rows()
         .filter((f) => (f.state || 'Unknown') === state)
-        .reduce((s, f) => s + f.totalAmount, 0),
+        .reduce((s, f) => s + Number(f.totalAmount), 0),
     })),
   );
   byDate = computed(() =>
@@ -67,7 +63,7 @@ export class Fuel {
       label: date.slice(5),
       value: this.rows()
         .filter((f) => f.date === date)
-        .reduce((s, f) => s + f.totalAmount, 0),
+        .reduce((s, f) => s + Number(f.totalAmount), 0),
     })),
   );
   mpg = computed(() =>
@@ -81,8 +77,8 @@ export class Fuel {
             .reduce((s, x) => s + this.data.tripFinance(x.id).totalMiles, 0),
           g = this.rows()
             .filter((f) => f.truckId === t.id)
-            .reduce((s, f) => s + f.gallons, 0);
-        return { label: t.name, value: g ? miles / g : 0 };
+            .reduce((s, f) => s + Number(f.gallons), 0);
+        return { label: t.unitNumber, value: g ? miles / g : 0 };
       }),
   );
   cost = computed(() =>
@@ -96,8 +92,8 @@ export class Fuel {
             .reduce((s, x) => s + this.data.tripFinance(x.id).totalMiles, 0),
           spend = this.rows()
             .filter((f) => f.truckId === t.id)
-            .reduce((s, f) => s + f.totalAmount, 0);
-        return { label: t.name, value: miles ? spend / miles : 0 };
+            .reduce((s, f) => s + Number(f.totalAmount), 0);
+        return { label: t.unitNumber, value: miles ? spend / miles : 0 };
       }),
   );
 }

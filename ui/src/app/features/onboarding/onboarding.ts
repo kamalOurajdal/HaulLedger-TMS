@@ -1,11 +1,11 @@
 import { CommonModule } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink, Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { Component, inject, signal } from '@angular/core';
-import { OnboardingService } from '../../core/services/onboarding.service';
-import { compact, decimalString } from '../../data-access/http/dto-mappers';
+import { compact, decimalString } from '../../shared/forms/input-values';
+import { OnboardingService } from './onboarding.service';
 @Component({
   selector: 'app-onboarding',
   imports: [CommonModule, FormsModule, RouterLink, ButtonModule, InputTextModule],

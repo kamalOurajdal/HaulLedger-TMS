@@ -1,19 +1,19 @@
-import { ApiClient } from '../../data-access/http/api-client';
-import { WorkspacePage } from '../../data-access/http/workspace.repository';
-import { financialSummary } from '../../data-access/http/dto-mappers';
-import { PaginatorModule } from 'primeng/paginator';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { SelectModule } from 'primeng/select';
 import { Component, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
+import { PaginatorModule } from 'primeng/paginator';
+import { SelectModule } from 'primeng/select';
+import { Column, DataTable } from '../../shared/components/data-table';
 import { SHARED } from '../../shared/components/ui';
-import { DataTable, Column } from '../../shared/components/data-table';
-import { WorkspaceService } from '../../core/services/workspace.service';
+import { financialSummary } from '../../shared/utils/financial-summary';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { ReportsService } from './reports.service';
+
 import { ActionsService } from '../../core/services/actions.service';
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: ReportsService }],
   selector: 'app-reports',
   imports: [
     CommonModule,
@@ -28,9 +28,8 @@ import { ActionsService } from '../../core/services/actions.service';
   templateUrl: './reports.html',
 })
 export class Reports {
-  data = inject(WorkspaceService);
+  data = inject(ReportsService);
   a = inject(ActionsService);
-  private api = inject(ApiClient);
   period = 'All recorded dates';
   loading = false;
   error = '';
@@ -104,7 +103,7 @@ export class Reports {
     const money = (field: string, label: string): Column => ({ field, label, type: 'money' });
     try {
       if (name === 'Profit & Loss') {
-        const f = financialSummary(await this.api.read('reports/profitability'));
+        const f = financialSummary(await this.data.overview());
         if (version !== this.version) return;
         this.reportRows = [
           { name: 'Gross revenue', value: f.revenue },
@@ -129,7 +128,7 @@ export class Reports {
               Deadhead: 'trips',
             } as Record<string, string>
           )[name] ?? 'loads';
-        const response = await this.api.read<WorkspacePage>('workspace/' + resource, {
+        const response = await this.data.records(resource, {
           page,
           pageSize: 25,
         });

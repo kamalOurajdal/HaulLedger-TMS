@@ -1,34 +1,20 @@
 import { CommonModule } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { Component, inject, signal } from '@angular/core';
 import { SHARED } from '../../../shared/components/ui';
-import { ApiClient } from '../../../data-access/http/api-client';
-interface Estimate {
-  rate: number;
-  loadedMiles: number;
-  deadheadMiles: number;
-  totalMiles: number;
-  fuel: number;
-  driver: number;
-  other: number;
-  operating: number;
-  costs: number;
-  profit: number;
-  profitPerMile: number;
-  revenuePerMile: number;
-  targetProfitPerMile: number;
-  minimumRate: number;
-}
+import type { LoadEstimate } from '../loads.models';
+import { LoadsService } from '../loads.service';
 @Component({
   selector: 'app-analyzer',
   imports: [CommonModule, FormsModule, RouterLink, ButtonModule, InputTextModule, ...SHARED],
   templateUrl: './analyze.html',
 })
 export class Analyzer {
-  private api = inject(ApiClient);
+  private service = inject(LoadsService);
+  number = Number;
   origin = '';
   destination = '';
   values = {
@@ -49,24 +35,23 @@ export class Analyzer {
   ];
   loading = signal(false);
   error = signal('');
-  result = signal<Estimate | null>(null);
+  result = signal<LoadEstimate | null>(null);
   async analyze() {
     if (this.loading()) return;
     this.loading.set(true);
     this.error.set('');
     this.result.set(null);
     try {
-      const raw = await this.api.command<Record<string, string>>(
-        'POST',
-        'profitability/estimate',
-        Object.fromEntries(
-          Object.entries(this.values).map(([key, value]) => [key, Number(value).toFixed(2)]),
-        ),
-      );
+      const v = this.values;
       this.result.set(
-        Object.fromEntries(
-          Object.entries(raw).map(([key, value]) => [key, Number(value)]),
-        ) as unknown as Estimate,
+        await this.service.estimate({
+          rate: Number(v.rate).toFixed(2),
+          loadedMiles: Number(v.loadedMiles).toFixed(2),
+          deadheadMiles: Number(v.deadheadMiles).toFixed(2),
+          fuelCostPerMile: Number(v.fuelCostPerMile).toFixed(2),
+          driverCostPerMile: Number(v.driverCostPerMile).toFixed(2),
+          otherCostPerMile: Number(v.otherCostPerMile).toFixed(2),
+        }),
       );
     } catch (error) {
       this.error.set((error as Error).message);

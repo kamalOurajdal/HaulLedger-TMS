@@ -1,31 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildTripSegments,
-  calculateTripMiles,
-  calculateDeadheadMiles,
-  loadMileageWeights,
-  validateStopSequence,
-} from './route';
+import { loads, loadStops, tripSegments, tripStops } from '../../testing/records';
 import {
   allocateExpense,
   calculateSettlement,
-  calculateTripRevenue,
   calculateTripProfit,
+  calculateTripRevenue,
 } from './finance';
 import { calculateDeduction, calculateReimbursement, splitMoney, sumMoney } from './money';
-import { loads, loadStops, tripStops, tripSegments } from '../../data-access/mock/seed';
+import {
+  activeLoadIds,
+  buildTripSegments,
+  calculateDeadheadMiles,
+  calculateTripMiles,
+  loadMileageWeights,
+  validateStopSequence,
+} from './route';
 describe('physical route calculations', () => {
   const stops = tripStops.filter((s) => s.tripId === 'T-104');
   const segments = tripSegments.filter((s) => s.tripId === 'T-104');
   const own = loads.filter((l) => ['HL-1030', 'HL-1031'].includes(l.id));
   it('supports overlapping freight without double counting physical distance', () => {
-    expect(segments.map((s) => s.activeLoadIds)).toEqual([
+    expect(segments.map(activeLoadIds)).toEqual([
       [],
       ['HL-1030'],
       ['HL-1030', 'HL-1031'],
       ['HL-1031'],
     ]);
-    expect(segments.map((s) => s.plannedMiles)).toEqual([92, 30, 250, 170]);
+    expect(segments.map((s) => s.plannedMiles)).toEqual(['92', '30', '250', '170']);
     expect(calculateTripMiles(segments)).toEqual({
       loadedMiles: 450,
       deadheadMiles: 92,
@@ -54,7 +55,10 @@ describe('physical route calculations', () => {
       type: 'LOAD_STOP' as const,
       loadStopId: s.id,
       plannedSequence: i + 1,
-      location: s,
+      location: s.city + ', ' + s.state,
+      companyId: s.companyId,
+      createdAt: s.createdAt,
+      updatedAt: s.updatedAt,
     }));
     expect(buildTripSegments(physical, round).map((s) => s.movementType)).toEqual([
       'LOADED',
@@ -63,7 +67,7 @@ describe('physical route calculations', () => {
     ]);
   });
   it('uses actual zero miles rather than falling back to a plan', () => {
-    expect(calculateDeadheadMiles([{ ...segments[0], actualMiles: 0 }])).toBe(0);
+    expect(calculateDeadheadMiles([{ ...segments[0], actualMiles: '0' }])).toBe(0);
   });
   it('apportions all cents with zero-weight and unequal-weight inputs', () => {
     expect(sumMoney(splitMoney(100, [1, 1, 1]))).toBe(100);
@@ -78,7 +82,7 @@ describe('physical route calculations', () => {
       allocateExpense(600, own, segments, 'MANUAL', [
         { loadId: own[0].id, amount: 250 },
         { loadId: own[1].id, amount: 250 },
-      ]).reduce((n, a) => n + a.amount, 0),
+      ]).reduce((n, a) => n + Number(a.amount), 0),
     ).toBe(500);
     expect(() =>
       allocateExpense(600, own, segments, 'MANUAL', [{ loadId: own[0].id, amount: 601 }]),
@@ -93,16 +97,16 @@ describe('physical route calculations', () => {
     expect(() => calculateDeduction(100, 101)).toThrow();
     expect(
       calculateSettlement([
-        { type: 'LOAD_PAY', amount: 1200 },
-        { type: 'REIMBURSEMENT', amount: 40 },
-        { type: 'PER_DIEM', amount: 69 },
-        { type: 'BONUS', amount: 100 },
-        { type: 'DEDUCTION', amount: -200 },
-        { type: 'ADVANCE', amount: -50 },
+        { type: 'LOAD_PAY', amount: '1200' },
+        { type: 'REIMBURSEMENT', amount: '40' },
+        { type: 'PER_DIEM', amount: '69' },
+        { type: 'BONUS', amount: '100' },
+        { type: 'DEDUCTION', amount: '-200' },
+        { type: 'ADVANCE', amount: '-50' },
       ]).netPay,
     ).toBe(1159);
     expect(calculateTripProfit(calculateTripRevenue(own), [40, 1000])).toBe(
-      own[0].rate + own[1].rate - 1040,
+      Number(own[0].rate) + Number(own[1].rate) - 1040,
     );
   });
 });

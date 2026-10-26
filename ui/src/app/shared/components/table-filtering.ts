@@ -32,8 +32,8 @@ const selectionFields = new Set([
   'trailer',
   'equipment',
   'category',
-  'paidByType',
-  'paymentMethod',
+  'paidBy',
+  'method',
   'serviceType',
   'state',
   'jurisdiction',
@@ -101,7 +101,9 @@ function pageOptions(column: FilterableColumn, rows: readonly Record<string, any
 }
 
 function recordOptions(values: readonly (string | number | boolean)[] = []) {
-  return [...new Set(values.filter((value) => value !== '' && value !== null && value !== undefined))]
+  return [
+    ...new Set(values.filter((value) => value !== '' && value !== null && value !== undefined)),
+  ]
     .map((value) => ({
       value,
       label: typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value),

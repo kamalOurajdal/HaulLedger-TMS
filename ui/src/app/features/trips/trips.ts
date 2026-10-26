@@ -1,19 +1,22 @@
-import { RemoteSelect } from '../../shared/forms/remote-select';
-import { bindRemoteFilters } from '../../data-access/http/remote-filters';
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { ButtonModule } from 'primeng/button';
-import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
-import { Component, inject, signal, computed } from '@angular/core';
-import { SHARED } from '../../shared/components/ui';
+import { bindRemoteFilters } from '../../data-access/http/remote-filters';
 import { DataTable } from '../../shared/components/data-table';
 import { tripColumns } from '../../shared/components/domain-columns';
+import { SHARED } from '../../shared/components/ui';
+import { RemoteSelect } from '../../shared/forms/remote-select';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
 import { tripRow } from '../../shared/utils/view-rows';
-import { WorkspaceService } from '../../core/services/workspace.service';
-import { ActionsService } from '../../core/services/actions.service';
+import { TripsService } from './trips.service';
+
 import { TRIP_STATUSES } from '../../core/config/domain-options';
+import { ActionsService } from '../../core/services/actions.service';
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: TripsService }],
   selector: 'app-trips',
   imports: [
     RemoteSelect,
@@ -37,7 +40,7 @@ export class Trips {
     origin: this.origin(),
     destination: this.destination(),
   }));
-  data = inject(WorkspaceService);
+  data = inject(TripsService);
   a = inject(ActionsService);
   columns = tripColumns;
   status = signal('');

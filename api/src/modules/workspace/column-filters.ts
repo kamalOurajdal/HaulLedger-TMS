@@ -107,6 +107,7 @@ const fields: Record<string, Record<string, FilterKind>> = {
     truck: { kind: 'string', path: ['truck', 'unitNumber'] },
     amount: { kind: 'number', path: ['amount'] },
     paidByType: { kind: 'enum', path: ['paidBy'] },
+    paidBy: { kind: 'enum', path: ['paidBy'] },
     status: { kind: 'expenseStatus' },
   },
   fuel: {
@@ -137,6 +138,7 @@ const fields: Record<string, Record<string, FilterKind>> = {
     date: { kind: 'date', path: ['paymentDate'] },
     amount: { kind: 'number', path: ['amount'] },
     paymentMethod: { kind: 'enum', path: ['method'] },
+    method: { kind: 'enum', path: ['method'] },
     status: { kind: 'expenseStatus' },
   },
   settlements: {
@@ -166,6 +168,7 @@ const fields: Record<string, Record<string, FilterKind>> = {
     fileName: { kind: 'string', path: ['fileName'] },
     type: { kind: 'enum', path: ['type'] },
     date: { kind: 'date', path: ['createdAt'] },
+    createdAt: { kind: 'date', path: ['createdAt'] },
     trip: { kind: 'string', path: ['trip', 'tripNumber'] },
     load: { kind: 'string', path: ['load', 'loadNumber'] },
     status: { kind: 'enum', path: ['status'] },

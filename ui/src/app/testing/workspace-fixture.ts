@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import * as seed from '../data-access/mock/seed';
+import * as seed from './records';
 /** Route smoke tests consume already-mapped records, like the HTTP repository. */
 export function workspaceFixture() {
   const source = seed as unknown as Record<string, unknown[]>;

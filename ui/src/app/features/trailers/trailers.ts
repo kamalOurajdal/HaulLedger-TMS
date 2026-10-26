@@ -1,16 +1,19 @@
-import { bindRemoteFilters } from '../../data-access/http/remote-filters';
 import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { Component, inject, signal, computed } from '@angular/core';
+import { bindRemoteFilters } from '../../data-access/http/remote-filters';
 import { SHARED } from '../../shared/components/ui';
-import { WorkspaceService } from '../../core/services/workspace.service';
-import { ActionsService } from '../../core/services/actions.service';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { TrailersService } from './trailers.service';
+
 import { ASSET_STATUSES } from '../../core/config/domain-options';
+import { ActionsService } from '../../core/services/actions.service';
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: TrailersService }],
   selector: 'app-trailers',
   imports: [
     CommonModule,
@@ -28,7 +31,7 @@ export class Trailers {
     search: this.query(),
     status: this.status()?.toUpperCase().replaceAll(' ', '_'),
   }));
-  data = inject(WorkspaceService);
+  data = inject(TrailersService);
   a = inject(ActionsService);
   query = signal('');
   status = signal('');
@@ -49,13 +52,13 @@ export class Trailers {
         tripId: trip?.id || '',
         tripNumber: trip?.tripNumber || '',
         finance: this.data.entityFinance('trailer', trailer.id),
-        inspectionDue: Date.parse(trailer.inspectionExpiration) <= Date.now(),
+        inspectionDue: Date.parse(trailer.inspectionExpiration ?? '') <= Date.now(),
       };
     }),
   );
   filtered = computed(() => this.cards());
   assigned = computed(
-    () => this.data.trailers().filter((trailer) => trailer.status === 'Assigned').length,
+    () => this.data.trailers().filter((trailer) => trailer.status === 'IN_TRANSIT').length,
   );
   profit = computed(() => this.cards().reduce((sum, trailer) => sum + trailer.finance.profit, 0));
   inspectionsDue = computed(() => this.cards().filter((trailer) => trailer.inspectionDue).length);

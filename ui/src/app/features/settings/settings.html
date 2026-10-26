@@ -23,7 +23,9 @@
     class="panel-pad settings-content bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-7.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75 [&_>_h2]:text-[18px] max-[1100.01px]:p-6.25 max-[760.01px]:p-5.75"
   >
     @switch (section) {
-      @case ('Per Diem') { <app-company-per-diem-policy /> }
+      @case ('Per Diem') {
+        <app-company-per-diem-policy />
+      }
       @case ('Profitability') {
         <section
           class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
@@ -41,7 +43,7 @@
                 [options]="allocationOptions"
                 optionLabel="label"
                 optionValue="value"
-                [(ngModel)]="profitability.allocationMethod"
+                [(ngModel)]="profitability.defaultAllocationMethod"
               />
             </div>
             <div

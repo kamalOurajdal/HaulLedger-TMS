@@ -1,0 +1,397 @@
+@if (showSummary()) {
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
+    <app-stat
+      label="Suggested"
+      [value]="'' + summary('SUGGESTED').count"
+      [note]="(summary('SUGGESTED').amount | currency) || ''"
+    />
+    <app-stat label="Approved / awaiting settlement" [value]="'' + summary('APPROVED').count" />
+    <app-stat label="Settled this period" [value]="summary('SETTLED').amount | currency" />
+    <app-stat label="Total approved amount" [value]="summary('APPROVED').amount | currency" />
+  </div>
+}
+<section class="rounded-xl border border-(--border) bg-(--surface) min-w-0 overflow-hidden">
+  <form
+    (ngSubmit)="load(true)"
+    class="flex flex-wrap items-end gap-3 p-5 border-b border-(--border)"
+  >
+    @if (!driverId()) {
+      <div class="flex flex-col gap-1">
+        <label for="per-diem-driver">Driver</label
+        ><p-select
+          inputId="per-diem-driver"
+          name="driver"
+          remoteOptions="drivers"
+          [filter]="true"
+          [options]="driverOptions()"
+          optionLabel="label"
+          optionValue="id"
+          [(ngModel)]="driver"
+          placeholder="All drivers"
+          [showClear]="true"
+        />
+      </div>
+    }
+    @if (!tripId()) {
+      <div class="flex flex-col gap-1">
+        <label for="per-diem-trip">Trip</label
+        ><p-select
+          inputId="per-diem-trip"
+          name="trip"
+          remoteOptions="trips"
+          [filter]="true"
+          [options]="data.trips()"
+          optionLabel="tripNumber"
+          optionValue="id"
+          [(ngModel)]="trip"
+          placeholder="All trips"
+          [showClear]="true"
+        />
+      </div>
+    }
+    <div class="flex flex-col gap-1">
+      <label for="per-diem-status">Status</label
+      ><p-select
+        inputId="per-diem-status"
+        name="status"
+        [options]="statuses"
+        [(ngModel)]="status"
+        placeholder="All statuses"
+        [showClear]="true"
+      />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="per-diem-from">From</label
+      ><p-datepicker
+        inputId="per-diem-from"
+        name="from"
+        [(ngModel)]="from"
+        dateFormat="mm/dd/yy"
+        [showIcon]="true"
+        [showClear]="true"
+      />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="per-diem-to">To</label
+      ><p-datepicker
+        inputId="per-diem-to"
+        name="to"
+        [(ngModel)]="to"
+        dateFormat="mm/dd/yy"
+        [showIcon]="true"
+        [showClear]="true"
+      />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="per-diem-search">Search</label
+      ><input
+        pInputText
+        id="per-diem-search"
+        name="search"
+        [(ngModel)]="search"
+        placeholder="Driver or trip"
+      />
+    </div>
+    <button pButton type="submit" severity="secondary" [disabled]="store.loading()">
+      Apply filters
+    </button>
+  </form>
+  <div class="flex flex-wrap gap-3 items-center p-4">
+    <button
+      pButton
+      severity="secondary"
+      (click)="review(selected)"
+      [disabled]="!selected.length || store.loading()"
+    >
+      Review selected ({{ selected.length }})
+    </button>
+    @if (store.canManage()) {
+      <button pButton (click)="manual()">Add manual per diem</button>
+    }
+    <button pButton variant="text" (click)="load()" [disabled]="store.busy()">Refresh</button>
+  </div>
+  @if (store.error()) {
+    <p role="alert" class="error-text px-5 pb-4">{{ store.error() }}</p>
+  }
+  <p-table
+    [value]="store.page()?.data || []"
+    [(selection)]="selected"
+    dataKey="id"
+    [loading]="store.loading()"
+    [scrollable]="true"
+  >
+    <ng-template #header
+      ><tr>
+        <th class="w-12">
+          <p-table-header-checkbox ariaLabel="Select all entries on this page" />
+        </th>
+        <th>Date</th>
+        @if (!driverId()) {
+          <th>Driver</th>
+        }
+        <th>Trip</th>
+        <th>Day type</th>
+        <th>Base rate</th>
+        <th>Percentage</th>
+        <th>Amount</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr></ng-template
+    >
+    <ng-template #body let-row
+      ><tr>
+        <td><p-table-checkbox [value]="row" [ariaLabel]="'Select per diem on ' + row.date" /></td>
+        <td class="whitespace-nowrap">{{ row.date | date: 'mediumDate' : 'UTC' }}</td>
+        @if (!driverId()) {
+          <td>
+            <a [routerLink]="['/drivers', row.driverId]"
+              >{{ row.driver?.firstName }} {{ row.driver?.lastName }}</a
+            >
+          </td>
+        }
+        <td>
+          @if (row.tripId) {
+            <a [routerLink]="['/trips', row.tripId]">{{ row.trip?.tripNumber }}</a>
+          } @else {
+            —
+          }
+        </td>
+        <td>{{ row.dayType | titlecase }}</td>
+        <td>{{ row.baseRate | currency }}</td>
+        <td>{{ row.percentage }}%</td>
+        <td class="font-semibold">{{ row.amount | currency }}</td>
+        <td>
+          <app-status [value]="row.status" />
+          @if (row.settlementId && row.status !== 'SETTLED') {
+            <small class="block text-(--muted)">Reserved in draft</small>
+          }
+        </td>
+        <td>
+          @if (row.settlementId) {
+            <a [routerLink]="['/settlements', row.settlementId]">View settlement</a>
+          } @else {
+            <button pButton variant="text" (click)="review([row])">Review</button>
+          }
+        </td>
+      </tr></ng-template
+    >
+    <ng-template #emptymessage
+      ><tr>
+        <td [attr.colspan]="driverId() ? 9 : 10" class="p-8 text-center text-(--muted)">
+          No per diem entries match these filters.
+        </td>
+      </tr></ng-template
+    >
+  </p-table>
+  <p-paginator
+    [first]="(page - 1) * pageSize"
+    [rows]="pageSize"
+    [totalRecords]="total()"
+    (onPageChange)="page = ($event.page || 0) + 1; load()"
+  />
+</section>
+<p class="mt-4 text-sm text-(--muted)">
+  HaulLedger tracks company per diem policy. Verify tax treatment separately.
+</p>
+<p-dialog
+  header="Per Diem Review"
+  [(visible)]="reviewOpen"
+  [modal]="true"
+  [closable]="!store.busy()"
+  [closeOnEscape]="!store.busy()"
+  styleClass="w-[min(900px,95vw)]"
+>
+  <p class="text-(--muted) mb-4">
+    Based on company policy and recorded trip dates. Review the saved calculation before approval.
+  </p>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left">
+      <thead>
+        <tr>
+          <th class="p-3">Driver / Trip</th>
+          <th class="p-3">Date / Day</th>
+          <th class="p-3">Calculation</th>
+          <th class="p-3">Status</th>
+          <th class="p-3">Edit</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of reviewRows; track row.id) {
+          <tr class="border-t border-(--border)">
+            <td class="p-3">
+              {{ row.driver?.firstName }} {{ row.driver?.lastName
+              }}<small class="block">{{ row.trip?.tripNumber || 'Manual entry' }}</small>
+            </td>
+            <td class="p-3 whitespace-nowrap">
+              {{ row.date | date: 'mediumDate' : 'UTC'
+              }}<small class="block">{{ row.dayType | titlecase }}</small>
+            </td>
+            <td class="p-3">
+              {{ row.baseRate | currency }} × {{ row.percentage }}%<strong class="block">{{
+                row.amount | currency
+              }}</strong
+              ><small class="block text-(--muted)">{{
+                row.policySource === 'COMPANY_DEFAULT'
+                  ? 'Company default'
+                  : row.policySource === 'DRIVER_OVERRIDE'
+                    ? 'Driver override'
+                    : 'Manual'
+              }}</small>
+              @if (row.notes || row.rejectionReason) {
+                <small class="block">{{ row.notes }} {{ row.rejectionReason }}</small>
+              }
+            </td>
+            <td class="p-3"><app-status [value]="row.status" /></td>
+            <td class="p-3">
+              @if (store.canManage() && !row.settlementId) {
+                @if (row.status === 'SUGGESTED') {
+                  <button pButton variant="text" (click)="manual(row)">Edit</button>
+                }
+                @if (row.status === 'APPROVED') {
+                  <button pButton variant="text" [disabled]="store.busy()" (click)="revise(row)">
+                    Return to review
+                  </button>
+                }
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="text-right font-semibold my-5">Total {{ reviewTotal() | currency }}</p>
+  @if (store.canManage() && canReject()) {
+    <label for="rejection-reason" class="block mb-2">Rejection reason (optional)</label
+    ><textarea
+      pTextarea
+      id="rejection-reason"
+      [(ngModel)]="reason"
+      maxlength="2000"
+      class="w-full"
+      rows="2"
+    ></textarea>
+  }
+  @if (store.error()) {
+    <p class="error-text" role="alert">{{ store.error() }}</p>
+  }
+  <ng-template #footer
+    ><button pButton severity="secondary" [disabled]="store.busy()" (click)="reviewOpen = false">
+      Close
+    </button>
+    @if (store.canManage()) {
+      <button
+        pButton
+        severity="danger"
+        variant="outlined"
+        [disabled]="!canReject() || store.busy()"
+        (click)="act('reject')"
+      >
+        Reject selected</button
+      ><button pButton [disabled]="!canApprove() || store.busy()" (click)="act('approve')">
+        Approve selected
+      </button>
+    }
+  </ng-template>
+</p-dialog>
+<p-dialog
+  [header]="editing ? 'Edit suggested per diem' : 'Manual per diem'"
+  [(visible)]="manualOpen"
+  [modal]="true"
+  [closable]="!store.busy()"
+  [closeOnEscape]="!store.busy()"
+  styleClass="w-[min(620px,95vw)]"
+>
+  <form [formGroup]="form" (ngSubmit)="saveManual()" class="grid gap-4 sm:grid-cols-2">
+    @if (!editing) {
+      <div class="flex flex-col gap-2">
+        <label for="manual-driver">Driver *</label
+        ><p-select
+          inputId="manual-driver"
+          formControlName="driverId"
+          remoteOptions="drivers"
+          [filter]="true"
+          [options]="driverOptions()"
+          optionLabel="label"
+          optionValue="id"
+          appendTo="body"
+        />
+      </div>
+      <div class="flex flex-col gap-2">
+        <label for="manual-trip">Trip (optional)</label
+        ><p-select
+          inputId="manual-trip"
+          formControlName="tripId"
+          remoteOptions="trips"
+          [filter]="true"
+          [options]="data.trips()"
+          optionLabel="tripNumber"
+          optionValue="id"
+          [showClear]="true"
+          appendTo="body"
+        />
+      </div>
+      <div class="flex flex-col gap-2">
+        <label for="manual-date">Date *</label
+        ><p-datepicker
+          inputId="manual-date"
+          formControlName="date"
+          dateFormat="mm/dd/yy"
+          appendTo="body"
+        />
+      </div>
+    }
+    <div class="flex flex-col gap-2">
+      <label for="manual-rate">Base rate ($) *</label
+      ><input
+        pInputText
+        id="manual-rate"
+        type="number"
+        formControlName="baseRate"
+        min="0.01"
+        step="0.01"
+      />
+    </div>
+    <div class="flex flex-col gap-2">
+      <label for="manual-percentage">Percentage *</label
+      ><input
+        pInputText
+        id="manual-percentage"
+        type="number"
+        formControlName="percentage"
+        min="0.01"
+        max="100"
+        step="0.01"
+      />
+    </div>
+    <div class="sm:col-span-2">
+      <p class="font-semibold">Amount preview: {{ previewAmount() | currency }}</p>
+      <p class="text-sm text-(--muted)">
+        The saved amount is calculated by HaulLedger. This entry will need approval before
+        settlement.
+      </p>
+    </div>
+    <div class="flex flex-col gap-2 sm:col-span-2">
+      <label for="manual-notes">Notes / reason</label
+      ><textarea pTextarea id="manual-notes" formControlName="notes" rows="3"></textarea>
+    </div>
+    @if (form.invalid && form.touched) {
+      <p class="error-text sm:col-span-2" role="alert">
+        Choose a driver and date, a positive rate, and a percentage above 0 and up to 100.
+      </p>
+    }
+    @if (dialogError()) {
+      <p class="error-text sm:col-span-2" role="alert">{{ dialogError() }}</p>
+    }
+    <div class="flex gap-3 justify-end sm:col-span-2">
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        (click)="manualOpen = false"
+        [disabled]="store.busy()"
+      >
+        Cancel</button
+      ><button pButton type="submit" [loading]="store.busy()">Save suggestion</button>
+    </div>
+  </form>
+</p-dialog>

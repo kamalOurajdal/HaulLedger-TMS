@@ -1,4 +1,4 @@
-import { AllocationMethod } from '../../domain/models/domain';
+import { AllocationMethod } from '../../features/expenses/expenses.models';
 export const ALLOCATION_OPTIONS: { value: AllocationMethod; label: string }[] = [
   { value: 'ATTRIBUTABLE_MILES', label: 'Attributable Miles' },
   { value: 'LOADED_MILES', label: 'Loaded Miles' },

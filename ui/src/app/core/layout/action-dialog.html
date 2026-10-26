@@ -47,7 +47,7 @@
       }
       @case ('New Trip') {
         @defer (on immediate) {
-          <app-dispatch-load />
+          <app-trip-form />
         } @placeholder {
           <p-skeleton height="20rem" />
         }
@@ -73,6 +73,104 @@
           <p-skeleton height="20rem" />
         }
       }
+      @case ('Add Truck') {
+        @defer (on immediate) {
+          <app-truck-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Edit Truck') {
+        @defer (on immediate) {
+          <app-truck-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Add Trailer') {
+        @defer (on immediate) {
+          <app-trailer-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Edit Trailer') {
+        @defer (on immediate) {
+          <app-trailer-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Add Customer') {
+        @defer (on immediate) {
+          <app-customer-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Edit Customer') {
+        @defer (on immediate) {
+          <app-customer-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Add Vendor') {
+        @defer (on immediate) {
+          <app-vendor-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Edit Vendor') {
+        @defer (on immediate) {
+          <app-vendor-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Record Payment') {
+        @defer (on immediate) {
+          <app-payment-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Assign Existing Load') {
+        @defer (on immediate) {
+          <app-assign-load />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Upload Document') {
+        @defer (on immediate) {
+          <app-document-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Add Fuel') {
+        @defer (on immediate) {
+          <app-fuel-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Add Maintenance') {
+        @defer (on immediate) {
+          <app-maintenance-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
+      @case ('Add Maintenance Record') {
+        @defer (on immediate) {
+          <app-maintenance-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
       @default {
         @if (
           ['Add Expense', 'Add Fuel', 'Add Maintenance', 'Add Maintenance Record'].includes(
@@ -86,7 +184,7 @@
           }
         } @else {
           @defer (on immediate) {
-            <app-action-form />
+            <app-per-diem-form />
           } @placeholder {
             <p-skeleton height="20rem" />
           }

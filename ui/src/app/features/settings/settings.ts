@@ -1,21 +1,23 @@
-import { CompanyPerDiemPolicyForm } from '../per-diems/policy-forms';
-import { ApiClient, Page } from '../../data-access/http/api-client';
-import { AuthUser } from '../../core/auth/auth-store';
-import { ALLOCATION_OPTIONS } from '../../core/config/domain-metadata';
-import { ExpenseCategories } from './expense-categories';
 import { CommonModule } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { Component, inject, signal } from '@angular/core';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { DOCUMENT } from '@angular/common';
-import { SHARED } from '../../shared/components/ui';
+import { AuthUser } from '../../core/auth/auth-store';
+import { ALLOCATION_OPTIONS } from '../../core/config/domain-metadata';
 import { ActionsService } from '../../core/services/actions.service';
-import { WorkspaceService } from '../../core/services/workspace.service';
+import { SHARED } from '../../shared/components/ui';
+import { decimalString } from '../../shared/forms/input-values';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { ExpenseCategories } from '../expense-categories/expense-categories';
+import { CompanyPerDiemPolicyForm } from '../per-diems/policy-forms';
+import { ProfitabilityService } from '../profitability/profitability.service';
+import { SettingsService } from './settings.service';
+
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: SettingsService }],
   selector: 'app-settings',
   imports: [
     CompanyPerDiemPolicyForm,
@@ -31,14 +33,24 @@ import { WorkspaceService } from '../../core/services/workspace.service';
   templateUrl: './settings.html',
 })
 export class Settings {
+  private profitabilityService = inject(ProfitabilityService);
   a = inject(ActionsService);
-  data = inject(WorkspaceService);
+  data = inject(SettingsService);
   section = 'Company';
-  profitability = { ...this.data.profitabilitySettings() };
+  profitability = {
+    ...this.data.profitabilitySettings(),
+    targetProfitPerMile: Number(this.data.profitabilitySettings().targetProfitPerMile),
+    operatingCostPerMile: Number(this.data.profitabilitySettings().operatingCostPerMile),
+  };
   allocationOptions = ALLOCATION_OPTIONS.filter((o) => !['MANUAL', 'NONE'].includes(o.value));
   async saveProfitability() {
     await this.persist(
-      () => this.data.setProfitabilitySettings(this.profitability),
+      () =>
+        this.profitabilityService.setProfitabilitySettings({
+          ...this.profitability,
+          targetProfitPerMile: decimalString(this.profitability.targetProfitPerMile, 4)!,
+          operatingCostPerMile: decimalString(this.profitability.operatingCostPerMile, 4)!,
+        }),
       'Profitability settings saved.',
     );
   }
@@ -57,8 +69,8 @@ export class Settings {
   ];
   companyFields = [
     { key: 'name', label: 'Company name' },
-    { key: 'usdot', label: 'USDOT' },
-    { key: 'mc', label: 'MC number' },
+    { key: 'dotNumber', label: 'USDOT' },
+    { key: 'mcNumber', label: 'MC number' },
     { key: 'phone', label: 'Phone' },
     { key: 'email', label: 'Email' },
     { key: 'address', label: 'Business address' },
@@ -67,14 +79,13 @@ export class Settings {
   error = signal('');
   company: Record<string, string> = {
     name: this.data.company().name ?? '',
-    usdot: this.data.company().dotNumber ?? '',
-    mc: this.data.company().mcNumber ?? '',
+    dotNumber: this.data.company().dotNumber ?? '',
+    mcNumber: this.data.company().mcNumber ?? '',
     phone: this.data.company().phone ?? '',
     email: this.data.company().email ?? '',
     address: this.data.company().address ?? '',
   };
 
-  private api = inject(ApiClient);
   team = signal<AuthUser[]>([]);
   teamLoading = signal(false);
   async selectSection(name: string) {
@@ -83,7 +94,7 @@ export class Settings {
     this.teamLoading.set(true);
     this.error.set('');
     try {
-      this.team.set((await this.api.read<Page<AuthUser>>('users', { pageSize: 100 })).data);
+      this.team.set((await this.data.team()).data);
     } catch (error) {
       this.error.set((error as Error).message);
     } finally {
@@ -114,8 +125,8 @@ export class Settings {
     try {
       await this.data.auth.updateCompany({
         name: this.company['name'],
-        dotNumber: this.company['usdot'],
-        mcNumber: this.company['mc'],
+        dotNumber: this.company['dotNumber'],
+        mcNumber: this.company['mcNumber'],
         phone: this.company['phone'],
         email: this.company['email'] || undefined,
         address: this.company['address'],
@@ -127,7 +138,11 @@ export class Settings {
       this.busy.set(false);
     }
   }
-  driverDefaultsForm = { ...this.data.driverDefaults() };
+  driverDefaultsForm = {
+    ...this.data.driverDefaults(),
+    defaultReimbursementPercent: Number(this.data.driverDefaults().defaultReimbursementPercent),
+    defaultDeductionPercent: Number(this.data.driverDefaults().defaultDeductionPercent),
+  };
   async saveDriverDefaults() {
     const defaults = this.driverDefaultsForm;
     if (
@@ -139,7 +154,12 @@ export class Settings {
       return;
     }
     await this.persist(
-      () => this.data.setDriverDefaults({ ...defaults }),
+      () =>
+        this.data.setDriverDefaults({
+          ...defaults,
+          defaultReimbursementPercent: decimalString(defaults.defaultReimbursementPercent)!,
+          defaultDeductionPercent: decimalString(defaults.defaultDeductionPercent)!,
+        }),
       'Driver defaults saved.',
     );
   }

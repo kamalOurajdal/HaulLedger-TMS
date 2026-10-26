@@ -1,17 +1,18 @@
 import { CommonModule } from '@angular/common';
+import { Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Component, inject, signal, effect } from '@angular/core';
-import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { PaginatorModule } from 'primeng/paginator';
+import { SelectModule } from 'primeng/select';
+import { Column, DataTable } from '../../shared/components/data-table';
 import { SHARED } from '../../shared/components/ui';
-import { DataTable, Column } from '../../shared/components/data-table';
-import { WorkspaceService } from '../../core/services/workspace.service';
-import { ApiClient } from '../../data-access/http/api-client';
-import { WorkspacePage } from '../../data-access/http/workspace.repository';
-import { financialSummary } from '../../data-access/http/dto-mappers';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { ProfitabilityService } from './profitability.service';
+
+import { financialSummary } from '../../shared/utils/financial-summary';
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: ProfitabilityService }],
   selector: 'app-profitability',
   imports: [
     CommonModule,
@@ -26,8 +27,7 @@ import { financialSummary } from '../../data-access/http/dto-mappers';
   templateUrl: './profitability.html',
 })
 export class Profitability {
-  data = inject(WorkspaceService);
-  private api = inject(ApiClient);
+  data = inject(ProfitabilityService);
   scope = signal('Company');
   search = signal('');
   scopes = ['Company', 'Truck', 'Trailer', 'Driver', 'Trip', 'Load', 'Customer'];
@@ -61,7 +61,7 @@ export class Profitability {
     this.page.set(page);
     try {
       if (scope === 'Company') {
-        const f = financialSummary(await this.api.read('reports/profitability'));
+        const f = financialSummary(await this.data.overview());
         if (version !== this.version) return;
         this.groups.set([
           {
@@ -76,7 +76,7 @@ export class Profitability {
         this.total.set(1);
       } else {
         const resource = scope === 'Customer' ? 'customers' : scope.toLowerCase() + 's';
-        const response = await this.api.read<WorkspacePage>('workspace/' + resource, {
+        const response = await this.data.records(resource, {
           page,
           pageSize: 25,
           search,

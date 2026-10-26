@@ -1,25 +1,22 @@
-import { bindRemoteFilters } from '../../data-access/http/remote-filters';
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { ButtonModule } from 'primeng/button';
-import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
-import { Component, inject, computed, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { bindRemoteFilters } from '../../data-access/http/remote-filters';
+import { DataTable } from '../../shared/components/data-table';
 import { SHARED } from '../../shared/components/ui';
-import { DataTable, Column } from '../../shared/components/data-table';
-import { WorkspaceService } from '../../core/services/workspace.service';
-import { ActionsService } from '../../core/services/actions.service';
-import { RelationshipStrip } from '../../shared/components/relationship-strip';
-import {
-  expenseColumns,
-  fuelColumns,
-  invoiceColumns,
-  documentColumns,
-} from '../../shared/components/domain-columns';
-import { fuelRow, invoiceRow } from '../../shared/utils/view-rows';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { InvoicesService } from './invoices.service';
+
 import { INVOICE_STATUSES } from '../../core/config/domain-options';
+import { ActionsService } from '../../core/services/actions.service';
+import { invoiceColumns } from '../../shared/components/domain-columns';
+import { invoiceRow } from '../../shared/utils/view-rows';
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: InvoicesService }],
   selector: 'app-invoices',
   imports: [
     CommonModule,
@@ -38,7 +35,7 @@ export class Invoices {
     search: this.query(),
     status: this.status(),
   }));
-  data = inject(WorkspaceService);
+  data = inject(InvoicesService);
   a = inject(ActionsService);
   query = signal('');
   status = signal('');
@@ -66,11 +63,7 @@ export class Invoices {
   paid = computed(() =>
     this.data
       .payments()
-      .filter(
-        (p) =>
-          p.status === 'COMPLETED' &&
-          p.paymentDate.startsWith(new Date().toISOString().slice(0, 7)),
-      )
-      .reduce((s, p) => s + p.amount, 0),
+      .filter((p) => !p.deletedAt && p.paymentDate.startsWith(new Date().toISOString().slice(0, 7)))
+      .reduce((s, p) => s + Number(p.amount), 0),
   );
 }

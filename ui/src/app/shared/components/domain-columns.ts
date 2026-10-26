@@ -19,7 +19,7 @@ export const expenseColumns: Column[] = [
   { field: 'load', idField: 'loadId', label: 'Load', type: 'link', route: '/loads' },
   { field: 'truck', label: 'Equipment' },
   { field: 'amount', label: 'Amount', type: 'money' },
-  { field: 'paidByType', label: 'Paid by', type: 'status' },
+  { field: 'paidBy', label: 'Paid by', type: 'status' },
   { field: 'status', label: 'Status', type: 'status' },
 ];
 export const fuelColumns: Column[] = [
@@ -45,10 +45,10 @@ export const invoiceColumns: Column[] = [
   { field: 'status', label: 'Status', type: 'status' },
 ];
 export const documentColumns: Column[] = [
-  { field: 'name', label: 'Document' },
+  { field: 'fileName', label: 'Document' },
   { field: 'type', label: 'Type' },
-  { field: 'trip', idField: 'tripId', label: 'Trip', type: 'link', route: '/trips' },
-  { field: 'load', idField: 'loadId', label: 'Load', type: 'link', route: '/loads' },
+  { field: 'tripId', idField: 'tripId', label: 'Trip', type: 'link', route: '/trips' },
+  { field: 'loadId', idField: 'loadId', label: 'Load', type: 'link', route: '/loads' },
   { field: 'status', label: 'Status', type: 'status' },
 ];
 export const maintenanceColumns: Column[] = [

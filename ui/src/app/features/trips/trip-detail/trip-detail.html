@@ -1,0 +1,199 @@
+@if (trip(); as trip) {
+  <a
+    routerLink="/trips"
+    class="back-link text-sm text-(--muted) flex items-center gap-1.75 mb-4.75 [&_.pi]:text-xs"
+    ><i class="pi pi-arrow-left"></i>All trips</a
+  >
+  <app-page-header
+    [title]="'Trip ' + trip.tripNumber"
+    [subtitle]="
+      data.locationLabel(trip.startLocation) +
+      ' → ' +
+      (data.locationLabel(trip.endLocation) || 'Open ended')
+    "
+    eyebrow="OPERATIONS"
+    ><p-select
+      [options]="statuses"
+      [ngModel]="trip.status"
+      (ngModelChange)="setStatus($event)"
+      ariaLabel="Update trip status"
+    />
+    @if (trip.status !== 'COMPLETED' && trip.status !== 'CANCELLED') {
+      <button pButton variant="outlined" (click)="a.open('Assign Existing Load', trip.id)">
+        Add Load</button
+      ><button pButton (click)="complete()">Complete Trip</button>
+    }
+    <button
+      pButton
+      severity="secondary"
+      variant="outlined"
+      (click)="a.open('Add Expense', trip.id)"
+    >
+      Add Expense</button
+    ><button pButton severity="secondary" variant="outlined" (click)="a.open('Add Fuel', trip.id)">
+      Add Fuel
+    </button></app-page-header
+  >
+  <app-relationships [truck]="trip.truckId" [trailer]="trip.trailerId" [driver]="trip.driverId" />
+  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+    <app-stat label="Trip revenue" [value]="financial().revenue | currency" /><app-stat
+      label="Total cost"
+      [value]="financial().expenses + financial().operatingCost + financial().driverCost | currency"
+    /><app-stat
+      label="Estimated profit"
+      [value]="financial().profit | currency"
+      [featured]="true"
+    /><app-stat
+      label="Profit / mile"
+      [value]="financial().profit / (financial().totalMiles || 1) | currency"
+    />
+  </div>
+  <div
+    class="unit-economics flex items-center gap-8.75 mb-6.25 pt-4.25 pr-5.5 pb-4.25 pl-5.5 bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-lg [&_>_div]:flex [&_>_div]:items-center [&_>_div]:gap-3.75 [&_>_div]:pr-7.5 [&_>_div]:[border-right-width:1px] [&_>_div]:[border-right-style:solid] [&_>_div]:border-r-(--border) [&_>_div_>_span]:text-xs [&_>_div_>_span]:text-(--muted) [&_strong]:text-[18px] [&_strong]:[letter-spacing:-0.3px] [&_>_.small]:ml-auto [&_>_.small]:text-xs max-[1350.01px]:gap-5 max-[1350.01px]:[&_>_div]:pr-4.5 max-[1350.01px]:[&_>_div]:gap-2.5 max-[1350.01px]:[&_>_.small]:hidden max-[760.01px]:gap-3.75 max-[760.01px]:justify-between max-[760.01px]:p-4 max-[760.01px]:[&_>_div]:flex-col max-[760.01px]:[&_>_div]:gap-1 max-[760.01px]:[&_>_div]:items-start max-[760.01px]:[&_>_div]:pr-3.75 max-[760.01px]:[&_>_div:last-of-type]:[border-width:0px] max-[760.01px]:[&_>_div:last-of-type]:p-0 max-[760.01px]:[&_strong]:text-[19px] max-[480.01px]:[&_>_div_>_span]:text-xs max-[480.01px]:[&_>_div]:pr-2.5 max-[480.01px]:[&_strong]:text-[18px]"
+  >
+    <div>
+      <span>Loaded miles</span><strong>{{ financial().loadedMiles | number }}</strong>
+    </div>
+    <div>
+      <span>Deadhead miles</span><strong>{{ financial().deadheadMiles | number }}</strong>
+    </div>
+    <div>
+      <span>Total miles</span><strong>{{ financial().totalMiles | number }}</strong>
+    </div>
+    <div>
+      <span>Unallocated trip cost</span
+      ><strong>{{ financial().unallocatedCost | currency }}</strong>
+    </div>
+  </div>
+  @if (trip.status === 'COMPLETED') {
+    <app-trip-per-diem [tripId]="trip.id" />
+  }
+  <p-tabs value="Overview"
+    ><p-tablist>
+      @for (
+        tab of ['Overview', 'Route', 'Loads', 'Expenses', 'Fuel', 'Documents', 'Activity'];
+        track tab
+      ) {
+        <p-tab [value]="tab">{{ tab }}</p-tab>
+      }</p-tablist
+    ><p-tabpanels>
+      <p-tabpanel value="Overview"
+        ><div
+          class="detail-grid grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5.5 max-[1100.01px]:grid-cols-[1fr] max-[1100.01px]:[&_>_.stack:last-child]:grid max-[1100.01px]:[&_>_.stack:last-child]:grid-cols-[1fr_1fr] max-[1100.01px]:[&_>_.stack:last-child]:[align-items:start] max-[760.01px]:[&_>_.stack:last-child]:flex *:min-w-0"
+        >
+          <section
+            class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+          >
+            <h2>Trip summary</h2>
+            <dl
+              class="detail-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-2.5 [&_>_div]:pr-0 [&_>_div]:pb-2.5 [&_>_div]:pl-0 [&_>_div]:text-sm [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&.vertical_>_div]:flex-col [&.vertical_>_div]:gap-1.25 [&.vertical_>_div]:pt-3.75 [&.vertical_>_div]:pr-0 [&.vertical_>_div]:pb-3.75 [&.vertical_>_div]:pl-0 [&.vertical_>_div]:[border-bottom-width:1px] [&.vertical_>_div]:[border-bottom-style:solid] [&.vertical_>_div]:border-b-(--border) [&.vertical_dd]:text-left max-[480.01px]:[&_>_div]:text-sm"
+            >
+              <div>
+                <dt>Start</dt>
+                <dd>{{ data.locationLabel(trip.startLocation) }} · {{ trip.startDate | date }}</dd>
+              </div>
+              <div>
+                <dt>End</dt>
+                <dd>
+                  {{ data.locationLabel(trip.endLocation) || 'Open ended' }} ·
+                  {{ trip.endDate | date }}
+                </dd>
+              </div>
+              <div>
+                <dt>Driver cost</dt>
+                <dd>{{ financial().driverCost | currency }}</dd>
+              </div>
+              <div>
+                <dt>Operating cost allowance</dt>
+                <dd>{{ financial().operatingCost | currency }}</dd>
+              </div>
+              <div>
+                <dt>Notes</dt>
+                <dd>{{ trip.notes || 'No notes' }}</dd>
+              </div>
+            </dl>
+          </section>
+          <section
+            class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+          >
+            <h2>Profit reconciliation</h2>
+            <p>Allocated load profit: {{ data.reconciliation(trip.id).loadProfit | currency }}</p>
+            <p>
+              Unallocated trip cost: {{ data.reconciliation(trip.id).unallocatedCost | currency }}
+            </p>
+            <p>Trip profit: {{ financial().profit | currency }}</p>
+            <p class="muted">
+              Reimbursements and deductions settle the original expenses. Fuel and maintenance costs
+              are counted through their linked expenses.
+            </p>
+          </section>
+        </div></p-tabpanel
+      >
+      <p-tabpanel value="Route"
+        ><section
+          class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+        >
+          <app-trip-route-planner [tripId]="trip.id" /></section
+      ></p-tabpanel>
+      <p-tabpanel value="Loads"
+        ><section
+          class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+        >
+          <h2>Assigned freight</h2>
+          @for (load of loads(); track load.id) {
+            <div
+              class="trip-load-row grid items-center justify-between gap-4 min-w-190 pt-3 pr-3.5 pb-3 pl-3.5 grid-cols-[52px_1.35fr_2fr_70px_100px_105px_112px] [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) last:[border-bottom-width:0px] [&_.page-actions]:justify-end [&_.page-actions]:gap-0.5"
+            >
+              <div>
+                <a
+                  class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
+                  [routerLink]="['/loads', load.id]"
+                  >{{ load.loadNumber }}</a
+                >
+                <p>{{ data.loadView(load).route }}</p>
+              </div>
+              <app-status [value]="load.status" /><strong>{{ load.rate | currency }}</strong>
+              @if (['AVAILABLE', 'DISPATCHED'].includes(load.status)) {
+                <button pButton variant="text" severity="danger" (click)="remove(load.id)">
+                  Remove
+                </button>
+              }
+            </div>
+          } @empty {
+            <app-empty
+              title="No loads assigned"
+              description="A trip can start without freight."
+              action="Add Load"
+              (activate)="a.open('Assign Existing Load', trip.id)"
+            />
+          }</section
+      ></p-tabpanel>
+      <p-tabpanel value="Expenses"
+        ><app-data-table [rows]="expenses()" [columns]="expenseColumns"
+      /></p-tabpanel>
+      <p-tabpanel value="Fuel"
+        ><app-data-table [rows]="fuels()" [columns]="fuelColumns"
+      /></p-tabpanel>
+      <p-tabpanel value="Documents"
+        ><app-data-table [rows]="documents()" [columns]="documentColumns"
+      /></p-tabpanel>
+      <p-tabpanel value="Activity"
+        ><section
+          class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+        >
+          <h2>Assignment history</h2>
+          @for (link of data.tripLoadLinks(); track link.id) {
+            @if (link.tripId === trip.id) {
+              <p>
+                {{ link.dispatchedAt | date: 'medium' }} · {{ loadFor(link.loadId)?.loadNumber }} ·
+                {{ link.status }}
+              </p>
+            }
+          }
+        </section></p-tabpanel
+      >
+    </p-tabpanels></p-tabs
+  >
+} @else {
+  <app-empty title="Trip not found" description="Return to trips to choose an existing record." />
+}

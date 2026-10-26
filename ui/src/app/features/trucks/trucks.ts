@@ -1,17 +1,20 @@
-import { bindRemoteFilters } from '../../data-access/http/remote-filters';
 import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { Component, inject, signal, computed } from '@angular/core';
+import { bindRemoteFilters } from '../../data-access/http/remote-filters';
 import { SHARED } from '../../shared/components/ui';
-import { WorkspaceService } from '../../core/services/workspace.service';
-import { ActionsService } from '../../core/services/actions.service';
-import { ASSET_STATUSES } from '../../core/config/domain-options';
+import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { TrucksService } from './trucks.service';
+
 import { TagModule } from 'primeng/tag';
+import { ASSET_STATUSES } from '../../core/config/domain-options';
+import { ActionsService } from '../../core/services/actions.service';
 @Component({
+  providers: [{ provide: RECORD_CONTEXT, useExisting: TrucksService }],
   selector: 'app-trucks',
   imports: [
     CommonModule,
@@ -30,12 +33,12 @@ export class Trucks {
     search: this.query(),
     status: this.status()?.toUpperCase().replaceAll(' ', '_'),
   }));
-  data = inject(WorkspaceService);
+  data = inject(TrucksService);
   onRoad = computed(() => this.data.trucks().filter((t) => t.status === 'IN_TRANSIT').length);
   profit = computed(() => this.data.trucks().reduce((sum, t) => sum + t.profit, 0));
   mpg = computed(() => {
-    const rows = this.data.trucks().filter((t) => t.mpg > 0);
-    return rows.reduce((sum, t) => sum + t.mpg, 0) / (rows.length || 1);
+    const rows = this.data.trucks().filter((t) => Number(t.averageMpg ?? 0) > 0);
+    return rows.reduce((sum, t) => sum + Number(t.averageMpg ?? 0), 0) / (rows.length || 1);
   });
   a = inject(ActionsService);
   query = signal('');

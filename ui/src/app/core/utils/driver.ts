@@ -1,17 +1,16 @@
 import {
   Driver,
-  DriverPayConfig,
   DriverPayMethod,
   ExpirationStatus,
   SalaryPeriod,
-} from '../models/domain';
+} from '../../features/drivers/drivers.models';
 
 export const DEMO_AS_OF = '2026-10-20';
 
 export const PAY_METHOD_LABELS: Record<DriverPayMethod, string> = {
   PER_MILE: 'Per Mile',
-  PERCENTAGE_OF_LOAD: 'Percentage of Load Revenue',
-  FLAT_PER_LOAD: 'Flat Amount per Load',
+  PERCENTAGE: 'Percentage of Load Revenue',
+  FLAT_RATE: 'Flat Amount per Load',
   HOURLY: 'Hourly',
   SALARY: 'Salary',
   CUSTOM: 'Custom',
@@ -24,22 +23,8 @@ export const SALARY_PERIOD_LABELS: Record<SalaryPeriod, string> = {
   YEARLY: 'Yearly',
 };
 
-export function hydrateDriver(driver: Driver): Driver {
-  return {
-    ...driver,
-    initials: driver.fullName
-      .trim()
-      .split(/\s+/)
-      .map((n) => n[0])
-      .slice(0, 2)
-      .join('')
-      .toUpperCase(),
-    engagementType: driver.engagementType || 'COMPANY_DRIVER',
-  };
-}
-
 export function daysUntil(
-  date: string | undefined,
+  date: string | null | undefined,
   asOf = new Date().toISOString().slice(0, 10),
 ): number | null {
   if (!date) return null;
@@ -47,7 +32,7 @@ export function daysUntil(
 }
 
 export function expirationStatus(
-  date: string | undefined,
+  date: string | null | undefined,
   warningDays = 60,
   asOf = new Date().toISOString().slice(0, 10),
 ): ExpirationStatus {
@@ -68,8 +53,8 @@ export function driverCompliance(
   driver: Driver,
   warningDays = 60,
 ): { status: ExpirationStatus | 'ATTENTION'; label: string } {
-  const license = expirationStatus(driver.license?.expirationDate, warningDays);
-  const medical = expirationStatus(driver.license?.medicalCardExpiration, warningDays);
+  const license = expirationStatus(driver.cdlExpiration, warningDays);
+  const medical = expirationStatus(driver.medicalCardExpiration, warningDays);
   const states = [license, medical];
   if (states.includes('EXPIRED') || states.includes('MISSING'))
     return { status: 'ATTENTION', label: 'Attention Needed' };
@@ -77,23 +62,30 @@ export function driverCompliance(
   return { status: 'VALID', label: 'Valid' };
 }
 
-export function formatPayConfig(config?: DriverPayConfig): string {
+export function formatPayConfig(config?: Driver): string {
   if (!config) return 'Not set';
-  const currency = config.currency || 'USD';
-  const money = (value?: number) =>
-    (value ?? 0).toLocaleString('en-US', { style: 'currency', currency, maximumFractionDigits: 2 });
-  switch (config.method) {
+  const currency = 'USD';
+  const money = (value?: string | null) =>
+    Number(value ?? 0).toLocaleString('en-US', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 2,
+    });
+  switch (config.defaultPayMethod) {
     case 'PER_MILE':
-      return `${money(config.rate)} / mile`;
-    case 'PERCENTAGE_OF_LOAD':
-      return `${config.rate ?? 0}% of load revenue`;
-    case 'FLAT_PER_LOAD':
-      return `${money(config.rate)} / load`;
+      return `${money(config.defaultPayRate)} / mile`;
+    case 'PERCENTAGE':
+      return `${config.defaultPayRate ?? 0}% of load revenue`;
+    case 'FLAT_RATE':
+      return `${money(config.defaultPayRate)} / load`;
     case 'HOURLY':
-      return `${money(config.rate)} / hour`;
+      return `${money(config.defaultPayRate)} / hour`;
     case 'SALARY':
-      return `${money(config.rate)} ${SALARY_PERIOD_LABELS[config.salaryPeriod || 'MONTHLY'].toLowerCase()}`;
+      return `${money(config.defaultPayRate)} ${(SALARY_PERIOD_LABELS[config.salaryPeriod as SalaryPeriod] || 'Monthly').toLowerCase()}`;
     case 'CUSTOM':
-      return config.customDescription || (config.rate != null ? money(config.rate) : 'Custom');
+      return (
+        config.customPayDescription ||
+        (config.defaultPayRate != null ? money(config.defaultPayRate) : 'Custom')
+      );
   }
 }
