@@ -14,6 +14,8 @@
     eyebrow="OPERATIONS"
     ><p-select
       [options]="statuses"
+      optionLabel="label"
+      optionValue="value"
       [ngModel]="trip.status"
       (ngModelChange)="setStatus($event)"
       ariaLabel="Update trip status"

@@ -10,6 +10,7 @@ import { PaginatorModule } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
+import { PER_DIEM_STATUSES } from '../../../core/config/domain-options';
 import { SHARED } from '../../../shared/components/ui';
 import { RemoteSelect } from '../../../shared/forms/remote-select';
 import { RECORD_CONTEXT } from '../../../shared/utils/record-context';
@@ -52,7 +53,7 @@ export class PerDiemPanel {
     this.data.drivers().map((d) => ({ id: d.id, label: `${d.firstName} ${d.lastName}` })),
   );
   private fb = inject(FormBuilder).nonNullable;
-  statuses: PerDiemStatus[] = ['SUGGESTED', 'APPROVED', 'SETTLED', 'REJECTED'];
+  statuses = [...PER_DIEM_STATUSES];
   driver = '';
   trip = '';
   status: PerDiemStatus | '' = '';

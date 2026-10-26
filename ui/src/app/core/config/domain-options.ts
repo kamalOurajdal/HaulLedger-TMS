@@ -1,3 +1,4 @@
+import { CustomerType } from '../../features/customers/customers.models';
 import { statusMetadata } from './domain-metadata';
 
 const titleCase = (value: string) =>
@@ -16,47 +17,79 @@ export const labeledOptions = (values: readonly string[]) =>
   });
 
 export const LOAD_STATUSES = [
-  'DRAFT',
-  'AVAILABLE',
-  'DISPATCHED',
-  'PICKED_UP',
-  'IN_TRANSIT',
-  'DELIVERED',
-  'INVOICED',
-  'PAID',
-  'CANCELLED',
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'AVAILABLE', label: 'Available' },
+  { value: 'DISPATCHED', label: 'Dispatched' },
+  { value: 'PICKED_UP', label: 'Picked up' },
+  { value: 'IN_TRANSIT', label: 'In transit' },
+  { value: 'DELIVERED', label: 'Delivered' },
+  { value: 'INVOICED', label: 'Invoiced' },
+  { value: 'PAID', label: 'Paid' },
+  { value: 'CANCELLED', label: 'Cancelled' },
 ] as const;
 export const TRIP_STATUSES = [
-  'PLANNED',
-  'DISPATCHED',
-  'IN_PROGRESS',
-  'COMPLETED',
-  'CANCELLED',
+  { value: 'PLANNED', label: 'Planned' },
+  { value: 'DISPATCHED', label: 'Dispatched' },
+  { value: 'IN_PROGRESS', label: 'In progress' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'CANCELLED', label: 'Cancelled' },
 ] as const;
 export const INVOICE_STATUSES = [
-  'DRAFT',
-  'SENT',
-  'DUE_SOON',
-  'OVERDUE',
-  'PARTIALLY_PAID',
-  'PAID',
-  'VOID',
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'SENT', label: 'Sent' },
+  { value: 'DUE_SOON', label: 'Due soon' },
+  { value: 'OVERDUE', label: 'Overdue' },
+  { value: 'PARTIALLY_PAID', label: 'Partially paid' },
+  { value: 'PAID', label: 'Paid' },
+  { value: 'VOID', label: 'Void' },
 ] as const;
-export const ASSET_STATUSES = ['AVAILABLE', 'IN_TRANSIT', 'MAINTENANCE', 'OUT_OF_SERVICE'] as const;
-export const DRIVER_STATUSES = ['ACTIVE', 'INACTIVE', 'ON_LEAVE'] as const;
-export const ENTITY_STATUSES = ['ACTIVE', 'INACTIVE'] as const;
-export const SETTLEMENT_STATUSES = ['DRAFT', 'APPROVED', 'PAID', 'VOID'] as const;
-export const PER_DIEM_STATUSES = ['SUGGESTED', 'APPROVED', 'REJECTED', 'SETTLED'] as const;
-export const DOCUMENT_STATUSES = ['UPLOADED', 'VERIFIED', 'ARCHIVED'] as const;
+export const ASSET_STATUSES = [
+  { value: 'AVAILABLE', label: 'Available' },
+  { value: 'IN_TRANSIT', label: 'In transit' },
+  { value: 'MAINTENANCE', label: 'Maintenance' },
+  { value: 'OUT_OF_SERVICE', label: 'Out of service' },
+] as const;
+export const DRIVER_STATUSES = [
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'INACTIVE', label: 'Inactive' },
+  { value: 'ON_LEAVE', label: 'On leave' },
+] as const;
+export const ENTITY_STATUSES = [
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'INACTIVE', label: 'Inactive' },
+] as const;
+export const SETTLEMENT_STATUSES = [
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'APPROVED', label: 'Approved' },
+  { value: 'PAID', label: 'Paid' },
+  { value: 'VOID', label: 'Void' },
+] as const;
+export const PER_DIEM_STATUSES = [
+  { value: 'SUGGESTED', label: 'Suggested' },
+  { value: 'APPROVED', label: 'Approved' },
+  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'SETTLED', label: 'Settled' },
+] as const;
+export const DOCUMENT_STATUSES = [
+  { value: 'UPLOADED', label: 'Uploaded' },
+  { value: 'VERIFIED', label: 'Verified' },
+  { value: 'ARCHIVED', label: 'Archived' },
+] as const;
 export const INBOX_STATUSES = [
-  'NEW',
-  'PROCESSING',
-  'NEEDS_REVIEW',
-  'PROCESSED',
-  'IGNORED',
+  { value: 'NEW', label: 'New' },
+  { value: 'PROCESSING', label: 'Processing' },
+  { value: 'NEEDS_REVIEW', label: 'Needs review' },
+  { value: 'PROCESSED', label: 'Processed' },
+  { value: 'IGNORED', label: 'Ignored' },
 ] as const;
-export const EXPENSE_STATUSES = ['RECORDED', 'ARCHIVED'] as const;
-export const PAYMENT_STATUSES = ['COMPLETED', 'REVERSED'] as const;
+export const EXPENSE_STATUSES = [
+  { value: 'RECORDED', label: 'Recorded' },
+  { value: 'ARCHIVED', label: 'Archived' },
+] as const;
+export const PAYMENT_STATUSES = [
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'REVERSED', label: 'Reversed' },
+] as const;
 
 export const EQUIPMENT_TYPES = [
   'DRY_VAN',
@@ -73,11 +106,11 @@ export const EQUIPMENT_TYPES = [
   'OTHER',
 ] as const;
 export const CUSTOMER_TYPES = [
-  'BROKER',
-  'SHIPPER',
-  'DIRECT_CUSTOMER',
-  'FREIGHT_FORWARDER',
-  'OTHER',
+  { value: CustomerType.BROKER, label: 'Broker' },
+  { value: CustomerType.SHIPPER, label: 'Shipper' },
+  { value: CustomerType.DIRECT_CUSTOMER, label: 'Direct customer' },
+  { value: CustomerType.FREIGHT_FORWARDER, label: 'Freight forwarder' },
+  { value: CustomerType.OTHER, label: 'Other' },
 ] as const;
 export const VENDOR_TYPES = [
   'FUEL',
@@ -115,7 +148,7 @@ export const FUEL_TYPES = ['DIESEL', 'DEF', 'REEFER_FUEL', 'OTHER'] as const;
 export const LOAD_STOP_TYPES = ['PICKUP', 'DELIVERY', 'STOP'] as const;
 export const SALARY_PERIODS = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'YEARLY'] as const;
 
-const resourceStatuses: Record<string, readonly string[]> = {
+const resourceStatuses = {
   loads: LOAD_STATUSES,
   trips: TRIP_STATUSES,
   trucks: ASSET_STATUSES,
@@ -144,14 +177,14 @@ const fieldEnums: Record<string, readonly string[]> = {
 };
 
 const resourceTypes: Record<string, readonly string[]> = {
-  customers: CUSTOMER_TYPES,
+  customers: CUSTOMER_TYPES.map((type) => type.value),
   vendors: VENDOR_TYPES,
   documents: DOCUMENT_TYPES,
   trailers: EQUIPMENT_TYPES,
 };
 
 export function enumFilterOptions(resource: string, field: string) {
-  if (field === 'status') return labeledOptions(resourceStatuses[resource] ?? []);
+  if (field === 'status') return [...(resourceStatuses[resource as keyof typeof resourceStatuses] ?? [])];
   if (field === 'type') return labeledOptions(resourceTypes[resource] ?? []);
   const values = fieldEnums[field];
   return values ? labeledOptions(values) : undefined;

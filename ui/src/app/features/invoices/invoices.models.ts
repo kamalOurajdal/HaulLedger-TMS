@@ -1,8 +1,15 @@
 import type { Customer } from '../customers/customers.models';
 import type { Load } from '../loads/loads.models';
 import type { PaymentAllocation } from '../payments/payments.models';
-export type InvoiceStatus =
-  'DRAFT' | 'SENT' | 'DUE_SOON' | 'OVERDUE' | 'PARTIALLY_PAID' | 'PAID' | 'VOID';
+export enum InvoiceStatus {
+  DRAFT = 'DRAFT',
+  SENT = 'SENT',
+  DUE_SOON = 'DUE_SOON',
+  OVERDUE = 'OVERDUE',
+  PARTIALLY_PAID = 'PARTIALLY_PAID',
+  PAID = 'PAID',
+  VOID = 'VOID',
+}
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
 export interface Invoice {
@@ -16,7 +23,7 @@ export interface Invoice {
   subtotal: string;
   adjustments: string;
   total: string;
-  status: 'DRAFT' | 'SENT' | 'DUE_SOON' | 'OVERDUE' | 'PARTIALLY_PAID' | 'PAID' | 'VOID';
+  status: InvoiceStatus;
   notes?: string | null;
   deletedAt?: string | null;
   deletedBy?: string | null;

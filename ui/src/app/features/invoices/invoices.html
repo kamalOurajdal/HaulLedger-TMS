@@ -25,6 +25,8 @@
       (ngModelChange)="query.set($event)"
     /><p-select
       [options]="statuses"
+      optionLabel="label"
+      optionValue="value"
       [ngModel]="status()"
       (ngModelChange)="status.set($event)"
       placeholder="All statuses"

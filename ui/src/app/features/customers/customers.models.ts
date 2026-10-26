@@ -1,32 +1,25 @@
 import type { Invoice } from '../invoices/invoices.models';
 import type { Load } from '../loads/loads.models';
 import type { Payment } from '../payments/payments.models';
-export const CustomerType = {
-  BROKER: 'BROKER',
-  SHIPPER: 'SHIPPER',
-  FREIGHT_FORWARDER: 'FREIGHT_FORWARDER',
-  DIRECT_CUSTOMER: 'DIRECT_CUSTOMER',
-  OTHER: 'OTHER',
-} as const;
+export enum CustomerType {
+  BROKER = 'BROKER',
+  SHIPPER = 'SHIPPER',
+  FREIGHT_FORWARDER = 'FREIGHT_FORWARDER',
+  DIRECT_CUSTOMER = 'DIRECT_CUSTOMER',
+  OTHER = 'OTHER',
+}
 
-export type CustomerType = (typeof CustomerType)[keyof typeof CustomerType];
-
-export const CustomerStatus = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-  PENDING: 'PENDING',
-  ACTIVE_LABEL: 'Active',
-  ON_HOLD: 'On Hold',
-} as const;
-
-export type CustomerStatus = (typeof CustomerStatus)[keyof typeof CustomerStatus];
+export enum CustomerStatus {
+  ACTIVE = 'ACTIVE',
+  INACTIVE = 'INACTIVE',
+}
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
 export interface Customer {
   id: string;
   companyId: string;
   name: string;
-  type: 'BROKER' | 'SHIPPER' | 'DIRECT_CUSTOMER' | 'FREIGHT_FORWARDER' | 'OTHER';
+  type: CustomerType;
   mcNumber?: string | null;
   dotNumber?: string | null;
   contactName?: string | null;
@@ -39,7 +32,7 @@ export interface Customer {
   billingAddress?: string | null;
   paymentTermsDays: number;
   creditLimit?: string | null;
-  status: 'ACTIVE' | 'INACTIVE';
+  status: CustomerStatus;
   notes?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -51,7 +44,7 @@ export interface Customer {
 /** Request body accepted by the customers API. */
 export interface CreateCustomerInput {
   name: string;
-  type?: ('BROKER' | 'SHIPPER' | 'DIRECT_CUSTOMER' | 'FREIGHT_FORWARDER' | 'OTHER') | null;
+  type?: CustomerType | null;
   mcNumber?: string | null;
   dotNumber?: string | null;
   contactName?: string | null;
@@ -64,14 +57,14 @@ export interface CreateCustomerInput {
   billingAddress?: string | null;
   paymentTermsDays?: number | null;
   creditLimit?: string | null;
-  status?: ('ACTIVE' | 'INACTIVE') | null;
+  status?: CustomerStatus | null;
   notes?: string | null;
 }
 
 /** Request body accepted by the customers API. */
 export interface UpdateCustomerInput {
   name?: string | null;
-  type?: ('BROKER' | 'SHIPPER' | 'DIRECT_CUSTOMER' | 'FREIGHT_FORWARDER' | 'OTHER') | null;
+  type?: CustomerType | null;
   mcNumber?: string | null;
   dotNumber?: string | null;
   contactName?: string | null;
@@ -84,6 +77,6 @@ export interface UpdateCustomerInput {
   billingAddress?: string | null;
   paymentTermsDays?: number | null;
   creditLimit?: string | null;
-  status?: ('ACTIVE' | 'INACTIVE') | null;
+  status?: CustomerStatus | null;
   notes?: string | null;
 }

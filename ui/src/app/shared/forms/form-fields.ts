@@ -30,7 +30,8 @@ export interface FormSection {
   fields: FormField[];
   controls?: string[];
 }
-export const options = (values: string[]): FormOption[] => labeledOptions(values);
+export const options = (values: readonly (string | FormOption)[]): FormOption[] =>
+  values.map((entry) => (typeof entry === 'string' ? labeledOptions([entry])[0] : entry));
 @Component({
   selector: 'app-form-fields',
   imports: [

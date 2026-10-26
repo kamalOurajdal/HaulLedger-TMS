@@ -83,7 +83,7 @@ export class TripDetail {
   expenseColumns = expenseColumns;
   fuelColumns = fuelColumns;
   documentColumns = documentColumns;
-  statuses: TripStatus[] = [...TRIP_STATUSES];
+  statuses = [...TRIP_STATUSES];
   async setStatus(status: TripStatus) {
     const apply = async () => {
       await this.data.setTripStatus(this.trip()!.id, status);

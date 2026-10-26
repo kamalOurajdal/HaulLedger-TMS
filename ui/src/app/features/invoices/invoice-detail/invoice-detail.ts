@@ -13,6 +13,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActionsService } from '../../../core/services/actions.service';
 import { documentColumns } from '../../../shared/components/domain-columns';
 import { RelationshipStrip } from '../../../shared/components/relationship-strip';
+import { InvoiceStatus } from '../invoices.models';
 @Component({
   providers: [{ provide: RECORD_CONTEXT, useExisting: InvoicesService }],
   selector: 'app-invoice-detail',
@@ -64,14 +65,14 @@ export class InvoiceDetail {
     this.a.confirm(
       'Void this invoice? Its loads will become available for invoicing again.',
       async () => {
-        await this.data.setInvoiceStatus(this.id(), 'VOID');
+        await this.data.setInvoiceStatus(this.id(), InvoiceStatus.VOID);
         this.a.notify('Invoice voided.');
       },
     );
   }
   async send() {
     await this.a.run(async () => {
-      await this.data.setInvoiceStatus(this.id(), 'SENT');
+      await this.data.setInvoiceStatus(this.id(), InvoiceStatus.SENT);
       this.a.notify('Invoice marked as sent. No message was sent.');
     });
   }
