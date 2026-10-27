@@ -1,3 +1,4 @@
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <app-page-header [title]="title" [subtitle]="subtitle" eyebrow="CONNECTED TO YOUR OPERATION"
   ><p-button [label]="action" [ariaLabel]="action" icon="pi pi-plus" (onClick)="a.open(action)"
 /></app-page-header>
@@ -48,5 +49,13 @@
       [showClear]="true"
     />
   </div>
-  <app-data-table [rows]="rows()" [columns]="columns" />
+  <app-data-table
+    [loading]="loading()"
+    [serverFiltered]="true"
+    (columnFilters)="columnFilter.set($event)"
+    [rows]="rows()"
+    [columns]="columns"
+  />
 </section>
+
+<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

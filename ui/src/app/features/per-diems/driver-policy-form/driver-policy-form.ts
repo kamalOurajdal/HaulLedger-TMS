@@ -1,14 +1,20 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, OnInit } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { PerDiemPolicy } from '../per-diems.models';
+import { switchMap } from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth-store';
+import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
+import { requestState } from '../../../shared/utils/request-state';
 import { PerDiemsService } from '../per-diems.service';
 const imports = [
   CommonModule,
+  LoadingSkeleton,
+  ErrorState,
   ReactiveFormsModule,
   ButtonModule,
   InputNumberModule,
@@ -66,7 +72,11 @@ const percentValidators = [Validators.required, Validators.min(0), Validators.ma
         Company changes apply automatically to future suggestions.
       </p>
     } @else {
-      <p class="text-(--muted)">{{ error() || 'Loading company policy…' }}</p>
+      @if (error()) {
+        <app-error-state [message]="error()" />
+      } @else {
+        <app-loading-skeleton layout="card" />
+      }
     }
     @if (policy() && !policy()!.enabled) {
       <p class="text-(--muted)">
@@ -80,10 +90,19 @@ const percentValidators = [Validators.required, Validators.min(0), Validators.ma
   </section>`,
 })
 export class DriverPerDiemPolicyForm implements OnInit {
+  readonly canManage = computed(() =>
+    ['OWNER', 'ADMIN', 'ACCOUNTANT'].includes(this.auth.user()?.role ?? ''),
+  );
+  readonly auth = inject(AuthStore);
+  private readonly commandDestroy = inject(DestroyRef);
   form = input.required<FormGroup>();
   store = inject(PerDiemsService);
-  policy = signal<PerDiemPolicy | null>(null);
-  error = signal('');
+  private readonly policyState = toSignal(
+    toObservable(this.auth.company).pipe(switchMap(() => requestState(this.store.policy()))),
+  );
+  readonly policy = computed(() => this.policyState()?.value ?? null);
+  readonly error = computed(() => this.policyState()?.error ?? '');
+  readonly loading = computed(() => this.policyState()?.loading ?? true);
   modes = [
     { label: 'Use Company Default', value: 'COMPANY_DEFAULT' },
     { label: 'Custom', value: 'CUSTOM' },
@@ -94,12 +113,7 @@ export class DriverPerDiemPolicyForm implements OnInit {
     { key: 'customFullDayPercent', label: 'Full day (%)' },
     { key: 'customReturnDayPercent', label: 'Return day (%)' },
   ];
-  async ngOnInit() {
-    try {
-      this.policy.set(await this.store.policy());
-      if (!this.store.canManage()) this.form().disable();
-    } catch (e) {
-      this.error.set((e as Error).message);
-    }
+  ngOnInit() {
+    if (!this.canManage()) this.form().disable();
   }
 }

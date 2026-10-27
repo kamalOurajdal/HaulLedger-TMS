@@ -1,30 +1,154 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { money } from '../../../domain/utils/money';
-import { compact, decimalString, isoDate } from '../../../shared/forms/input-values';
-import { RECORD_CONTEXT } from '../../../shared/utils/record-context';
-import type { CreateFuelInput } from '../../fuel/fuel.models';
-import { FuelService } from '../../fuel/fuel.service';
-import { MaintenanceService } from '../../maintenance/maintenance.service';
-import type { CreateExpenseInput } from '../expenses.models';
-import { ExpensesService } from '../expenses.service';
-
+import { firstValueFrom, map, skip, takeUntil, tap } from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth-store';
 import { FUEL_TYPES, PAID_BY } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
+import { money } from '../../../domain/utils/money';
 import { FormField, FormFields, FormSection, options } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { compact, decimalString, isoDate } from '../../../shared/forms/input-values';
+import { recordLabel } from '../../../shared/utils/view-rows';
+import { Driver } from '../../drivers/drivers.models';
+import { DriversService } from '../../drivers/drivers.service';
+import { ExpenseCategory } from '../../expense-categories/expense-categories.models';
+import { ExpenseCategoriesService } from '../../expense-categories/expense-categories.service';
+import { CreateFuelInput } from '../../fuel/fuel.models';
+import { FuelService } from '../../fuel/fuel.service';
+import { Load } from '../../loads/loads.models';
+import { LoadsService } from '../../loads/loads.service';
+import { MaintenanceService } from '../../maintenance/maintenance.service';
+import { Trailer } from '../../trailers/trailers.models';
+import { TrailersService } from '../../trailers/trailers.service';
+import { Trip } from '../../trips/trips.models';
+import { TripsService } from '../../trips/trips.service';
+import { Truck } from '../../trucks/trucks.models';
+import { TrucksService } from '../../trucks/trucks.service';
+import { Vendor } from '../../vendors/vendors.models';
+import { VendorsService } from '../../vendors/vendors.service';
+import { CreateExpenseInput } from '../expenses.models';
+import { ExpensesService } from '../expenses.service';
+
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: ExpensesService }],
   selector: 'app-expense-form',
   imports: [CommonModule, FormFields, FormShell],
   templateUrl: './expense-form.html',
 })
 export class ExpenseForm {
+  private readonly commandDestroy = inject(DestroyRef);
   private maintenanceService = inject(MaintenanceService);
   private fuelService = inject(FuelService);
-  data = inject(RECORD_CONTEXT);
+  private readonly dialogActions = inject(ActionsService);
+  data = inject(ExpensesService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  private readonly resetChoices = effect(() => {
+    this.auth.company();
+    this.driversOptionRows.set([]);
+    this.expenseCategoriesOptionRows.set([]);
+    this.loadsOptionRows.set([]);
+    this.trailersOptionRows.set([]);
+    this.tripsOptionRows.set([]);
+    this.trucksOptionRows.set([]);
+    this.vendorsOptionRows.set([]);
+  });
+  private readonly driversService = inject(DriversService);
+  readonly driversOptionRows = signal<Driver[]>([]);
+  readonly readDrivers = computed<Driver[]>(() => this.driversOptionRows());
+  private readonly expenseCategoriesService = inject(ExpenseCategoriesService);
+  readonly expenseCategoriesOptionRows = signal<ExpenseCategory[]>([]);
+  readonly readExpenseCategories = computed<ExpenseCategory[]>(() =>
+    this.expenseCategoriesOptionRows(),
+  );
+  private readonly loadsService = inject(LoadsService);
+  readonly loadsOptionRows = signal<Load[]>([]);
+  readonly readLoads = computed<Load[]>(() => this.loadsOptionRows());
+  private readonly trailersService = inject(TrailersService);
+  readonly trailersOptionRows = signal<Trailer[]>([]);
+  readonly readTrailers = computed<Trailer[]>(() => this.trailersOptionRows());
+  private readonly tripsService = inject(TripsService);
+  readonly tripsOptionRows = signal<Trip[]>([]);
+  readonly readTrips = computed<Trip[]>(() => this.tripsOptionRows());
+  private readonly trucksService = inject(TrucksService);
+  readonly trucksOptionRows = signal<Truck[]>([]);
+  readonly readTrucks = computed<Truck[]>(() => this.trucksOptionRows());
+  private readonly vendorsService = inject(VendorsService);
+  readonly vendorsOptionRows = signal<Vendor[]>([]);
+  readonly readVendors = computed<Vendor[]>(() => this.vendorsOptionRows());
+  readCategoryKey(id: string | null | undefined): string {
+    const c = this.readExpenseCategories().find((c) => c.id === id);
+    return c?.systemKey ?? (c?.parentId ? this.readCategoryKey(c.parentId) : '');
+  }
+  readGetDriver(id: string) {
+    return this.readDrivers().find((d) => d.id === id);
+  }
+  readLoadAssignment(id: string) {
+    const links = this.readLoads().find((l) => l.id === id)?.tripLoad_load ?? [];
+    return (
+      links.find((l) => !['REMOVED', 'COMPLETED'].includes(l.status)) ??
+      links.find((l) => l.status === 'COMPLETED')
+    );
+  }
+  readLoadTrip(id: string) {
+    return this.readLoadAssignment(id)?.trip;
+  }
+  readTripLoads(id: string) {
+    return (
+      this.readTrips()
+        .find((t) => t.id === id)
+        ?.tripLoad_trip?.filter((l) => l.status !== 'REMOVED')
+        .flatMap((l) => (l.load ? [l.load] : [])) ?? []
+    );
+  }
+  readonly driversOptionsRequest = (search: string) =>
+    this.driversService.list({ search, pageSize: 100 }).pipe(
+      takeUntil(this.companyChanges.pipe(skip(1))),
+      tap((page) => this.driversOptionRows.set(page.data)),
+    );
+  readonly expenseCategoriesOptionsRequest = (search: string) =>
+    this.expenseCategoriesService.list({ search, pageSize: 100 }).pipe(
+      takeUntil(this.companyChanges.pipe(skip(1))),
+      tap((page) => this.expenseCategoriesOptionRows.set(page.data)),
+    );
+  readonly loadsOptionsRequest = (search: string) =>
+    this.loadsService
+      .list({ search, tripId: this.form.controls.tripId.value || undefined, pageSize: 100 })
+      .pipe(
+        takeUntil(this.companyChanges.pipe(skip(1))),
+        tap((page) => this.loadsOptionRows.set(page.data)),
+      );
+  readonly trailersOptionsRequest = (search: string) =>
+    this.trailersService.list({ search, pageSize: 100 }).pipe(
+      takeUntil(this.companyChanges.pipe(skip(1))),
+      tap((page) => this.trailersOptionRows.set(page.data)),
+    );
+  readonly tripsOptionsRequest = (search: string) =>
+    this.tripsService.list({ search, pageSize: 100 }).pipe(
+      takeUntil(this.companyChanges.pipe(skip(1))),
+      tap((page) => this.tripsOptionRows.set(page.data)),
+    );
+  readonly trucksOptionsRequest = (search: string) =>
+    this.trucksService.list({ search, pageSize: 100 }).pipe(
+      takeUntil(this.companyChanges.pipe(skip(1))),
+      tap((page) => this.trucksOptionRows.set(page.data)),
+    );
+  readonly vendorsOptionsRequest = (search: string) =>
+    this.vendorsService.list({ search, pageSize: 100 }).pipe(
+      takeUntil(this.companyChanges.pipe(skip(1))),
+      tap((page) => this.vendorsOptionRows.set(page.data)),
+    );
+
   private expensesService = inject(ExpensesService);
   a = inject(ActionsService);
   fb = inject(FormBuilder).nonNullable;
@@ -32,9 +156,9 @@ export class ExpenseForm {
     date: [new Date(), Validators.required],
     categoryId: [
       this.a.title() === 'Add Fuel'
-        ? (this.data.expenseCategories().find((c) => c.systemKey === 'FUEL')?.id ?? '')
+        ? (this.readExpenseCategories().find((c) => c.systemKey === 'FUEL')?.id ?? '')
         : this.a.title().includes('Maintenance')
-          ? (this.data.expenseCategories().find((c) => c.systemKey === 'MAINTENANCE')?.id ?? '')
+          ? (this.readExpenseCategories().find((c) => c.systemKey === 'MAINTENANCE')?.id ?? '')
           : '',
       Validators.required,
     ],
@@ -69,68 +193,65 @@ export class ExpenseForm {
   wizard = new FormWorkflow(this.form, this.sections, this.a);
   receipt = '';
   constructor() {
-    const c = this.a.context,
-      trip = this.data.trips().find((t) => t.id === c),
-      load = this.data.loads().find((l) => l.id === c);
-    if (trip)
-      this.form.patchValue({
-        tripId: trip.id,
-        truckId: trip.truckId,
-        trailerId: trip.trailerId || '',
-        driverId: trip.driverId,
-      });
-    if (load) {
-      const t = this.data.loadTrip(load.id);
-      this.form.patchValue({
-        loadId: load.id,
-        tripId: t?.id || '',
-        truckId: t?.truckId || '',
-        driverId: t?.driverId || '',
-      });
-    }
-    if (this.data.trucks().some((t) => t.id === c)) this.form.patchValue({ truckId: c });
-    if (this.data.trailers().some((t) => t.id === c)) this.form.patchValue({ trailerId: c });
-    if (this.data.vendors().some((t) => t.id === c)) this.form.patchValue({ vendorId: c });
-    this.form.controls.tripId.valueChanges.subscribe((id) => {
-      const t = this.data.trips().find((t) => t.id === id);
-      if (t)
-        this.form.patchValue(
-          {
-            truckId: t.truckId,
-            trailerId: this.isMaintenance() ? '' : t.trailerId || '',
-            driverId: t.driverId,
-            loadId: '',
-          },
-          { emitEvent: false },
-        );
-      this.configure();
+    this.form.patchValue({
+      truckId: String(this.a.values['truckId'] ?? ''),
+      trailerId: String(this.a.values['trailerId'] ?? ''),
+      tripId: String(this.a.values['tripId'] ?? ''),
+      loadId: String(this.a.values['loadId'] ?? ''),
+      driverId: String(this.a.values['driverId'] ?? ''),
+      vendorId: String(this.a.values['vendorId'] ?? ''),
+      serviceType: String(this.a.values['serviceType'] ?? ''),
     });
-    this.form.controls.loadId.valueChanges.subscribe((id) => {
-      const t = this.data.loadTrip(id);
-      if (t)
-        this.form.patchValue(
-          { tripId: t.id, truckId: t.truckId, driverId: t.driverId },
-          { emitEvent: false },
-        );
-      this.configure();
-    });
+    this.form.controls.tripId.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((id) => {
+        const t = this.readTrips().find((t) => t.id === id);
+        if (t)
+          this.form.patchValue(
+            {
+              truckId: t.truckId,
+              trailerId: this.isMaintenance() ? '' : t.trailerId || '',
+              driverId: t.driverId,
+              loadId: '',
+            },
+            { emitEvent: false },
+          );
+        this.configure();
+      });
+    this.form.controls.loadId.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((id) => {
+        const t = this.readLoadTrip(id);
+        if (t)
+          this.form.patchValue(
+            { tripId: t.id, truckId: t.truckId, driverId: t.driverId },
+            { emitEvent: false },
+          );
+        this.configure();
+      });
     for (const key of ['categoryId', 'maintenanceType', 'paidBy', 'driverAdjustmentType'] as const)
-      this.form.controls[key].valueChanges.subscribe(() => this.configure());
-    this.form.controls.driverId.valueChanges.subscribe((id) => {
-      const d = this.data.getDriver(id);
-      if (d)
-        this.form.controls.driverAdjustmentPercent.setValue(
-          this.form.controls.driverAdjustmentType.value === 'DEDUCT'
-            ? Number(d.defaultDeductionPercent ?? 100)
-            : Number(d.defaultReimbursementPercent ?? 100),
-        );
-    });
-    for (const key of ['gallons', 'pricePerGallon'] as const)
-      this.form.controls[key].valueChanges.subscribe(() => {
-        const v = this.form.getRawValue();
-        if (v.gallons > 0 && v.pricePerGallon > 0)
-          this.form.controls.amount.setValue(money(v.gallons * v.pricePerGallon));
+      this.form.controls[key].valueChanges
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.configure());
+    this.form.controls.driverId.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((id) => {
+        const d = this.readGetDriver(id);
+        if (d)
+          this.form.controls.driverAdjustmentPercent.setValue(
+            this.form.controls.driverAdjustmentType.value === 'DEDUCT'
+              ? Number(d.defaultDeductionPercent ?? 100)
+              : Number(d.defaultReimbursementPercent ?? 100),
+          );
       });
+    for (const key of ['gallons', 'pricePerGallon'] as const)
+      this.form.controls[key].valueChanges
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => {
+          const v = this.form.getRawValue();
+          if (v.gallons > 0 && v.pricePerGallon > 0)
+            this.form.controls.amount.setValue(money(v.gallons * v.pricePerGallon));
+        });
     const hints = this.a.values;
     if (hints['amount']) {
       this.form.patchValue({
@@ -138,17 +259,23 @@ export class ExpenseForm {
         gallons: Number(hints['gallons'] || 0),
         city: String(hints['city'] || ''),
         state: String(hints['state'] || ''),
-        vendorId: this.data.vendors().find((v) => v.name === hints['vendor'])?.id || '',
+        vendorId: this.readVendors().find((v) => v.name === hints['vendor'])?.id || '',
       });
       this.form.markAsDirty();
     }
     this.configure();
   }
   isFuel() {
-    return this.data.categoryKey(this.form.controls.categoryId.value) === 'FUEL';
+    return (
+      this.a.title() === 'Add Fuel' ||
+      this.readCategoryKey(this.form.controls.categoryId.value) === 'FUEL'
+    );
   }
   isMaintenance() {
-    return this.data.categoryKey(this.form.controls.categoryId.value) === 'MAINTENANCE';
+    return (
+      this.a.title().includes('Maintenance') ||
+      this.readCategoryKey(this.form.controls.categoryId.value) === 'MAINTENANCE'
+    );
   }
   configure() {
     const v = this.form.getRawValue(),
@@ -172,34 +299,34 @@ export class ExpenseForm {
       choose(
         'categoryId',
         'Category',
-        this.data.expenseCategories().filter((c) => c.active),
+        this.readExpenseCategories().filter((c) => c.active),
         true,
       ),
       { key: 'amount', label: 'Total ($)', type: 'number', required: true, min: 0.01 },
-      choose('vendorId', 'Vendor', this.data.vendors(), service),
+      choose('vendorId', 'Vendor', this.readVendors(), service),
       { key: 'description', label: 'Description', type: 'textarea' },
     ];
     const association: FormField[] = [
       choose(
         'truckId',
         'Truck',
-        this.data.trucks().map((t) => ({ id: t.id, name: t.unitNumber })),
+        this.readTrucks().map((t) => ({ id: t.id, name: t.unitNumber })),
         fuel,
       ),
       choose(
         'trailerId',
         'Trailer',
-        this.data.trailers().map((t) => ({ id: t.id, name: t.unitNumber })),
+        this.readTrailers().map((t) => ({ id: t.id, name: t.unitNumber })),
       ),
       choose(
         'tripId',
         'Trip',
-        this.data.trips().map((t) => ({ id: t.id, name: t.tripNumber })),
+        this.readTrips().map((t) => ({ id: t.id, name: t.tripNumber })),
       ),
       choose(
         'loadId',
         'Load',
-        (v.tripId ? this.data.tripLoads(v.tripId) : this.data.loads()).map((l) => ({
+        (v.tripId ? this.readTripLoads(v.tripId) : this.readLoads()).map((l) => ({
           id: l.id,
           name: l.loadNumber,
         })),
@@ -207,7 +334,7 @@ export class ExpenseForm {
       choose(
         'driverId',
         'Driver',
-        this.data.drivers().map((d) => ({ id: d.id, name: d.firstName + ' ' + d.lastName })),
+        this.readDrivers().map((d) => ({ id: d.id, name: d.firstName + ' ' + d.lastName })),
       ),
     ];
     if (fuel) {
@@ -245,7 +372,7 @@ export class ExpenseForm {
           { key: 'nextDueDate', label: 'Next due date', type: 'date' },
         );
     }
-    if (this.data.categoryKey(v.categoryId) === 'SOFTWARE') {
+    if (this.readCategoryKey(v.categoryId) === 'SOFTWARE') {
       association.length = 0;
       this.form.patchValue(
         { truckId: '', trailerId: '', tripId: '', loadId: '', driverId: '' },
@@ -273,7 +400,7 @@ export class ExpenseForm {
         choose(
           'driverId',
           v.paidBy === 'DRIVER' ? 'Driver who paid' : 'Driver to deduct from',
-          this.data.drivers().map((d) => ({ id: d.id, name: d.firstName + ' ' + d.lastName })),
+          this.readDrivers().map((d) => ({ id: d.id, name: d.firstName + ' ' + d.lastName })),
           true,
         ),
       );
@@ -289,6 +416,53 @@ export class ExpenseForm {
     this.sections[0].fields = expense;
     this.sections[1].fields = association;
     this.sections[2].fields = payment;
+    for (const section of this.sections)
+      for (const field of section.fields) {
+        switch (field.key) {
+          case 'driverId':
+            field.loadOptions = (search) =>
+              this.driversOptionsRequest(search).pipe(
+                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+              );
+            break;
+          case 'categoryId':
+            field.loadOptions = (search) =>
+              this.expenseCategoriesOptionsRequest(search).pipe(
+                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+              );
+            break;
+          case 'loadId':
+            field.loadOptions = (search) =>
+              this.loadsOptionsRequest(search).pipe(
+                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+              );
+            break;
+          case 'trailerId':
+            field.loadOptions = (search) =>
+              this.trailersOptionsRequest(search).pipe(
+                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+              );
+            break;
+          case 'tripId':
+            field.loadOptions = (search) =>
+              this.tripsOptionsRequest(search).pipe(
+                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+              );
+            break;
+          case 'truckId':
+            field.loadOptions = (search) =>
+              this.trucksOptionsRequest(search).pipe(
+                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+              );
+            break;
+          case 'vendorId':
+            field.loadOptions = (search) =>
+              this.vendorsOptionsRequest(search).pipe(
+                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+              );
+            break;
+        }
+      }
     for (const key of [
       'truckId',
       'gallons',
@@ -337,40 +511,52 @@ export class ExpenseForm {
         driverAdjustmentPercent: decimalString(v.driverAdjustmentPercent),
       });
       if (fuel)
-        await this.fuelService.create({
-          ...shared,
-          truckId: v.truckId,
-          date: isoDate(v.date)!,
-          city: v.city,
-          state: v.state.toUpperCase(),
-          gallons: decimalString(v.gallons, 3)!,
-          pricePerGallon: decimalString(v.amount / v.gallons, 4)!,
-          totalAmount: decimalString(v.amount),
-          fuelType: v.fuelType as CreateFuelInput['fuelType'],
-          odometer: decimalString(v.odometer),
-        });
+        await firstValueFrom(
+          this.fuelService
+            .create({
+              ...shared,
+              truckId: v.truckId,
+              date: isoDate(v.date)!,
+              city: v.city,
+              state: v.state.toUpperCase(),
+              gallons: decimalString(v.gallons, 3)!,
+              pricePerGallon: decimalString(v.amount / v.gallons, 4)!,
+              totalAmount: decimalString(v.amount),
+              fuelType: v.fuelType as CreateFuelInput['fuelType'],
+              odometer: decimalString(v.odometer),
+            })
+            .pipe(takeUntilDestroyed(this.commandDestroy)),
+        );
       else if (this.isMaintenance())
-        await this.maintenanceService.create({
-          ...shared,
-          trailerId: v.trailerId || undefined,
-          serviceType: v.serviceType || 'Parts / supplies',
-          partsOnly: v.maintenanceType === 'PARTS',
-          description: v.description,
-          serviceDate: isoDate(v.date)!,
-          cost: decimalString(v.amount)!,
-          odometer: decimalString(v.odometer),
-          nextDueMiles: v.nextDueMiles ? decimalString(v.nextDueMiles) : undefined,
-          nextDueDate: isoDate(v.nextDueDate),
-        });
+        await firstValueFrom(
+          this.maintenanceService
+            .create({
+              ...shared,
+              trailerId: v.trailerId || undefined,
+              serviceType: v.serviceType || 'Parts / supplies',
+              partsOnly: v.maintenanceType === 'PARTS',
+              description: v.description,
+              serviceDate: isoDate(v.date)!,
+              cost: decimalString(v.amount)!,
+              odometer: decimalString(v.odometer),
+              nextDueMiles: v.nextDueMiles ? decimalString(v.nextDueMiles) : undefined,
+              nextDueDate: isoDate(v.nextDueDate),
+            })
+            .pipe(takeUntilDestroyed(this.commandDestroy)),
+        );
       else
-        await this.expensesService.create({
-          ...shared,
-          trailerId: v.trailerId || undefined,
-          categoryId: v.categoryId,
-          amount: decimalString(v.amount)!,
-          date: isoDate(v.date)!,
-          description: v.description,
-        });
+        await firstValueFrom(
+          this.expensesService
+            .create({
+              ...shared,
+              trailerId: v.trailerId || undefined,
+              categoryId: v.categoryId,
+              amount: decimalString(v.amount)!,
+              date: isoDate(v.date)!,
+              description: v.description,
+            })
+            .pipe(takeUntilDestroyed(this.commandDestroy)),
+        );
     }, 'Expense saved.');
   }
 }

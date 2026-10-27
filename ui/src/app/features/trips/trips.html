@@ -1,29 +1,56 @@
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <app-page-header
   title="Trips"
   subtitle="Track truck movement, loads, mileage, expenses, and profitability by trip."
   eyebrow="THE MOVEMENT BEHIND THE MONEY"
   ><p-button label="New trip" ariaLabel="New trip" icon="pi pi-plus" (onClick)="a.open('New Trip')"
 /></app-page-header>
+@if (statsError()) {
+  <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
+}
+
 <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  <app-stat
-    label="Active trips"
-    [value]="active().toString()"
-    icon="pi-directions"
-    note="Dispatched and in progress"
-  /><app-stat
-    label="Trips on this page"
-    [value]="data.trips().length.toString()"
-    note="Current page"
-  /><app-stat label="Total miles" [value]="(miles() | number) + ' mi'" /><app-stat
-    label="Deadhead"
-    [value]="((miles() ? (deadhead() / miles()) * 100 : 0) | number: '1.1-1') + '%'"
-    note="Empty miles / total movement"
-  /><app-stat
-    label="Trip profit"
-    [value]="profit() | currency: 'USD' : 'symbol' : '1.0-0'"
-    [featured]="true"
-    note="Selected trips, all costs included"
-  />
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat
+      label="Active trips"
+      [value]="stats['active'].toString()"
+      icon="pi-directions"
+      note="Dispatched and in progress"
+    />
+  }
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat label="Total trips" [value]="stats['total'].toString()" note="Filtered records" />
+  }
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat label="Total miles" [value]="(stats['miles'] | number) + ' mi'" />
+  }
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat
+      label="Deadhead"
+      [value]="
+        ((stats['miles'] ? (stats['deadhead'] / stats['miles']) * 100 : 0) | number: '1.1-1') + '%'
+      "
+      note="Empty miles / total movement"
+    />
+  }
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat
+      label="Trip profit"
+      [value]="stats['profit'] | currency: 'USD' : 'symbol' : '1.0-0'"
+      [featured]="true"
+      note="Selected trips, all costs included"
+    />
+  }
 </div>
 <div
   class="soft-callout flex gap-3.5 items-start bg-(--accent-soft) [border-width:1px] border-solid border-[#dce9df] rounded-lg p-4.75 [&_>_.pi]:mt-0.75 [&_>_.pi]:text-(--accent) [&_>_.pi]:text-[17px] [&_h3]:text-base [&_h3]:mb-1.5 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:leading-[1.7] [&_.p-button]:mt-1.25 [&_.text-link]:mt-2 [&_>_div]:flex-1 [&_>_a]:self-center [&_>_a]:whitespace-nowrap in-[.app-dark]:border-[#3b513d] max-[760.01px]:flex-wrap max-[760.01px]:[&_>_.text-link]:ml-7.5"
@@ -53,9 +80,9 @@
       ariaLabel="Trip status"
       [showClear]="true"
     /><p-select
-      remoteOptions="trucks"
+      [remoteOptions]="trucksOptionsRequest"
       [filter]="true"
-      [options]="data.trucks()"
+      [options]="readTrucks()"
       optionLabel="name"
       optionValue="id"
       [ngModel]="truck()"
@@ -64,9 +91,9 @@
       ariaLabel="Trip truck"
       [showClear]="true"
     /><p-select
-      remoteOptions="trailers"
+      [remoteOptions]="trailersOptionsRequest"
       [filter]="true"
-      [options]="data.trailers()"
+      [options]="readTrailers()"
       optionLabel="unitNumber"
       optionValue="id"
       [ngModel]="trailer()"
@@ -75,9 +102,9 @@
       ariaLabel="Trip trailer"
       [showClear]="true"
     /><p-select
-      remoteOptions="drivers"
+      [remoteOptions]="driversOptionsRequest"
       [filter]="true"
-      [options]="data.drivers()"
+      [options]="readDrivers()"
       optionLabel="name"
       optionValue="id"
       [ngModel]="driver()"
@@ -119,5 +146,15 @@
       /><p-button label="Reset" ariaLabel="Reset trip filters" [text]="true" (onClick)="reset()" />
     </div>
   }
-  <app-data-table [rows]="rows()" [columns]="columns" />
+  <app-data-table
+    [loading]="loading()"
+    [serverFiltered]="true"
+    [filterOptions]="filterOptions()"
+    (filterOpened)="openFilter($event)"
+    (columnFilters)="columnFilter.set($event)"
+    [rows]="rows()"
+    [columns]="columns"
+  />
 </section>
+
+<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

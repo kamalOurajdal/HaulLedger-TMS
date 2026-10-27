@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { firstValueFrom } from 'rxjs';
 import { compact, decimalString } from '../../shared/forms/input-values';
 import { OnboardingService } from './onboarding.service';
 @Component({
@@ -12,6 +14,7 @@ import { OnboardingService } from './onboarding.service';
   templateUrl: './onboarding.html',
 })
 export class Onboarding {
+  private readonly commandDestroy = inject(DestroyRef);
   service = inject(OnboardingService);
   router = inject(Router);
   steps = [
@@ -89,7 +92,10 @@ export class Onboarding {
             targetProfitPerMile: decimalString(this.target, 4),
           },
         };
-      await this.service.save(this.step, value);
+      await firstValueFrom(
+        this.service.save(this.step, value).pipe(takeUntilDestroyed(this.commandDestroy)),
+      );
+      await this.service.auth.reload();
       this.step = this.service.auth.company()?.onboardingStep ?? this.step + 1;
       if (this.step === 5) await this.router.navigate(['/dashboard']);
     } catch (error) {

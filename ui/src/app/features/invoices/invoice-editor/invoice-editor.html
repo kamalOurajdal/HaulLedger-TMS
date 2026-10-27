@@ -1,66 +1,72 @@
-<app-form-shell [wizard]="wizard" saveLabel="Save Invoice" (cancel)="a.close()" (save)="save()">
-  @if (wizard.step() === 0 || wizard.step() === 2) {
-    <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
-  }
-  @if (wizard.step() === 1) {
-    <div class="toolbar">
-      <p-select
-        inputId="invoice-load"
-        ariaLabel="Choose an uninvoiced load"
-        [formControl]="selectedLoad"
-        [options]="loads()"
-        (onFilter)="loadEligible(form.controls.customerId.value, $event.filter)"
-        optionLabel="loadNumber"
-        optionValue="id"
-        placeholder="Delivered, uninvoiced loads"
-        [filter]="true"
-        appendTo="body"
-      /><button
-        pButton
-        type="button"
-        [disabled]="!selectedLoad.value"
-        (click)="add(selectedLoad.value)"
-      >
-        Add Load</button
-      ><button pButton type="button" variant="outlined" (click)="add()">Manual Line</button>
-    </div>
-    @for (line of lines.controls; track line; let i = $index) {
-      <section
-        class="p-4.5 mt-3 mr-0 mb-3 ml-0 [border-width:1px] border-solid border-(--border) rounded-xl bg-(--surface) min-w-0 [&_h3]:mt-0 [&_h3]:mr-0 [&_h3]:mb-2.5 [&_h3]:ml-0 [&_dl]:m-0 [&_dl_>_div]:flex [&_dl_>_div]:justify-between [&_dl_>_div]:gap-4 [&_dl_>_div]:pt-2 [&_dl_>_div]:pr-0 [&_dl_>_div]:pb-2 [&_dl_>_div]:pl-0 [&_dl_>_div]:[border-bottom-width:1px] [&_dl_>_div]:[border-bottom-style:solid] [&_dl_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:wrap-anywhere max-[700.01px]:[&_dl_>_div]:flex-wrap"
-      >
-        <app-form-fields [form]="line" [fields]="fields" [prefix]="'line-' + i + '-'" />
-        <div
-          class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+@if (initializing()) {
+  <app-loading-skeleton layout="card" />
+} @else if (initializationError()) {
+  <app-error-state [message]="initializationError()" />
+} @else {
+  <app-form-shell [wizard]="wizard" saveLabel="Save Invoice" (cancel)="a.close()" (save)="save()">
+    @if (wizard.step() === 0 || wizard.step() === 2) {
+      <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
+    }
+    @if (wizard.step() === 1) {
+      <div class="toolbar">
+        <p-select
+          inputId="invoice-load"
+          ariaLabel="Choose an uninvoiced load"
+          [formControl]="selectedLoad"
+          [options]="loads()"
+          (onFilter)="loadEligible(form.controls.customerId.value, $event.filter)"
+          optionLabel="loadNumber"
+          optionValue="id"
+          placeholder="Delivered, uninvoiced loads"
+          [filter]="true"
+          appendTo="body"
+        /><button
+          pButton
+          type="button"
+          [disabled]="!selectedLoad.value"
+          (click)="add(selectedLoad.value)"
         >
-          <strong>{{ line.controls.quantity.value * line.controls.rate.value | currency }}</strong
-          ><button
-            pButton
-            type="button"
-            variant="text"
-            severity="danger"
-            (click)="lines.removeAt(i); form.markAsDirty()"
+          Add Load</button
+        ><button pButton type="button" variant="outlined" (click)="add()">Manual Line</button>
+      </div>
+      @for (line of lines.controls; track line; let i = $index) {
+        <section
+          class="p-4.5 mt-3 mr-0 mb-3 ml-0 [border-width:1px] border-solid border-(--border) rounded-xl bg-(--surface) min-w-0 [&_h3]:mt-0 [&_h3]:mr-0 [&_h3]:mb-2.5 [&_h3]:ml-0 [&_dl]:m-0 [&_dl_>_div]:flex [&_dl_>_div]:justify-between [&_dl_>_div]:gap-4 [&_dl_>_div]:pt-2 [&_dl_>_div]:pr-0 [&_dl_>_div]:pb-2 [&_dl_>_div]:pl-0 [&_dl_>_div]:[border-bottom-width:1px] [&_dl_>_div]:[border-bottom-style:solid] [&_dl_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:wrap-anywhere max-[700.01px]:[&_dl_>_div]:flex-wrap"
+        >
+          <app-form-fields [form]="line" [fields]="fields" [prefix]="'line-' + i + '-'" />
+          <div
+            class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
           >
-            Remove line
-          </button>
-        </div>
-      </section>
+            <strong>{{ line.controls.quantity.value * line.controls.rate.value | currency }}</strong
+            ><button
+              pButton
+              type="button"
+              variant="text"
+              severity="danger"
+              (click)="lines.removeAt(i); form.markAsDirty()"
+            >
+              Remove line
+            </button>
+          </div>
+        </section>
+      }
+      @if (!lines.length) {
+        <p class="muted">Add a delivered load or a manual line item.</p>
+      }
     }
-    @if (!lines.length) {
-      <p class="muted">Add a delivered load or a manual line item.</p>
-    }
-  }
-  <section
-    review
-    class="p-4.5 mt-3 mr-0 mb-3 ml-0 [border-width:1px] border-solid border-(--border) rounded-xl bg-(--surface) min-w-0 [&_h3]:mt-0 [&_h3]:mr-0 [&_h3]:mb-2.5 [&_h3]:ml-0 [&_dl]:m-0 [&_dl_>_div]:flex [&_dl_>_div]:justify-between [&_dl_>_div]:gap-4 [&_dl_>_div]:pt-2 [&_dl_>_div]:pr-0 [&_dl_>_div]:pb-2 [&_dl_>_div]:pl-0 [&_dl_>_div]:[border-bottom-width:1px] [&_dl_>_div]:[border-bottom-style:solid] [&_dl_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:wrap-anywhere max-[700.01px]:[&_dl_>_div]:flex-wrap"
-  >
-    <h3>Invoice total</h3>
-    @for (line of lines.controls; track line) {
-      <p>
-        {{ line.controls.description.value }} ·
-        {{ line.controls.quantity.value * line.controls.rate.value | currency }}
-      </p>
-    }
-    <p>Adjustments: {{ form.controls.adjustments.value | currency }}</p>
-    <strong>{{ total() | currency }}</strong>
-  </section>
-</app-form-shell>
+    <section
+      review
+      class="p-4.5 mt-3 mr-0 mb-3 ml-0 [border-width:1px] border-solid border-(--border) rounded-xl bg-(--surface) min-w-0 [&_h3]:mt-0 [&_h3]:mr-0 [&_h3]:mb-2.5 [&_h3]:ml-0 [&_dl]:m-0 [&_dl_>_div]:flex [&_dl_>_div]:justify-between [&_dl_>_div]:gap-4 [&_dl_>_div]:pt-2 [&_dl_>_div]:pr-0 [&_dl_>_div]:pb-2 [&_dl_>_div]:pl-0 [&_dl_>_div]:[border-bottom-width:1px] [&_dl_>_div]:[border-bottom-style:solid] [&_dl_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:wrap-anywhere max-[700.01px]:[&_dl_>_div]:flex-wrap"
+    >
+      <h3>Invoice total</h3>
+      @for (line of lines.controls; track line) {
+        <p>
+          {{ line.controls.description.value }} ·
+          {{ line.controls.quantity.value * line.controls.rate.value | currency }}
+        </p>
+      }
+      <p>Adjustments: {{ form.controls.adjustments.value | currency }}</p>
+      <strong>{{ total() | currency }}</strong>
+    </section>
+  </app-form-shell>
+}

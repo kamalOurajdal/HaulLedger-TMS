@@ -1,11 +1,12 @@
-import { Injectable } from '@angular/core';
-import { FeatureService } from '../../data-access/http/feature-service';
-
-import type { FinancialSummary } from '../profitability/profitability.models';
+import { Injectable, inject } from '@angular/core';
+import { ApiClient } from '../../data-access/http/api-client';
+import { ApiRecord } from '../../data-access/http/api-types';
 
 @Injectable({ providedIn: 'root' })
-export class DashboardService extends FeatureService<FinancialSummary> {
-  constructor() {
-    super('dashboard');
+export class DashboardService {
+  private readonly api = inject(ApiClient);
+
+  overview() {
+    return this.api.get<ApiRecord>('workspace/dashboard');
   }
 }

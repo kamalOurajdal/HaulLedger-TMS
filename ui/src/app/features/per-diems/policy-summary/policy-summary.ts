@@ -1,10 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, inject, input, signal } from '@angular/core';
-import { EffectivePerDiemPolicy } from '../per-diems.models';
+import { Component, computed, DestroyRef, inject, input } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { combineLatest, switchMap } from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth-store';
+import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
+import { requestState } from '../../../shared/utils/request-state';
 import { PerDiemsService } from '../per-diems.service';
 @Component({
   selector: 'app-driver-per-diem-summary',
-  imports: [CommonModule],
+  imports: [CommonModule, LoadingSkeleton, ErrorState],
   template: ` <div class="mt-5 border-t border-(--border) pt-4">
     <h3 class="font-semibold mb-2">Per diem policy</h3>
     @if (policy(); as p) {
@@ -18,30 +22,24 @@ import { PerDiemsService } from '../per-diems.service';
         {{ p.returnDayPercent }}%
       </p>
     } @else {
-      <p class="text-(--muted)" role="status">{{ error() || 'Loading policy…' }}</p>
+      @if (error()) {
+        <app-error-state [message]="error()" />
+      } @else {
+        <app-loading-skeleton layout="card" />
+      }
     }
   </div>`,
 })
 export class DriverPerDiemSummary {
+  private readonly commandDestroy = inject(DestroyRef);
   driverId = input.required<string>();
   private store = inject(PerDiemsService);
-  policy = signal<EffectivePerDiemPolicy | null>(null);
-  error = signal('');
-  private version = 0;
-  constructor() {
-    effect(() => {
-      void this.load(this.driverId());
-    });
-  }
-  async load(id: string) {
-    const version = ++this.version;
-    this.error.set('');
-    this.policy.set(null);
-    try {
-      const policy = await this.store.effective(id);
-      if (version === this.version) this.policy.set(policy);
-    } catch (e) {
-      if (version === this.version) this.error.set((e as Error).message);
-    }
-  }
+  private readonly auth = inject(AuthStore);
+  private readonly policyState = toSignal(
+    combineLatest([toObservable(this.driverId), toObservable(this.auth.company)]).pipe(
+      switchMap(([id]) => requestState(this.store.effective(id))),
+    ),
+  );
+  readonly policy = computed(() => this.policyState()?.value ?? null);
+  readonly error = computed(() => this.policyState()?.error ?? '');
 }

@@ -1,14 +1,9 @@
-import { Injectable, Injector, inject, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { ActiveResource } from '../../data-access/http/active-resource';
-import { ApiRecord, collectionKey } from '../../data-access/http/api-types';
-import { featureService } from '../../data-access/http/feature-registry';
-import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
+import { firstValueFrom, isObservable, Subject } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class ActionsService {
-  private fallback = inject(WorkspaceRepository);
-  private injector = inject(Injector);
-  private active = inject(ActiveResource);
+  readonly saved = new Subject<void>();
   preparing = signal(false);
   private messages = inject(MessageService);
   private confirmations = inject(ConfirmationService);
@@ -27,7 +22,9 @@ export class ActionsService {
     if (this.mutating()) return;
     this.mutating.set(true);
     try {
-      await action();
+      const result = action();
+      if (isObservable(result)) await firstValueFrom(result);
+      else await result;
     } catch (error) {
       this.notify((error as Error).message, 'Could not save', 'error');
     } finally {
@@ -44,7 +41,11 @@ export class ActionsService {
       accept: () => this.run(accept),
     });
   }
-  async open(type: string, context = '') {
+  async open(
+    type: string,
+    context = '',
+    initialValues: Record<string, string | number | boolean> = {},
+  ) {
     if (this.preparing()) return;
     if (type === 'Upload Document') {
       this.notify(
@@ -54,111 +55,9 @@ export class ActionsService {
       );
       return;
     }
-    const owner: Record<string, string> = {
-      'New Load': 'loads',
-      'Edit Load': 'loads',
-      'Dispatch Load': 'loads',
-      'Assign to Trip': 'loads',
-      'Assign Existing Load': 'loads',
-      'New Trip': 'trips',
-      'Add Truck': 'trucks',
-      'Edit Truck': 'trucks',
-      'Add Trailer': 'trailers',
-      'Edit Trailer': 'trailers',
-      'Add Driver': 'drivers',
-      'Edit Driver': 'drivers',
-      'Add Customer': 'customers',
-      'Edit Customer': 'customers',
-      'Add Vendor': 'vendors',
-      'Edit Vendor': 'vendors',
-      'Add Expense': 'expenses',
-      'Add Fuel': 'fuel',
-      'Add Maintenance': 'maintenance',
-      'Add Maintenance Record': 'maintenance',
-      'Create Invoice': 'invoices',
-      'Edit Invoice': 'invoices',
-      'Record Payment': 'payments',
-      'Create Settlement': 'settlements',
-      'Add Per Diem': 'per-diems',
-    };
-    const repository = featureService(this.injector, owner[type])?.repository ?? this.fallback;
-    this.preparing.set(true);
-    try {
-      const resources: Record<string, string[]> = {
-        'New Load': ['customers'],
-        'Edit Load': ['customers'],
-        'New Trip': ['trucks', 'trailers', 'drivers'],
-        'Dispatch Load': ['trips', 'trucks', 'trailers', 'drivers'],
-        'Assign to Trip': ['trips', 'trucks', 'trailers', 'drivers'],
-        'Assign Existing Load': ['loads'],
-        'Add Expense': [
-          'expense-categories',
-          'vendors',
-          'trucks',
-          'trailers',
-          'drivers',
-          'trips',
-          'loads',
-        ],
-        'Add Fuel': ['expense-categories', 'vendors', 'trucks', 'drivers', 'trips', 'loads'],
-        'Add Maintenance': ['expense-categories', 'vendors', 'trucks', 'trailers'],
-        'Add Maintenance Record': ['expense-categories', 'vendors', 'trucks', 'trailers'],
-        'Create Invoice': ['customers'],
-        'Edit Invoice': ['customers'],
-        'Record Payment': ['invoices'],
-        'Add Per Diem': ['drivers', 'trips'],
-        'Create Settlement': ['drivers'],
-      };
-      await Promise.all(
-        (resources[type] ?? []).map((resource) =>
-          repository.options(
-            resource,
-            '',
-            ['New Trip', 'Dispatch Load', 'Assign to Trip', 'Assign Existing Load'].includes(type)
-              ? 'available'
-              : '',
-          ),
-        ),
-      );
-      const detail =
-        type === 'Dispatch Load' || type === 'Assign to Trip'
-          ? 'loads'
-          : type === 'Edit Customer'
-            ? 'customers'
-            : type === 'Edit Vendor'
-              ? 'vendors'
-              : type === 'Edit Load'
-                ? 'loads'
-                : type === 'Edit Driver'
-                  ? 'drivers'
-                  : type === 'Edit Truck'
-                    ? 'trucks'
-                    : type === 'Edit Trailer'
-                      ? 'trailers'
-                      : type === 'Edit Invoice'
-                        ? 'invoices'
-                        : '';
-      if (detail && context) await repository.detail(detail, context);
-      const current = this.active.current();
-      if (
-        context &&
-        current &&
-        current !== repository &&
-        !detail &&
-        current
-          .all<ApiRecord>(collectionKey(current.resource()))
-          .some((row) => row['id'] === context)
-      )
-        await repository.detail(current.resource(), context);
-    } catch (error) {
-      this.notify((error as Error).message, 'Could not open form', 'error');
-      return;
-    } finally {
-      this.preparing.set(false);
-    }
     this.afterSave = null;
     this.dirtyCheck = null;
-    this.values = {};
+    this.values = initialValues;
     this.title.set(type === 'Assign to Trip' ? 'Dispatch Load' : type);
     this.context = context;
     this.visible.set(true);
@@ -177,6 +76,7 @@ export class ActionsService {
     this.afterSave = null;
     this.visible.set(false);
     this.notify(message);
+    this.saved.next();
     try {
       await afterSave?.();
     } catch (error) {

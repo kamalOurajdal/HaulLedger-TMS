@@ -1,6 +1,5 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { injectRecordContext } from '../utils/record-context';
 @Component({
   selector: 'app-relationships',
   imports: [RouterLink],
@@ -11,7 +10,7 @@ import { injectRecordContext } from '../utils/record-context';
       <a [routerLink]="'/trips/' + trip()"
         ><i aria-hidden="true" class="pi pi-directions"></i
         ><span
-          >Trip<strong>{{ data.tripLabel(trip()) }}</strong></span
+          >Trip<strong>{{ labels()['trip'] || trip() }}</strong></span
         ></a
       >
     }
@@ -19,7 +18,7 @@ import { injectRecordContext } from '../utils/record-context';
       <a [routerLink]="'/loads/' + load()"
         ><i aria-hidden="true" class="pi pi-box"></i
         ><span
-          >Load<strong>{{ data.loadLabel(load()) }}</strong></span
+          >Load<strong>{{ labels()['load'] || load() }}</strong></span
         ></a
       >
     }
@@ -27,7 +26,7 @@ import { injectRecordContext } from '../utils/record-context';
       <a [routerLink]="'/trucks/' + truck()"
         ><i aria-hidden="true" class="pi pi-truck"></i
         ><span
-          >Truck<strong>{{ data.label(truck(), 'truck') }}</strong></span
+          >Truck<strong>{{ labels()['truck'] || truck() }}</strong></span
         ></a
       >
     }
@@ -35,7 +34,7 @@ import { injectRecordContext } from '../utils/record-context';
       <a [routerLink]="'/trailers/' + trailer()"
         ><i aria-hidden="true" class="pi pi-warehouse"></i
         ><span
-          >Trailer<strong>{{ data.label(trailer(), 'trailer') }}</strong></span
+          >Trailer<strong>{{ labels()['trailer'] || trailer() }}</strong></span
         ></a
       >
     }
@@ -43,7 +42,7 @@ import { injectRecordContext } from '../utils/record-context';
       <a [routerLink]="'/drivers/' + driver()"
         ><i aria-hidden="true" class="pi pi-user"></i
         ><span
-          >Driver<strong>{{ data.label(driver(), 'driver') }}</strong></span
+          >Driver<strong>{{ labels()['driver'] || driver() }}</strong></span
         ></a
       >
     }
@@ -51,7 +50,7 @@ import { injectRecordContext } from '../utils/record-context';
       <a [routerLink]="'/customers/' + customer()"
         ><i aria-hidden="true" class="pi pi-building"></i
         ><span
-          >Customer<strong>{{ data.label(customer(), 'customer') }}</strong></span
+          >Customer<strong>{{ labels()['customer'] || customer() }}</strong></span
         ></a
       >
     }
@@ -59,17 +58,14 @@ import { injectRecordContext } from '../utils/record-context';
       <a [routerLink]="'/vendors/' + vendor()"
         ><i aria-hidden="true" class="pi pi-shop"></i
         ><span
-          >Vendor<strong>{{ data.label(vendor(), 'vendor') }}</strong></span
+          >Vendor<strong>{{ labels()['vendor'] || vendor() }}</strong></span
         ></a
       >
     }
   </div>`,
 })
 export class RelationshipStrip {
-  private recordContext = injectRecordContext();
-  get data() {
-    return this.recordContext();
-  }
+  labels = input<Record<string, string>>({});
   trip = input<string | null>();
   load = input<string | null>();
   truck = input<string | null>();

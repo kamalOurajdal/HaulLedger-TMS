@@ -1,5 +1,5 @@
 import { of, throwError } from 'rxjs';
-import { ApiRecord, collectionKey } from '../data-access/http/api-types';
+import { ApiRecord } from '../data-access/http/api-types';
 import * as seed from './records';
 
 /** Raw API responses for route smoke tests using real, independent feature services. */
@@ -25,39 +25,38 @@ export function apiFixture() {
     const [, resource, id] = url.split('/');
     if (url === 'workspace/dashboard')
       return { recentLoads: page('loads'), recentTrips: page('trips'), finance: {} };
+    if (url.startsWith('per-diems/trips/'))
+      return { enabled: false, entries: [], driver: { name: '' } };
+    if (url === 'per-diems') return { ...page(''), summary: {} };
     if (!url.startsWith('workspace/')) return { ...page(''), lines: [], totals: {} };
     if (!id) return page(resource);
+    if (id === 'stats') {
+      const metrics: Record<string, string[]> = {
+        loads: ['active', 'delivered', 'revenue', 'rpm'],
+        trips: ['active', 'total', 'miles', 'deadhead', 'profit'],
+        trucks: ['total', 'onRoad', 'profit', 'mpg'],
+        trailers: ['total', 'assigned', 'profit', 'inspectionsDue'],
+        drivers: [
+          'activeCount',
+          'onTripCount',
+          'availableCount',
+          'attentionCount',
+          'pendingSettlements',
+        ],
+        expenses: ['total', 'adjustments', 'missing'],
+        invoices: ['outstanding', 'due', 'overdue', 'paid'],
+        fuel: ['spend', 'gallons', 'pricePerGallon'],
+        payments: ['total'],
+        settlements: ['pending', 'paid', 'total'],
+        maintenance: ['cost', 'due', 'total'],
+      };
+      return Object.fromEntries((metrics[resource] ?? []).map((key) => [key, 0]));
+    }
     const data = rows(resource).find((row) => row['id'] === id);
     if (!data) throw Object.assign(new Error('Record not found'), { status: 404 });
-    const related = Object.fromEntries(
-      [
-        'loads',
-        'loadStops',
-        'trips',
-        'tripLoadLinks',
-        'tripStops',
-        'tripSegments',
-        'trucks',
-        'trailers',
-        'drivers',
-        'customers',
-        'vendors',
-        'expenses',
-        'fuel',
-        'invoices',
-        'invoiceLines',
-        'payments',
-        'settlements',
-        'settlementLines',
-        'documents',
-      ]
-        .filter((key) => key !== resource)
-        .map((key) => [key, page(key)]),
-    );
-    return { data, related, financials: {} };
+    return { data, financials: {} };
   };
   return {
-    read: vi.fn(async (url: string) => response(url)),
     get: vi.fn((url: string) => {
       try {
         return of(response(url));
@@ -65,6 +64,18 @@ export function apiFixture() {
         return throwError(() => error);
       }
     }),
-    command: vi.fn().mockResolvedValue({}),
+    post: vi.fn(() => of({})),
+    patch: vi.fn(() => of({})),
+    delete: vi.fn(() => of({})),
   };
+}
+
+function collectionKey(resource: string) {
+  const keys: Record<string, string> = {
+    fuel: 'fuels',
+    'per-diems': 'perDiems',
+    'expense-categories': 'expenseCategories',
+    'maintenance-schedules': 'schedules',
+  };
+  return keys[resource] ?? resource;
 }

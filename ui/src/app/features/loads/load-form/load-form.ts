@@ -1,29 +1,84 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { ActionsService } from '../../../core/services/actions.service';
-import { compact, decimalString, iso } from '../../../shared/forms/input-values';
-import { RECORD_CONTEXT } from '../../../shared/utils/record-context';
-import { LoadsService } from '../loads.service';
-
+import { firstValueFrom, map, skip, takeUntil, tap } from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth-store';
 import { EQUIPMENT_TYPES, LOAD_STOP_TYPES } from '../../../core/config/domain-options';
+import { ActionsService } from '../../../core/services/actions.service';
+import { ApiRecord } from '../../../data-access/http/api-types';
+import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { FormField, FormFields, FormSection, options } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { compact, decimalString, iso } from '../../../shared/forms/input-values';
+import { requestState } from '../../../shared/utils/request-state';
+import { recordLabel } from '../../../shared/utils/view-rows';
+import { Customer } from '../../customers/customers.models';
+import { CustomersService } from '../../customers/customers.service';
 import { EquipmentType } from '../../trailers/trailers.models';
-import { LoadStop, LoadStopType } from '../loads.models';
+import { Load, LoadStop, LoadStopType } from '../loads.models';
+import { LoadsService } from '../loads.service';
+
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: LoadsService }],
   selector: 'app-load-form',
-  imports: [CommonModule, ReactiveFormsModule, ButtonModule, FormFields, FormShell],
+  imports: [
+    LoadingSkeleton,
+    ErrorState,
+    CommonModule,
+    ReactiveFormsModule,
+    ButtonModule,
+    FormFields,
+    FormShell,
+  ],
   templateUrl: './load-form.html',
 })
 export class LoadForm {
+  private readonly commandDestroy = inject(DestroyRef);
+  private readonly dialogActions = inject(ActionsService);
   data = inject(LoadsService);
+  readonly editRecord = this.dialogActions.title().startsWith('Edit ')
+    ? toSignal(requestState(this.data.get(this.dialogActions.context)))
+    : undefined;
+  readonly initializing = computed(() => this.editRecord?.()?.loading ?? false);
+  readonly initializationError = computed(() => this.editRecord?.()?.error ?? '');
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  private readonly resetChoices = effect(() => {
+    this.auth.company();
+    this.customersOptionRows.set([]);
+  });
+  readonly financials = computed<Record<string, ApiRecord>>(
+    () => this.editRecord?.()?.value?.financials ?? {},
+  );
+  private readonly customersService = inject(CustomersService);
+  readonly customersOptionRows = signal<Customer[]>([]);
+  readonly readCustomers = computed<Customer[]>(() => this.customersOptionRows());
+  readonly readLoads = computed<Load[]>(() =>
+    this.editRecord?.()?.value ? [this.editRecord?.()?.value as Load] : [],
+  );
+  readGetLoadStops(id: string) {
+    return this.readLoads().find((l) => l.id === id)?.loadStop_load ?? [];
+  }
+  readonly customersOptionsRequest = (search: string) =>
+    this.customersService.list({ search, pageSize: 100 }).pipe(
+      takeUntil(this.companyChanges.pipe(skip(1))),
+      tap((page) => this.customersOptionRows.set(page.data)),
+    );
+
   actions = inject(ActionsService);
   fb = inject(FormBuilder).nonNullable;
-  existing = this.actions.title() === 'Edit Load' ? (this.data.detail() ?? undefined) : undefined;
+  existing =
+    this.actions.title() === 'Edit Load' ? (this.editRecord?.()?.value ?? undefined) : undefined;
   form = this.fb.group({
     customerId: [this.existing?.customerId || '', Validators.required],
     customerLoadNumber: [this.existing?.customerLoadNumber || ''],
@@ -31,13 +86,13 @@ export class LoadForm {
     rate: [Number(this.existing?.rate ?? 0), [Validators.required, Validators.min(0.01)]],
     commodity: [this.existing?.commodity || ''],
     weightLb: [Number(this.existing?.weightLb ?? 0), Validators.min(0)],
-    equipmentRequired: [this.existing?.equipmentRequired || 'DRY_VAN'],
+    equipmentRequired: [this.existing?.equipmentRequired || EquipmentType.DRY_VAN],
     estimatedRouteMiles: [Number(this.existing?.estimatedRouteMiles ?? 0), Validators.min(0)],
     notes: [this.existing?.notes || ''],
     stops: this.fb.array(
       (this.existing
-        ? this.data.getLoadStops(this.existing.id)
-        : [{ type: 'PICKUP' as const }, { type: 'DELIVERY' as const }]
+        ? this.readGetLoadStops(this.existing.id)
+        : [{ type: LoadStopType.PICKUP }, { type: LoadStopType.DELIVERY }]
       ).map((s) => this.stopForm(s)),
     ),
   });
@@ -50,9 +105,11 @@ export class LoadForm {
           label: 'Customer',
           type: 'select',
           required: true,
-          options: this.data
-            .customers()
-            .map((c) => ({ value: c.id, label: c.name, detail: c.type })),
+          options: this.readCustomers().map((c) => ({
+            value: c.id,
+            label: c.name,
+            detail: c.type,
+          })),
         },
         { key: 'customerLoadNumber', label: 'Customer load #' },
         { key: 'poNumber', label: 'PO #' },
@@ -76,6 +133,18 @@ export class LoadForm {
     },
     { label: 'Stops', fields: [], controls: ['stops', 'estimatedRouteMiles'] },
   ];
+  private readonly configureOptions = this.sections.forEach((section) =>
+    section.fields.forEach((field) => {
+      switch (field.key) {
+        case 'customerId':
+          field.loadOptions = (search) =>
+            this.customersOptionsRequest(search).pipe(
+              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+            );
+          break;
+      }
+    }),
+  );
   wizard = new FormWorkflow(this.form, this.sections, this.actions);
   stopFields: FormField[] = [
     {
@@ -103,7 +172,7 @@ export class LoadForm {
   }
   stopForm(s: Partial<LoadStop>) {
     return this.fb.group({
-      type: [s.type || 'STOP'],
+      type: [s.type || LoadStopType.STOP],
       facilityName: [s.facilityName || ''],
       address: [s.address || ''],
       city: [s.city || '', Validators.required],
@@ -123,7 +192,7 @@ export class LoadForm {
       this.form.patchValue({
         rate: Number(hints['rate']),
         estimatedRouteMiles: Number(hints['miles'] || 0),
-        customerId: this.data.customers().find((c) => c.name === hints['customer'])?.id || '',
+        customerId: this.readCustomers().find((c) => c.name === hints['customer'])?.id || '',
       });
       for (const [i, key] of ['origin', 'destination'].entries()) {
         const [city = '', state = ''] = String(hints[key] || '')
@@ -138,7 +207,10 @@ export class LoadForm {
     return this.form.controls.stops;
   }
   addStop() {
-    this.stops.insert(Math.max(1, this.stops.length - 1), this.stopForm({ type: 'STOP' }));
+    this.stops.insert(
+      Math.max(1, this.stops.length - 1),
+      this.stopForm({ type: LoadStopType.STOP }),
+    );
     this.form.markAsDirty();
   }
   remove(i: number) {
@@ -164,7 +236,7 @@ export class LoadForm {
         rate: decimalString(value.rate)!,
         weightLb: decimalString(value.weightLb),
         estimatedRouteMiles: decimalString(value.estimatedRouteMiles),
-        equipmentRequired: value.equipmentRequired as EquipmentType,
+        equipmentRequired: value.equipmentRequired,
         stops: stops.map((s) =>
           compact({
             ...s,
@@ -175,8 +247,39 @@ export class LoadForm {
           }),
         ),
       });
-      if (this.existing) await this.data.saveLoad(draft, this.existing.id);
-      else await this.data.createLoad(draft);
+      if (this.existing)
+        await firstValueFrom(
+          this.data.saveLoad(draft, this.existing.id).pipe(takeUntilDestroyed(this.commandDestroy)),
+        );
+      else
+        await firstValueFrom(
+          this.data.createLoad(draft).pipe(takeUntilDestroyed(this.commandDestroy)),
+        );
     }, 'Load saved.');
   }
+  private readonly hydrate = effect(() => {
+    const record = this.editRecord?.()?.value;
+    if (record) {
+      this.existing = record;
+      const customerField = this.sections
+        .flatMap((section) => section.fields)
+        .find((field) => field.key === 'customerId');
+      if (customerField && record.customer)
+        customerField.options = [{ value: record.customerId, label: record.customer.name }];
+      this.form.patchValue({
+        customerId: record.customerId,
+        customerLoadNumber: record.customerLoadNumber ?? '',
+        poNumber: record.poNumber ?? '',
+        rate: Number(record.rate),
+        commodity: record.commodity ?? '',
+        weightLb: Number(record.weightLb ?? 0),
+        equipmentRequired: record.equipmentRequired || EquipmentType.DRY_VAN,
+        estimatedRouteMiles: Number(record.estimatedRouteMiles ?? 0),
+        notes: record.notes ?? '',
+      });
+      this.stops.clear();
+      for (const stop of record.loadStop_load ?? []) this.stops.push(this.stopForm(stop));
+      this.form.markAsPristine();
+    }
+  });
 }

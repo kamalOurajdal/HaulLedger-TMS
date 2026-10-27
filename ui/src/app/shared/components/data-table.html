@@ -1,5 +1,5 @@
 <p-table
-  [value]="tableRows()"
+  [value]="listLoading() ? [] : tableRows()"
   [lazy]="serverFiltered()"
   (onFilter)="onFilter($event)"
   [paginator]="false"
@@ -77,9 +77,9 @@
                   [routerLink]="(c.route || '') + '/' + (row[c.idField || c.field] || '')"
                   >{{
                     c.field === 'loadId'
-                      ? data.loadLabel(row[c.field])
+                      ? row[c.field]
                       : c.field === 'tripId'
-                        ? data.tripLabel(row[c.field])
+                        ? row[c.field]
                         : c.field === 'date' || c.field.endsWith('Date')
                           ? (row[c.field] | date: 'MMM d, y')
                           : row[c.field] || '—'
@@ -97,7 +97,7 @@
               >
             }
             @case ('truck') {
-              <a [routerLink]="'/trucks/' + data.truckId(row[c.field])">{{ row[c.field] }}</a>
+              <a [routerLink]="'/trucks/' + row[c.field]">{{ row[c.field] }}</a>
             }
             @case ('number') {
               {{ row[c.field] | number }}
@@ -127,16 +127,20 @@
   <ng-template #emptymessage>
     <tr>
       <td [attr.colspan]="columns().length + (action() ? 1 : 0)">
-        <app-empty
-          [title]="activeFilters() ? 'No matching records' : 'No results found'"
-          [description]="
-            activeFilters()
-              ? 'Try another column filter or clear the filters.'
-              : 'No records to show.'
-          "
-          [action]="activeFilters() ? 'Clear filters' : ''"
-          (activate)="clearFilters()"
-        />
+        @if (listLoading()) {
+          <app-loading-skeleton layout="table" />
+        } @else {
+          <app-empty
+            [title]="activeFilters() ? 'No matching records' : 'No results found'"
+            [description]="
+              activeFilters()
+                ? 'Try another column filter or clear the filters.'
+                : 'No records to show.'
+            "
+            [action]="activeFilters() ? 'Clear filters' : ''"
+            (activate)="clearFilters()"
+          />
+        }
       </td>
     </tr>
   </ng-template>

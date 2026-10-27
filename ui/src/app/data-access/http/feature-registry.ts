@@ -1,4 +1,4 @@
-import { Injector, Type } from '@angular/core';
+import { Type } from '@angular/core';
 import { CustomersService } from '../../features/customers/customers.service';
 import { DashboardService } from '../../features/dashboard/dashboard.service';
 import { DocumentsService } from '../../features/documents/documents.service';
@@ -20,8 +20,7 @@ import { TrailersService } from '../../features/trailers/trailers.service';
 import { TripsService } from '../../features/trips/trips.service';
 import { TrucksService } from '../../features/trucks/trucks.service';
 import { VendorsService } from '../../features/vendors/vendors.service';
-import { RecordRelations } from '../../shared/utils/record-relations';
-const features: Record<string, Type<RecordRelations>> = {
+export const features: Record<string, Type<unknown>> = {
   'per-diems': PerDiemsService,
   loads: LoadsService,
   trips: TripsService,
@@ -44,7 +43,3 @@ const features: Record<string, Type<RecordRelations>> = {
   dashboard: DashboardService,
   reports: ReportsService,
 };
-export function featureService(injector: Injector, resource: string): RecordRelations | undefined {
-  const type = features[resource];
-  return type ? injector.get(type) : undefined;
-}

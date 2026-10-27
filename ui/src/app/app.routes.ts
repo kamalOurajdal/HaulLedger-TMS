@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth-guards';
 import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
-import { workspaceResolver } from './core/guards/workspace-resolver';
 const featureRoutes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   {
@@ -220,7 +219,6 @@ export const routes: Routes = [
         ? {
             ...route,
             canDeactivate: [unsavedChangesGuard],
-            resolve: { workspace: workspaceResolver },
           }
         : route,
     ),

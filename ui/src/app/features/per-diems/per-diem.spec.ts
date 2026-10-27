@@ -3,15 +3,14 @@ import { TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
+import { defer } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { ApiClient } from '../../data-access/http/api-client';
-import { PerDiemRepository } from '../../data-access/http/per-diem.repository';
-import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
 import { apiFixture } from '../../testing/api-fixture';
 import { PerDiemPanel } from './per-diem-panel/per-diem-panel';
-import { PerDiemStore } from './per-diem.store';
 import { PerDiemEntry } from './per-diems.models';
+import { PerDiemsService } from './per-diems.service';
 import {
   CompanyPerDiemPolicyForm,
   DriverPerDiemPolicyForm,
@@ -49,7 +48,7 @@ const page = {
   meta: { page: 1, pageSize: 25, total: 1, totalPages: 1 },
   summary: { SUGGESTED: { count: 1, amount: '60' } },
 };
-let repo: Record<string, ReturnType<typeof vi.fn>>;
+let repo: Record<string, ReturnType<typeof vi.fn<(...args: any[]) => any>>>;
 beforeEach(() => {
   window.matchMedia ??= () => ({
     matches: false,
@@ -95,12 +94,19 @@ beforeEach(() => {
       { provide: ActionsService, useValue: { notify: vi.fn() } },
       provideRouter([]),
       providePrimeNG({ unstyled: true }),
-      { provide: PerDiemRepository, useValue: repo },
+      {
+        provide: PerDiemsService,
+        useValue: Object.fromEntries(
+          Object.keys(repo).map((key) => [
+            key,
+            (...args: unknown[]) => defer(() => repo[key](...args)),
+          ]),
+        ),
+      },
       {
         provide: AuthStore,
         useValue: { company: signal({ id: 'company-1' }), user: signal({ role: 'OWNER' }) },
       },
-      { provide: WorkspaceRepository, useValue: { options: vi.fn().mockResolvedValue([]) } },
     ],
   });
 });
@@ -109,6 +115,7 @@ describe('per diem policy and review UI', () => {
     const fixture = TestBed.createComponent(CompanyPerDiemPolicyForm);
     fixture.detectChanges();
     await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 360));
     const c = fixture.componentInstance;
     expect(c.form.getRawValue().defaultDailyRate).toBe(80);
     c.form.patchValue({ defaultDailyRate: 0 });
@@ -149,6 +156,7 @@ describe('per diem policy and review UI', () => {
     fixture.componentRef.setInput('form', group);
     fixture.detectChanges();
     await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 360));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('$80.00');
     expect(fixture.nativeElement.querySelector('#customDailyRate')).toBeNull();
@@ -175,22 +183,29 @@ describe('per diem policy and review UI', () => {
     fixture.componentRef.setInput('tripId', 'trip-1');
     fixture.detectChanges();
     await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 360));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('4 suggested days');
     expect(fixture.nativeElement.textContent).toContain('$280.00');
-    fixture.componentInstance.summary.update((s) => ({
-      ...s!,
+    repo['trip'].mockResolvedValueOnce({
+      ...fixture.componentInstance.summary(),
       entries: [],
       suggestedDays: 0,
       reason: 'MISSING_ACTUAL_DATES',
-    }));
+    });
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Record actual trip start and end dates');
-    fixture.componentInstance.summary.update((s) => ({
-      ...s!,
+    repo['trip'].mockResolvedValueOnce({
+      ...fixture.componentInstance.summary(),
       enabled: false,
       reason: 'DISABLED',
-    }));
+    });
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('section')).toBeNull();
   });
@@ -198,6 +213,7 @@ describe('per diem policy and review UI', () => {
     const fixture = TestBed.createComponent(PerDiemPanel);
     fixture.detectChanges();
     await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 360));
     const c = fixture.componentInstance;
     c.review([entry]);
     fixture.detectChanges();
@@ -206,19 +222,21 @@ describe('per diem policy and review UI', () => {
     await c.act('approve');
     expect(repo['review']).toHaveBeenCalledWith('approve', ['entry-1'], undefined);
     expect(c.reviewOpen).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 360));
     expect(repo['list']).toHaveBeenCalledTimes(2);
   });
   it('rejects with a reason and keeps the review open after API failure', async () => {
     const fixture = TestBed.createComponent(PerDiemPanel);
     fixture.detectChanges();
     await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 360));
     const c = fixture.componentInstance;
     c.review([entry]);
     c.reason = 'Wrong trip dates';
     repo['review'].mockRejectedValueOnce(new Error('Entry is reserved.'));
     await c.act('reject');
     expect(c.reviewOpen).toBe(true);
-    expect(c.store.error()).toBe('Entry is reserved.');
+    expect(c.error()).toBe('Entry is reserved.');
     await c.act('reject');
     expect(repo['review']).toHaveBeenLastCalledWith('reject', ['entry-1'], 'Wrong trip dates');
     expect(c.reviewOpen).toBe(false);
@@ -227,6 +245,7 @@ describe('per diem policy and review UI', () => {
     const fixture = TestBed.createComponent(PerDiemPanel);
     fixture.detectChanges();
     await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 360));
     const c = fixture.componentInstance;
     c.review([entry, { ...entry, id: 'settled', status: 'SETTLED', settlementId: 's-1' }]);
     expect(c.canApprove()).toBe(false);
@@ -247,17 +266,5 @@ describe('per diem policy and review UI', () => {
       percentage: '75',
       notes: '',
     });
-  });
-  it('does not allow stale filter requests to replace newer results', async () => {
-    let resolveOld!: (value: typeof page) => void;
-    repo['list']
-      .mockReturnValueOnce(new Promise((resolve) => (resolveOld = resolve)))
-      .mockResolvedValueOnce({ ...page, data: [] });
-    const store = TestBed.inject(PerDiemStore);
-    const old = store.load({ status: 'SUGGESTED' });
-    await store.load({ status: 'REJECTED' });
-    resolveOld(page);
-    await old;
-    expect(store.page()?.data).toEqual([]);
   });
 });

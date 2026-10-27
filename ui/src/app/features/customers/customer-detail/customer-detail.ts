@@ -1,31 +1,40 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TabsModule } from 'primeng/tabs';
-import { Column, DataTable } from '../../../shared/components/data-table';
+import { TextareaModule } from 'primeng/textarea';
 import {
-  documentColumns,
-  expenseColumns,
-  fuelColumns,
-  invoiceColumns,
-  maintenanceColumns,
-  tripColumns,
-} from '../../../shared/components/domain-columns';
-import { LoadTable } from '../../../shared/components/load-table';
+  combineLatest,
+  filter,
+  firstValueFrom,
+  startWith,
+  Subject,
+  switchMap,
+  take,
+  tap,
+} from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth-store';
+import { ActionsService } from '../../../core/services/actions.service';
+import { Column, DataTable } from '../../../shared/components/data-table';
+import { documentColumns, invoiceColumns } from '../../../shared/components/domain-columns';
+import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { SHARED } from '../../../shared/components/ui';
-import { RECORD_CONTEXT } from '../../../shared/utils/record-context';
-import { fuelRow, invoiceRow, maintenanceRow, tripRow } from '../../../shared/utils/view-rows';
+import { requestState } from '../../../shared/utils/request-state';
+import { invoiceRow } from '../../../shared/utils/view-rows';
+import { DocumentRecord } from '../../documents/documents.models';
+import { Invoice } from '../../invoices/invoices.models';
+import { LoadTable } from '../../loads/load-table/load-table';
+import { Load } from '../../loads/loads.models';
+import { Payment } from '../../payments/payments.models';
 import { CustomersService } from '../customers.service';
 
-import { TextareaModule } from 'primeng/textarea';
-import { ActionsService } from '../../../core/services/actions.service';
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: CustomersService }],
   selector: 'app-customer-detail',
   imports: [
+    RemotePageState,
     CommonModule,
     FormsModule,
     RouterLink,
@@ -39,17 +48,138 @@ import { ActionsService } from '../../../core/services/actions.service';
   templateUrl: './customer-detail.html',
 })
 export class CustomerDetail {
+  private readonly commandDestroy = inject(DestroyRef);
   data = inject(CustomersService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  private readonly routeParams = toSignal(inject(ActivatedRoute).paramMap);
+  readonly recordId = computed(() => this.routeParams()?.get('id') ?? '');
+  readonly detailState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(switchMap(([id]) => requestState(this.data.get(id)))),
+  );
+  readonly readDetail = computed(() => this.detailState()?.value);
+  readonly financials = computed(() => this.readDetail()?.financials ?? {});
+  readonly loading = computed(() => this.detailState()?.loading ?? true);
+  readonly error = computed(() => this.detailState()?.error ?? '');
+  readonly selectedTab = signal('Overview');
+  private readonly selectedTab$ = toObservable(this.selectedTab);
+  readonly documentsPageChanges = new Subject<number>();
+  readonly documentsState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(([id]) =>
+        this.selectedTab$.pipe(
+          filter((tab) => ['Documents'].includes(tab)),
+          take(1),
+          switchMap(() =>
+            this.documentsPageChanges.pipe(
+              startWith(1),
+              switchMap((page) => requestState(this.data.documents(id, page))),
+            ),
+          ),
+          startWith(undefined),
+        ),
+      ),
+    ),
+  );
+  readonly loadsPageChanges = new Subject<number>();
+  readonly loadsState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(([id]) =>
+        this.selectedTab$.pipe(
+          filter((tab) => ['Loads'].includes(tab)),
+          take(1),
+          switchMap(() =>
+            this.loadsPageChanges.pipe(
+              startWith(1),
+              switchMap((page) => requestState(this.data.loads(id, page))),
+            ),
+          ),
+          startWith(undefined),
+        ),
+      ),
+    ),
+  );
+  readonly invoicesPageChanges = new Subject<number>();
+  readonly invoicesState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(([id]) =>
+        this.selectedTab$.pipe(
+          filter((tab) => ['Invoices'].includes(tab)),
+          take(1),
+          switchMap(() =>
+            this.invoicesPageChanges.pipe(
+              startWith(1),
+              switchMap((page) => requestState(this.data.invoices(id, page))),
+            ),
+          ),
+          startWith(undefined),
+        ),
+      ),
+    ),
+  );
+  readonly paymentsPageChanges = new Subject<number>();
+  readonly paymentsState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(([id]) =>
+        this.selectedTab$.pipe(
+          filter((tab) => ['Payments'].includes(tab)),
+          take(1),
+          switchMap(() =>
+            this.paymentsPageChanges.pipe(
+              startWith(1),
+              switchMap((page) => requestState(this.data.payments(id, page))),
+            ),
+          ),
+          startWith(undefined),
+        ),
+      ),
+    ),
+  );
+  readonly readDocuments = computed<DocumentRecord[]>(
+    () => (this.documentsState()?.value?.data ?? []) as DocumentRecord[],
+  );
+  readonly readInvoices = computed<Invoice[]>(
+    () => (this.invoicesState()?.value?.data ?? []) as Invoice[],
+  );
+  readonly readLoads = computed<Load[]>(() => (this.loadsState()?.value?.data ?? []) as Load[]);
+  readonly readPayments = computed<Payment[]>(
+    () => (this.paymentsState()?.value?.data ?? []) as Payment[],
+  );
+
   a = inject(ActionsService);
   route = inject(ActivatedRoute);
   params = toSignal(this.route.paramMap);
   kind: 'customers' | 'vendors' = 'customers';
   id = computed(() => this.params()?.get('id') || '');
-  entity = computed<any>(() =>
-    this.kind === 'customers'
-      ? this.data.customers().find((x) => x.id === this.id())
-      : this.data.vendors().find((x) => x.id === this.id()),
-  );
+  entity = this.readDetail;
   name = computed(() => this.entity()?.name || '');
   notes = '';
   constructor() {
@@ -59,60 +189,25 @@ export class CustomerDetail {
   }
   finance = computed(
     () =>
-      this.data.repository.financials()[
-        (this.kind === 'customers' ? 'customer:' : 'vendor:') + this.id()
-      ] ?? {},
+      this.financials()[(this.kind === 'customers' ? 'customer:' : 'vendor:') + this.id()] ?? {},
   );
-  tabs =
-    this.kind === 'customers'
-      ? ['Overview', 'Loads', 'Invoices', 'Payments', 'Documents', 'Notes']
-      : ['Overview', 'Expenses', 'Fuel Transactions', 'Maintenance', 'Documents'];
+  tabs = ['Overview', 'Loads', 'Invoices', 'Payments', 'Documents', 'Notes'];
   loads = computed(() =>
-    this.data
-      .loads()
-      .filter((l) => (this.kind === 'customers' ? l.customerId === this.id() : false)),
-  );
-  trips = computed(() =>
-    this.data
-      .trips()
-      .filter((t) => t.driverId === this.id())
-      .map((t) => tripRow(this.data, t)),
-  );
-  expenses = computed(() => this.data.expenses().filter((e) => e.vendorId === this.id()));
-  fuel = computed(() =>
-    this.data
-      .fuels()
-      .filter((f) => f.vendorId === this.id())
-      .map((f) => fuelRow(this.data, f)),
+    this.readLoads().filter((l) =>
+      this.kind === 'customers' ? l.customerId === this.id() : false,
+    ),
   );
   invoices = computed(() =>
-    this.data
-      .invoices()
+    this.readInvoices()
       .filter((i) => i.customerId === this.id())
-      .map((i) => invoiceRow(this.data, i)),
+      .map((i) => invoiceRow(i)),
   );
   payments = computed(() =>
-    this.data
-      .payments()
+    this.readPayments()
       .filter((p) => p.customerId === this.id())
       .map((p) => ({ ...p, status: p.deletedAt ? 'REVERSED' : 'COMPLETED' })),
   );
-  maintenance = computed(() =>
-    this.data
-      .maintenance()
-      .filter((m) => m.vendorId === this.id())
-      .map((m) => maintenanceRow(this.data, m)),
-  );
-  documents = computed(() =>
-    this.data
-      .documents()
-      .filter((d) =>
-        this.kind === 'customers'
-          ? this.loads().some((l) => l.id === d.loadId)
-          : this.expenses().some((e) => e.id === d.expenseId),
-      ),
-  );
-  settlements = computed(() => this.data.settlements().filter((s) => s.driverId === this.id()));
+  documents = computed(() => this.readDocuments());
   revenue = computed(() => Number(this.finance()['revenue'] ?? 0));
   spend = computed(() => Number(this.finance()['spend'] ?? 0));
   profit = computed(() => Number(this.finance()['profit'] ?? 0));
@@ -120,61 +215,35 @@ export class CustomerDetail {
   details() {
     const e = this.entity();
     if (!e) return [];
-    const fields =
-      this.kind === 'customers'
-        ? [
-            ['Customer type', e.type],
-            ['MC / USDOT', e.mcNumber + ' / ' + e.dotNumber],
-            ['Contact', e.contactName],
-            ['Phone', e.phone],
-            ['Billing email', e.email],
-            ['Billing address', e.billingAddress],
-            ['Payment terms', e.paymentTermsDays + ' days'],
-            ['Credit limit', '$' + Number(e.creditLimit ?? 0).toLocaleString('en-US')],
-          ]
-        : this.kind === 'vendors'
-          ? [
-              ['Vendor type', e.type],
-              ['Phone', e.phone],
-              ['Email', e.email],
-              ['Address', e.address],
-              ['Notes', e.notes],
-            ]
-          : [];
+    const fields = [
+      ['Customer type', e.type],
+      ['MC / USDOT', (e.mcNumber ?? '') + ' / ' + (e.dotNumber ?? '')],
+      ['Contact', e.contactName],
+      ['Phone', e.phone],
+      ['Billing email', e.email],
+      ['Billing address', e.billingAddress],
+      ['Payment terms', e.paymentTermsDays + ' days'],
+      ['Credit limit', '$' + Number(e.creditLimit ?? 0).toLocaleString('en-US')],
+    ];
     return fields;
   }
   async saveNotes() {
     await this.a.run(async () => {
-      await this.data.saveCustomerNotes(this.id(), this.notes);
+      await firstValueFrom(
+        this.data.saveCustomerNotes(this.id(), this.notes).pipe(
+          tap(() => this.refresh()),
+          takeUntilDestroyed(this.commandDestroy),
+        ),
+      );
       this.a.notify('Customer notes saved.');
     });
   }
-  tripColumns = tripColumns;
-  expenseColumns = expenseColumns;
-  fuelColumns = fuelColumns;
   invoiceColumns = invoiceColumns;
   documentColumns = documentColumns;
-  maintenanceColumns = maintenanceColumns;
   paymentColumns: Column[] = [
     { field: 'paymentDate', label: 'Date', type: 'date' },
     { field: 'amount', label: 'Amount', type: 'money' },
     { field: 'method', label: 'Method' },
-    { field: 'status', label: 'Status', type: 'status' },
-  ];
-  settlementColumns: Column[] = [
-    {
-      field: 'settlementNumber',
-      idField: 'id',
-      label: 'Settlement',
-      type: 'link',
-      route: '/settlements',
-    },
-    { field: 'periodStart', label: 'Period start', type: 'date' },
-    { field: 'periodEnd', label: 'Period end', type: 'date' },
-    { field: 'grossPay', label: 'Load pay', type: 'money' },
-    { field: 'reimbursements', label: 'Reimbursements', type: 'money' },
-    { field: 'deductions', label: 'Deductions', type: 'money' },
-    { field: 'netPay', label: 'Net pay', type: 'money' },
     { field: 'status', label: 'Status', type: 'status' },
   ];
 }

@@ -1,3 +1,4 @@
+<app-remote-page-state [loading]="loading()" [error]="error()" (retry)="refresh()" />
 @if (fuel(); as f) {
   <app-page-header
     [title]="(f.city || 'Fuel') + (f.state ? ', ' + f.state : '')"
@@ -6,6 +7,13 @@
     ><a pButton [routerLink]="'/expenses/' + f.expenseId">View expense</a></app-page-header
   ><app-relationships
     [truck]="f.truckId"
+    [labels]="{
+      truck: f.truck?.unitNumber || '',
+      trip: f.trip?.tripNumber || '',
+      load: f.load?.loadNumber || '',
+      vendor: f.vendor?.name || '',
+      driver: (f.driver?.firstName || '') + ' ' + (f.driver?.lastName || ''),
+    }"
     [trailer]="f.trip?.trailerId"
     [driver]="f.driverId"
     [trip]="f.tripId"
@@ -31,7 +39,7 @@
       </div>
       <div>
         <dt>Vendor</dt>
-        <dd>{{ data.label(f.vendorId, 'vendor') }}</dd>
+        <dd>{{ recordLabel(f.vendor) }}</dd>
       </div>
       <div>
         <dt>Odometer</dt>
@@ -61,6 +69,6 @@
       without another charge.
     </p>
   </section>
-} @else {
+} @else if (!loading() && !error()) {
   <app-empty title="Fuel transaction not found" />
 }

@@ -1,27 +1,9 @@
-Feature code lives under `features/<name>/`:
+# Feature data ownership
 
-- `<name>.models.ts` owns API record interfaces, status values, and command inputs.
-- Records use backend field names, enum values, nulls, and included relationships directly.
-  Decimal and date values remain JSON strings. There are no DTO or command mappers.
-- `<name>.service.ts` owns list/detail signals and calls `ApiClient` through the shared HTTP base.
-- The main page stays at `<name>.ts` and `<name>.html`; other components have individual folders.
-- Forms inject the owning service. Shared field rendering and validation workflows stay under `shared/forms`.
+Each registered feature has a root-provided service that calls `ApiClient` and returns cold RxJS Observables. Services have no row caches, route state, or refresh side effects. `ApiClient` is the only HTTP wrapper.
 
-Each `FeatureService` creates its own `ResourceStore`. Lists, details, selectors, filters, errors,
-and related records are isolated between features. `RecordRelations` provides read-only display
-projections over that feature's HTTP responses; it does not own a global cache or execute commands.
+Screens own `toSignal` subscriptions, loading/error state, filters, pagination, and refresh. Filters debounce for 350ms and `switchMap` cancels replaced requests. List and stats streams are separate, so paging does not refetch statistics. Detail tabs subscribe when opened and retain their own page until the parent id, company, or refresh changes.
 
-Pages and forms provide `RECORD_CONTEXT` so shared tables and selectors read the same feature
-response. The route resolver selects the owning service through `feature-registry.ts`.
-`ActiveResource` connects the shell pager to that store and refreshes the visible page after a
-command in another feature. Cross-feature commands inject the responsible service and pass
-identities explicitly; they must not assume another feature has already loaded a record.
+Tables, pagers, and related panels accept data and emit UI events. Dropdowns receive explicit callbacks to the owning feature service and request options when opened. Embedded API objects supply display labels without a record graph. Company and user context come directly from `AuthStore`.
 
-`WorkspaceService` contains only company/user context. Model compatibility exports point to
-the owning features. `record-graph.ts` indexes included records without transforming them.
-Forms serialize number/date controls into API input values at submission. Display projections
-(names, labels, totals, and financial summaries) stay separate from the API record interfaces.
-
-Per diems retain their policy/review API adapter under `features/per-diems/`. Dashboard and
-report services use the existing aggregate endpoints. The refactor adds no backend endpoints;
-document upload remains unavailable until storage is configured.
+After commands, the saving screen refreshes its own data. Dialog completion emits a UI notification which mounted screens may subscribe to; there is no active resource or shared workspace repository.

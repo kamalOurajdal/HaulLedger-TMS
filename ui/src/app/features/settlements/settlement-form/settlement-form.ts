@@ -1,19 +1,33 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { debounceTime, startWith } from 'rxjs';
-import { decimalString, isoDate } from '../../../shared/forms/input-values';
-import { RECORD_CONTEXT } from '../../../shared/utils/record-context';
-import type { SettlementPreview } from '../settlements.models';
-import { SettlementsService } from '../settlements.service';
-
+import {
+  Subject,
+  combineLatest,
+  debounceTime,
+  firstValueFrom,
+  map,
+  of,
+  skip,
+  startWith,
+  switchMap,
+  takeUntil,
+  tap,
+} from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { decimalString, isoDate } from '../../../shared/forms/input-values';
+import { requestState } from '../../../shared/utils/request-state';
+import { recordLabel } from '../../../shared/utils/view-rows';
+import { Driver } from '../../drivers/drivers.models';
+import { DriversService } from '../../drivers/drivers.service';
+import { SettlementsService } from '../settlements.service';
+
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: SettlementsService }],
   selector: 'app-settlement-form',
   imports: [CommonModule, FormFields, FormShell],
   template: ` <app-form-shell
@@ -92,11 +106,36 @@ import { FormWorkflow } from '../../../shared/forms/form-workflow';
   </app-form-shell>`,
 })
 export class SettlementForm {
+  private readonly commandDestroy = inject(DestroyRef);
+  private readonly dialogActions = inject(ActionsService);
   data = inject(SettlementsService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  private readonly resetChoices = effect(() => {
+    this.auth.company();
+    this.driversOptionRows.set([]);
+  });
+  private readonly driversService = inject(DriversService);
+  readonly driversOptionRows = signal<Driver[]>([]);
+  readonly readDrivers = computed<Driver[]>(() => this.driversOptionRows());
+  readonly driversOptionsRequest = (search: string) =>
+    this.driversService.list({ search, pageSize: 100 }).pipe(
+      takeUntil(this.companyChanges.pipe(skip(1))),
+      tap((page) => this.driversOptionRows.set(page.data)),
+    );
+
   a = inject(ActionsService);
   fb = inject(FormBuilder).nonNullable;
   form = this.fb.group({
-    driverId: [this.data.getDriver(this.a.context)?.id || '', Validators.required],
+    driverId: [String(this.a.values['driverId'] ?? this.a.context ?? ''), Validators.required],
     periodStart: [
       new Date(new Date().getFullYear(), new Date().getMonth(), 1),
       Validators.required,
@@ -115,9 +154,10 @@ export class SettlementForm {
           label: 'Driver',
           type: 'select',
           required: true,
-          options: this.data
-            .drivers()
-            .map((d) => ({ value: d.id, label: d.firstName + ' ' + d.lastName })),
+          options: this.readDrivers().map((d) => ({
+            value: d.id,
+            label: d.firstName + ' ' + d.lastName,
+          })),
         },
         { key: 'periodStart', label: 'Period start', type: 'date', required: true },
         { key: 'periodEnd', label: 'Period end', type: 'date', required: true },
@@ -136,42 +176,52 @@ export class SettlementForm {
       fields: [{ key: 'advance', label: 'Advance recovery ($)', type: 'number', min: 0 }],
     },
   ];
-  wizard = new FormWorkflow(this.form, this.sections, this.a);
-  preview = signal<SettlementPreview | null>(null);
-  previewing = signal(false);
-  private version = 0;
-  private reviewedKey = '';
-  constructor() {
-    this.form.valueChanges
-      .pipe(startWith(this.form.value), debounceTime(350), takeUntilDestroyed())
-      .subscribe(() => void this.loadPreview());
-  }
-  async loadPreview() {
-    const v = this.form.getRawValue(),
-      version = ++this.version;
-    this.reviewedKey = '';
-    this.preview.set(null);
-    if (!v.driverId || !v.periodStart || !v.periodEnd) return;
-    this.previewing.set(true);
-    this.wizard.error = '';
-    try {
-      const result = await this.data.preview({
-        driverId: v.driverId,
-        dateFrom: isoDate(v.periodStart)!,
-        dateTo: isoDate(v.periodEnd)!,
-        bonus: decimalString(v.bonus),
-        advance: decimalString(v.advance),
-        otherEarnings: decimalString(v.otherEarnings),
-      });
-      if (version === this.version) {
-        this.preview.set(result);
-        this.reviewedKey = JSON.stringify(v);
+  private readonly configureOptions = this.sections.forEach((section) =>
+    section.fields.forEach((field) => {
+      switch (field.key) {
+        case 'driverId':
+          field.loadOptions = (search) =>
+            this.driversOptionsRequest(search).pipe(
+              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+            );
+          break;
       }
-    } catch (error) {
-      if (version === this.version) this.wizard.error = (error as Error).message;
-    } finally {
-      if (version === this.version) this.previewing.set(false);
-    }
+    }),
+  );
+  wizard = new FormWorkflow(this.form, this.sections, this.a);
+  private readonly previewRefresh = new Subject<void>();
+  readonly previewState = toSignal(
+    combineLatest([
+      this.form.valueChanges.pipe(startWith(this.form.value), debounceTime(350)),
+      this.previewRefresh.pipe(startWith(undefined)),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(() => {
+        const value = this.form.getRawValue();
+        if (!value.driverId || !value.periodStart || !value.periodEnd)
+          return of({ loading: false, error: '', value: undefined });
+        return requestState(
+          this.data
+            .preview({
+              driverId: value.driverId,
+              dateFrom: isoDate(value.periodStart)!,
+              dateTo: isoDate(value.periodEnd)!,
+              bonus: decimalString(value.bonus),
+              advance: decimalString(value.advance),
+              otherEarnings: decimalString(value.otherEarnings),
+            })
+            .pipe(map((preview) => ({ preview, key: JSON.stringify(value) }))),
+        );
+      }),
+    ),
+  );
+  readonly preview = computed(() => this.previewState()?.value?.preview ?? null);
+  readonly previewing = computed(() => this.previewState()?.loading ?? false);
+  private readonly previewError = effect(() => {
+    this.wizard.error = this.previewState()?.error ?? '';
+  });
+  loadPreview() {
+    this.previewRefresh.next();
   }
   earnings() {
     return (
@@ -194,21 +244,25 @@ export class SettlementForm {
   save() {
     return this.wizard.submit(async () => {
       const v = this.form.getRawValue();
-      if (this.previewing() || this.reviewedKey !== JSON.stringify(v))
+      if (this.previewing() || this.previewState()?.value?.key !== JSON.stringify(v))
         throw Error('Wait for the updated settlement preview before saving.');
       const preview = this.preview();
       if (!preview?.lines.length)
         throw Error('There are no eligible earnings or adjustments in this period.');
-      await this.data.create({
-        driverId: v.driverId,
-        periodStart: isoDate(v.periodStart)!,
-        periodEnd: isoDate(v.periodEnd)!,
-        lines: preview.lines.map((line) =>
-          line.loadId
-            ? { type: line.type, loadId: line.loadId, description: line.description }
-            : line,
-        ),
-      });
+      await firstValueFrom(
+        this.data
+          .create({
+            driverId: v.driverId,
+            periodStart: isoDate(v.periodStart)!,
+            periodEnd: isoDate(v.periodEnd)!,
+            lines: preview.lines.map((line) =>
+              line.loadId
+                ? { type: line.type, loadId: line.loadId, description: line.description }
+                : line,
+            ),
+          })
+          .pipe(takeUntilDestroyed(this.commandDestroy)),
+      );
     }, 'Driver settlement created.');
   }
 }

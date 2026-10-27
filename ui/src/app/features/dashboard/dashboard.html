@@ -1,8 +1,8 @@
 <app-page-header
-  [title]="'Welcome, ' + (data.auth.user()?.firstName || 'there')"
+  [title]="'Welcome, ' + (auth.user()?.firstName || 'there')"
   subtitle="Here's how your operation is performing."
   eyebrow="YOUR OPERATION, AT A GLANCE"
-  ><span class="muted">{{ data.company().name }}</span
+  ><span class="muted">{{ readCompany().name }}</span
   ><button pButton (click)="a.open('New Trip')">
     <i class="pi pi-plus"></i>New Trip
   </button></app-page-header
@@ -115,7 +115,7 @@
     class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
   >
     <h2>Fleet on recent trips</h2>
-    @for (t of data.trucks(); track t.id) {
+    @for (t of readTrucks(); track t.id) {
       <a
         class="fleet-row flex items-center gap-2.25 pt-3 pr-4.25 pb-3 pl-4.25 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&:hover]:bg-(--surface-alt) [&_strong]:text-sm [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mt-0.75 min-[1600px]:pt-4 min-[1600px]:pb-4 min-[1600px]:[&_strong]:text-sm min-[1600px]:[&_small]:text-xs max-[760.01px]:pt-3.75 max-[760.01px]:pr-5 max-[760.01px]:pb-3.75 max-[760.01px]:pl-5 max-[760.01px]:gap-3 max-[760.01px]:[&_strong]:text-sm max-[760.01px]:[&_small]:text-xs"
         [routerLink]="'/trucks/' + t.id"
@@ -158,12 +158,11 @@
       class="cash-split flex [border-top-width:1px] [border-top-style:solid] border-t-[#dce4d5] mt-5.25 pt-3.75 gap-7 z-1 [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mb-1 [&_strong]:text-base [&_strong]:font-[550] [.app-dark_&_small]:text-[#a7b594] in-[.app-dark]:border-[#405036] max-[1350.01px]:col-3 max-[1350.01px]:row-[1/3] max-[1350.01px]:m-0 max-[1350.01px]:p-0 max-[1350.01px]:[border-width:0px] max-[1350.01px]:justify-between max-[760.01px]:col-2 max-[760.01px]:row-[2/4] max-[760.01px]:gap-4 max-[760.01px]:[&_small]:text-xs max-[760.01px]:[&_strong]:text-[17px] max-[480.01px]:gap-3 max-[480.01px]:[&_strong]:text-base max-[480.01px]:[&_small]:text-xs"
     >
       <div>
-        <small>Overdue invoices</small
-        ><strong>{{ data.repository.dashboard()['overdueInvoices'] ?? 0 }}</strong>
+        <small>Overdue invoices</small><strong>{{ dashboard()['overdueInvoices'] ?? 0 }}</strong>
       </div>
       <div>
         <small>Open settlements</small
-        ><strong>{{ data.repository.dashboard()['settlementBalance'] | currency }}</strong>
+        ><strong>{{ dashboard()['settlementBalance'] | currency }}</strong>
       </div>
     </div>
     <a routerLink="/invoices">Manage invoices <i class="pi pi-arrow-right"></i></a>
@@ -203,5 +202,5 @@
       >View all loads</a
     >
   </div>
-  <app-load-table [loads]="data.loads().slice(0, 5)" [compact]="true" [paginate]="false" />
+  <app-load-table [loads]="readLoads().slice(0, 5)" [paginate]="false" />
 </section>

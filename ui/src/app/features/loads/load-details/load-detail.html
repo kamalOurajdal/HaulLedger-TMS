@@ -1,4 +1,5 @@
-@if (load(); as load) {
+<!-- <app-remote-page-state [loading]="loading()" [error]="error()" (retry)="refresh()" /> -->
+
   @if (view(); as view) {
     <a
       routerLink="/loads"
@@ -6,17 +7,23 @@
       ><i class="pi pi-arrow-left"></i>All loads</a
     >
     <app-page-header
+      [loading]="loading()"
       [title]="'Load ' + load.loadNumber"
       [subtitle]="view.route"
       eyebrow="CUSTOMER FREIGHT"
     >
       <app-status [value]="load.status" />
+      <!-- refresh button -->
+      <button pButton severity="secondary" variant="outlined" (click)="refresh()">
+        <i class="pi pi-refresh"></i>Refresh
+      </button>
       @if (['AVAILABLE', 'DISPATCHED'].includes(load.status) && view.tripId) {
+        
         <button
           pButton
           severity="secondary"
           variant="outlined"
-          (click)="actions.open('Dispatch Load', load.id)"
+          (click)="actionService.open('Dispatch Load', load.id)"
         >
           Reassign
         </button>
@@ -31,286 +38,335 @@
         pButton
         severity="secondary"
         variant="outlined"
-        (click)="actions.open('Edit Load', load.id)"
+        (click)="actionService.open('Edit Load', load.id)"
       >
         Edit Load
       </button>
       @if (view.tripId) {
         <a pButton [routerLink]="'/trips/' + view.tripId">View Trip</a>
       } @else if (load.status === 'AVAILABLE' || load.status === 'DRAFT') {
-        <button pButton (click)="actions.open('Dispatch Load', load.id)">
+        <button pButton (click)="actionService.open('Dispatch Load', load.id)">
           <i class="pi pi-send"></i>Dispatch Load
         </button>
-      }</app-page-header
-    ><app-relationships [customer]="load.customerId" />
+      }
+      </app-page-header
+    >
+    <!-- <app-relationships
+      [customer]="load.customerId"
+      [labels]="{ customer: load.customer?.name || '' }"
+    /> -->
     <div
       class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7"
     >
-      <app-stat label="Load revenue" [value]="load.rate | currency" /><app-stat
+      <app-stat 
+        [loading]="loading()"
+        label="Load revenue" 
+        [value]="load.rate | currency" 
+      />
+      <app-stat
+        [loading]="loading()"
         label="Estimated route miles"
         [value]="(load.estimatedRouteMiles | number) + ' mi'"
         note="Commercial route estimate"
-      /><app-stat
+      />
+      <app-stat
+        [loading]="loading()"
         label="Estimated RPM"
         [value]="number(load.rate) / (number(load.estimatedRouteMiles) || 1) | currency"
-      /><app-stat
+      />
+      <app-stat
+        [loading]="loading()"
         label="Estimated load profit"
         [value]="financial().profit | currency"
         [featured]="true"
       />
     </div>
-    <div
-      class="detail-grid grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5.5 max-[1100.01px]:grid-cols-[1fr] max-[1100.01px]:[&_>_.stack:last-child]:grid max-[1100.01px]:[&_>_.stack:last-child]:grid-cols-[1fr_1fr] max-[1100.01px]:[&_>_.stack:last-child]:[align-items:start] max-[760.01px]:[&_>_.stack:last-child]:flex *:min-w-0"
-    >
-      <section
-        class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-      >
-        <div
-          class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-        >
-          <div>
-            <h2>Route</h2>
-            <p>{{ view.stopCount }} customer-required stops</p>
-          </div>
-          @if (view.roundTrip) {
-            <app-status value="Round Trip" />
-          }
-        </div>
-        <div
-          class="load-stop-timeline grid gap-0 [&_.stop-connector]:ml-0 [&_.stop-connector]:place-items-center"
-        >
-          @for (stop of view.stops; track stop.id; let index = $index) {
-            <article
-              class="load-stop-card flex items-start gap-3.5 pt-3.5 pr-4 pb-3.5 pl-4 [border-width:1px] border-solid border-(--border) rounded-[14px] bg-(--surface) [&::before]:absolute [&::before]:top-0.5 [&::before]:-left-2 [&::before]:[border-width:3px] [&::before]:border-solid [&::before]:border-(--surface) [&::before]:rounded-[50%] [&::before]:bg-(--accent) [&::before]:[box-shadow:0_0_0_1px_var(--accent)] [&::before]:[content:''] [&::before]:size-3.5"
-            >
-              <span
-                class="stop-number grid place-items-center rounded-[50%] bg-(--accent) text-white font-extrabold size-7.5"
-                >{{ index + 1 }}</span
-              >
-              <div
-                class="load-stop-body grid gap-1.5 min-w-0 [&_h3]:m-0 [&_p]:m-0 [&_p]:text-(--muted) [&_p]:text-sm [&_p]:leading-[1.45]"
-              >
-                <div class="load-stop-head flex flex-wrap items-center gap-2">
-                  <app-status [value]="stop.type" />
-                  <h3>{{ stop.facilityName || stop.city + ', ' + stop.state }}</h3>
-                </div>
-                <p>
-                  @if (stop.address) {
-                    {{ stop.address }}<br />
-                  }
-                  {{ stop.city }}, {{ stop.state }} {{ stop.zip }}
-                </p>
-                @if (stop.appointmentStart) {
-                  <p class="load-stop-meta flex items-center gap-1.5 text-sm">
-                    <i class="pi pi-calendar"></i>
-                    <span
-                      >{{ stop.appointmentStart | date: 'MMM d, h:mm a' }}
-                      @if (stop.appointmentEnd) {
-                        – {{ stop.appointmentEnd | date: 'h:mm a' }}
-                      }
-                    </span>
-                  </p>
-                }
-                @if (stop.referenceNumber) {
-                  <p class="load-stop-meta flex items-center gap-1.5 text-sm">
-                    Reference: {{ stop.referenceNumber }}
-                  </p>
-                }
-                @if (stop.notes) {
-                  <p class="load-stop-note flex items-center gap-1.5 text-sm text-(--text)">
-                    {{ stop.notes }}
-                  </p>
-                }
-              </div>
-            </article>
-            @if (!$last) {
-              <div
-                class="stop-connector grid h-7 ml-7.5 [place-items:center_start] text-(--accent)"
-              >
-                <i class="pi pi-arrow-down"></i>
-              </div>
-            }
-          }
-        </div>
-        <div
-          class="route-estimate grid items-center gap-0.75 mt-4 pt-3.5 pr-4 pb-3.5 pl-4 [border-width:1px] border-solid border-(--border) rounded-[14px] bg-(--surface-alt) [&_>_i]:text-(--accent) [&_>_i]:text-[22px] [&_>_div]:grid [&_>_div]:grid-cols-[1fr_auto] [&_>_div]:flex-1 [&_>_div]:gap-[2px_16px] [&_strong]:text-[18px] [&_small]:col-span-full [&_small]:text-(--muted)"
-        >
-          <i class="pi pi-map"></i>
-          <div>
-            <span>Estimated Route Miles</span
-            ><strong>{{ load.estimatedRouteMiles | number }} mi</strong
-            ><small>Customer route estimate; excludes deadhead.</small>
-          </div>
-        </div>
-      </section>
-      <div class="stack flex flex-col gap-5 min-w-0">
-        <section
-          class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-        >
-          <h2>Commercial information</h2>
-          <dl
-            class="detail-list vertical mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-2.5 [&_>_div]:pr-0 [&_>_div]:pb-2.5 [&_>_div]:pl-0 [&_>_div]:text-sm [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&.vertical_>_div]:flex-col [&.vertical_>_div]:gap-1.25 [&.vertical_>_div]:pt-3.75 [&.vertical_>_div]:pr-0 [&.vertical_>_div]:pb-3.75 [&.vertical_>_div]:pl-0 [&.vertical_>_div]:[border-bottom-width:1px] [&.vertical_>_div]:[border-bottom-style:solid] [&.vertical_>_div]:border-b-(--border) [&.vertical_dd]:text-left max-[480.01px]:[&_>_div]:text-sm"
-          >
-            <div>
-              <dt>Customer</dt>
-              <dd>
-                <a [routerLink]="'/customers/' + load.customerId">{{ view.customer }}</a>
-              </dd>
-            </div>
-            <div>
-              <dt>Customer load #</dt>
-              <dd>{{ load.customerLoadNumber || '—' }}</dd>
-            </div>
-            <div>
-              <dt>PO #</dt>
-              <dd>{{ load.poNumber || '—' }}</dd>
-            </div>
-            <div>
-              <dt>Equipment required</dt>
-              <dd>{{ load.equipmentRequired || '—' }}</dd>
-            </div>
-            <div>
-              <dt>Commodity / weightLb</dt>
-              <dd>{{ load.commodity || '—' }} · {{ load.weightLb | number }} lb</dd>
-            </div>
-            <div class="full">
-              <dt>Notes</dt>
-              <dd>{{ load.notes || '—' }}</dd>
-            </div>
-          </dl>
-        </section>
-        <section
-          class="panel-pad dispatch-card bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-        >
-          <div
-            class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-          >
-            <div>
-              <span
-                class="eyebrow text-(--muted) tracking-[1.4px] text-xs font-[650] mb-2 empty:hidden in-[.app-dark]:text-[#90a38d] max-[480.01px]:text-xs"
-                >DISPATCH</span
-              >
-              <h2>{{ view.tripId ? 'Assigned' : 'Not Dispatched' }}</h2>
-            </div>
-            <app-status [value]="view.tripLoad?.status || 'AVAILABLE'" />
-          </div>
-          @if (view.tripId) {
-            <dl
-              class="detail-list vertical mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-2.5 [&_>_div]:pr-0 [&_>_div]:pb-2.5 [&_>_div]:pl-0 [&_>_div]:text-sm [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&.vertical_>_div]:flex-col [&.vertical_>_div]:gap-1.25 [&.vertical_>_div]:pt-3.75 [&.vertical_>_div]:pr-0 [&.vertical_>_div]:pb-3.75 [&.vertical_>_div]:pl-0 [&.vertical_>_div]:[border-bottom-width:1px] [&.vertical_>_div]:[border-bottom-style:solid] [&.vertical_>_div]:border-b-(--border) [&.vertical_dd]:text-left max-[480.01px]:[&_>_div]:text-sm"
-            >
-              <div>
-                <dt>Trip</dt>
-                <dd>
-                  <a [routerLink]="'/trips/' + view.tripId">{{ view.tripId }}</a>
-                </dd>
-              </div>
-              <div>
-                <dt>Truck</dt>
-                <dd>{{ view.truck }}</dd>
-              </div>
-              <div>
-                <dt>Driver</dt>
-                <dd>{{ view.driver }}</dd>
-              </div>
-              <div>
-                <dt>Trailer</dt>
-                <dd>{{ view.trailer }}</dd>
-              </div>
-            </dl>
-          } @else {
-            <p class="muted">
-              This load is available. Equipment and driver will come from the trip you select.
-            </p>
-            <button pButton (click)="actions.open('Dispatch Load', load.id)">Dispatch Load</button>
-          }
-        </section>
-      </div>
-    </div>
-    <p-tabs value="Expenses"
+    <p-tabs
+      [value]="selectedTab()"
+      (valueChange)="selectedTab.set($event?.toString() || 'Overview')"
       ><p-tablist
-        ><p-tab value="Expenses">Expenses</p-tab><p-tab value="Invoices">Invoices</p-tab
-        ><p-tab value="Documents">Documents</p-tab
+        ><p-tab value="Overview">Overview</p-tab><p-tab value="Expenses">Expenses</p-tab
+        ><p-tab value="Invoices">Invoices</p-tab><p-tab value="Documents">Documents</p-tab
         ><p-tab value="Timeline">Timeline</p-tab></p-tablist
       ><p-tabpanels
-        ><p-tabpanel value="Expenses">
-          <section
-            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-          >
+        ><p-tabpanel value="Overview">
+          @if (selectedTab() === 'Overview') {
             <div
-              class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+              class="detail-grid grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5.5 max-[1100.01px]:grid-cols-[1fr] max-[1100.01px]:[&_>_.stack:last-child]:grid max-[1100.01px]:[&_>_.stack:last-child]:grid-cols-[1fr_1fr] max-[1100.01px]:[&_>_.stack:last-child]:[align-items:start] max-[760.01px]:[&_>_.stack:last-child]:flex *:min-w-0"
             >
-              <h2>Direct load expenses</h2>
-              <button pButton (click)="actions.open('Add Expense', load.id)">Add Expense</button>
-            </div>
-            <app-data-table [rows]="expenses()" [columns]="expenseColumns" />
-          </section> </p-tabpanel
-        ><p-tabpanel value="Invoices">
-          <section
-            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-          >
-            <app-data-table [rows]="invoices()" [columns]="invoiceColumns" />
-          </section> </p-tabpanel
-        ><p-tabpanel value="Documents">
-          <section
-            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-          >
-            <div
-              class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-            >
-              <h2>Load documents</h2>
-              <button pButton (click)="actions.open('Upload Document', load.id)">Upload</button>
-            </div>
-            <app-data-table [rows]="documents()" [columns]="documentColumns" />
-          </section> </p-tabpanel
-        ><p-tabpanel value="Timeline">
-          <section
-            class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-          >
-            <div class="timeline mt-6.25 mr-0 mb-0 ml-2.5">
-              <div
-                class="timeline-item flex gap-5 pb-7.5 relative [&:before]:[content:''] [&:before]:absolute [&:before]:top-8.5 [&:before]:bottom-0 [&:before]:left-4 [&:before]:w-px [&:before]:bg-(--border) [&:last-child:before]:hidden [&_>_span]:shrink-0 [&_>_span]:flex [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-[50%] [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_>_span]:size-8.5 [&_small]:text-(--muted) [&_small]:text-xs [&_h3]:mt-1 [&_h3]:mr-0 [&_h3]:mb-1 [&_h3]:ml-0 [&_p]:text-(--muted) [&_p]:text-sm"
+              <section
+                class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
               >
-                <span><i class="pi pi-plus"></i></span>
-                <div>
-                  <small>{{ load.createdAt | date: 'MMM d, h:mm a' }}</small>
-                  <h3>Commercial load created</h3>
+                <div
+                  class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+                >
+                  <div>
+                    <h2>Route</h2>
+                    <p>{{ view.stopCount }} customer-required stops</p>
+                  </div>
+                  @if (view.roundTrip) {
+                    <app-status value="Round Trip" />
+                  }
                 </div>
+                <div
+                  class="load-stop-timeline grid gap-0 [&_.stop-connector]:ml-0 [&_.stop-connector]:place-items-center"
+                >
+                  @for (stop of view.stops; track stop.id; let index = $index) {
+                    <article
+                      class="load-stop-card flex items-start gap-3.5 pt-3.5 pr-4 pb-3.5 pl-4 [border-width:1px] border-solid border-(--border) rounded-[14px] bg-(--surface) [&::before]:absolute [&::before]:top-0.5 [&::before]:-left-2 [&::before]:[border-width:3px] [&::before]:border-solid [&::before]:border-(--surface) [&::before]:rounded-[50%] [&::before]:bg-(--accent) [&::before]:[box-shadow:0_0_0_1px_var(--accent)] [&::before]:[content:''] [&::before]:size-3.5"
+                    >
+                      <span
+                        class="stop-number grid place-items-center rounded-[50%] bg-(--accent) text-white font-extrabold size-7.5"
+                        >{{ index + 1 }}</span
+                      >
+                      <div
+                        class="load-stop-body grid gap-1.5 min-w-0 [&_h3]:m-0 [&_p]:m-0 [&_p]:text-(--muted) [&_p]:text-sm [&_p]:leading-[1.45]"
+                      >
+                        <div class="load-stop-head flex flex-wrap items-center gap-2">
+                          <app-status [value]="stop.type" />
+                          <h3>{{ stop.facilityName || stop.city + ', ' + stop.state }}</h3>
+                        </div>
+                        <p>
+                          @if (stop.address) {
+                            {{ stop.address }}<br />
+                          }
+                          {{ stop.city }}, {{ stop.state }} {{ stop.zip }}
+                        </p>
+                        @if (stop.appointmentStart) {
+                          <p class="load-stop-meta flex items-center gap-1.5 text-sm">
+                            <i class="pi pi-calendar"></i>
+                            <span
+                              >{{ stop.appointmentStart | date: 'MMM d, h:mm a' }}
+                              @if (stop.appointmentEnd) {
+                                – {{ stop.appointmentEnd | date: 'h:mm a' }}
+                              }
+                            </span>
+                          </p>
+                        }
+                        @if (stop.referenceNumber) {
+                          <p class="load-stop-meta flex items-center gap-1.5 text-sm">
+                            Reference: {{ stop.referenceNumber }}
+                          </p>
+                        }
+                        @if (stop.notes) {
+                          <p class="load-stop-note flex items-center gap-1.5 text-sm text-(--text)">
+                            {{ stop.notes }}
+                          </p>
+                        }
+                      </div>
+                    </article>
+                    @if (!$last) {
+                      <div
+                        class="stop-connector grid h-7 ml-7.5 [place-items:center_start] text-(--accent)"
+                      >
+                        <i class="pi pi-arrow-down"></i>
+                      </div>
+                    }
+                  }
+                </div>
+                <div
+                  class="route-estimate grid items-center gap-0.75 mt-4 pt-3.5 pr-4 pb-3.5 pl-4 [border-width:1px] border-solid border-(--border) rounded-[14px] bg-(--surface-alt) [&_>_i]:text-(--accent) [&_>_i]:text-[22px] [&_>_div]:grid [&_>_div]:grid-cols-[1fr_auto] [&_>_div]:flex-1 [&_>_div]:gap-[2px_16px] [&_strong]:text-[18px] [&_small]:col-span-full [&_small]:text-(--muted)"
+                >
+                  <i class="pi pi-map"></i>
+                  <div>
+                    <span>Estimated Route Miles</span
+                    ><strong>{{ load.estimatedRouteMiles | number }} mi</strong
+                    ><small>Customer route estimate; excludes deadhead.</small>
+                  </div>
+                </div>
+              </section>
+              <div class="stack flex flex-col gap-5 min-w-0">
+                <section
+                  class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+                >
+                  <h2>Commercial information</h2>
+                  <dl
+                    class="detail-list vertical mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-2.5 [&_>_div]:pr-0 [&_>_div]:pb-2.5 [&_>_div]:pl-0 [&_>_div]:text-sm [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&.vertical_>_div]:flex-col [&.vertical_>_div]:gap-1.25 [&.vertical_>_div]:pt-3.75 [&.vertical_>_div]:pr-0 [&.vertical_>_div]:pb-3.75 [&.vertical_>_div]:pl-0 [&.vertical_>_div]:[border-bottom-width:1px] [&.vertical_>_div]:[border-bottom-style:solid] [&.vertical_>_div]:border-b-(--border) [&.vertical_dd]:text-left max-[480.01px]:[&_>_div]:text-sm"
+                  >
+                    <div>
+                      <dt>Customer</dt>
+                      <dd>
+                        <a [routerLink]="'/customers/' + load.customerId">{{ view.customer }}</a>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Customer load #</dt>
+                      <dd>{{ load.customerLoadNumber || '—' }}</dd>
+                    </div>
+                    <div>
+                      <dt>PO #</dt>
+                      <dd>{{ load.poNumber || '—' }}</dd>
+                    </div>
+                    <div>
+                      <dt>Equipment required</dt>
+                      <dd>{{ load.equipmentRequired || '—' }}</dd>
+                    </div>
+                    <div>
+                      <dt>Commodity / weightLb</dt>
+                      <dd>{{ load.commodity || '—' }} · {{ load.weightLb | number }} lb</dd>
+                    </div>
+                    <div class="full">
+                      <dt>Notes</dt>
+                      <dd>{{ load.notes || '—' }}</dd>
+                    </div>
+                  </dl>
+                </section>
+                <section
+                  class="panel-pad dispatch-card bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+                >
+                  <div
+                    class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+                  >
+                    <div>
+                      <span
+                        class="eyebrow text-(--muted) tracking-[1.4px] text-xs font-[650] mb-2 empty:hidden in-[.app-dark]:text-[#90a38d] max-[480.01px]:text-xs"
+                        >DISPATCH</span
+                      >
+                      <h2>{{ view.tripId ? 'Assigned' : 'Not Dispatched' }}</h2>
+                    </div>
+                    <app-status [value]="view.tripLoad?.status || 'AVAILABLE'" />
+                  </div>
+                  @if (view.tripId) {
+                    <dl
+                      class="detail-list vertical mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-2.5 [&_>_div]:pr-0 [&_>_div]:pb-2.5 [&_>_div]:pl-0 [&_>_div]:text-sm [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&.vertical_>_div]:flex-col [&.vertical_>_div]:gap-1.25 [&.vertical_>_div]:pt-3.75 [&.vertical_>_div]:pr-0 [&.vertical_>_div]:pb-3.75 [&.vertical_>_div]:pl-0 [&.vertical_>_div]:[border-bottom-width:1px] [&.vertical_>_div]:[border-bottom-style:solid] [&.vertical_>_div]:border-b-(--border) [&.vertical_dd]:text-left max-[480.01px]:[&_>_div]:text-sm"
+                    >
+                      <div>
+                        <dt>Trip</dt>
+                        <dd>
+                          <a [routerLink]="'/trips/' + view.tripId">{{ view.tripId }}</a>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Truck</dt>
+                        <dd>{{ view.truck }}</dd>
+                      </div>
+                      <div>
+                        <dt>Driver</dt>
+                        <dd>{{ view.driver }}</dd>
+                      </div>
+                      <div>
+                        <dt>Trailer</dt>
+                        <dd>{{ view.trailer }}</dd>
+                      </div>
+                    </dl>
+                  } @else {
+                    <p class="muted">
+                      This load is available. Equipment and driver will come from the trip you
+                      select.
+                    </p>
+                    <button pButton (click)="actionService.open('Dispatch Load', load.id)">
+                      Dispatch Load
+                    </button>
+                  }
+                </section>
               </div>
-              @for (stop of view.stops; track stop.id) {
-                <div
-                  class="timeline-item flex gap-5 pb-7.5 relative [&:before]:[content:''] [&:before]:absolute [&:before]:top-8.5 [&:before]:bottom-0 [&:before]:left-4 [&:before]:w-px [&:before]:bg-(--border) [&:last-child:before]:hidden [&_>_span]:shrink-0 [&_>_span]:flex [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-[50%] [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_>_span]:size-8.5 [&_small]:text-(--muted) [&_small]:text-xs [&_h3]:mt-1 [&_h3]:mr-0 [&_h3]:mb-1 [&_h3]:ml-0 [&_p]:text-(--muted) [&_p]:text-sm"
-                >
-                  <span><i class="pi pi-map-marker"></i></span>
-                  <div>
-                    <small>{{ stop.appointmentStart | date: 'MMM d, h:mm a' }}</small>
-                    <h3>{{ stop.type }} · {{ stop.city }}, {{ stop.state }}</h3>
-                  </div>
-                </div>
-              }
-              @if (view.tripId) {
-                <div
-                  class="timeline-item flex gap-5 pb-7.5 relative [&:before]:[content:''] [&:before]:absolute [&:before]:top-8.5 [&:before]:bottom-0 [&:before]:left-4 [&:before]:w-px [&:before]:bg-(--border) [&:last-child:before]:hidden [&_>_span]:shrink-0 [&_>_span]:flex [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-[50%] [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_>_span]:size-8.5 [&_small]:text-(--muted) [&_small]:text-xs [&_h3]:mt-1 [&_h3]:mr-0 [&_h3]:mb-1 [&_h3]:ml-0 [&_p]:text-(--muted) [&_p]:text-sm"
-                >
-                  <span><i class="pi pi-send"></i></span>
-                  <div>
-                    <small>{{ view.tripLoad?.dispatchedAt | date: 'MMM d, h:mm a' }}</small>
-                    <h3>Dispatched to {{ view.tripId }}</h3>
-                  </div>
-                </div>
-              }
             </div>
-          </section>
+          }</p-tabpanel
+        ><p-tabpanel value="Expenses">
+          @if (selectedTab() === 'Expenses') {
+            <app-related-panel
+              [loading]="expensesState()?.loading ?? true"
+              [error]="expensesState()?.error ?? ''"
+              [meta]="expensesState()?.value?.meta"
+              (pageChange)="expensesPageChanges.next($event)"
+              ><ng-template>
+                <section
+                  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+                >
+                  <div
+                    class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+                  >
+                    <h2>Direct load expenses</h2>
+                    <button
+                      pButton
+                      (click)="actionService.open('Add Expense', load.id, { loadId: load.id })"
+                    >
+                      Add Expense
+                    </button>
+                  </div>
+                  <app-data-table [rows]="expenses()" [columns]="expenseColumns" />
+                </section> </ng-template
+            ></app-related-panel>
+          }</p-tabpanel
+        ><p-tabpanel value="Invoices">
+          @if (selectedTab() === 'Invoices') {
+            <app-related-panel
+              [loading]="invoicesState()?.loading ?? true"
+              [error]="invoicesState()?.error ?? ''"
+              [meta]="invoicesState()?.value?.meta"
+              (pageChange)="invoicesPageChanges.next($event)"
+              ><ng-template>
+                <section
+                  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+                >
+                  <app-data-table [rows]="invoices()" [columns]="invoiceColumns" />
+                </section> </ng-template
+            ></app-related-panel>
+          }</p-tabpanel
+        ><p-tabpanel value="Documents">
+          @if (selectedTab() === 'Documents') {
+            <app-related-panel
+              [loading]="documentsState()?.loading ?? true"
+              [error]="documentsState()?.error ?? ''"
+              [meta]="documentsState()?.value?.meta"
+              (pageChange)="documentsPageChanges.next($event)"
+              ><ng-template>
+                <section
+                  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+                >
+                  <div
+                    class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+                  >
+                    <h2>Load documents</h2>
+                    <button pButton (click)="actionService.open('Upload Document', load.id)">
+                      Upload
+                    </button>
+                  </div>
+                  <app-data-table [rows]="documents()" [columns]="documentColumns" />
+                </section> </ng-template
+            ></app-related-panel>
+          }</p-tabpanel
+        ><p-tabpanel value="Timeline">
+          @if (selectedTab() === 'Timeline') {
+            <section
+              class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+            >
+              <div class="timeline mt-6.25 mr-0 mb-0 ml-2.5">
+                <div
+                  class="timeline-item flex gap-5 pb-7.5 relative [&:before]:[content:''] [&:before]:absolute [&:before]:top-8.5 [&:before]:bottom-0 [&:before]:left-4 [&:before]:w-px [&:before]:bg-(--border) [&:last-child:before]:hidden [&_>_span]:shrink-0 [&_>_span]:flex [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-[50%] [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_>_span]:size-8.5 [&_small]:text-(--muted) [&_small]:text-xs [&_h3]:mt-1 [&_h3]:mr-0 [&_h3]:mb-1 [&_h3]:ml-0 [&_p]:text-(--muted) [&_p]:text-sm"
+                >
+                  <span><i class="pi pi-plus"></i></span>
+                  <div>
+                    <small>{{ load.createdAt | date: 'MMM d, h:mm a' }}</small>
+                    <h3>Commercial load created</h3>
+                  </div>
+                </div>
+                @for (stop of view.stops; track stop.id) {
+                  <div
+                    class="timeline-item flex gap-5 pb-7.5 relative [&:before]:[content:''] [&:before]:absolute [&:before]:top-8.5 [&:before]:bottom-0 [&:before]:left-4 [&:before]:w-px [&:before]:bg-(--border) [&:last-child:before]:hidden [&_>_span]:shrink-0 [&_>_span]:flex [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-[50%] [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_>_span]:size-8.5 [&_small]:text-(--muted) [&_small]:text-xs [&_h3]:mt-1 [&_h3]:mr-0 [&_h3]:mb-1 [&_h3]:ml-0 [&_p]:text-(--muted) [&_p]:text-sm"
+                  >
+                    <span><i class="pi pi-map-marker"></i></span>
+                    <div>
+                      <small>{{ stop.appointmentStart | date: 'MMM d, h:mm a' }}</small>
+                      <h3>{{ stop.type }} · {{ stop.city }}, {{ stop.state }}</h3>
+                    </div>
+                  </div>
+                }
+                @if (view.tripId) {
+                  <div
+                    class="timeline-item flex gap-5 pb-7.5 relative [&:before]:[content:''] [&:before]:absolute [&:before]:top-8.5 [&:before]:bottom-0 [&:before]:left-4 [&:before]:w-px [&:before]:bg-(--border) [&:last-child:before]:hidden [&_>_span]:shrink-0 [&_>_span]:flex [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-[50%] [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_>_span]:size-8.5 [&_small]:text-(--muted) [&_small]:text-xs [&_h3]:mt-1 [&_h3]:mr-0 [&_h3]:mb-1 [&_h3]:ml-0 [&_p]:text-(--muted) [&_p]:text-sm"
+                  >
+                    <span><i class="pi pi-send"></i></span>
+                    <div>
+                      <small>{{ view.tripLoad?.dispatchedAt | date: 'MMM d, h:mm a' }}</small>
+                      <h3>Dispatched to {{ view.tripId }}</h3>
+                    </div>
+                  </div>
+                }
+              </div>
+            </section>
+          }
         </p-tabpanel></p-tabpanels
       ></p-tabs
     >
   }
-} @else {
-  <app-empty
-    title="Load not found"
-    description="Choose a customer load from the loads workspace."
-  /><a
-    routerLink="/loads"
-    class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
-    >Back to loads</a
-  >
-}

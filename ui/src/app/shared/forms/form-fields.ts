@@ -1,14 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, input, OnDestroy } from '@angular/core';
+import { Component, DestroyRef, inject, input, OnDestroy, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { DatePickerModule } from 'primeng/datepicker';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { catchError, debounceTime, Observable, of, Subject, switchMap } from 'rxjs';
 import { labeledOptions } from '../../core/config/domain-options';
-import { ActionsService } from '../../core/services/actions.service';
-import { injectRecordContext } from '../utils/record-context';
 export interface FormOption {
   label: string;
   value: string;
@@ -23,6 +23,7 @@ export interface FormField {
   min?: number;
   max?: number;
   options?: FormOption[];
+  loadOptions?: (search: string) => Observable<FormOption[]>;
   hint?: string;
 }
 export interface FormSection {
@@ -64,6 +65,7 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
               [inputId]="prefix() + field.key"
               [formControl]="control(field.key)"
               [options]="selectOptions(field)"
+              (onShow)="search(field, '')"
               (onFilter)="search(field, $event.filter)"
               optionLabel="label"
               optionValue="value"
@@ -151,72 +153,45 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
   </div>`,
 })
 export class FormFields implements OnDestroy {
-  private recordContext = injectRecordContext();
-  get repository() {
-    return this.recordContext().repository;
-  }
-  private actions = inject(ActionsService);
-  private timers = new Map<string, ReturnType<typeof setTimeout>>();
-  private resources: Record<string, string> = {
-    customerId: 'customers',
-    vendorId: 'vendors',
-    truckId: 'trucks',
-    trailerId: 'trailers',
-    driverId: 'drivers',
-    tripId: 'trips',
-    loadId: 'loads',
-    invoiceId: 'invoices',
-    categoryId: 'expense-categories',
-    parentId: 'expense-categories',
-  };
-  private purpose() {
-    return ['New Trip', 'Dispatch Load', 'Assign Existing Load'].includes(this.actions.title())
-      ? 'available'
-      : '';
-  }
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searches = new Map<string, Subject<string>>();
+  readonly remoteOptions = signal<Record<string, FormOption[]>>({});
   selectOptions(field: FormField) {
-    const resource = this.resources[field.key];
-    if (!resource) return field.options ?? [];
-    const rows = this.repository.selectors()[resource + ':' + this.purpose()];
-    if (!rows) return field.options ?? [];
-    const selected = this.control(field.key).value;
-    const candidates = field.key === 'categoryId' ? rows.filter((r) => r['active']) : rows;
-    const options = candidates.map((r) => ({
-      value: r['id'] as string,
-      label: (r['name'] ??
-        (r['firstName'] ? `${r['firstName']} ${r['lastName']}` : undefined) ??
-        r['unitNumber'] ??
-        r['loadNumber'] ??
-        r['tripNumber'] ??
-        r['invoiceNumber'] ??
-        r['id']) as string,
-    }));
-    const current = field.options?.find((o) => o.value === selected);
-    if (current && !options.some((o) => o.value === selected)) options.unshift(current);
-    return options;
+    return this.remoteOptions()[field.key] ?? field.options ?? [];
   }
   search(field: FormField, query: string) {
-    const resource = this.resources[field.key];
-    if (!resource) return;
-    clearTimeout(this.timers.get(field.key));
-    this.timers.set(
-      field.key,
-      setTimeout(() => {
-        void this.repository
-          .options(
-            resource,
-            query,
-            this.purpose(),
-            field.key === 'loadId' && this.form().get('tripId')?.value
-              ? { tripId: this.form().get('tripId')?.value }
-              : {},
-          )
-          .catch((e) => this.actions.notify(e.message, 'Could not load options', 'error'));
-      }, 350),
-    );
+    if (!field.loadOptions) return;
+    let stream = this.searches.get(field.key);
+    if (!stream) {
+      stream = new Subject<string>();
+      stream
+        .pipe(
+          debounceTime(350),
+          switchMap((search) =>
+            (this.fields().find((current) => current.key === field.key)?.loadOptions ??
+              field.loadOptions)!(search).pipe(catchError(() => of(field.options ?? []))),
+          ),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe((options) => {
+          const currentField = this.fields().find((current) => current.key === field.key) ?? field;
+          const selected = this.control(field.key).value;
+          const retained = (currentField.options ?? []).filter(
+            (option) =>
+              option.value === selected && !options.some((next) => next.value === selected),
+          );
+          currentField.options = [...retained, ...options];
+          this.remoteOptions.update((current) => ({
+            ...current,
+            [field.key]: currentField.options!,
+          }));
+        });
+      this.searches.set(field.key, stream);
+    }
+    stream.next(query);
   }
   ngOnDestroy() {
-    this.timers.forEach((timer) => clearTimeout(timer));
+    this.searches.forEach((stream) => stream.complete());
   }
 
   form = input.required<FormGroup>();

@@ -1,20 +1,33 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import {
+  Subject,
+  combineLatest,
+  debounceTime,
+  distinctUntilChanged,
+  shareReplay,
+  startWith,
+  switchMap,
+  tap,
+} from 'rxjs';
+import { AuthStore } from '../../core/auth/auth-store';
+import { ActionsService } from '../../core/services/actions.service';
+import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
-import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { requestState } from '../../shared/utils/request-state';
+import { CategoryDraft, ExpenseCategory } from './expense-categories.models';
 import { ExpenseCategoriesService } from './expense-categories.service';
 import { ExpenseCategoryForm } from './expense-category-form/expense-category-form';
 
-import { DialogModule } from 'primeng/dialog';
-import { ActionsService } from '../../core/services/actions.service';
-import { CategoryDraft, ExpenseCategory } from './expense-categories.models';
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: ExpenseCategoriesService }],
   selector: 'app-expense-categories',
   imports: [
+    RemotePageState,
     ExpenseCategoryForm,
     CommonModule,
     FormsModule,
@@ -26,16 +39,52 @@ import { CategoryDraft, ExpenseCategory } from './expense-categories.models';
   templateUrl: './expense-categories.html',
 })
 export class ExpenseCategories {
-  constructor() {
-    if (!this.data.repository.list().length) void this.data.loadList({ pageSize: 100 });
-  }
   data = inject(ExpenseCategoriesService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  readonly columnFilter = signal('');
+  private readonly filtersQuery = computed(() => ({ ...{}, columnFilters: this.columnFilter() }));
+  private readonly filters$ = toObservable(this.filtersQuery).pipe(
+    debounceTime(350),
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+  readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
+  private readonly refreshChanges = toObservable(this.refreshTick);
+  readonly listState = toSignal(
+    combineLatest([this.filters$, this.companyChanges]).pipe(
+      switchMap(([query]) =>
+        combineLatest([
+          this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
+          this.refreshChanges,
+        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
+      ),
+    ),
+  );
+  readonly loading = computed(() => this.listState()?.loading ?? true);
+  readonly error = computed(() => this.listState()?.error ?? '');
+  readonly meta = computed(
+    () => this.listState()?.value?.meta ?? { page: 1, pageSize: 10, total: 0, totalPages: 0 },
+  );
+  readonly financials = computed(() => this.listState()?.value?.financials ?? {});
+  readonly readExpenseCategories = computed<ExpenseCategory[]>(
+    () => this.listState()?.value?.data ?? [],
+  );
+
   a = inject(ActionsService);
   visible = false;
   draft: CategoryDraft | undefined;
-  error = '';
+  commandError = '';
   ordered = computed(() => {
-    const all = this.data.expenseCategories();
+    const all = this.readExpenseCategories();
     const walk = (
       parent: string | undefined,
       depth: number,
@@ -53,22 +102,33 @@ export class ExpenseCategories {
           parentId: parentId || undefined,
           name: '',
           active: true,
-          sortOrder: Math.max(0, ...this.data.expenseCategories().map((c) => c.sortOrder)) + 1,
+          sortOrder: Math.max(0, ...this.readExpenseCategories().map((c) => c.sortOrder)) + 1,
         };
-    this.error = '';
+    this.commandError = '';
     this.visible = true;
   }
 
   async toggle(c: ExpenseCategory) {
-    await this.a.run(() => this.data.saveCategory({ name: c.name, active: !c.active }, c.id));
+    await this.a.run(() =>
+      this.data
+        .saveCategory({ name: c.name, active: !c.active }, c.id)
+        .pipe(tap(() => this.refresh())),
+    );
   }
   async move(c: ExpenseCategory, delta: number) {
-    const siblings = this.data
-      .expenseCategories()
+    const siblings = this.readExpenseCategories()
       .filter((x) => x.parentId === c.parentId)
       .sort((a, b) => a.sortOrder - b.sortOrder);
     const target = siblings[siblings.findIndex((x) => x.id === c.id) + delta];
     if (!target) return;
-    await this.a.run(() => this.data.swapCategories(c.id, target.id));
+    await this.a.run(() =>
+      this.data
+        .reorder(
+          this.readExpenseCategories().map((row) =>
+            row.id === c.id ? target.id : row.id === target.id ? c.id : row.id,
+          ),
+        )
+        .pipe(tap(() => this.refresh())),
+    );
   }
 }

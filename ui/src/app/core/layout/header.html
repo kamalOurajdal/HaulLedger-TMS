@@ -5,12 +5,11 @@
     class="header-context min-w-0 flex items-center gap-3 text-sm whitespace-nowrap [&_strong]:font-medium max-[760.01px]:gap-1.75 max-[760.01px]:[&_>_.muted]:hidden max-[760.01px]:[&_>_.small]:hidden max-[760.01px]:[&_strong]:text-sm max-[480.01px]:[&_strong]:hidden"
   >
     <button
-    pButton
+      pButton
       class="text-(--muted) h-9 hover:bg-(--accent-soft) hover:text-(--accent) bg-transparent"
       severity="secondary"
       variant="text"
-    
-    (click)="toggleSidebar.emit()"
+      (click)="toggleSidebar.emit()"
       aria-label="Toggle navigation"
     >
       <i aria-hidden="true" class="pi pi-bars"> </i>
@@ -51,21 +50,20 @@
       [attr.aria-label]="dark() ? 'Switch to light mode' : 'Switch to dark mode'"
     >
       <i aria-hidden="true" [class]="dark() ? 'pi pi-sun' : 'pi pi-moon'"> </i>
-      
     </button>
     <button
-  pButton
-  class="text-(--muted) h-9 hover:bg-(--accent-soft) hover:text-(--accent) bg-transparent"
-  severity="secondary"
-  variant="text"
-  aria-label="Notifications"
+      pButton
+      class="text-(--muted) h-9 hover:bg-(--accent-soft) hover:text-(--accent) bg-transparent"
+      severity="secondary"
+      variant="text"
+      aria-label="Notifications"
       (click)="notifications.toggle($event)"
     >
       <i aria-hidden="true" class="pi pi-bell"> </i>
     </button>
-        <button
-          class="avatar profile-avatar inline-flex items-center justify-center shrink-0 rounded-[50%] bg-[#eee4d7] text-[#8c7154] [border-width:1px] border-solid border-[#e6d8c7] text-xs font-[650] ml-px size-9 in-[.app-dark]:bg-[#483e31] in-[.app-dark]:border-[#5c4d37] in-[.app-dark]:text-[#d3b993] max-[760.01px]:size-11"
-          aria-label="Open profile menu"
+    <button
+      class="avatar profile-avatar inline-flex items-center justify-center shrink-0 rounded-[50%] bg-[#eee4d7] text-[#8c7154] [border-width:1px] border-solid border-[#e6d8c7] text-xs font-[650] ml-px size-9 in-[.app-dark]:bg-[#483e31] in-[.app-dark]:border-[#5c4d37] in-[.app-dark]:text-[#d3b993] max-[760.01px]:size-11"
+      aria-label="Open profile menu"
       (click)="profile.toggle($event)"
     >
       {{ auth.initials() }}

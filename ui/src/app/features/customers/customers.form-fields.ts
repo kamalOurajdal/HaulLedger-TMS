@@ -1,8 +1,7 @@
 import { CUSTOMER_TYPES, ENTITY_STATUSES } from '../../core/config/domain-options';
 import { FormSection, options } from '../../shared/forms/form-fields';
 import { field } from '../../shared/forms/form-schema';
-import { RecordRelations } from '../../shared/utils/record-relations';
-export function customersFormSections(data: RecordRelations): FormSection[] {
+export function customersFormSections(): FormSection[] {
   return [
     {
       label: 'General',

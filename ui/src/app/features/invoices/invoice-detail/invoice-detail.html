@@ -1,3 +1,4 @@
+<app-remote-page-state [loading]="loading()" [error]="error()" (retry)="refresh()" />
 @if (invoice(); as i) {
   <app-page-header
     [title]="i.invoiceNumber"
@@ -15,25 +16,25 @@
           Edit
         </button>
       }
-      @if (data.paidAmount(i.id) === 0) {
+      @if (readPaidAmount(i.id) === 0) {
         <button pButton severity="danger" variant="text" (click)="voidInvoice()">Void</button>
       }
       @if (i.status === 'DRAFT') {
         <button pButton (click)="send()">Send</button>
-      } @else if (data.balance(i.id) > 0) {
+      } @else if (readBalance(i.id) > 0) {
         <button pButton severity="secondary" variant="outlined" (click)="markPaid()">
           Mark Paid</button
         ><button pButton (click)="a.open('Record Payment', i.id)">Record Payment</button>
       }
     }</app-page-header
-  ><app-relationships [customer]="i.customerId" />
+  ><app-relationships [customer]="i.customerId" [labels]="{ customer: i.customer?.name || '' }" />
   <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
     <app-stat label="Invoice total" [value]="i.total | currency" /><app-stat
       label="Payments received"
-      [value]="data.paidAmount(i.id) | currency"
+      [value]="readPaidAmount(i.id) | currency"
     /><app-stat
       label="Remaining balance"
-      [value]="data.balance(i.id) | currency"
+      [value]="readBalance(i.id) | currency"
       [featured]="true"
     />
   </div>
@@ -54,9 +55,7 @@
       <div>
         <span class="muted">Customer</span>
         <p>
-          <a [routerLink]="'/customers/' + i.customerId">{{
-            data.label(i.customerId, 'customer')
-          }}</a>
+          <a [routerLink]="'/customers/' + i.customerId">{{ recordLabel(i.customer) }}</a>
         </p>
       </div>
     </div>
@@ -90,32 +89,52 @@
       </dl>
     </div>
   </section>
-  <section
-    class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
+  <details
+    class="mt-5 rounded-lg border border-(--border) p-5"
+    (toggle)="$any($event.target).open && selectedTab.set('Payments')"
   >
-    <div
-      class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+    <summary class="cursor-pointer font-semibold">Payments</summary>
+    <app-related-panel
+      [loading]="paymentsState()?.loading ?? true"
+      [error]="paymentsState()?.error ?? ''"
+      [meta]="paymentsState()?.value?.meta"
+      (pageChange)="paymentsPageChanges.next($event)"
     >
-      <h2>Payments</h2>
-    </div>
-    <app-data-table [rows]="payments()" [columns]="paymentColumns" />
-  </section>
-  <section
-    class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
+      <ng-template><app-data-table [rows]="payments()" [columns]="paymentColumns" /></ng-template>
+    </app-related-panel>
+  </details>
+  <details
+    class="mt-5 rounded-lg border border-(--border) p-5"
+    (toggle)="$any($event.target).open && selectedTab.set('Documents')"
   >
-    <div
-      class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+    <summary class="cursor-pointer font-semibold">Documents</summary>
+    @if (documentLoads().length > 1) {
+      <label for="invoice-document-load">Load</label>
+      <select
+        id="invoice-document-load"
+        [ngModel]="documentLoad() || documentLoads()[0].id"
+        (ngModelChange)="documentLoad.set($event)"
+      >
+        @for (load of documentLoads(); track load.id) {
+          <option [value]="load.id">{{ load.label }}</option>
+        }
+      </select>
+    }
+    <app-related-panel
+      [loading]="documentsState()?.loading ?? true"
+      [error]="documentsState()?.error ?? ''"
+      [meta]="documentsState()?.value?.meta"
+      (pageChange)="documentsPageChanges.next($event)"
     >
-      <h2>Documents</h2>
-    </div>
-    <app-data-table [rows]="documents()" [columns]="documentColumns" />
-  </section>
+      <ng-template><app-data-table [rows]="documents()" [columns]="documentColumns" /></ng-template>
+    </app-related-panel>
+  </details>
   <section
     class="panel-pad mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 mt-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
   >
     <h2>Notes</h2>
     <p>{{ i.notes || 'No additional notes.' }}</p>
   </section>
-} @else {
+} @else if (!loading() && !error()) {
   <app-empty title="Invoice not found" />
 }

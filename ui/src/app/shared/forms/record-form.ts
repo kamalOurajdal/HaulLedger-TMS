@@ -1,7 +1,6 @@
-import { Directive, inject } from '@angular/core';
+import { Directive, inject, signal } from '@angular/core';
 import { FormControl, FormRecord, Validators } from '@angular/forms';
 import { ActionsService } from '../../core/services/actions.service';
-import { RECORD_CONTEXT } from '../utils/record-context';
 import { actionSections } from './action-sections';
 import { FormReviewSection } from './form-shell';
 import { ActionValues } from './form-values';
@@ -9,12 +8,11 @@ import { FormWorkflow } from './form-workflow';
 @Directive()
 export abstract class RecordForm {
   a = inject(ActionsService);
-  data = inject(RECORD_CONTEXT);
   protected abstract persist(values: ActionValues): Promise<unknown>;
   truckForm = ['Add Truck', 'Edit Truck'].includes(this.a.title());
   trailerForm = ['Add Trailer', 'Edit Trailer'].includes(this.a.title());
   assetForm = this.truckForm || this.trailerForm;
-  sections = actionSections(this.a.title(), this.data);
+  sections = actionSections(this.a.title());
   file = '';
   form = new FormRecord<FormControl<ActionValues[string]>>(
     Object.fromEntries(
@@ -48,58 +46,30 @@ export abstract class RecordForm {
       date: new Date(),
       start: today,
       end: today,
-      invoiceId: this.data.invoices().some((i) => i.id === this.a.context) ? this.a.context : '',
-      driverId: this.data.getDriver(this.a.context)?.id || '',
-      tripId: this.data.trips().some((t) => t.id === this.a.context) ? this.a.context : '',
-      loadId: this.data.loads().some((l) => l.id === this.a.context) ? this.a.context : '',
+      invoiceId: this.a.title() === 'Record Payment' ? this.a.context : '',
+      driverId: this.a.title() === 'Add Per Diem' ? this.a.context : '',
+      tripId: '',
+      loadId: '',
     });
-    const entity =
-      this.a.title() === 'Edit Customer'
-        ? this.data.repository
-            .all<import('../../features/customers/customers.models').Customer>('customers')
-            .find((row) => row.id === this.a.context)
-        : this.a.title() === 'Edit Vendor'
-          ? this.data.repository
-              .all<import('../../features/vendors/vendors.models').Vendor>('vendors')
-              .find((row) => row.id === this.a.context)
-          : undefined;
-    if (entity) this.form.patchValue(entity as unknown as ActionValues);
-    const truck = this.data.repository
-      .all<import('../../features/trucks/trucks.models').Truck>('trucks')
-      .find((row) => row.id === this.a.context);
-    if (this.a.title() === 'Edit Truck' && truck) {
-      this.form.patchValue({
-        unitNumber: truck.unitNumber,
-        vin: truck.vin ?? '',
-        year: truck.year || null,
-        make: truck.make ?? '',
-        model: truck.model ?? '',
-        plate: truck.plate ?? '',
-        state: truck.state ?? '',
-        odometer: truck.odometer ?? null,
-        status: truck.status || 'AVAILABLE',
-        registrationExpiration: this.dateValue(truck.registrationExpiration),
-        inspectionExpiration: this.dateValue(truck.inspectionExpiration),
-        insuranceExpiration: this.dateValue(truck.insuranceExpiration),
-      });
-    }
-    const trailer = this.data.repository
-      .all<import('../../features/trailers/trailers.models').Trailer>('trailers')
-      .find((row) => row.id === this.a.context);
-    if (this.a.title() === 'Edit Trailer' && trailer) {
-      this.form.patchValue({
-        unitNumber: trailer.unitNumber,
-        type: trailer.type,
-        vin: trailer.vin ?? '',
-        year: trailer.year || null,
-        make: trailer.make ?? '',
-        model: trailer.model ?? '',
-        plate: trailer.plate ?? '',
-        status: trailer.status || 'AVAILABLE',
-        registrationExpiration: this.dateValue(trailer.registrationExpiration),
-        inspectionExpiration: this.dateValue(trailer.inspectionExpiration),
-      });
-    }
+  }
+  readonly initializing = signal(false);
+  readonly initializationError = signal('');
+  protected populateRecord(record: Record<string, unknown>) {
+    const values: ActionValues = {};
+    for (const section of this.sections)
+      for (const field of section.fields) {
+        const value = record[field.key];
+        values[field.key] =
+          field.type === 'date'
+            ? this.dateValue(value as string | null)
+            : field.type === 'number'
+              ? value == null
+                ? null
+                : Number(value)
+              : ((value as ActionValues[string]) ?? '');
+      }
+    this.form.patchValue(values);
+    this.form.markAsPristine();
   }
   private dateValue(value?: string | null): Date | null {
     if (!value) return null;

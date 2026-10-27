@@ -1,27 +1,33 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { ApiClient, Page } from '../../data-access/http/api-client';
 import { ApiRecord } from '../../data-access/http/api-types';
-import { FeatureService } from '../../data-access/http/feature-service';
-
-import type { InboxItem } from './inbox.models';
+import { InboxItem } from './inbox.models';
 
 @Injectable({ providedIn: 'root' })
-export class InboxService extends FeatureService<InboxItem> {
-  constructor() {
-    super('inbox');
+export class InboxService {
+  private readonly api = inject(ApiClient);
+  list(query: Record<string, unknown> = {}): Observable<Page<InboxItem>> {
+    return this.api.get<Page<InboxItem>>('workspace/inbox', query);
   }
-  confirmExtraction(id: string, field: string) {
-    const item = this.repository.all<ApiRecord>('inbox').find((i) => i['id'] === id);
-    const value = item?.['extractionResult_inboxItem']?.find(
-      (f: ApiRecord) => f['field'] === field,
-    );
-    if (!value) throw Error('Extraction field was not found.');
-    return this.command('PATCH', `inbox/${id}/extractions/${value.id}`, {
-      value: String(value['extractedValue']),
+  stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
+    const { page, pageSize, ...filters } = query;
+    return this.api.get<Record<string, number>>('workspace/inbox/stats', filters);
+  }
+  get(id: string): Observable<InboxItem & { financials: Record<string, ApiRecord> }> {
+    return this.api
+      .get<{ data: InboxItem; financials: Record<string, ApiRecord> }>('workspace/inbox/' + id)
+      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+  }
+
+  confirmExtraction(id: string, extractionId: string, value: string) {
+    return this.api.patch<InboxItem>(`inbox/${id}/extractions/${extractionId}`, {
+      value,
       confirmed: true,
     });
   }
   setInboxStatus(id: string, status: InboxItem['status']) {
-    return this.command('PATCH', 'inbox/' + id, { status });
+    return this.api.patch<InboxItem>('inbox/' + id, { status });
   }
   removeInbox(id: string) {
     return this.setInboxStatus(id, 'IGNORED');

@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -9,17 +10,30 @@ import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TabsModule } from 'primeng/tabs';
+import {
+  Subject,
+  combineLatest,
+  debounceTime,
+  distinctUntilChanged,
+  shareReplay,
+  skip,
+  startWith,
+  switchMap,
+  takeUntil,
+} from 'rxjs';
+import { AuthStore } from '../../core/auth/auth-store';
 import { LOAD_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
-import { RECORD_CONTEXT } from '../../shared/utils/record-context';
-import { LoadsService } from './loads.service';
-
-import { bindRemoteFilters } from '../../data-access/http/remote-filters';
-import { LoadTable } from '../../shared/components/load-table';
 import { SHARED } from '../../shared/components/ui';
+import { requestState } from '../../shared/utils/request-state';
+import { CustomersService } from '../customers/customers.service';
+import { TripsService } from '../trips/trips.service';
+import { LoadTable } from './load-table/load-table';
+import { Load } from './loads.models';
+import { LoadsService } from './loads.service';
+import { SkeletonModule } from 'primeng/skeleton';
 
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: LoadsService }],
   selector: 'app-loads',
   imports: [
     CommonModule,
@@ -34,47 +48,134 @@ import { SHARED } from '../../shared/components/ui';
     InputIconModule,
     ...SHARED,
     LoadTable,
+    SkeletonModule,
   ],
   templateUrl: './loads.html',
 })
 export class Loads {
-  private remoteFilters = bindRemoteFilters(() => ({
-    search: this.search(),
-    origin: this.origin(),
-    destination: this.destination(),
-    tab: this.tab() === 'All' ? undefined : this.tab(),
-    dateFrom: this.dates()?.[0]?.toISOString(),
-    dateTo: this.dates()?.[1]?.toISOString(),
-  }));
-  data = inject(LoadsService);
-  actions = inject(ActionsService);
-  tab = signal('All');
-  tabs = ['All', 'Available', 'Dispatched', 'Needs Attention', 'Delivered', 'Unpaid', 'Paid'];
+  loadService = inject(LoadsService);
+  actionsService = inject(ActionsService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  private readonly customerFilterService = inject(CustomersService);
+  private readonly dispatchFilterService = inject(TripsService);
+
   search = signal('');
   profitability = signal<string | null>(null);
   origin = signal('');
   destination = signal('');
   dates = signal<Date[] | null>(null);
   statuses = [...LOAD_STATUSES];
-  active = computed(
-    () =>
-      this.data
-        .loads()
-        .filter((load) => ['DISPATCHED', 'PICKED_UP', 'IN_TRANSIT'].includes(load.status)).length,
+  readonly refreshTick = signal(0);
+
+  readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
+  private readonly refreshChanges = toObservable(this.refreshTick);
+
+  filtered = computed(() => this.readLoads());
+  readonly filterOptions = signal<Record<string, string[]>>({});
+
+  readonly loading = computed(() => this.listState()?.loading ?? true);
+  readonly error = computed(() => this.listState()?.error ?? '');
+  readonly meta = computed(
+    () => this.listState()?.value?.meta ?? { page: 1, pageSize: 10, total: 0, totalPages: 0 },
   );
-  delivered = computed(
-    () => this.data.loads().filter((load) => load.status === 'DELIVERED').length,
+
+  private readonly resetChoices = effect(() => {
+    this.auth.company();
+    this.filterOptions.set({});
+    this.openedFilters.clear();
+  });
+
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+
+  ngOnInit() {
+    this.actionsService.saved
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refresh());
+  }
+
+  private readonly companyChanges = toObservable(this.auth.company);
+
+  readonly columnFilter = signal('');
+  private readonly filtersQuery = computed(() => ({
+    ...{
+      search: this.search(),
+      origin: this.origin(),
+      destination: this.destination(),
+      dateFrom: this.dates()?.[0]?.toISOString(),
+      dateTo: this.dates()?.[1]?.toISOString(),
+    },
+    columnFilters: this.columnFilter(),
+  }));
+
+  private readonly filters$ = toObservable(this.filtersQuery).pipe(
+    debounceTime(350),
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
-  revenue = computed(() =>
-    this.data.loads().reduce((sum, load) => sum + Number(load.rate ?? 0), 0),
+
+  readonly listState = toSignal(
+    combineLatest([this.filters$, this.companyChanges]).pipe(
+      switchMap(([query]) =>
+        combineLatest([
+          this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
+          this.refreshChanges,
+        ]).pipe(switchMap(([page]) => requestState(this.loadService.list({ ...query, ...page })))),
+      ),
+    ),
   );
-  rpm = computed(
-    () =>
-      this.revenue() /
-      (this.data.loads().reduce((sum, load) => sum + Number(load.estimatedRouteMiles ?? 0), 0) ||
-        1),
+
+  readonly statsState = toSignal(
+    combineLatest([this.filters$, toObservable(this.refreshTick), this.companyChanges]).pipe(
+      switchMap(([query]) => requestState(this.loadService.stats(query))),
+    ),
   );
-  filtered = computed(() => this.data.loads());
+
+  readonly statistics = computed(() => this.statsState()?.value);
+  readonly statsError = computed(() => this.statsState()?.error ?? '');
+  readonly statsLoading = computed(() => this.statsState()?.loading ?? true);
+  readonly readLoads = computed<Load[]>(() => this.listState()?.value?.data ?? []);
+
+  private readonly openedFilters = new Set<string>();
+  openFilter(field: string) {
+    if (this.openedFilters.has(field)) return;
+    this.openedFilters.add(field);
+    switch (field) {
+      case 'customer':
+        this.customerFilterService
+          .list({ pageSize: 100 })
+          .pipe(takeUntil(this.companyChanges.pipe(skip(1))), takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (page) =>
+              this.filterOptions.update((options) => ({
+                ...options,
+                [field]: page.data.map((row) => row.name),
+              })),
+            error: () => {
+              this.openedFilters.delete(field);
+            },
+          });
+        break;
+      case 'dispatch':
+        this.dispatchFilterService
+          .list({ pageSize: 100 })
+          .pipe(takeUntil(this.companyChanges.pipe(skip(1))), takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (page) =>
+              this.filterOptions.update((options) => ({
+                ...options,
+                [field]: page.data.map((row) => row.tripNumber),
+              })),
+            error: () => {
+              this.openedFilters.delete(field);
+            },
+          });
+        break;
+    }
+  }
+
   reset() {
     this.search.set('');
     this.profitability.set(null);

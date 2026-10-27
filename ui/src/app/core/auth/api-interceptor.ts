@@ -1,21 +1,17 @@
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import {
-  HttpClient,
-  HttpContextToken,
-  HttpErrorResponse,
-  HttpInterceptorFn,
-} from '@angular/common/http';
 import { Router } from '@angular/router';
-import { catchError, finalize, shareReplay, switchMap, throwError, Observable } from 'rxjs';
+import { catchError, finalize, Observable, shareReplay, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ApiClient } from '../../data-access/http/api-client';
 import { AuthStore } from './auth-store';
 const RETRIED = new HttpContextToken(() => false);
 @Injectable({ providedIn: 'root' })
 class RefreshCoordinator {
-  private http = inject(HttpClient);
+  private api = inject(ApiClient);
   private pending?: Observable<unknown>;
   refresh() {
-    return (this.pending ??= this.http.post(environment.apiBaseUrl + '/auth/refresh', {}).pipe(
+    return (this.pending ??= this.api.post('auth/refresh', {}).pipe(
       finalize(() => (this.pending = undefined)),
       shareReplay({ bufferSize: 1, refCount: false }),
     ));

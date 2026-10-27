@@ -1,20 +1,26 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { combineLatest, switchMap } from 'rxjs';
+import { AuthStore } from '../../core/auth/auth-store';
+import { ActionsService } from '../../core/services/actions.service';
 import { DataTable } from '../../shared/components/data-table';
+import { tripColumns } from '../../shared/components/domain-columns';
+import { MetricBars } from '../../shared/components/metric-bars';
 import { SHARED } from '../../shared/components/ui';
-import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { financialSummary } from '../../shared/utils/financial-summary';
+import { requestState } from '../../shared/utils/request-state';
+import { loadView, tripRow } from '../../shared/utils/view-rows';
+import { LoadTable } from '../loads/load-table/load-table';
+import { Load } from '../loads/loads.models';
+import { Trip } from '../trips/trips.models';
+import { Truck } from '../trucks/trucks.models';
 import { DashboardService } from './dashboard.service';
 
-import { ActionsService } from '../../core/services/actions.service';
-import { tripColumns } from '../../shared/components/domain-columns';
-import { LoadTable } from '../../shared/components/load-table';
-import { MetricBars } from '../../shared/components/metric-bars';
-import { tripRow } from '../../shared/utils/view-rows';
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: DashboardService }],
   selector: 'app-dashboard',
   imports: [
     CommonModule,
@@ -30,47 +36,102 @@ import { tripRow } from '../../shared/utils/view-rows';
 })
 export class Dashboard {
   data = inject(DashboardService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  readonly dashboardState = toSignal(
+    combineLatest([toObservable(this.refreshTick), this.companyChanges]).pipe(
+      switchMap(() => requestState(this.data.overview())),
+    ),
+  );
+  readonly dashboard = computed(() => this.dashboardState()?.value ?? {});
+  readonly financials = computed(() => ({
+    company: this.dashboard()['finance'],
+    ...this.dashboard()['recentTrips']?.financials,
+    ...this.dashboard()['recentLoads']?.financials,
+  }));
+  readonly loading = computed(() => this.dashboardState()?.loading ?? true);
+  readonly error = computed(() => this.dashboardState()?.error ?? '');
+  readonly readLoads = computed<Load[]>(
+    () => (this.dashboard()['recentLoads']?.data ?? []) as Load[],
+  );
+  readonly readTrips = computed<Trip[]>(
+    () => (this.dashboard()['recentTrips']?.data ?? []) as Trip[],
+  );
+  readonly readTrucks = computed<Truck[]>(() => [
+    ...new Map(
+      this.readTrips().flatMap((trip) =>
+        trip.truck ? [[trip.truck.id, trip.truck] as const] : [],
+      ),
+    ).values(),
+  ]);
+  readonly readCompany = computed(() => ({
+    id: '',
+    name: '',
+    email: '',
+    dotNumber: '',
+    mcNumber: '',
+    address: '',
+    ...this.auth.company(),
+  }));
+  readCompanyFinance() {
+    return financialSummary(this.financials()['company']);
+  }
+  readLoadRows() {
+    return this.readLoads().map((load) => this.readLoadView(load));
+  }
+  readLoadView(load: Load) {
+    return loadView(load, this.financials());
+  }
+
   a = inject(ActionsService);
-  financial = computed(() => this.data.companyFinance());
+  financial = computed(() => this.readCompanyFinance());
   recent = computed(() =>
-    [...this.data.trips()]
+    [...this.readTrips()]
       .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
       .slice(0, 5)
-      .map((t) => tripRow(this.data, t)),
+      .map((t) => tripRow(t, this.financials())),
   );
   tripColumns = tripColumns;
   profitLoads = computed(() =>
-    [...this.data.loadRows()].sort((a, b) => b.profit - a.profit).slice(0, 4),
+    [...this.readLoadRows()].sort((a, b) => b.profit - a.profit).slice(0, 4),
   );
-  outstanding = computed(() => Number(this.data.repository.dashboard()['outstandingBalance'] ?? 0));
+  outstanding = computed(() => Number(this.dashboard()['outstandingBalance'] ?? 0));
   widgets = computed(() => [
     {
       title: 'Active trips',
-      value: this.data.repository.dashboard()['activeTrips'] ?? 0,
+      value: this.dashboard()['activeTrips'] ?? 0,
       icon: 'pi-directions',
       link: '/trips',
     },
     {
       title: 'Available loads',
-      value: this.data.repository.dashboard()['availableLoads'] ?? 0,
+      value: this.dashboard()['availableLoads'] ?? 0,
       icon: 'pi-box',
       link: '/loads',
     },
     {
       title: 'Invoices overdue',
-      value: this.data.repository.dashboard()['overdueInvoices'] ?? 0,
+      value: this.dashboard()['overdueInvoices'] ?? 0,
       icon: 'pi-clock',
       link: '/invoices',
     },
     {
       title: 'Settlements pending',
-      value: this.data.repository.dashboard()['openSettlements'] ?? 0,
+      value: this.dashboard()['openSettlements'] ?? 0,
       icon: 'pi-wallet',
       link: '/settlements',
     },
     {
       title: 'Maintenance due',
-      value: this.data.repository.dashboard()['maintenanceDue'] ?? 0,
+      value: this.dashboard()['maintenanceDue'] ?? 0,
       icon: 'pi-wrench',
       link: '/maintenance',
     },

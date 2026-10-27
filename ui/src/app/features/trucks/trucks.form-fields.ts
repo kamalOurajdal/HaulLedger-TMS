@@ -1,8 +1,7 @@
 import { ASSET_STATUSES } from '../../core/config/domain-options';
 import { FormSection, options } from '../../shared/forms/form-fields';
 import { field } from '../../shared/forms/form-schema';
-import { RecordRelations } from '../../shared/utils/record-relations';
-export function trucksFormSections(data: RecordRelations): FormSection[] {
+export function trucksFormSections(): FormSection[] {
   return [
     {
       label: 'Vehicle',

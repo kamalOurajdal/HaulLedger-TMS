@@ -1,20 +1,18 @@
-import { RemotePageState } from './shared/components/remote-page-state';
-import { AuthStore } from './core/auth/auth-store';
-import { Component, HostListener, inject, signal, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser, DOCUMENT } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { Component, HostListener, inject, PLATFORM_ID, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { Drawer } from 'primeng/drawer';
 import { ToastModule } from 'primeng/toast';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { AppSidebar } from './core/layout/sidebar';
-import { AppHeader } from './core/layout/header';
-import { ActionsService } from './core/services/actions.service';
+import { AuthStore } from './core/auth/auth-store';
 import { ActionDialog } from './core/layout/action-dialog';
+import { AppHeader } from './core/layout/header';
+import { AppSidebar } from './core/layout/sidebar';
+import { ActionsService } from './core/services/actions.service';
 @Component({
   selector: 'app-root',
   imports: [
     RouterOutlet,
-    RemotePageState,
     Drawer,
     ToastModule,
     ConfirmDialogModule,

@@ -49,7 +49,7 @@
       >Recorded data</span
     >
   </div>
-  <p class="muted">{{ data.company().name }} · {{ period }}</p>
+  <p class="muted">{{ companyProfile()?.name }} · {{ period }}</p>
   @if (error) {
     <p role="alert">
       {{ error }} <button pButton variant="text" (click)="preview(selected, page)">Retry</button>

@@ -1,16 +1,21 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { combineLatest, firstValueFrom, switchMap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
+import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
+import { requestState } from '../../../shared/utils/request-state';
 import { PerDiemPanel } from '../per-diem-panel/per-diem-panel';
-import { PerDiemSuggestion } from '../per-diems.models';
 import { PerDiemsService } from '../per-diems.service';
 @Component({
   selector: 'app-trip-per-diem',
   imports: [
+    LoadingSkeleton,
+    ErrorState,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -19,7 +24,13 @@ import { PerDiemsService } from '../per-diems.service';
     InputTextModule,
     PerDiemPanel,
   ],
-  template: ` @if (summary(); as s) {
+  template: ` @if (loading()) {
+      <app-loading-skeleton layout="card" />
+    }
+    @if (loadError()) {
+      <app-error-state [message]="loadError()" (retry)="load()" />
+    }
+    @if (summary(); as s) {
       @if (s.enabled || s.entries.length) {
         <section class="rounded-xl border border-(--border) bg-(--surface) p-5 my-5">
           <div class="flex flex-wrap justify-between gap-4">
@@ -47,7 +58,7 @@ import { PerDiemsService } from '../per-diems.service';
               @if (s.entries.length) {
                 <button pButton (click)="reviewOpen = true">Review Per Diem</button>
               }
-              @if (store.canManage()) {
+              @if (canManage()) {
                 <button
                   pButton
                   severity="secondary"
@@ -151,11 +162,25 @@ import { PerDiemsService } from '../per-diems.service';
     </p-dialog>`,
 })
 export class TripPerDiem {
+  readonly canManage = computed(() =>
+    ['OWNER', 'ADMIN', 'ACCOUNTANT'].includes(this.auth.user()?.role ?? ''),
+  );
+  private readonly commandDestroy = inject(DestroyRef);
   tripId = input.required<string>();
   store = inject(PerDiemsService);
   private auth = inject(AuthStore);
   private fb = inject(FormBuilder).nonNullable;
-  summary = signal<PerDiemSuggestion | null>(null);
+  private readonly refresh = signal(0);
+  private readonly summaryState = toSignal(
+    combineLatest([
+      toObservable(this.tripId),
+      toObservable(this.refresh),
+      toObservable(this.auth.company),
+    ]).pipe(switchMap(([id]) => requestState(this.store.trip(id)))),
+  );
+  readonly summary = computed(() => this.summaryState()?.value ?? null);
+  readonly loading = computed(() => this.summaryState()?.loading ?? true);
+  readonly loadError = computed(() => this.summaryState()?.error ?? '');
   error = signal('');
   busy = signal(false);
   private version = 0;
@@ -166,20 +191,8 @@ export class TripPerDiem {
   browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   canRecordDates = ['OWNER', 'ADMIN', 'DISPATCHER'].includes(this.auth.user()?.role ?? '');
   dates = this.fb.group({ start: ['', Validators.required], end: ['', Validators.required] });
-  constructor() {
-    effect(() => {
-      void this.load(this.tripId());
-    });
-  }
-  async load(id = this.tripId()) {
-    const version = ++this.version;
-    this.error.set('');
-    try {
-      const s = await this.store.trip(id);
-      if (version === this.version) this.summary.set(s);
-    } catch (e) {
-      if (version === this.version) this.error.set((e as Error).message);
-    }
+  load() {
+    this.refresh.update((value) => value + 1);
   }
   localDate(value: string, timezone: string) {
     return new Intl.DateTimeFormat(undefined, { timeZone: timezone, dateStyle: 'medium' }).format(
@@ -208,7 +221,11 @@ export class TripPerDiem {
     this.busy.set(true);
     this.error.set('');
     try {
-      await this.store.generate(this.tripId(), true, this.includeRejected);
+      await firstValueFrom(
+        this.store
+          .generate(this.tripId(), true, this.includeRejected)
+          .pipe(takeUntilDestroyed(this.commandDestroy)),
+      );
       this.generateOpen = false;
       this.includeRejected = false;
       await this.load();
@@ -237,10 +254,14 @@ export class TripPerDiem {
     this.error.set('');
     try {
       const v = this.dates.getRawValue();
-      await this.store.actualDates(
-        this.tripId(),
-        new Date(v.start).toISOString(),
-        new Date(v.end).toISOString(),
+      await firstValueFrom(
+        this.store
+          .actualDates(
+            this.tripId(),
+            new Date(v.start).toISOString(),
+            new Date(v.end).toISOString(),
+          )
+          .pipe(takeUntilDestroyed(this.commandDestroy)),
       );
       this.datesOpen = false;
       await this.load();

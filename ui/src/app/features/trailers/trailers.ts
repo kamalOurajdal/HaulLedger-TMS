@@ -1,21 +1,35 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { bindRemoteFilters } from '../../data-access/http/remote-filters';
-import { SHARED } from '../../shared/components/ui';
-import { RECORD_CONTEXT } from '../../shared/utils/record-context';
-import { TrailersService } from './trailers.service';
-
+import {
+  Subject,
+  combineLatest,
+  debounceTime,
+  distinctUntilChanged,
+  shareReplay,
+  startWith,
+  switchMap,
+} from 'rxjs';
+import { AuthStore } from '../../core/auth/auth-store';
 import { ASSET_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
+import { RemotePageState } from '../../shared/components/remote-page-state';
+import { SHARED } from '../../shared/components/ui';
+import { financialSummary } from '../../shared/utils/financial-summary';
+import { requestState } from '../../shared/utils/request-state';
+import { recordLabel } from '../../shared/utils/view-rows';
+import { Trailer } from './trailers.models';
+import { TrailersService } from './trailers.service';
+
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: TrailersService }],
   selector: 'app-trailers',
   imports: [
+    RemotePageState,
     CommonModule,
     FormsModule,
     RouterLink,
@@ -27,39 +41,81 @@ import { ActionsService } from '../../core/services/actions.service';
   templateUrl: './trailers.html',
 })
 export class Trailers {
-  private remoteFilters = bindRemoteFilters(() => ({
-    search: this.query(),
-    status: this.status()?.toUpperCase().replaceAll(' ', '_'),
-  }));
+  readonly recordLabel = recordLabel;
   data = inject(TrailersService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  readonly columnFilter = signal('');
+  private readonly filtersQuery = computed(() => ({
+    ...{
+      search: this.query(),
+      status: this.status()?.toUpperCase().replaceAll(' ', '_'),
+    },
+    columnFilters: this.columnFilter(),
+  }));
+  private readonly filters$ = toObservable(this.filtersQuery).pipe(
+    debounceTime(350),
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+  readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
+  private readonly refreshChanges = toObservable(this.refreshTick);
+  readonly listState = toSignal(
+    combineLatest([this.filters$, this.companyChanges]).pipe(
+      switchMap(([query]) =>
+        combineLatest([
+          this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
+          this.refreshChanges,
+        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
+      ),
+    ),
+  );
+  readonly statsState = toSignal(
+    combineLatest([this.filters$, toObservable(this.refreshTick), this.companyChanges]).pipe(
+      switchMap(([query]) => requestState(this.data.stats(query))),
+    ),
+  );
+  readonly loading = computed(() => this.listState()?.loading ?? true);
+  readonly error = computed(() => this.listState()?.error ?? '');
+  readonly meta = computed(
+    () => this.listState()?.value?.meta ?? { page: 1, pageSize: 10, total: 0, totalPages: 0 },
+  );
+  readonly statistics = computed(() => this.statsState()?.value);
+  readonly statsError = computed(() => this.statsState()?.error ?? '');
+  readonly statsLoading = computed(() => this.statsState()?.loading ?? true);
+  readonly financials = computed(() => this.listState()?.value?.financials ?? {});
+  readonly readTrailers = computed<Trailer[]>(() => this.listState()?.value?.data ?? []);
+  readEntityFinance(kind: 'truck' | 'trailer' | 'driver', id: string) {
+    return financialSummary(this.financials()[kind + ':' + id]);
+  }
+
   a = inject(ActionsService);
   query = signal('');
   status = signal('');
   statuses = [...ASSET_STATUSES];
   cards = computed(() =>
-    this.data.trailers().map((trailer) => {
-      const trip = this.data
-        .trips()
-        .find(
-          (candidate) =>
-            candidate.trailerId === trailer.id &&
-            ['IN_PROGRESS', 'DISPATCHED'].includes(candidate.status),
-        );
+    this.readTrailers().map((trailer) => {
+      const trip = trailer.trip_trailer?.find((candidate) =>
+        ['IN_PROGRESS', 'DISPATCHED'].includes(candidate.status),
+      );
       return {
         ...trailer,
-        truck: this.data.label(trip?.truckId, 'truck'),
-        driver: this.data.label(trip?.driverId, 'driver'),
+        truck: this.recordLabel(trip?.truck),
+        driver: this.recordLabel(trip?.driver),
         tripId: trip?.id || '',
         tripNumber: trip?.tripNumber || '',
-        finance: this.data.entityFinance('trailer', trailer.id),
+        finance: this.readEntityFinance('trailer', trailer.id),
         inspectionDue: Date.parse(trailer.inspectionExpiration ?? '') <= Date.now(),
       };
     }),
   );
   filtered = computed(() => this.cards());
-  assigned = computed(
-    () => this.data.trailers().filter((trailer) => trailer.status === 'IN_TRANSIT').length,
-  );
-  profit = computed(() => this.cards().reduce((sum, trailer) => sum + trailer.finance.profit, 0));
-  inspectionsDue = computed(() => this.cards().filter((trailer) => trailer.inspectionDue).length);
 }

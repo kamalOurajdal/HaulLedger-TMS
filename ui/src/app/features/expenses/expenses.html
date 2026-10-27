@@ -1,3 +1,4 @@
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <app-page-header
   title="Expenses"
   subtitle="One financial ledger for every cost of keeping your fleet moving."
@@ -6,11 +7,26 @@
     <i class="pi pi-plus"></i>Add Expense
   </button></app-page-header
 >
+@if (statsError()) {
+  <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
+}
+
 <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  <app-stat label="Recorded expenses" [value]="total() | currency" /><app-stat
-    label="Driver adjustments pending"
-    [value]="adjustments() | currency"
-  /><app-stat label="Missing receipts" [value]="'' + missing()" />
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat label="Recorded expenses" [value]="stats['total'] | currency" />
+  }
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat label="Driver adjustments pending" [value]="stats['adjustments'] | currency" />
+  }
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat label="Missing receipts" [value]="'' + stats['missing']" />
+  }
 </div>
 <section
   class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
@@ -34,9 +50,9 @@
       ariaLabel="Category"
       [showClear]="true"
     /><p-select
-      remoteOptions="trucks"
+      [remoteOptions]="trucksOptionsRequest"
       [filter]="true"
-      [options]="data.trucks()"
+      [options]="readTrucks()"
       optionLabel="name"
       optionValue="id"
       [ngModel]="truck()"
@@ -45,9 +61,9 @@
       ariaLabel="Truck"
       [showClear]="true"
     /><p-select
-      remoteOptions="trips"
+      [remoteOptions]="tripsOptionsRequest"
       [filter]="true"
-      [options]="data.trips()"
+      [options]="readTrips()"
       optionLabel="id"
       optionValue="id"
       [ngModel]="trip()"
@@ -57,8 +73,18 @@
       [showClear]="true"
     />
   </div>
-  <app-data-table [rows]="filtered()" [columns]="columns" />
+  <app-data-table
+    [loading]="loading()"
+    [serverFiltered]="true"
+    [filterOptions]="filterOptions()"
+    (filterOpened)="openFilter($event)"
+    (columnFilters)="columnFilter.set($event)"
+    [rows]="filtered()"
+    [columns]="columns"
+  />
 </section>
 <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
   Fuel purchases and maintenance services link to this ledger. Each transaction is counted once.
 </p>
+
+<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

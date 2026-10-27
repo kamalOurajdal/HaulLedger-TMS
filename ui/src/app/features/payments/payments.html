@@ -1,11 +1,20 @@
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <app-page-header
   title="Payments"
   subtitle="Track customer receipts and partial payments against invoices."
   eyebrow="FINANCE"
   ><button pButton (click)="a.open('Record Payment')">Record Payment</button></app-page-header
 >
+@if (statsError()) {
+  <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
+}
+
 <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  <app-stat label="Received" [value]="total() | currency" />
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat label="Received" [value]="stats['total'] | currency" />
+  }
 </div>
 <section
   class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
@@ -21,5 +30,15 @@
       (ngModelChange)="query.set($event)"
     /><a routerLink="/invoices">View invoices and balances <i class="pi pi-arrow-right"></i></a>
   </div>
-  <app-data-table [rows]="rows()" [columns]="columns" />
+  <app-data-table
+    [loading]="loading()"
+    [serverFiltered]="true"
+    [filterOptions]="filterOptions()"
+    (filterOpened)="openFilter($event)"
+    (columnFilters)="columnFilter.set($event)"
+    [rows]="rows()"
+    [columns]="columns"
+  />
 </section>
+
+<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

@@ -1,16 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { compact, decimalString, iso } from '../../../shared/forms/input-values';
-import { RECORD_CONTEXT } from '../../../shared/utils/record-context';
-import { PerDiemsService } from '../../per-diems/per-diems.service';
-import {
-  DriverPerDiemPolicyForm,
-  driverPolicyGroup,
-  driverPolicyValue,
-} from '../../per-diems/policy-forms';
-import { DriversService } from '../drivers.service';
-
+import { firstValueFrom } from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth-store';
 import {
   DRIVER_STATUSES,
   ENGAGEMENT_TYPES,
@@ -18,24 +11,84 @@ import {
 } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { PAY_METHOD_LABELS } from '../../../core/utils/driver';
+import { ApiRecord } from '../../../data-access/http/api-types';
+import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { FormFields, FormSection, options } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { CreateDriverInput, DriverPayMethod, DriverStatus } from '../drivers.models';
+import { compact, decimalString, iso } from '../../../shared/forms/input-values';
+import { requestState } from '../../../shared/utils/request-state';
+import { PerDiemsService } from '../../per-diems/per-diems.service';
+import {
+  DriverPerDiemPolicyForm,
+  driverPolicyGroup,
+  driverPolicyValue,
+} from '../../per-diems/policy-forms';
+import {
+  CreateDriverInput,
+  Driver,
+  DriverDefaults,
+  DriverPayMethod,
+  DriverStatus,
+} from '../drivers.models';
+import { DriversService } from '../drivers.service';
+
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: DriversService }],
   selector: 'app-driver-form',
-  imports: [CommonModule, FormFields, FormShell, DriverPerDiemPolicyForm],
+  imports: [
+    LoadingSkeleton,
+    ErrorState,
+    CommonModule,
+    FormFields,
+    FormShell,
+    DriverPerDiemPolicyForm,
+  ],
   templateUrl: './driver-form.html',
 })
 export class DriverForm {
+  readonly canManage = computed(() =>
+    ['OWNER', 'ADMIN', 'ACCOUNTANT'].includes(this.auth.user()?.role ?? ''),
+  );
+  private readonly commandDestroy = inject(DestroyRef);
   policyStore = inject(PerDiemsService);
+  private readonly dialogActions = inject(ActionsService);
   data = inject(DriversService);
+  readonly editRecord = this.dialogActions.title().startsWith('Edit ')
+    ? toSignal(requestState(this.data.get(this.dialogActions.context)))
+    : undefined;
+  readonly initializing = computed(() => this.editRecord?.()?.loading ?? false);
+  readonly initializationError = computed(() => this.editRecord?.()?.error ?? '');
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  readonly financials = computed<Record<string, ApiRecord>>(
+    () => this.editRecord?.()?.value?.financials ?? {},
+  );
+  readonly readDrivers = computed<Driver[]>(() =>
+    this.editRecord?.()?.value ? [this.editRecord?.()?.value as Driver] : [],
+  );
+  readonly readDriverDefaults = computed<DriverDefaults>(() => ({
+    defaultReimbursementPercent: this.auth.company()?.defaultReimbursementPercent ?? '100',
+    defaultDeductionPercent: this.auth.company()?.defaultDeductionPercent ?? '100',
+    complianceWarningDays: this.auth.company()?.complianceWarningDays ?? 60,
+  }));
+  readGetDriver(id: string) {
+    return this.readDrivers().find((d) => d.id === id);
+  }
+
   actions = inject(ActionsService);
-  fb = inject(FormBuilder).nonNullable;
-  existing = this.data.getDriver(this.actions.context);
+  private readonly policyBuilder = inject(FormBuilder);
+  fb = this.policyBuilder.nonNullable;
+  existing = this.readGetDriver(this.actions.context);
   d = this.existing;
-  defaults = this.data.driverDefaults();
+  defaults = this.readDriverDefaults();
   form = this.fb.group({
     firstName: [this.d?.firstName || '', Validators.required],
     lastName: [this.d?.lastName || '', Validators.required],
@@ -174,11 +227,36 @@ export class DriverForm {
         defaultPayRate: decimalString(v.defaultPayRate, 4),
         defaultReimbursementPercent: decimalString(v.defaultReimbursementPercent),
         defaultDeductionPercent: decimalString(v.defaultDeductionPercent),
-        perDiemConfig: this.policyStore.canManage()
-          ? driverPolicyValue(v.perDiemConfig)
-          : undefined,
+        perDiemConfig: this.canManage() ? driverPolicyValue(v.perDiemConfig) : undefined,
       });
-      this.d ? await this.data.updateDriver(this.d.id, row) : await this.data.createDriver(row);
+      this.d
+        ? await firstValueFrom(
+            this.data.updateDriver(this.d.id, row).pipe(takeUntilDestroyed(this.commandDestroy)),
+          )
+        : await firstValueFrom(
+            this.data.createDriver(row).pipe(takeUntilDestroyed(this.commandDestroy)),
+          );
     }, 'Driver saved.');
   }
+  private readonly hydrate = effect(() => {
+    const record = this.editRecord?.()?.value;
+    if (record) {
+      this.existing = record;
+      this.d = record;
+      this.form.patchValue({
+        ...record,
+        hireDate: this.dateValue(record.hireDate),
+        cdlExpiration: this.dateValue(record.cdlExpiration),
+        medicalCardExpiration: this.dateValue(record.medicalCardExpiration),
+        defaultPayRate: Number(record.defaultPayRate ?? 0),
+        defaultReimbursementPercent: Number(record.defaultReimbursementPercent ?? 100),
+        defaultDeductionPercent: Number(record.defaultDeductionPercent ?? 100),
+      } as unknown as Parameters<typeof this.form.patchValue>[0]);
+      this.form.setControl(
+        'perDiemConfig',
+        driverPolicyGroup(this.policyBuilder, record.perDiemConfig ?? undefined),
+      );
+      this.form.markAsPristine();
+    }
+  });
 }

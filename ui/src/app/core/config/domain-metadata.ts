@@ -87,6 +87,6 @@ export const STATUS_CONFIG: Record<string, StatusMetadata> = Object.fromEntries(
 );
 export function statusMetadata(value: string): StatusMetadata {
   return (
-    STATUS_CONFIG[value.toUpperCase().replaceAll(' ', '_')] || { label: value, tone: 'neutral' }
+    STATUS_CONFIG[value?.toUpperCase().replaceAll(' ', '_')] || { label: value, tone: 'neutral' }
   );
 }

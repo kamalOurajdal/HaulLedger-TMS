@@ -1,0 +1,65 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ExpensesService } from './expenses.service';
+describe('ExpensesService HTTP ownership', () => {
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }),
+  );
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  it('returns cold pages and preserves all screen filters', () => {
+    const service = TestBed.inject(ExpensesService),
+      http = TestBed.inject(HttpTestingController);
+    const query = {
+      search: 'Acme',
+      tab: 'Available',
+      status: 'ACTIVE',
+      origin: 'Dallas',
+      destination: 'Austin',
+      dateFrom: '2026-10-01',
+      dateTo: '2026-10-26',
+      page: 2,
+      pageSize: 25,
+    };
+    const result = service.list(query);
+    http.expectNone((request) => request.url.endsWith('/workspace/expenses'));
+    const next = vi.fn();
+    result.subscribe(next);
+    const request = http.expectOne((request) => request.url.endsWith('/workspace/expenses'));
+    for (const [key, value] of Object.entries(query))
+      expect(request.request.params.get(key)).toBe(String(value));
+    const page = {
+      data: [{ id: 'record-1', amount: '123.450', notes: null }],
+      meta: { page: 2, pageSize: 25, total: 26, totalPages: 2 },
+    };
+    request.flush(page);
+    expect(next).toHaveBeenCalledWith(page);
+  });
+  it('requests stats separately, omitting only pagination', () => {
+    const service = TestBed.inject(ExpensesService);
+    service.stats({ search: 'Acme', page: 3, pageSize: 10 }).subscribe();
+    const request = TestBed.inject(HttpTestingController).expectOne((request) =>
+      request.url.endsWith('/workspace/expenses/stats'),
+    );
+    expect(request.request.params.keys()).toEqual(['search']);
+    request.flush({ total: 42 });
+  });
+  it('fetches only its parent record and financials, without loading related tabs', () => {
+    const next = vi.fn();
+    TestBed.inject(ExpensesService).get('record-1').subscribe(next);
+    const request = TestBed.inject(HttpTestingController).expectOne((request) =>
+      request.url.endsWith('/workspace/expenses/record-1'),
+    );
+    request.flush({
+      data: { id: 'record-1', notes: null },
+      financials: { 'expenses:record-1': { revenue: '1200.50' } },
+    });
+    expect(next).toHaveBeenCalledWith({
+      id: 'record-1',
+      notes: null,
+      financials: { 'expenses:record-1': { revenue: '1200.50' } },
+    });
+  });
+});

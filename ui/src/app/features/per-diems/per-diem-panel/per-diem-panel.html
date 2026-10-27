@@ -1,3 +1,4 @@
+<app-error-state *ngIf="readError()" [message]="readError()" (retry)="load()" />
 @if (showSummary()) {
   <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
     <app-stat
@@ -21,7 +22,7 @@
         ><p-select
           inputId="per-diem-driver"
           name="driver"
-          remoteOptions="drivers"
+          [remoteOptions]="driverOptionsRequest"
           [filter]="true"
           [options]="driverOptions()"
           optionLabel="label"
@@ -38,9 +39,9 @@
         ><p-select
           inputId="per-diem-trip"
           name="trip"
-          remoteOptions="trips"
+          [remoteOptions]="tripOptionsRequest"
           [filter]="true"
-          [options]="data.trips()"
+          [options]="trips()"
           optionLabel="tripNumber"
           optionValue="id"
           [(ngModel)]="trip"
@@ -94,32 +95,30 @@
         placeholder="Driver or trip"
       />
     </div>
-    <button pButton type="submit" severity="secondary" [disabled]="store.loading()">
-      Apply filters
-    </button>
+    <button pButton type="submit" severity="secondary" [disabled]="loading()">Apply filters</button>
   </form>
   <div class="flex flex-wrap gap-3 items-center p-4">
     <button
       pButton
       severity="secondary"
       (click)="review(selected)"
-      [disabled]="!selected.length || store.loading()"
+      [disabled]="!selected.length || loading()"
     >
       Review selected ({{ selected.length }})
     </button>
-    @if (store.canManage()) {
+    @if (canManage()) {
       <button pButton (click)="manual()">Add manual per diem</button>
     }
-    <button pButton variant="text" (click)="load()" [disabled]="store.busy()">Refresh</button>
+    <button pButton variant="text" (click)="load()" [disabled]="busy()">Refresh</button>
   </div>
-  @if (store.error()) {
-    <p role="alert" class="error-text px-5 pb-4">{{ store.error() }}</p>
+  @if (error()) {
+    <p role="alert" class="error-text px-5 pb-4">{{ error() }}</p>
   }
   <p-table
-    [value]="store.page()?.data || []"
+    [value]="entries()"
     [(selection)]="selected"
     dataKey="id"
-    [loading]="store.loading()"
+    [loading]="loading()"
     [scrollable]="true"
   >
     <ng-template #header
@@ -185,12 +184,14 @@
       </tr></ng-template
     >
   </p-table>
-  <p-paginator
-    [first]="(page - 1) * pageSize"
-    [rows]="pageSize"
-    [totalRecords]="total()"
-    (onPageChange)="page = ($event.page || 0) + 1; load()"
-  />
+  @if (!owned()) {
+    <p-paginator
+      [first]="(page - 1) * pageSize"
+      [rows]="pageSize"
+      [totalRecords]="total()"
+      (onPageChange)="page = ($event.page || 0) + 1; load()"
+    />
+  }
 </section>
 <p class="mt-4 text-sm text-(--muted)">
   HaulLedger tracks company per diem policy. Verify tax treatment separately.
@@ -199,8 +200,8 @@
   header="Per Diem Review"
   [(visible)]="reviewOpen"
   [modal]="true"
-  [closable]="!store.busy()"
-  [closeOnEscape]="!store.busy()"
+  [closable]="!busy()"
+  [closeOnEscape]="!busy()"
   styleClass="w-[min(900px,95vw)]"
 >
   <p class="text-(--muted) mb-4">
@@ -245,12 +246,12 @@
             </td>
             <td class="p-3"><app-status [value]="row.status" /></td>
             <td class="p-3">
-              @if (store.canManage() && !row.settlementId) {
+              @if (canManage() && !row.settlementId) {
                 @if (row.status === 'SUGGESTED') {
                   <button pButton variant="text" (click)="manual(row)">Edit</button>
                 }
                 @if (row.status === 'APPROVED') {
-                  <button pButton variant="text" [disabled]="store.busy()" (click)="revise(row)">
+                  <button pButton variant="text" [disabled]="busy()" (click)="revise(row)">
                     Return to review
                   </button>
                 }
@@ -262,7 +263,7 @@
     </table>
   </div>
   <p class="text-right font-semibold my-5">Total {{ reviewTotal() | currency }}</p>
-  @if (store.canManage() && canReject()) {
+  @if (canManage() && canReject()) {
     <label for="rejection-reason" class="block mb-2">Rejection reason (optional)</label
     ><textarea
       pTextarea
@@ -273,23 +274,23 @@
       rows="2"
     ></textarea>
   }
-  @if (store.error()) {
-    <p class="error-text" role="alert">{{ store.error() }}</p>
+  @if (error()) {
+    <p class="error-text" role="alert">{{ error() }}</p>
   }
   <ng-template #footer
-    ><button pButton severity="secondary" [disabled]="store.busy()" (click)="reviewOpen = false">
+    ><button pButton severity="secondary" [disabled]="busy()" (click)="reviewOpen = false">
       Close
     </button>
-    @if (store.canManage()) {
+    @if (canManage()) {
       <button
         pButton
         severity="danger"
         variant="outlined"
-        [disabled]="!canReject() || store.busy()"
+        [disabled]="!canReject() || busy()"
         (click)="act('reject')"
       >
         Reject selected</button
-      ><button pButton [disabled]="!canApprove() || store.busy()" (click)="act('approve')">
+      ><button pButton [disabled]="!canApprove() || busy()" (click)="act('approve')">
         Approve selected
       </button>
     }
@@ -299,8 +300,8 @@
   [header]="editing ? 'Edit suggested per diem' : 'Manual per diem'"
   [(visible)]="manualOpen"
   [modal]="true"
-  [closable]="!store.busy()"
-  [closeOnEscape]="!store.busy()"
+  [closable]="!busy()"
+  [closeOnEscape]="!busy()"
   styleClass="w-[min(620px,95vw)]"
 >
   <form [formGroup]="form" (ngSubmit)="saveManual()" class="grid gap-4 sm:grid-cols-2">
@@ -310,7 +311,7 @@
         ><p-select
           inputId="manual-driver"
           formControlName="driverId"
-          remoteOptions="drivers"
+          [remoteOptions]="driverOptionsRequest"
           [filter]="true"
           [options]="driverOptions()"
           optionLabel="label"
@@ -323,9 +324,9 @@
         ><p-select
           inputId="manual-trip"
           formControlName="tripId"
-          remoteOptions="trips"
+          [remoteOptions]="tripOptionsRequest"
           [filter]="true"
-          [options]="data.trips()"
+          [options]="trips()"
           optionLabel="tripNumber"
           optionValue="id"
           [showClear]="true"
@@ -390,10 +391,10 @@
         type="button"
         severity="secondary"
         (click)="manualOpen = false"
-        [disabled]="store.busy()"
+        [disabled]="busy()"
       >
         Cancel</button
-      ><button pButton type="submit" [loading]="store.busy()">Save suggestion</button>
+      ><button pButton type="submit" [loading]="busy()">Save suggestion</button>
     </div>
   </form>
 </p-dialog>

@@ -1,27 +1,86 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
+import {
+  combineLatest,
+  debounceTime,
+  distinctUntilChanged,
+  firstValueFrom,
+  shareReplay,
+  startWith,
+  Subject,
+  switchMap,
+  tap,
+} from 'rxjs';
+import { AuthStore } from '../../core/auth/auth-store';
+import { ActionsService } from '../../core/services/actions.service';
+import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
-import { RECORD_CONTEXT } from '../../shared/utils/record-context';
-import type { InboxItem } from './inbox.models';
+import { requestState } from '../../shared/utils/request-state';
+import { InboxItem } from './inbox.models';
 import { InboxService } from './inbox.service';
 
-import { ActionsService } from '../../core/services/actions.service';
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: InboxService }],
   selector: 'app-inbox',
-  imports: [CommonModule, FormsModule, RouterLink, ButtonModule, SkeletonModule, ...SHARED],
+  imports: [
+    RemotePageState,
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    ButtonModule,
+    SkeletonModule,
+    ...SHARED,
+  ],
   templateUrl: './inbox.html',
 })
 export class Inbox {
+  private readonly commandDestroy = inject(DestroyRef);
   data = inject(InboxService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  readonly columnFilter = signal('');
+  private readonly filtersQuery = computed(() => ({ ...{}, columnFilters: this.columnFilter() }));
+  private readonly filters$ = toObservable(this.filtersQuery).pipe(
+    debounceTime(350),
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+  readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
+  private readonly refreshChanges = toObservable(this.refreshTick);
+  readonly listState = toSignal(
+    combineLatest([this.filters$, this.companyChanges]).pipe(
+      switchMap(([query]) =>
+        combineLatest([
+          this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
+          this.refreshChanges,
+        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
+      ),
+    ),
+  );
+  readonly loading = computed(() => this.listState()?.loading ?? true);
+  readonly error = computed(() => this.listState()?.error ?? '');
+  readonly meta = computed(
+    () => this.listState()?.value?.meta ?? { page: 1, pageSize: 10, total: 0, totalPages: 0 },
+  );
+  readonly financials = computed(() => this.listState()?.value?.financials ?? {});
+  readonly readInbox = computed<InboxItem[]>(() => this.listState()?.value?.data ?? []);
+
   a = inject(ActionsService);
   category = signal('All');
-  selected = signal(this.data.inbox()[0]?.id ?? '');
-  loading = signal(false);
+  selected = signal(this.readInbox()[0]?.id ?? '');
+  processing = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
   categories = [
     { name: 'All', icon: 'pi-inbox' },
@@ -32,11 +91,11 @@ export class Inbox {
     { name: 'Processed', icon: 'pi-check-circle' },
   ];
   filtered = computed(() =>
-    this.data.inbox().filter((i) => this.category() === 'All' || this.matches(i, this.category())),
+    this.readInbox().filter((i) => this.category() === 'All' || this.matches(i, this.category())),
   );
-  item = computed(() => this.data.inbox().find((i) => i.id === this.selected()));
+  item = computed(() => this.readInbox().find((i) => i.id === this.selected()));
   count(c: string) {
-    return this.data.inbox().filter((i) => this.matches(i, c)).length;
+    return this.readInbox().filter((i) => this.matches(i, c)).length;
   }
   matches(item: InboxItem, category: string) {
     if (category === 'All') return true;
@@ -81,11 +140,26 @@ export class Inbox {
       (item.extractionResult_inboxItem || []).map((f) => [f.field, f.extractedValue]),
     );
     const id = item.id;
-    this.a.afterSave = async () => await this.data.setInboxStatus(id, 'PROCESSED');
+    this.a.afterSave = async () =>
+      await firstValueFrom(
+        this.data.setInboxStatus(id, 'PROCESSED').pipe(
+          tap(() => this.refresh()),
+          takeUntilDestroyed(this.commandDestroy),
+        ),
+      );
   }
   async confirmField(id: string, field: string) {
+    const extraction = this.readInbox()
+      .find((item) => item.id === id)
+      ?.extractionResult_inboxItem?.find((value) => value.field === field);
+    if (!extraction) return;
     try {
-      await this.data.confirmExtraction(id, field);
+      await firstValueFrom(
+        this.data.confirmExtraction(id, extraction.id, String(extraction.extractedValue)).pipe(
+          tap(() => this.refresh()),
+          takeUntilDestroyed(this.commandDestroy),
+        ),
+      );
     } catch (error) {
       this.a.notify((error as Error).message, 'Confirmation failed', 'error');
     }
@@ -95,7 +169,12 @@ export class Inbox {
   }
   ignore() {
     this.a.confirm('Dismiss this inbox item?', async () => {
-      await this.data.removeInbox(this.selected());
+      await firstValueFrom(
+        this.data.removeInbox(this.selected()).pipe(
+          tap(() => this.refresh()),
+          takeUntilDestroyed(this.commandDestroy),
+        ),
+      );
       this.selected.set(this.filtered()[0]?.id || '');
       this.a.notify('Item removed from inbox.');
     });

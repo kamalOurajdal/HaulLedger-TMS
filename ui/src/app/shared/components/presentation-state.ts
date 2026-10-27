@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { SkeletonModule } from 'primeng/skeleton';
 import { ButtonModule } from 'primeng/button';
+import { SkeletonModule } from 'primeng/skeleton';
 
 export type SkeletonLayout = 'list' | 'detail' | 'dashboard' | 'cards' | 'form' | 'table' | 'card';
 
@@ -39,7 +39,9 @@ export type SkeletonLayout = 'list' | 'detail' | 'dashboard' | 'cards' | 'form' 
         </div>
       } @else if (layout() === 'form') {
         <div class="flex gap-3 mb-6">
-          @for (tab of tabs; track tab) { <p-skeleton width="5rem" height="2rem" /> }
+          @for (tab of tabs; track tab) {
+            <p-skeleton width="5rem" height="2rem" />
+          }
         </div>
         <div class="form-grid">
           @for (field of fields; track field) {
@@ -66,7 +68,9 @@ export type SkeletonLayout = 'list' | 'detail' | 'dashboard' | 'cards' | 'form' 
       } @else {
         @if (layout() === 'detail') {
           <div class="panel panel-pad flex flex-wrap gap-4 mb-5">
-            @for (tab of tabs; track tab) { <p-skeleton width="7rem" height="2.5rem" /> }
+            @for (tab of tabs; track tab) {
+              <p-skeleton width="7rem" height="2.5rem" />
+            }
           </div>
         }
         <div class="panel">
@@ -108,8 +112,16 @@ export class LoadingSkeleton {
         <p class="mt-1 text-sm wrap-anywhere">{{ message() }}</p>
       </div>
       @if (retryable()) {
-        <button pButton type="button" severity="secondary" variant="outlined"
-          [disabled]="busy()" (click)="retry.emit()">Retry</button>
+        <button
+          pButton
+          type="button"
+          severity="secondary"
+          variant="outlined"
+          [disabled]="busy()"
+          (click)="retry.emit()"
+        >
+          Retry
+        </button>
       }
     </div>
   `,

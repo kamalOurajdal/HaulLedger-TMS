@@ -6,9 +6,8 @@ import { perDiemsFormSections } from '../../features/per-diems/per-diems.form-fi
 import { trailersFormSections } from '../../features/trailers/trailers.form-fields';
 import { trucksFormSections } from '../../features/trucks/trucks.form-fields';
 import { vendorsFormSections } from '../../features/vendors/vendors.form-fields';
-import { RecordRelations } from '../utils/record-relations';
 import { FormSection } from './form-fields';
-const sections: Record<string, (data: RecordRelations) => FormSection[]> = {
+const sections: Record<string, () => FormSection[]> = {
   'Add Truck': trucksFormSections,
   'Edit Truck': trucksFormSections,
   'Add Trailer': trailersFormSections,
@@ -22,6 +21,6 @@ const sections: Record<string, (data: RecordRelations) => FormSection[]> = {
   'Assign Existing Load': loadsFormSections,
   'Upload Document': documentsFormSections,
 };
-export function actionSections(type: string, data: RecordRelations) {
-  return sections[type]?.(data) ?? [];
+export function actionSections(type: string) {
+  return sections[type]?.() ?? [];
 }

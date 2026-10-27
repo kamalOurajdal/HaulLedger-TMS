@@ -6,8 +6,7 @@
     ><input pInputText id="category-name" name="name" [(ngModel)]="draft().name" />
   </div>
   <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
-    Parent: {{ draft().parentId ? data.label(draft().parentId, 'category') : 'Top level' }} · System
-    key:
+    Parent: {{ draft().parentId ? draft().parentId : 'Top level' }} · System key:
     {{ systemKey() || 'None' }}
   </p>
   @if (error()) {

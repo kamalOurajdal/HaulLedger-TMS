@@ -1,13 +1,20 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { combineLatest, firstValueFrom, switchMap } from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth-store';
+import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
+import { requestState } from '../../../shared/utils/request-state';
 import { PerDiemsService } from '../per-diems.service';
 const imports = [
   CommonModule,
+  LoadingSkeleton,
+  ErrorState,
   ReactiveFormsModule,
   ButtonModule,
   InputNumberModule,
@@ -25,7 +32,9 @@ const percentValidators = [Validators.required, Validators.min(0), Validators.ma
       separately.
     </p>
     @if (loading()) {
-      <p role="status">Loading policy…</p>
+      <app-loading-skeleton layout="card" />
+    } @else if (loadError()) {
+      <app-error-state [message]="loadError()" (retry)="load()" />
     } @else {
       <form [formGroup]="form" (ngSubmit)="save()" class="space-y-6">
         <label class="flex items-center gap-3"
@@ -75,7 +84,7 @@ const percentValidators = [Validators.required, Validators.min(0), Validators.ma
         <p class="text-sm text-(--muted)">
           Changes apply to new suggestions. Existing amounts stay unchanged.
         </p>
-        @if (store.canManage()) {
+        @if (canManage()) {
           <button pButton type="submit" [loading]="saving()">Save Changes</button>
         }
         @if (saved()) {
@@ -89,10 +98,15 @@ const percentValidators = [Validators.required, Validators.min(0), Validators.ma
     }
   </section>`,
 })
-export class CompanyPerDiemPolicyForm implements OnInit {
+export class CompanyPerDiemPolicyForm {
+  readonly canManage = computed(() =>
+    ['OWNER', 'ADMIN', 'ACCOUNTANT'].includes(this.auth.user()?.role ?? ''),
+  );
+  readonly auth = inject(AuthStore);
+  private readonly commandDestroy = inject(DestroyRef);
   store = inject(PerDiemsService);
   private fb = inject(FormBuilder).nonNullable;
-  loading = signal(true);
+
   saving = signal(false);
   error = signal('');
   saved = signal(false);
@@ -118,44 +132,50 @@ export class CompanyPerDiemPolicyForm implements OnInit {
     { key: 'fullDayPercent', label: 'Full day' },
     { key: 'returnDayPercent', label: 'Return day' },
   ];
-  ngOnInit() {
-    void this.load();
-  }
-  async load() {
-    this.loading.set(true);
-    this.error.set('');
-    try {
-      const policy = await this.store.policy();
-      this.form.patchValue({
-        ...policy,
-        defaultDailyRate: Number(policy.defaultDailyRate),
-        departureDayPercent: Number(policy.departureDayPercent),
-        fullDayPercent: Number(policy.fullDayPercent),
-        returnDayPercent: Number(policy.returnDayPercent),
-      });
-      this.timezone = policy.timezone ?? '';
-      if (!this.store.canManage()) this.form.disable();
-    } catch (e) {
-      this.error.set((e as Error).message);
-    } finally {
-      this.loading.set(false);
-    }
+  private readonly refresh = signal(0);
+  private readonly policyState = toSignal(
+    combineLatest([toObservable(this.refresh), toObservable(this.auth.company)]).pipe(
+      switchMap(() => requestState(this.store.policy())),
+    ),
+  );
+  readonly loading = computed(() => this.policyState()?.loading ?? true);
+  readonly loadError = computed(() => this.policyState()?.error ?? '');
+  private readonly populate = effect(() => {
+    const policy = this.policyState()?.value;
+    if (!policy) return;
+    this.form.patchValue({
+      ...policy,
+      defaultDailyRate: Number(policy.defaultDailyRate),
+      departureDayPercent: Number(policy.departureDayPercent),
+      fullDayPercent: Number(policy.fullDayPercent),
+      returnDayPercent: Number(policy.returnDayPercent),
+    });
+    this.timezone = policy.timezone ?? '';
+    this.form.markAsPristine();
+    if (!this.canManage()) this.form.disable();
+  });
+  load() {
+    this.refresh.update((value) => value + 1);
   }
   async save() {
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.saving() || !this.store.canManage()) return;
+    if (this.form.invalid || this.saving() || !this.canManage()) return;
     this.saving.set(true);
     this.error.set('');
     this.saved.set(false);
     try {
       const v = this.form.getRawValue();
-      await this.store.savePolicy({
-        ...v,
-        defaultDailyRate: v.defaultDailyRate.toFixed(2),
-        departureDayPercent: v.departureDayPercent.toFixed(2),
-        fullDayPercent: v.fullDayPercent.toFixed(2),
-        returnDayPercent: v.returnDayPercent.toFixed(2),
-      });
+      await firstValueFrom(
+        this.store
+          .savePolicy({
+            ...v,
+            defaultDailyRate: v.defaultDailyRate.toFixed(2),
+            departureDayPercent: v.departureDayPercent.toFixed(2),
+            fullDayPercent: v.fullDayPercent.toFixed(2),
+            returnDayPercent: v.returnDayPercent.toFixed(2),
+          })
+          .pipe(takeUntilDestroyed(this.commandDestroy)),
+      );
       this.form.markAsPristine();
       this.saved.set(true);
     } catch (e) {

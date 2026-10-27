@@ -1,21 +1,33 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { bindRemoteFilters } from '../../data-access/http/remote-filters';
-import { Column, DataTable } from '../../shared/components/data-table';
-import { SHARED } from '../../shared/components/ui';
-import { RECORD_CONTEXT } from '../../shared/utils/record-context';
-import { VendorsService } from './vendors.service';
-
+import {
+  Subject,
+  combineLatest,
+  debounceTime,
+  distinctUntilChanged,
+  shareReplay,
+  startWith,
+  switchMap,
+} from 'rxjs';
+import { AuthStore } from '../../core/auth/auth-store';
 import { ENTITY_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
+import { Column, DataTable } from '../../shared/components/data-table';
+import { RemotePageState } from '../../shared/components/remote-page-state';
+import { SHARED } from '../../shared/components/ui';
+import { requestState } from '../../shared/utils/request-state';
+import { Vendor } from './vendors.models';
+import { VendorsService } from './vendors.service';
+
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: VendorsService }],
   selector: 'app-vendors',
   imports: [
+    RemotePageState,
     CommonModule,
     FormsModule,
     ButtonModule,
@@ -27,51 +39,70 @@ import { ActionsService } from '../../core/services/actions.service';
   templateUrl: './vendors.html',
 })
 export class Vendors {
-  private remoteFilters = bindRemoteFilters(() => ({
-    search: this.query(),
-    status: this.status()?.toUpperCase().replaceAll(' ', '_'),
-  }));
   data = inject(VendorsService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  readonly columnFilter = signal('');
+  private readonly filtersQuery = computed(() => ({
+    ...{
+      search: this.query(),
+      status: this.status()?.toUpperCase().replaceAll(' ', '_'),
+    },
+    columnFilters: this.columnFilter(),
+  }));
+  private readonly filters$ = toObservable(this.filtersQuery).pipe(
+    debounceTime(350),
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+  readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
+  private readonly refreshChanges = toObservable(this.refreshTick);
+  readonly listState = toSignal(
+    combineLatest([this.filters$, this.companyChanges]).pipe(
+      switchMap(([query]) =>
+        combineLatest([
+          this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
+          this.refreshChanges,
+        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
+      ),
+    ),
+  );
+  readonly loading = computed(() => this.listState()?.loading ?? true);
+  readonly error = computed(() => this.listState()?.error ?? '');
+  readonly meta = computed(
+    () => this.listState()?.value?.meta ?? { page: 1, pageSize: 10, total: 0, totalPages: 0 },
+  );
+  readonly financials = computed(() => this.listState()?.value?.financials ?? {});
+  readonly readVendors = computed<Vendor[]>(() => this.listState()?.value?.data ?? []);
+
   a = inject(ActionsService);
   kind: 'customers' | 'vendors' = 'vendors';
   query = signal('');
   status = signal('');
   title = this.kind.charAt(0).toUpperCase() + this.kind.slice(1);
-  action = this.kind === 'customers' ? 'Add Customer' : 'Add Vendor';
-  subtitle =
-    this.kind === 'customers'
-      ? 'The relationships that turn your miles into revenue.'
-      : 'The people and businesses that keep your fleet moving.';
+  action = 'Add Vendor';
+  subtitle = 'The people and businesses that keep your fleet moving.';
   all = computed(() =>
-    this.kind === 'customers'
-      ? this.data
-          .customers()
-          .map((c) => ({ ...c, ...this.data.repository.financials()['customer:' + c.id] }))
-      : this.data
-          .vendors()
-          .map((v) => ({ ...v, ...this.data.repository.financials()['vendor:' + v.id] })),
+    this.readVendors().map((v) => ({ ...v, ...this.financials()['vendor:' + v.id] })),
   );
   rows = computed(() => this.all());
   statuses() {
     return [...ENTITY_STATUSES];
   }
-  columns: Column[] =
-    this.kind === 'customers'
-      ? [
-          { field: 'name', label: 'Customer', type: 'link', route: '/customers', idField: 'id' },
-          { field: 'type', label: 'Type', type: 'status' },
-          { field: 'mcNumber', label: 'MC #' },
-          { field: 'loads', label: 'Loads', type: 'number' },
-          { field: 'revenue', label: 'Revenue', type: 'money' },
-          { field: 'outstanding', label: 'Outstanding', type: 'money' },
-          { field: 'status', label: 'Status', type: 'status' },
-        ]
-      : [
-          { field: 'name', label: 'Vendor', type: 'link', route: '/vendors', idField: 'id' },
-          { field: 'type', label: 'Type' },
-          { field: 'phone', label: 'Phone' },
-          { field: 'transactions', label: 'Transactions', type: 'number' },
-          { field: 'spend', label: 'Ledger spend', type: 'money' },
-          { field: 'status', label: 'Status', type: 'status' },
-        ];
+  columns: Column[] = [
+    { field: 'name', label: 'Vendor', type: 'link', route: '/vendors', idField: 'id' },
+    { field: 'type', label: 'Type' },
+    { field: 'phone', label: 'Phone' },
+    { field: 'transactions', label: 'Transactions', type: 'number' },
+    { field: 'spend', label: 'Ledger spend', type: 'money' },
+    { field: 'status', label: 'Status', type: 'status' },
+  ];
 }

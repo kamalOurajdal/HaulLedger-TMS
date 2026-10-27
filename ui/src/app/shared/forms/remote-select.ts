@@ -1,35 +1,23 @@
-import { DestroyRef, Directive, inject, input } from '@angular/core';
+import { Directive, inject, input, output } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Select } from 'primeng/select';
-import { ActionsService } from '../../core/services/actions.service';
-import { injectRecordContext } from '../utils/record-context';
+import { catchError, debounceTime, EMPTY, Observable, Subject, switchMap } from 'rxjs';
+import { Page } from '../../data-access/http/api-client';
 @Directive({ selector: 'p-select[remoteOptions]' })
 export class RemoteSelect {
-  remoteOptions = input.required<string>();
-  private select = inject(Select);
-  private recordContext = injectRecordContext();
-  get repository() {
-    return this.recordContext().repository;
-  }
-  private actions = inject(ActionsService);
-  private destroy = inject(DestroyRef);
-  private timer?: ReturnType<typeof setTimeout>;
+  remoteOptions = input.required<(search: string) => Observable<Page<any>>>();
+  optionsLoaded = output<any[]>();
+  private readonly select = inject(Select);
+  private readonly search = new Subject<string>();
   constructor() {
-    const show = this.select.onShow.subscribe(() => this.search(''));
-    const filter = this.select.onFilter.subscribe((event) => this.search(event.filter));
-    this.destroy.onDestroy(() => {
-      show.unsubscribe();
-      filter.unsubscribe();
-      clearTimeout(this.timer);
-    });
-  }
-  private search(query: string) {
-    clearTimeout(this.timer);
-    this.timer = setTimeout(
-      () =>
-        void this.repository
-          .options(this.remoteOptions(), query)
-          .catch((error) => this.actions.notify(error.message, 'Could not load options', 'error')),
-      300,
-    );
+    this.select.onShow.subscribe(() => this.search.next(''));
+    this.select.onFilter.subscribe((event) => this.search.next(event.filter));
+    this.search
+      .pipe(
+        debounceTime(350),
+        switchMap((query) => this.remoteOptions()(query).pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((page) => this.optionsLoaded.emit(page.data));
   }
 }

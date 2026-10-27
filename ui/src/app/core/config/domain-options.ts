@@ -1,4 +1,5 @@
 import { CustomerType } from '../../features/customers/customers.models';
+import { LoadStatus } from '../../features/loads/loads.models';
 import { statusMetadata } from './domain-metadata';
 
 const titleCase = (value: string) =>
@@ -17,15 +18,15 @@ export const labeledOptions = (values: readonly string[]) =>
   });
 
 export const LOAD_STATUSES = [
-  { value: 'DRAFT', label: 'Draft' },
-  { value: 'AVAILABLE', label: 'Available' },
-  { value: 'DISPATCHED', label: 'Dispatched' },
-  { value: 'PICKED_UP', label: 'Picked up' },
-  { value: 'IN_TRANSIT', label: 'In transit' },
-  { value: 'DELIVERED', label: 'Delivered' },
-  { value: 'INVOICED', label: 'Invoiced' },
-  { value: 'PAID', label: 'Paid' },
-  { value: 'CANCELLED', label: 'Cancelled' },
+  { value: LoadStatus.DRAFT, label: 'Draft' },
+  { value: LoadStatus.AVAILABLE, label: 'Available' },
+  { value: LoadStatus.DISPATCHED, label: 'Dispatched' },
+  { value: LoadStatus.PICKED_UP, label: 'Picked up' },
+  { value: LoadStatus.IN_TRANSIT, label: 'In transit' },
+  { value: LoadStatus.DELIVERED, label: 'Delivered' },
+  { value: LoadStatus.INVOICED, label: 'Invoiced' },
+  { value: LoadStatus.PAID, label: 'Paid' },
+  { value: LoadStatus.CANCELLED, label: 'Cancelled' },
 ] as const;
 export const TRIP_STATUSES = [
   { value: 'PLANNED', label: 'Planned' },
@@ -184,7 +185,8 @@ const resourceTypes: Record<string, readonly string[]> = {
 };
 
 export function enumFilterOptions(resource: string, field: string) {
-  if (field === 'status') return [...(resourceStatuses[resource as keyof typeof resourceStatuses] ?? [])];
+  if (field === 'status')
+    return [...(resourceStatuses[resource as keyof typeof resourceStatuses] ?? [])];
   if (field === 'type') return labeledOptions(resourceTypes[resource] ?? []);
   const values = fieldEnums[field];
   return values ? labeledOptions(values) : undefined;

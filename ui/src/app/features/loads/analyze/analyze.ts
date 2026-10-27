@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { firstValueFrom } from 'rxjs';
 import { SHARED } from '../../../shared/components/ui';
-import type { LoadEstimate } from '../loads.models';
+import { LoadEstimate } from '../loads.models';
 import { LoadsService } from '../loads.service';
 @Component({
   selector: 'app-analyzer',
@@ -13,6 +15,7 @@ import { LoadsService } from '../loads.service';
   templateUrl: './analyze.html',
 })
 export class Analyzer {
+  private readonly commandDestroy = inject(DestroyRef);
   private service = inject(LoadsService);
   number = Number;
   origin = '';
@@ -44,14 +47,18 @@ export class Analyzer {
     try {
       const v = this.values;
       this.result.set(
-        await this.service.estimate({
-          rate: Number(v.rate).toFixed(2),
-          loadedMiles: Number(v.loadedMiles).toFixed(2),
-          deadheadMiles: Number(v.deadheadMiles).toFixed(2),
-          fuelCostPerMile: Number(v.fuelCostPerMile).toFixed(2),
-          driverCostPerMile: Number(v.driverCostPerMile).toFixed(2),
-          otherCostPerMile: Number(v.otherCostPerMile).toFixed(2),
-        }),
+        await firstValueFrom(
+          this.service
+            .estimate({
+              rate: Number(v.rate).toFixed(2),
+              loadedMiles: Number(v.loadedMiles).toFixed(2),
+              deadheadMiles: Number(v.deadheadMiles).toFixed(2),
+              fuelCostPerMile: Number(v.fuelCostPerMile).toFixed(2),
+              driverCostPerMile: Number(v.driverCostPerMile).toFixed(2),
+              otherCostPerMile: Number(v.otherCostPerMile).toFixed(2),
+            })
+            .pipe(takeUntilDestroyed(this.commandDestroy)),
+        ),
       );
     } catch (error) {
       this.error.set((error as Error).message);

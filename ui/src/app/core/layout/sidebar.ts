@@ -1,6 +1,8 @@
 import { Component, computed, inject, input, output } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TooltipModule } from 'primeng/tooltip';
+import { catchError, of } from 'rxjs';
 import { InboxService } from '../../features/inbox/inbox.service';
 import { AuthStore } from '../auth/auth-store';
 export const navigation = [
@@ -61,7 +63,10 @@ export const navigation = [
 export class AppSidebar {
   auth = inject(AuthStore);
   data = inject(InboxService);
-  unread = computed(() => this.data.inbox().filter((item) => item.status !== 'PROCESSED').length);
+  private readonly inbox = toSignal(
+    this.data.list({ tab: 'Needs Review', pageSize: 1 }).pipe(catchError(() => of(null))),
+  );
+  unread = computed(() => this.inbox()?.meta.total ?? 0);
   collapsed = input(false);
   navigate = output<void>();
   nav = navigation;

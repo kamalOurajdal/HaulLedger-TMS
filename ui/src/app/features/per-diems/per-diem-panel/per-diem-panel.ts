@@ -1,5 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -10,12 +20,28 @@ import { PaginatorModule } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
+import {
+  Observable,
+  Subject,
+  combineLatest,
+  debounceTime,
+  firstValueFrom,
+  skip,
+  switchMap,
+  takeUntil,
+  tap,
+} from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth-store';
 import { PER_DIEM_STATUSES } from '../../../core/config/domain-options';
 import { SHARED } from '../../../shared/components/ui';
 import { RemoteSelect } from '../../../shared/forms/remote-select';
-import { RECORD_CONTEXT } from '../../../shared/utils/record-context';
+import { requestState } from '../../../shared/utils/request-state';
+import { Driver } from '../../drivers/drivers.models';
+import { DriversService } from '../../drivers/drivers.service';
+import { Trip } from '../../trips/trips.models';
+import { TripsService } from '../../trips/trips.service';
 import { PerDiemEntry, PerDiemStatus } from '../per-diems.models';
-import { PerDiemsService } from '../per-diems.service';
+import { PerDiemPage, PerDiemsService } from '../per-diems.service';
 export function dayString(date: Date | null): string {
   return date
     ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -23,7 +49,6 @@ export function dayString(date: Date | null): string {
 }
 @Component({
   selector: 'app-per-diem-panel',
-  providers: [{ provide: RECORD_CONTEXT, useExisting: PerDiemsService }],
   imports: [
     CommonModule,
     FormsModule,
@@ -43,15 +68,58 @@ export function dayString(date: Date | null): string {
   templateUrl: './per-diem-panel.html',
 })
 export class PerDiemPanel {
+  readonly canManage = computed(() =>
+    ['OWNER', 'ADMIN', 'ACCOUNTANT'].includes(this.auth.user()?.role ?? ''),
+  );
+  readonly auth = inject(AuthStore);
+  readonly destroyRef = inject(DestroyRef);
+  owned = input(false);
+  pageData = input<PerDiemPage>();
+  pageLoading = input(false);
+  pageError = input('');
+  loadPage = output<Record<string, unknown>>();
   driverId = input('');
   tripId = input('');
   showSummary = input(false);
   changed = output<void>();
   store = inject(PerDiemsService);
-  data = this.store;
-  driverOptions = computed(() =>
-    this.data.drivers().map((d) => ({ id: d.id, label: `${d.firstName} ${d.lastName}` })),
+  private readonly queries = new Subject<Record<string, unknown>>();
+  private readonly companyChanges = toObservable(this.auth.company);
+  private readonly listState = toSignal(
+    combineLatest([this.queries.pipe(debounceTime(350)), this.companyChanges]).pipe(
+      switchMap(([query]) => requestState(this.store.list(query))),
+    ),
   );
+  readonly result = computed(() => (this.owned() ? this.pageData() : this.listState()?.value));
+  readonly entries = computed(() => this.result()?.data ?? []);
+  readonly loading = computed(() =>
+    this.owned() ? this.pageLoading() : (this.listState()?.loading ?? true),
+  );
+  readonly readError = computed(() =>
+    this.owned() ? this.pageError() : (this.listState()?.error ?? ''),
+  );
+  readonly error = signal('');
+  readonly busy = signal(false);
+  private readonly driversService = inject(DriversService);
+  private readonly tripsService = inject(TripsService);
+  readonly drivers = signal<Driver[]>([]);
+  readonly trips = signal<Trip[]>([]);
+  readonly driverOptions = computed(() =>
+    this.drivers().map((driver) => ({
+      ...driver,
+      label: driver.firstName + ' ' + driver.lastName,
+    })),
+  );
+  readonly driverOptionsRequest = (search: string) =>
+    this.driversService.list({ search, pageSize: 100 }).pipe(
+      takeUntil(this.companyChanges.pipe(skip(1))),
+      tap((page) => this.drivers.set(page.data)),
+    );
+  readonly tripOptionsRequest = (search: string) =>
+    this.tripsService.list({ search, pageSize: 100 }).pipe(
+      takeUntil(this.companyChanges.pipe(skip(1))),
+      tap((page) => this.trips.set(page.data)),
+    );
   private fb = inject(FormBuilder).nonNullable;
   statuses = [...PER_DIEM_STATUSES];
   driver = '';
@@ -69,7 +137,7 @@ export class PerDiemPanel {
   dialogError = signal('');
   page = 1;
   pageSize = 25;
-  total = computed(() => this.store.page()?.meta.total ?? 0);
+  total = computed(() => this.result()?.meta.total ?? 0);
   form = this.fb.group({
     driverId: ['', Validators.required],
     tripId: [''],
@@ -80,19 +148,28 @@ export class PerDiemPanel {
   });
   constructor() {
     effect(() => {
+      this.auth.company();
+      this.drivers.set([]);
+      this.trips.set([]);
+      this.selected = [];
+      this.reviewRows = [];
+      this.reviewOpen = false;
+      this.manualOpen = false;
+    });
+    effect(() => {
       this.driver = this.driverId();
       this.trip = this.tripId();
       if (this.driver || this.trip) {
         this.from = null;
         this.to = null;
       }
-      void this.load();
+      if (!this.owned()) void this.load();
     });
   }
   load(reset = false) {
     if (reset) this.page = 1;
     this.selected = [];
-    return this.store.load({
+    const query = {
       driverId: this.driverId() || this.driver,
       tripId: this.tripId() || this.trip,
       status: this.status,
@@ -101,10 +178,27 @@ export class PerDiemPanel {
       dateTo: dayString(this.to),
       page: this.page,
       pageSize: this.pageSize,
-    });
+    };
+    if (this.owned()) this.loadPage.emit(query);
+    else this.queries.next(query);
+  }
+  private async mutate(work: () => Observable<unknown>) {
+    if (this.busy()) return false;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await firstValueFrom(work().pipe(takeUntilDestroyed(this.destroyRef)));
+      this.load();
+      return true;
+    } catch (error) {
+      this.error.set((error as Error).message);
+      return false;
+    } finally {
+      this.busy.set(false);
+    }
   }
   summary(status: PerDiemStatus) {
-    return this.store.page()?.summary[status] ?? { count: 0, amount: 0 };
+    return this.result()?.summary?.[status] ?? { count: 0, amount: 0 };
   }
   review(rows: PerDiemEntry[]) {
     this.reviewRows = rows;
@@ -128,7 +222,7 @@ export class PerDiemPanel {
   }
   async act(action: 'approve' | 'reject') {
     if (
-      await this.store.mutate(() =>
+      await this.mutate(() =>
         this.store.review(
           action,
           this.reviewRows.map((r) => r.id),
@@ -141,7 +235,7 @@ export class PerDiemPanel {
     }
   }
   async revise(row: PerDiemEntry) {
-    if (await this.store.mutate(() => this.store.revise(row.id))) {
+    if (await this.mutate(() => this.store.revise(row.id))) {
       this.reviewOpen = false;
       this.changed.emit();
     }
@@ -173,7 +267,7 @@ export class PerDiemPanel {
       percentage: String(v.percentage),
       notes: v.notes,
     };
-    const okay = await this.store.mutate(() =>
+    const okay = await this.mutate(() =>
       this.editing
         ? this.store.edit(this.editing.id, snapshot)
         : this.store.create({
@@ -187,6 +281,6 @@ export class PerDiemPanel {
       this.manualOpen = false;
       this.reviewOpen = false;
       this.changed.emit();
-    } else this.dialogError.set(this.store.error());
+    } else this.dialogError.set(this.error());
   }
 }

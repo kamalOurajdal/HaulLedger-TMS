@@ -1,3 +1,4 @@
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <app-page-header
   title="Drivers"
   subtitle="The people behind every successful delivery."
@@ -8,16 +9,44 @@
     Add driver
   </button>
 </app-page-header>
+@if (statsError()) {
+  <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
+}
+
 <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  <app-stat label="Active drivers" [value]="'' + activeCount()" icon="pi-users" />
-  <app-stat label="On active trips" [value]="'' + onTripCount()" icon="pi-directions" />
-  <app-stat label="Available" [value]="'' + availableCount()" icon="pi-check" />
-  <app-stat
-    label="Compliance attention"
-    [value]="'' + attentionCount()"
-    icon="pi-exclamation-triangle"
-  />
-  <app-stat label="Pending settlements" [value]="'' + pendingSettlements()" [featured]="true" />
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat label="Active drivers" [value]="'' + stats['activeCount']" icon="pi-users" />
+  }
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat label="On active trips" [value]="'' + stats['onTripCount']" icon="pi-directions" />
+  }
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat label="Available" [value]="'' + stats['availableCount']" icon="pi-check" />
+  }
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat
+      label="Compliance attention"
+      [value]="'' + stats['attentionCount']"
+      icon="pi-exclamation-triangle"
+    />
+  }
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat
+      label="Pending settlements"
+      [value]="'' + stats['pendingSettlements']"
+      [featured]="true"
+    />
+  }
 </div>
 <div
   class="table-toolbar standalone-toolbar flex items-center gap-2.5 pt-0 pr-0 pb-5 pl-0 flex-wrap max-[480.01px]:p-3.75 max-[480.01px]:gap-2.5 max-[480.01px]:[&_>_.search-input]:max-w-none max-[480.01px]:[&_>_.search-input]:basis-full max-[480.01px]:[&_>_.p-select]:flex-1 max-[480.01px]:[&_>_.p-select]:min-w-30"
@@ -105,9 +134,14 @@
   class="driver-desktop bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden max-[700.01px]:hidden"
 >
   <app-data-table
+    [loading]="loading()"
+    [serverFiltered]="true"
+    (columnFilters)="columnFilter.set($event)"
     [rows]="filtered()"
     [columns]="columns"
     action="Edit"
     (activate)="a.open('Edit Driver', $event.id)"
   />
 </section>
+
+<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

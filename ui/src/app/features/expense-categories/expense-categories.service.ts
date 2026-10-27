@@ -1,21 +1,33 @@
-import { Injectable } from '@angular/core';
-import { FeatureService } from '../../data-access/http/feature-service';
-import type { CategoryInput, ExpenseCategory } from './expense-categories.models';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { ApiClient, Page } from '../../data-access/http/api-client';
+import { ApiRecord } from '../../data-access/http/api-types';
+import { CategoryInput, ExpenseCategory } from './expense-categories.models';
 
 @Injectable({ providedIn: 'root' })
-export class ExpenseCategoriesService extends FeatureService<ExpenseCategory> {
-  constructor() {
-    super('expense-categories');
+export class ExpenseCategoriesService {
+  private readonly api = inject(ApiClient);
+  list(query: Record<string, unknown> = {}): Observable<Page<ExpenseCategory>> {
+    return this.api.get<Page<ExpenseCategory>>('workspace/expense-categories', query);
   }
+  stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
+    const { page, pageSize, ...filters } = query;
+    return this.api.get<Record<string, number>>('workspace/expense-categories/stats', filters);
+  }
+  get(id: string): Observable<ExpenseCategory & { financials: Record<string, ApiRecord> }> {
+    return this.api
+      .get<{ data: ExpenseCategory; financials: Record<string, ApiRecord> }>(
+        'workspace/expense-categories/' + id,
+      )
+      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+  }
+
   saveCategory(input: CategoryInput, id?: string) {
-    return this.command(id ? 'PATCH' : 'POST', 'expense-categories' + (id ? '/' + id : ''), input);
+    return id
+      ? this.api.patch<ExpenseCategory>('expense-categories/' + id, input)
+      : this.api.post<ExpenseCategory>('expense-categories', input);
   }
-  async swapCategories(a: string, b: string) {
-    const first = this.expenseCategories().find((c) => c.id === a),
-      second = this.expenseCategories().find((c) => c.id === b);
-    if (!first || !second) return;
-    await this.command('POST', 'expense-categories/reorder', {
-      categoryIds: this.expenseCategories().map((c) => (c.id === a ? b : c.id === b ? a : c.id)),
-    });
+  reorder(categoryIds: string[]) {
+    return this.api.post<ExpenseCategory[]>('expense-categories/reorder', { categoryIds });
   }
 }

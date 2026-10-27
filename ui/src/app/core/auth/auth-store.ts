@@ -1,8 +1,9 @@
 import { isPlatformBrowser } from '@angular/common';
 import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { ApiClient } from '../../data-access/http/api-client';
-import type { AuthProfile } from '../../features/auth/auth.models';
-import type { Company as AuthCompany } from '../../features/settings/settings.models';
+import { AuthProfile } from '../../features/auth/auth.models';
+import { Company as AuthCompany } from '../../features/settings/settings.models';
 export type { AuthProfile, User as AuthUser } from '../../features/auth/auth.models';
 export type { Company as AuthCompany } from '../../features/settings/settings.models';
 @Injectable({ providedIn: 'root' })
@@ -31,10 +32,10 @@ export class AuthStore {
       .finally(() => this.initialized.set(true)));
   }
   async reload() {
-    this.profile.set(await this.api.read<AuthProfile>('auth/me'));
+    this.profile.set(await firstValueFrom(this.api.get<AuthProfile>('auth/me')));
   }
   async signin(value: { email: string; password: string; rememberMe: boolean }) {
-    this.profile.set(await this.api.command<AuthProfile>('POST', 'auth/signin', value));
+    this.profile.set(await firstValueFrom(this.api.post<AuthProfile>('auth/signin', value)));
     this.error.set('');
   }
   async signup(value: {
@@ -45,18 +46,18 @@ export class AuthStore {
     password: string;
     termsAccepted: boolean;
   }) {
-    this.profile.set(await this.api.command<AuthProfile>('POST', 'auth/signup', value));
+    this.profile.set(await firstValueFrom(this.api.post<AuthProfile>('auth/signup', value)));
     this.error.set('');
   }
   async logout() {
-    await this.api.command('POST', 'auth/logout', {});
+    await firstValueFrom(this.api.post('auth/logout', {}));
     this.clear();
   }
   clear() {
     this.profile.set(null);
   }
   async updateCompany(value: Partial<AuthCompany>) {
-    const company = await this.api.command<AuthCompany>('PATCH', 'companies/current', value);
+    const company = await firstValueFrom(this.api.patch<AuthCompany>('companies/current', value));
     this.profile.update((p) => (p ? { ...p, company } : p));
   }
 }

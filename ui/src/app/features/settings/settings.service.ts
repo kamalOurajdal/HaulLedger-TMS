@@ -1,19 +1,19 @@
-import { Injectable } from '@angular/core';
-import type { AuthUser } from '../../core/auth/auth-store';
-import type { Page } from '../../data-access/http/api-client';
-import { FeatureService } from '../../data-access/http/feature-service';
-import type { DriverDefaults } from '../drivers/drivers.models';
-import type { Company } from './settings.models';
+import { Injectable, inject } from '@angular/core';
+import { AuthUser } from '../../core/auth/auth-store';
+import { ApiClient, Page } from '../../data-access/http/api-client';
+import { DriverDefaults } from '../drivers/drivers.models';
 
 @Injectable({ providedIn: 'root' })
-export class SettingsService extends FeatureService<Company> {
-  constructor() {
-    super('settings');
-  }
-  async setDriverDefaults(value: DriverDefaults) {
-    await this.auth.updateCompany(value);
+export class SettingsService {
+  private readonly api = inject(ApiClient);
+
+  setDriverDefaults(value: DriverDefaults) {
+    return this.api.patch<import('../settings/settings.models').Company>(
+      'companies/current',
+      value,
+    );
   }
   team() {
-    return this.read<Page<AuthUser>>('users', { pageSize: 100 });
+    return this.api.get<Page<AuthUser>>('users', { pageSize: 100 });
   }
 }

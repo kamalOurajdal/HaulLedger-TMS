@@ -8,10 +8,7 @@ import { routes } from './app.routes';
 import { AuthStore } from './core/auth/auth-store';
 import { navigation } from './core/layout/sidebar';
 import { ApiClient } from './data-access/http/api-client';
-import { PerDiemRepository } from './data-access/http/per-diem.repository';
-import { WorkspaceRepository } from './data-access/http/workspace.repository';
 import { apiFixture } from './testing/api-fixture';
-import { workspaceFixture } from './testing/workspace-fixture';
 // Exercise real route templates, including lazy-loaded PrimeNG components.
 describe('HaulLedger route templates', () => {
   beforeEach(() => {
@@ -35,7 +32,6 @@ describe('HaulLedger route templates', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
-        { provide: WorkspaceRepository, useFactory: workspaceFixture },
         {
           provide: ApiClient,
           useFactory: apiFixture,
@@ -49,14 +45,6 @@ describe('HaulLedger route templates', () => {
             user: signal({ id: 'owner', role: 'OWNER', firstName: 'Alex', lastName: 'Test' }),
             company: signal({ id: 'company-summit', name: 'Summit', onboardingStep: 0 }),
             initials: signal('AT'),
-          },
-        },
-        {
-          provide: PerDiemRepository,
-          useValue: {
-            list: vi.fn().mockResolvedValue({ data: [], meta: { total: 0 }, summary: {} }),
-            effective: vi.fn().mockResolvedValue({ enabled: false, dailyRate: 0 }),
-            trip: vi.fn().mockResolvedValue({ enabled: false, entries: [] }),
           },
         },
         providePrimeNG({ unstyled: true }),
@@ -106,6 +94,8 @@ describe('HaulLedger route templates', () => {
     it(`renders ${url}`, async () => {
       const harness = await RouterTestingHarness.create();
       await harness.navigateByUrl(url);
+      await harness.fixture.whenStable();
+      harness.detectChanges();
       expect(harness.routeNativeElement?.textContent).toContain(heading);
     });
   }
@@ -125,15 +115,18 @@ describe('HaulLedger route templates', () => {
     it(`handles retired route ${url} without loading data`, async () => {
       const harness = await RouterTestingHarness.create(url);
       expect(harness.routeNativeElement?.textContent).toContain("Let's get you back on the road.");
-      expect(TestBed.inject(WorkspaceRepository).route).not.toHaveBeenCalled();
-      expect(TestBed.inject(ApiClient).read).not.toHaveBeenCalled();
+      expect(TestBed.inject(ApiClient).get).not.toHaveBeenCalled();
     });
   }
   it('shows missing-record states', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/loads/missing');
-    expect(harness.routeNativeElement?.textContent).toContain('Load not found');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Record not found');
     await harness.navigateByUrl('/trips/missing');
-    expect(harness.routeNativeElement?.textContent).toContain('Trip not found');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Record not found');
   });
 });

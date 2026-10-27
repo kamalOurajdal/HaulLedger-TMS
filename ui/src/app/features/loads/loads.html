@@ -1,3 +1,4 @@
+<!-- <app-remote-page-state [error]="error()" (retry)="refresh()" /> -->
 <app-page-header
   title="Loads"
   subtitle="Manage customer freight and dispatch it when your operation is ready."
@@ -8,11 +9,11 @@
     type="button"
     severity="secondary"
     variant="outlined"
-    (click)="data.repository.refresh()"
-    [disabled]="data.repository.loading()"
+    (click)="refresh()"
+    [disabled]="loading()"
     aria-label="Refresh records"
   >
-    @if (data.repository.loading()) {
+    @if (loading()) {
       <i class="pi pi-spinner pi-spin"></i>
     } @else {
       <i class="pi pi-refresh" aria-hidden="true"></i>
@@ -23,49 +24,43 @@
     <i class="pi pi-sparkles"></i>
     Analyze a load
   </a>
-  <button pButton (click)="actions.open('New Load')">
+  <button pButton (click)="actionsService.open('New Load')">
     <i class="pi pi-plus"></i>New Load
   </button></app-page-header
 >
+
 <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  <app-stat
-    label="Dispatched loads"
-    [value]="active().toString()"
-    note="Assigned to physical trips"
-    icon="pi-directions"
-  /><app-stat
-    label="Delivered on this page"
-    [value]="delivered().toString()"
-    icon="pi-check-circle"
-  /><app-stat
-    label="Revenue"
-    [value]="revenue() | currency: 'USD' : 'symbol' : '1.0-0'"
-    note="Loads on this page"
-  /><app-stat
-    label="Avg revenue / estimated mile"
-    [value]="rpm() | currency"
-    note="Commercial route estimate"
-    icon="pi-map"
-  />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Dispatched loads"
+      [value]="statistics()?.active"
+      note="Assigned to physical trips"
+      icon="pi-directions"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Delivered loads"
+      [value]="statistics()?.delivered"
+      icon="pi-check-circle"
+    />
+  
+    <app-stat
+      [loading]="statsLoading()"
+      label="Revenue"
+      [value]="statistics()?.revenue | currency: 'USD' : 'symbol' : '1.0-0'"
+      note="Filtered loads"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Avg revenue / estimated mile"
+      [value]="statistics()?.rpm | currency"
+      note="Commercial route estimate"
+      icon="pi-map"
+    />
 </div>
 <section
-  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0"
+  class="bg-(--surface) overflow-hidden [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0"
 >
-  <p-tabs [value]="tab()" (valueChange)="tab.set($event?.toString() || 'All')"
-    ><p-tablist>
-      @for (item of tabs; track item) {
-        <p-tab [value]="item"
-          >{{ item }}
-          @if (item === 'All') {
-            <span
-              class="count-badge [border-width:1px] border-solid border-(--border) rounded-sm pt-0 pr-1.25 pb-0 pl-1.25 text-xs text-(--muted) font-medium bg-(--surface-alt) min-w-4.5 text-center"
-              >{{ data.loads().length }}</span
-            >
-          }
-        </p-tab>
-      }
-    </p-tablist></p-tabs
-  >
   <div
     class="flex items-center justify-between gap-2.5 pt-4.5 pr-5 pb-4.5 pl-5 flex-wrap max-[480.01px]:p-3.75 max-[480.01px]:gap-2.5 max-[480.01px]:[&_>_.search-input]:max-w-none max-[480.01px]:[&_>_.search-input]:basis-full max-[480.01px]:[&_>_.p-select]:flex-1 max-[480.01px]:[&_>_.p-select]:min-w-30"
   >
@@ -88,13 +83,22 @@
         pButton
         variant="outlined"
         severity="secondary"
-        (click)="actions.open('Upload Document')"
+        (click)="actionsService.open('Upload Document')"
       >
         <i class="pi pi-upload"></i>Import</button
-      ><button pButton variant="outlined" severity="secondary" (click)="actions.export('Loads')">
+      ><button pButton variant="outlined" severity="secondary" (click)="actionsService.export('Loads')">
         <i class="pi pi-download"></i>Export
       </button>
     </div>
   </div>
-  <app-load-table [loads]="filtered()" />
+  <app-load-table
+    [loading]="loading()"
+    [serverPaged]="true"
+    [meta]="meta()"
+    [filterOptions]="filterOptions()"
+    (filterOpened)="openFilter($event)"
+    (columnFilters)="columnFilter.set($event)"
+    (pageChange)="pageChanges.next($event)"
+    [loads]="filtered()"
+  />
 </section>

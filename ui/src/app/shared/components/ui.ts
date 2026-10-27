@@ -1,17 +1,19 @@
-import { statusMetadata } from '../../core/config/domain-metadata';
-import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { TableModule } from 'primeng/table';
-import { SelectModule } from 'primeng/select';
-import { InputTextModule } from 'primeng/inputtext';
 import { DatePickerModule } from 'primeng/datepicker';
-import { TabsModule } from 'primeng/tabs';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
-import { TooltipModule } from 'primeng/tooltip';
 import { SkeletonModule } from 'primeng/skeleton';
+import { TableModule } from 'primeng/table';
+import { TabsModule } from 'primeng/tabs';
+import { TooltipModule } from 'primeng/tooltip';
+import { statusMetadata } from '../../core/config/domain-metadata';
+import { ErrorState, LoadingSkeleton } from './presentation-state';
+import { RelatedPanel } from './related-panel';
 export const UI = [
   CommonModule,
   FormsModule,
@@ -28,12 +30,17 @@ export const UI = [
 ];
 @Component({
   selector: 'app-page-header',
+  imports: [SkeletonModule],
   template: `<div class="page-heading flex flex-wrap items-start justify-between gap-5 mb-6">
     <div class="min-w-0 flex-1 basis-80">
       <div class="eyebrow text-xs font-semibold tracking-wide text-(--muted) mb-2 empty:hidden">
         {{ eyebrow() }}
       </div>
-      <h1 class="wrap-anywhere">{{ title() }}</h1>
+      @if (loading()) {
+        <p-skeleton width="100%" height="2.25rem" />
+      } @else {
+        <h1 class="wrap-anywhere">{{ title() }}</h1>
+      }
       @if (subtitle()) {
         <p class="mt-2 max-w-180 text-base leading-relaxed text-(--muted)">{{ subtitle() }}</p>
       }
@@ -47,37 +54,46 @@ export class PageHeader {
   title = input('');
   subtitle = input('');
   eyebrow = input('');
+  loading = input(false);
 }
 @Component({
   selector: 'app-stat',
-  template: `<div
-    class="stat h-full min-w-0 rounded-xl border border-(--border) bg-(--surface) p-5 shadow-(--shadow) [&.featured]:bg-(--accent-soft) [&.featured]:border-(--accent)/25"
-    [class.featured]="featured()"
-  >
-    <div
-      class="stat-label flex items-start justify-between gap-3 text-sm font-medium leading-normal text-(--muted) [&_i]:shrink-0 [&_i]:pt-1 [&_i]:text-(--accent)"
-    >
-      {{ label() }} <i aria-hidden="true" [class]="'pi ' + icon()"></i>
-    </div>
-    <div
-      class="stat-value my-3 text-[1.875rem] font-semibold leading-tight tracking-tight text-(--heading) tabular-nums wrap-anywhere in-[.featured]:text-(--accent)"
-    >
-      {{ value() }}
-    </div>
-    <div
-      class="stat-note text-xs leading-relaxed text-(--muted) [&_.pi]:mr-1"
-      [class.positive]="positive()"
-    >
-      @if (positive()) {
-        <i aria-hidden="true" class="pi pi-arrow-up-right"></i>
-      }
-      {{ note() }}
-    </div>
-  </div>`,
+  imports: [SkeletonModule],
+  template: `
+    @if (loading()) {
+      <p-skeleton borderRadius="0.75rem" width="100%" height="9rem" />
+    } @else {
+      <div
+        class="stat h-full min-w-0 rounded-xl border border-(--border) bg-(--surface) p-5 shadow-(--shadow) [&.featured]:bg-(--accent-soft) [&.featured]:border-(--accent)/25"
+        [class.featured]="featured()"
+      >
+        <div
+          class="stat-label flex items-start justify-between gap-3 text-sm font-medium leading-normal text-(--muted) [&_i]:shrink-0 [&_i]:pt-1 [&_i]:text-(--accent)"
+        >
+          {{ label() }} <i aria-hidden="true" [class]="'pi ' + icon()"></i>
+        </div>
+        <div
+          class="stat-value my-3 text-[1.875rem] font-semibold leading-tight tracking-tight text-(--heading) tabular-nums wrap-anywhere in-[.featured]:text-(--accent)"
+        >
+          {{ value() ?? 'N/A' }}
+        </div>
+        <div
+          class="stat-note text-xs leading-relaxed text-(--muted) [&_.pi]:mr-1"
+          [class.positive]="positive()"
+        >
+          @if (positive()) {
+            <i aria-hidden="true" class="pi pi-arrow-up-right"></i>
+          }
+          {{ note() }}
+        </div>
+      </div>
+    }
+  `,
 })
 export class StatCard {
+  loading = input(false);
   label = input('');
-  value = input<string | null>('');
+  value = input<string | number | null | undefined>('');
   note = input('');
   icon = input('pi-chart-line');
   featured = input(false);
@@ -209,4 +225,13 @@ export class RevenueChart {
       : ['Oct 1', 'Oct 5', 'Oct 10', 'Oct 15', 'Oct 20', 'Oct 25', 'Oct 31'];
   }
 }
-export const SHARED = [PageHeader, StatCard, StatusBadge, EmptyState, RevenueChart];
+export const SHARED = [
+  RelatedPanel,
+  LoadingSkeleton,
+  ErrorState,
+  PageHeader,
+  StatCard,
+  StatusBadge,
+  EmptyState,
+  RevenueChart,
+];

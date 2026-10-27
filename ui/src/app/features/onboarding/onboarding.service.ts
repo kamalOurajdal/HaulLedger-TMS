@@ -5,8 +5,7 @@ import { ApiClient } from '../../data-access/http/api-client';
 export class OnboardingService {
   private api = inject(ApiClient);
   readonly auth = inject(AuthStore);
-  async save(step: number, value: Record<string, unknown>) {
-    await this.api.command('POST', 'companies/current/onboarding', { step, ...value });
-    await this.auth.reload();
+  save(step: number, value: Record<string, unknown>) {
+    return this.api.post('companies/current/onboarding', { step, ...value });
   }
 }

@@ -1,19 +1,12 @@
-import { Injectable } from '@angular/core';
-import type { ApiRecord } from '../../data-access/http/api-types';
-import { FeatureService } from '../../data-access/http/feature-service';
-import type { WorkspacePage } from '../../data-access/http/resource-store';
-
-import type { Report } from './reports.models';
+import { Injectable, inject } from '@angular/core';
+import { ApiClient } from '../../data-access/http/api-client';
+import { ApiRecord } from '../../data-access/http/api-types';
 
 @Injectable({ providedIn: 'root' })
-export class ReportsService extends FeatureService<Report> {
-  constructor() {
-    super('reports');
-  }
+export class ReportsService {
+  private readonly api = inject(ApiClient);
+
   overview() {
-    return this.read<ApiRecord>('reports/profitability');
-  }
-  records(resource: string, query: Record<string, unknown>) {
-    return this.read<WorkspacePage>('workspace/' + resource, query);
+    return this.api.get<ApiRecord>('reports/profitability');
   }
 }

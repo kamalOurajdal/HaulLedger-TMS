@@ -1,7 +1,8 @@
+import { signal } from '@angular/core';
 import { FormGroup } from '@angular/forms';
+import { firstValueFrom, isObservable } from 'rxjs';
 import { ActionsService } from '../../core/services/actions.service';
 import { FormSection } from './form-fields';
-import { signal } from '@angular/core';
 /** One form owns all sections, so moving between steps never discards input. */
 export class FormWorkflow {
   step = signal(0);
@@ -63,7 +64,9 @@ export class FormWorkflow {
     }
     this.saving = true;
     try {
-      await work();
+      const result = work();
+      if (isObservable(result)) await firstValueFrom(result);
+      else await result;
       this.form.markAsPristine();
       await this.actions.finish(message);
     } catch (error) {

@@ -1,24 +1,36 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { bindRemoteFilters } from '../../data-access/http/remote-filters';
-import { Column, DataTable } from '../../shared/components/data-table';
-import { SHARED } from '../../shared/components/ui';
-import { RECORD_CONTEXT } from '../../shared/utils/record-context';
-import { DriversService } from './drivers.service';
-
+import {
+  Subject,
+  combineLatest,
+  debounceTime,
+  distinctUntilChanged,
+  shareReplay,
+  startWith,
+  switchMap,
+} from 'rxjs';
+import { AuthStore } from '../../core/auth/auth-store';
 import { DRIVER_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { driverCompliance, formatPayConfig } from '../../core/utils/driver';
+import { Column, DataTable } from '../../shared/components/data-table';
+import { RemotePageState } from '../../shared/components/remote-page-state';
+import { SHARED } from '../../shared/components/ui';
+import { requestState } from '../../shared/utils/request-state';
+import { recordLabel } from '../../shared/utils/view-rows';
+import { Driver, DriverDefaults } from './drivers.models';
+import { DriversService } from './drivers.service';
 
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: DriversService }],
   selector: 'app-drivers',
   imports: [
+    RemotePageState,
     RouterLink,
     CommonModule,
     FormsModule,
@@ -31,23 +43,99 @@ import { driverCompliance, formatPayConfig } from '../../core/utils/driver';
   templateUrl: './drivers.html',
 })
 export class Drivers {
-  private remoteFilters = bindRemoteFilters(() => ({
-    search: this.query(),
-    status: this.status(),
-  }));
+  readonly recordLabel = recordLabel;
   data = inject(DriversService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  readonly columnFilter = signal('');
+  private readonly filtersQuery = computed(() => ({
+    ...{
+      search: this.query(),
+      status: this.status(),
+    },
+    columnFilters: this.columnFilter(),
+  }));
+  private readonly filters$ = toObservable(this.filtersQuery).pipe(
+    debounceTime(350),
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+  readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
+  private readonly refreshChanges = toObservable(this.refreshTick);
+  readonly listState = toSignal(
+    combineLatest([this.filters$, this.companyChanges]).pipe(
+      switchMap(([query]) =>
+        combineLatest([
+          this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
+          this.refreshChanges,
+        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
+      ),
+    ),
+  );
+  readonly statsState = toSignal(
+    combineLatest([this.filters$, toObservable(this.refreshTick), this.companyChanges]).pipe(
+      switchMap(([query]) => requestState(this.data.stats(query))),
+    ),
+  );
+  readonly loading = computed(() => this.listState()?.loading ?? true);
+  readonly error = computed(() => this.listState()?.error ?? '');
+  readonly meta = computed(
+    () => this.listState()?.value?.meta ?? { page: 1, pageSize: 10, total: 0, totalPages: 0 },
+  );
+  readonly statistics = computed(() => this.statsState()?.value);
+  readonly statsError = computed(() => this.statsState()?.error ?? '');
+  readonly statsLoading = computed(() => this.statsState()?.loading ?? true);
+  readonly financials = computed(() => this.listState()?.value?.financials ?? {});
+  readonly readDrivers = computed<Driver[]>(() => this.listState()?.value?.data ?? []);
+  readonly readDriverDefaults = computed<DriverDefaults>(() => ({
+    defaultReimbursementPercent: this.auth.company()?.defaultReimbursementPercent ?? '100',
+    defaultDeductionPercent: this.auth.company()?.defaultDeductionPercent ?? '100',
+    complianceWarningDays: this.auth.company()?.complianceWarningDays ?? 60,
+  }));
+  readDriverMonthStats(id: string) {
+    const row = this.financials()['driver-stats:' + id] ?? {};
+    return {
+      trips: Number(row['trips'] ?? 0),
+      loads: Number(row['loads'] ?? 0),
+      miles: Number(row['miles'] ?? 0),
+      grossPay: Number(row['grossPay'] ?? 0),
+      reimbursements: Number(row['reimbursements'] ?? 0),
+      deductions: Number(row['deductions'] ?? 0),
+      perDiem: Number(row['perDiem'] ?? 0),
+    };
+  }
+  readGetActiveTripForDriver(id: string) {
+    return this.readDrivers()
+      .find((d) => d.id === id)
+      ?.trip_driver?.find((t) => ['PLANNED', 'DISPATCHED', 'IN_PROGRESS'].includes(t.status));
+  }
+  readIsDriverAvailable(id: string) {
+    return (
+      this.readDrivers().find((d) => d.id === id)?.status === 'ACTIVE' &&
+      !this.readGetActiveTripForDriver(id)
+    );
+  }
+
   a = inject(ActionsService);
   query = signal('');
   status = signal('');
   statuses = [...DRIVER_STATUSES];
   rows = computed(() =>
-    this.data.drivers().map((driver) => {
-      const trip = this.data.getActiveTripForDriver(driver.id);
-      const stats = this.data.driverMonthStats(driver.id);
-      const compliance = driverCompliance(driver, this.data.driverDefaults().complianceWarningDays);
+    this.readDrivers().map((driver) => {
+      const trip = this.readGetActiveTripForDriver(driver.id);
+      const stats = this.readDriverMonthStats(driver.id);
+      const compliance = driverCompliance(driver, this.readDriverDefaults().complianceWarningDays);
       return {
         ...driver,
-        currentTruck: trip ? this.data.label(trip.truckId, 'truck') : 'Available',
+        currentTruck: trip ? this.recordLabel(trip.truck) : 'Available',
         currentTrip: trip?.tripNumber || 'No Active Trip',
         tripId: trip?.id || '',
         truckId: trip?.truckId || '',
@@ -55,7 +143,7 @@ export class Drivers {
         milesThisMonth: stats.miles,
         defaultPay: formatPayConfig(driver),
         compliance: compliance.label,
-        availability: this.data.isDriverAvailable(driver.id)
+        availability: this.readIsDriverAvailable(driver.id)
           ? 'Available'
           : trip
             ? `On Trip ${trip.tripNumber}`
@@ -64,22 +152,7 @@ export class Drivers {
     }),
   );
   filtered = computed(() => this.rows());
-  activeCount = computed(() => this.data.drivers().filter((row) => row.status === 'ACTIVE').length);
-  onTripCount = computed(
-    () => this.data.drivers().filter((row) => !!this.data.getActiveTripForDriver(row.id)).length,
-  );
-  availableCount = computed(
-    () => this.data.drivers().filter((row) => this.data.isDriverAvailable(row.id)).length,
-  );
-  attentionCount = computed(
-    () =>
-      this.rows().filter(
-        (row) => row.compliance === 'Attention Needed' || row.compliance === 'Expiring Soon',
-      ).length,
-  );
-  pendingSettlements = computed(
-    () => this.data.settlements().filter((row) => row.status !== 'PAID').length,
-  );
+
   columns: Column[] = [
     { field: 'firstName', label: 'Driver', type: 'link', route: '/drivers', idField: 'id' },
     { field: 'status', label: 'Status', type: 'status' },

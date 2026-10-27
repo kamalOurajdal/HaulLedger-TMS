@@ -1,8 +1,7 @@
 import { VENDOR_TYPES } from '../../core/config/domain-options';
 import { FormSection, options } from '../../shared/forms/form-fields';
 import { field } from '../../shared/forms/form-schema';
-import { RecordRelations } from '../../shared/utils/record-relations';
-export function vendorsFormSections(data: RecordRelations): FormSection[] {
+export function vendorsFormSections(): FormSection[] {
   return [
     {
       label: 'Vendor',

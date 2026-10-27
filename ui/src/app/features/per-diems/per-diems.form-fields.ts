@@ -1,19 +1,16 @@
+import { inject } from '@angular/core';
+import { map } from 'rxjs';
 import { FormSection } from '../../shared/forms/form-fields';
 import { field, select } from '../../shared/forms/form-schema';
-import { RecordRelations } from '../../shared/utils/record-relations';
-export function perDiemsFormSections(data: RecordRelations): FormSection[] {
-  const trip = select(
-    'tripId',
-    'Trip',
-    data.trips().map((t) => ({ id: t.id, name: t.tripNumber })),
-  );
-  const driver = select(
-    'driverId',
-    'Driver',
-    data.drivers().map((d) => ({ id: d.id, name: d.firstName + ' ' + d.lastName })),
-    true,
-  );
-  return [
+import { recordLabel } from '../../shared/utils/view-rows';
+import { DriversService } from '../drivers/drivers.service';
+import { TripsService } from '../trips/trips.service';
+export function perDiemsFormSections(): FormSection[] {
+  const trip = select('tripId', 'Trip', []);
+  const driver = select('driverId', 'Driver', [], true);
+  const driverIdService = inject(DriversService);
+  const tripIdService = inject(TripsService);
+  const sections: FormSection[] = [
     {
       label: 'Manual allowance',
       fields: [
@@ -26,4 +23,22 @@ export function perDiemsFormSections(data: RecordRelations): FormSection[] {
       ],
     },
   ];
+  for (const section of sections)
+    for (const field of section.fields) {
+      if (field.key === 'driverId')
+        field.loadOptions = (search) =>
+          driverIdService
+            .list({ search, pageSize: 100 })
+            .pipe(
+              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+            );
+      if (field.key === 'tripId')
+        field.loadOptions = (search) =>
+          tripIdService
+            .list({ search, pageSize: 100 })
+            .pipe(
+              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+            );
+    }
+  return sections;
 }

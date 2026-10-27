@@ -1,3 +1,4 @@
+<app-remote-page-state [loading]="loading()" [error]="error()" (retry)="refresh()" />
 @if (settlement(); as s) {
   <app-page-header
     [title]="'Settlement ' + (s.settlementNumber || s.id)"
@@ -10,7 +11,10 @@
     @if (s.status === 'APPROVED') {
       <button pButton (click)="pay()">Mark paid</button>
     }</app-page-header
-  ><app-relationships [driver]="s.driverId" />
+  ><app-relationships
+    [driver]="s.driverId"
+    [labels]="{ driver: (s.driver?.firstName || '') + ' ' + (s.driver?.lastName || '') }"
+  />
   <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
     <app-stat
       label="Earnings"
@@ -80,7 +84,7 @@
               <a [routerLink]="'/expenses/' + l.expenseAdjustment.expenseId">Expense</a>
             }
             @if (l.loadId) {
-              <a [routerLink]="'/loads/' + l.loadId">Load {{ data.loadLabel(l.loadId) }}</a>
+              <a [routerLink]="'/loads/' + l.loadId">Load {{ recordLabel(l.load) }}</a>
             }
             @if (l.perDiemId) {
               <a routerLink="/per-diems" [queryParams]="{ entry: l.perDiemId }">Per diem</a>
@@ -94,6 +98,6 @@
       }
     </section>
   </div>
-} @else {
+} @else if (!loading() && !error()) {
   <app-empty title="Settlement not found" />
 }

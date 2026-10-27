@@ -1,3 +1,4 @@
+<app-remote-page-state [loading]="loading()" [error]="error()" (retry)="refresh()" />
 @if (expense(); as e) {
   <app-page-header
     [title]="e.description || e.category || 'Expense'"
@@ -13,6 +14,13 @@
     </button> </app-page-header
   ><app-relationships
     [trip]="e.tripId"
+    [labels]="{
+      trip: e.trip,
+      load: e.load,
+      truck: e.truck,
+      vendor: e.vendor,
+      driver: (e.driver?.firstName || '') + ' ' + (e.driver?.lastName || ''),
+    }"
     [load]="e.loadId"
     [truck]="e.truckId"
     [trailer]="e.trailerId"
@@ -25,11 +33,11 @@
       [value]="e.paidBy"
     /><app-stat
       label="Driver adjustment"
-      [value]="data.expenseAdjustment(e)?.amount ?? 0 | currency"
+      [value]="readExpenseAdjustment(e)?.amount ?? 0 | currency"
       [note]="
-        (data.expenseAdjustment(e)?.type ?? 'NONE') +
+        (readExpenseAdjustment(e)?.type ?? 'NONE') +
         ' · ' +
-        (data.expenseAdjustment(e)?.percentage ?? 0) +
+        (readExpenseAdjustment(e)?.percentage ?? 0) +
         '%'
       "
     />
@@ -48,7 +56,7 @@
         </div>
         <div>
           <dt>Vendor</dt>
-          <dd>{{ data.label(e.vendorId, 'vendor') }}</dd>
+          <dd>{{ recordLabel(e.vendor) }}</dd>
         </div>
         <div>
           <dt>Category</dt>
@@ -63,11 +71,11 @@
         </div>
         <div>
           <dt>Adjustment status</dt>
-          <dd><app-status [value]="data.expenseAdjustment(e)?.status ?? 'PENDING'" /></dd>
+          <dd><app-status [value]="readExpenseAdjustment(e)?.status ?? 'PENDING'" /></dd>
         </div>
         <div>
           <dt>Paid by driver</dt>
-          <dd>{{ e.driverId ? data.label(e.driverId, 'driver') : '—' }}</dd>
+          <dd>{{ e.driverId ? recordLabel(e.driver) : '—' }}</dd>
         </div>
       </dl>
       @if (fuel(); as f) {
@@ -100,7 +108,7 @@
       @if (e.loadId) {
         <p>
           Directly assigned to
-          <a [routerLink]="'/loads/' + e.loadId">{{ data.loadLabel(e.loadId) }}</a
+          <a [routerLink]="'/loads/' + e.loadId">{{ recordLabel(e.load) }}</a
           >. Its full amount is included once.
         </p>
       } @else if (loads().length) {
@@ -140,7 +148,7 @@
           @for (a of allocations(); track a.id) {
             <div>
               <dt>
-                <a [routerLink]="'/loads/' + a.loadId">{{ data.loadLabel(a.loadId) }}</a> ·
+                <a [routerLink]="'/loads/' + a.loadId">{{ recordLabel(a.load) }}</a> ·
                 {{ a.percentage | number: '1.1-1' }}%
               </dt>
               <dd>{{ a.amount | currency }}</dd>
@@ -156,6 +164,6 @@
       }
     </section>
   </div>
-} @else {
+} @else if (!loading() && !error()) {
   <app-empty title="Expense not found" />
 }

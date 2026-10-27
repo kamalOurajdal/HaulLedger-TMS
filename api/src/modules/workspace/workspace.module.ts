@@ -42,6 +42,7 @@ type ReadDelegate = {
   findMany(args: RecordRow): Promise<RecordRow[]>;
   findFirst(args: RecordRow): Promise<RecordRow | null>;
   count(args: RecordRow): Promise<number>;
+  aggregate(args: RecordRow): Promise<RecordRow>;
 };
 const activeTrip: Prisma.TripWhereInput = {
   status: { in: ['PLANNED', 'DISPATCHED', 'IN_PROGRESS'] },
@@ -310,7 +311,7 @@ class WorkspaceQuery extends PageQuery {
   @Text(false, 4000) filters?: string;
 }
 @Injectable()
-class WorkspaceReadService {
+export class WorkspaceReadService {
   constructor(
     @Inject(PrismaService) private db: PrismaService,
     @Inject(ProfitabilityService) private profits: ProfitabilityService,
@@ -352,6 +353,34 @@ class WorkspaceReadService {
     if (name === 'invoices' && q.loadId) {
       delete where.loadId;
       where.invoiceLineItem_invoice = { some: { loadId: q.loadId } };
+    }
+    if (name === 'documents') {
+      // Documents inherit their parent through a load, trip, or expense.
+      const relations: RecordRow[] = [];
+      if (q.customerId)
+        relations.push({ load: { customerId: q.customerId, deletedAt: null } });
+      if (q.vendorId)
+        relations.push({ expense: { vendorId: q.vendorId, deletedAt: null } });
+      for (const field of ['truckId', 'trailerId', 'driverId'] as const) {
+        if (!q[field]) continue;
+        relations.push(
+          { trip: { [field]: q[field] } },
+          { expense: { [field]: q[field], deletedAt: null } },
+          {
+            load: {
+              deletedAt: null,
+              tripLoad_load: {
+                some: {
+                  status: { not: 'REMOVED' },
+                  trip: { [field]: q[field] },
+                },
+              },
+            },
+          },
+        );
+      }
+      if (relations.length)
+        where.AND = [...(where.AND ?? []), { OR: relations }];
     }
     if (name === 'loads') {
       if (q.search)
@@ -455,7 +484,10 @@ class WorkspaceReadService {
     }
     const columnFilters = columnFilterWhere(name, q.filters);
     if (columnFilters.length)
-      where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...columnFilters];
+      where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : []),
+        ...columnFilters,
+      ];
     if (q.purpose === 'invoice-eligible' && name === 'loads') {
       where.status = 'DELIVERED';
       where.invoiceLineItem_load = {
@@ -499,6 +531,272 @@ class WorkspaceReadService {
       financials: await this.financials(a, name, rows),
     };
   }
+  async stats(a: Actor, name: string, q: WorkspaceQuery) {
+    const supported = [
+      'loads',
+      'trips',
+      'trucks',
+      'trailers',
+      'drivers',
+      'expenses',
+      'invoices',
+      'fuel',
+      'payments',
+      'settlements',
+      'maintenance',
+    ];
+    if (!supported.includes(name))
+      throw new BadRequestException(
+        'Stats are not available for this resource.',
+      );
+    // Reuse the exact list predicate, including tenant, soft deletes and column filters.
+    // Pagination is intentionally absent from every aggregate.
+    const where = this.where(a, name, q),
+      delegate = this.delegate(name);
+    const count = (extra: RecordRow = {}) =>
+      delegate.count({ where: { AND: [where, extra] } });
+    const totals = async (fields: string[], extra: RecordRow = {}) => {
+      const result = await delegate.aggregate({
+        where: { AND: [where, extra] },
+        _sum: Object.fromEntries(fields.map((field) => [field, true])),
+      });
+      return Object.fromEntries(
+        fields.map((field) => [field, Number(result._sum[field] ?? 0)]),
+      );
+    };
+    if (name === 'loads') {
+      const [values, active, delivered] = await Promise.all([
+        totals(['rate', 'estimatedRouteMiles']),
+        count({ status: { in: ['DISPATCHED', 'PICKED_UP', 'IN_TRANSIT'] } }),
+        count({ status: 'DELIVERED' }),
+      ]);
+      return {
+        active,
+        delivered,
+        revenue: values.rate,
+        rpm: values.rate / (values.estimatedRouteMiles || 1),
+      };
+    }
+    if (name === 'payments')
+      return { total: (await totals(['amount'])).amount };
+    if (name === 'fuel') {
+      const values = await totals(['totalAmount', 'gallons']);
+      return {
+        spend: values.totalAmount,
+        gallons: values.gallons,
+        pricePerGallon: values.totalAmount / (values.gallons || 1),
+      };
+    }
+    if (name === 'settlements') {
+      const [pending, paid, total] = await Promise.all([
+        totals(['netPay'], { status: { not: 'PAID' } }),
+        totals(['netPay'], { status: 'PAID' }),
+        count(),
+      ]);
+      return { pending: pending.netPay, paid: paid.netPay, total };
+    }
+    if (name === 'expenses') {
+      const [values, adjustments, missing] = await Promise.all([
+        totals(['amount']),
+        this.db.driverExpenseAdjustment.aggregate({
+          where: {
+            companyId: a.companyId,
+            status: { not: 'SETTLED' },
+            type: { not: 'NONE' },
+            expense: where,
+          },
+          _sum: { amount: true },
+        }),
+        count({ document_expense: { none: {} } }),
+      ]);
+      return {
+        total: values.amount,
+        adjustments: Number(adjustments._sum.amount ?? 0),
+        missing,
+      };
+    }
+    if (name === 'invoices') {
+      const rows = await delegate.findMany({
+        where,
+        select: {
+          status: true,
+          dueDate: true,
+          total: true,
+          paymentAllocation_invoice: {
+            where: { payment: { deletedAt: null } },
+            select: {
+              amount: true,
+              payment: { select: { paymentDate: true } },
+            },
+          },
+        },
+      });
+      const month = new Date().toISOString().slice(0, 7);
+      const result = {
+        outstanding: decimal(0),
+        due: decimal(0),
+        overdue: decimal(0),
+        paid: decimal(0),
+      };
+      for (const raw of rows) {
+        const row = this.invoice(raw);
+        if (!['DRAFT', 'VOID'].includes(row.status))
+          result.outstanding = result.outstanding.plus(row.balance);
+        if (row.status === 'DUE_SOON')
+          result.due = result.due.plus(row.balance);
+        if (row.status === 'OVERDUE')
+          result.overdue = result.overdue.plus(row.balance);
+        // Only the portion allocated to matching invoices belongs to this filtered set.
+        for (const allocation of raw.paymentAllocation_invoice)
+          if (
+            new Date(allocation.payment.paymentDate)
+              .toISOString()
+              .startsWith(month)
+          )
+            result.paid = result.paid.plus(allocation.amount);
+      }
+      return Object.fromEntries(
+        Object.entries(result).map(([key, value]) => [key, Number(value)]),
+      );
+    }
+    if (name === 'drivers') {
+      const [rows, company, pendingSettlements] = await Promise.all([
+        delegate.findMany({
+          where,
+          select: {
+            status: true,
+            cdlExpiration: true,
+            medicalCardExpiration: true,
+            trip_driver: { where: activeTrip, take: 1, select: { id: true } },
+          },
+        }),
+        this.db.company.findUniqueOrThrow({
+          where: { id: a.companyId },
+          select: { complianceWarningDays: true },
+        }),
+        this.db.driverSettlement.count({
+          where: {
+            companyId: a.companyId,
+            status: { not: 'PAID' },
+            driver: where,
+          },
+        }),
+      ]);
+      const today = Date.parse(new Date().toISOString().slice(0, 10));
+      return {
+        activeCount: rows.filter((r) => r.status === 'ACTIVE').length,
+        onTripCount: rows.filter((r) => r.trip_driver.length).length,
+        availableCount: rows.filter(
+          (r) => r.status === 'ACTIVE' && !r.trip_driver.length,
+        ).length,
+        attentionCount: rows.filter((r) =>
+          [r.cdlExpiration, r.medicalCardExpiration].some(
+            (date) =>
+              !date ||
+              Math.round((new Date(date).getTime() - today) / 86400000) <=
+                company.complianceWarningDays,
+          ),
+        ).length,
+        pendingSettlements,
+      };
+    }
+    if (name === 'trips') {
+      const rows = await delegate.findMany({
+        where,
+        select: { id: true, status: true },
+      });
+      const summaries = await this.profits.trips(
+        a,
+        rows.map((row) => row.id),
+      );
+      return {
+        total: rows.length,
+        active: rows.filter((r) =>
+          ['DISPATCHED', 'IN_PROGRESS'].includes(r.status),
+        ).length,
+        miles: Number(sum(summaries.map((r) => r.totalMiles))),
+        deadhead: Number(sum(summaries.map((r) => r.deadheadMiles))),
+        profit: Number(sum(summaries.map((r) => r.profit))),
+      };
+    }
+    if (name === 'trucks' || name === 'trailers') {
+      const rows = await delegate.findMany({
+        where,
+        select: {
+          id: true,
+          status: true,
+          ...(name === 'trucks'
+            ? { averageMpg: true }
+            : { inspectionExpiration: true }),
+        },
+      });
+      const financials = await this.financials(a, name, rows);
+      const profit = Number(
+        sum(
+          rows.map(
+            (row) =>
+              (financials[name.slice(0, -1) + ':' + row.id] as RecordRow)
+                ?.profit ?? 0,
+          ),
+        ),
+      );
+      if (name === 'trailers')
+        return {
+          total: rows.length,
+          profit,
+          assigned: rows.filter((r) => r.status === 'IN_TRANSIT').length,
+          inspectionsDue: rows.filter(
+            (r) =>
+              r.inspectionExpiration &&
+              new Date(r.inspectionExpiration).getTime() <= Date.now(),
+          ).length,
+        };
+      const mpg = rows.filter((r) => Number(r.averageMpg) > 0);
+      return {
+        total: rows.length,
+        profit,
+        onRoad: rows.filter((r) => r.status === 'IN_TRANSIT').length,
+        mpg: Number(sum(mpg.map((r) => r.averageMpg))) / (mpg.length || 1),
+      };
+    }
+    // Due services follow the equipment represented by the filtered maintenance set.
+    const filtered = Object.keys(where).some(
+      (key) => !['companyId', 'deletedAt'].includes(key),
+    );
+    const [values, total, schedules] = await Promise.all([
+      totals(['cost']),
+      count(),
+      this.db.maintenanceSchedule.findMany({
+        where: {
+          companyId: a.companyId,
+          status: 'ACTIVE',
+          ...(filtered
+            ? {
+                OR: [
+                  { truck: { maintenanceRecord_truck: { some: where } } },
+                  { trailer: { maintenanceRecord_trailer: { some: where } } },
+                ],
+              }
+            : {}),
+        },
+        select: {
+          nextDueDate: true,
+          nextDueMileage: true,
+          truck: { select: { odometer: true } },
+        },
+      }),
+    ]);
+    return {
+      cost: values.cost,
+      total,
+      due: schedules.filter(
+        (s) =>
+          (s.nextDueDate && s.nextDueDate.getTime() <= Date.now()) ||
+          (s.nextDueMileage &&
+            Number(s.truck?.odometer ?? 0) >= Number(s.nextDueMileage)),
+      ).length,
+    };
+  }
   async detail(a: Actor, name: string, id: string) {
     const row = found(
       await this.delegate(name).findFirst({
@@ -507,51 +805,8 @@ class WorkspaceReadService {
       }),
       'Record',
     );
-    const related: Record<string, unknown> = {};
-    const filter =
-      name === 'trailers'
-        ? { trailerId: id }
-        : name === 'vendors'
-          ? { vendorId: id }
-          : name === 'trucks'
-            ? { truckId: id }
-            : name === 'drivers'
-              ? { driverId: id }
-              : name === 'customers'
-                ? { customerId: id }
-                : name === 'trips'
-                  ? { tripId: id }
-                  : name === 'loads'
-                    ? { loadId: id }
-                    : null;
-    if (filter)
-      for (const resource of [
-        'trips',
-        'loads',
-        'expenses',
-        'fuel',
-        'invoices',
-        'payments',
-        'settlements',
-        'per-diems',
-        'documents',
-        'maintenance',
-        'maintenance-schedules',
-      ]) {
-        if (
-          resource === name ||
-          !this.resource(resource).fields?.some((field) => field in filter)
-        )
-          continue;
-        related[resource] = await this.page(
-          a,
-          resource,
-          Object.assign(new WorkspaceQuery(), filter),
-        );
-      }
     return {
       data: name === 'invoices' ? this.invoice(row) : row,
-      related,
       financials: await this.financials(a, name, [row]),
     };
   }
@@ -654,6 +909,7 @@ class WorkspaceReadService {
           overhead.filter((e) => e[field] === row.id).map((e) => e.amount),
         );
         result[name.slice(0, -1) + ':' + row.id] = {
+          trips: tripIds.size,
           revenue: sumKey('revenue'),
           expenses: sumKey('expenses').plus(extra),
           driverCost: sumKey('driverCost'),
@@ -750,11 +1006,35 @@ class WorkspaceReadService {
           _sum: { amount: true },
           _count: true,
         });
+        const [fuelCounts, serviceCounts] = await Promise.all([
+          this.db.fuelTransaction.groupBy({
+            by: ['vendorId'],
+            where: {
+              companyId: a.companyId,
+              vendorId: { in: ids },
+              deletedAt: null,
+            },
+            _count: true,
+          }),
+          this.db.maintenanceRecord.groupBy({
+            by: ['vendorId'],
+            where: {
+              companyId: a.companyId,
+              vendorId: { in: ids },
+              deletedAt: null,
+            },
+            _count: true,
+          }),
+        ]);
         for (const row of rows) {
           const total = totals.find((t) => t.vendorId === row.id);
           result['vendor:' + row.id] = {
             spend: total?._sum.amount ?? decimal(0),
             transactions: total?._count ?? 0,
+            fuelPurchases:
+              fuelCounts.find((r) => r.vendorId === row.id)?._count ?? 0,
+            serviceRecords:
+              serviceCounts.find((r) => r.vendorId === row.id)?._count ?? 0,
           };
         }
       } else {
@@ -933,19 +1213,18 @@ class WorkspaceReadService {
       ),
       this.db.inboxItem.count({ where: { ...where, status: 'NEW' } }),
     ]);
-    const [availableLoads, maintenanceDue] =
-      await Promise.all([
-        this.db.load.count({
-          where: { ...where, deletedAt: null, status: 'AVAILABLE' },
-        }),
-        this.db.maintenanceSchedule.count({
-          where: {
-            ...where,
-            status: 'ACTIVE',
-            nextDueDate: { lte: new Date(Date.now() + 30 * 86400000) },
-          },
-        }),
-      ]);
+    const [availableLoads, maintenanceDue] = await Promise.all([
+      this.db.load.count({
+        where: { ...where, deletedAt: null, status: 'AVAILABLE' },
+      }),
+      this.db.maintenanceSchedule.count({
+        where: {
+          ...where,
+          status: 'ACTIVE',
+          nextDueDate: { lte: new Date(Date.now() + 30 * 86400000) },
+        },
+      }),
+    ]);
     return {
       finance,
       activeTrips,
@@ -980,6 +1259,13 @@ class WorkspaceController {
     @Query() q: WorkspaceQuery,
   ) {
     return this.service.page(a, resource, q);
+  }
+  @Get(':resource/stats') stats(
+    @CurrentUser() a: Actor,
+    @Param('resource') resource: string,
+    @Query() q: WorkspaceQuery,
+  ) {
+    return this.service.stats(a, resource, q);
   }
   @Get(':resource/:id') detail(
     @CurrentUser() a: Actor,

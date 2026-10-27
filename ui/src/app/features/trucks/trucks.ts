@@ -1,22 +1,35 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { bindRemoteFilters } from '../../data-access/http/remote-filters';
-import { SHARED } from '../../shared/components/ui';
-import { RECORD_CONTEXT } from '../../shared/utils/record-context';
-import { TrucksService } from './trucks.service';
-
 import { TagModule } from 'primeng/tag';
+import {
+  Subject,
+  combineLatest,
+  debounceTime,
+  distinctUntilChanged,
+  shareReplay,
+  startWith,
+  switchMap,
+} from 'rxjs';
+import { AuthStore } from '../../core/auth/auth-store';
 import { ASSET_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
+import { RemotePageState } from '../../shared/components/remote-page-state';
+import { SHARED } from '../../shared/components/ui';
+import { requestState } from '../../shared/utils/request-state';
+import { truckRow } from '../../shared/utils/view-rows';
+import { Truck } from './trucks.models';
+import { TrucksService } from './trucks.service';
+
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: TrucksService }],
   selector: 'app-trucks',
   imports: [
+    RemotePageState,
     CommonModule,
     FormsModule,
     RouterLink,
@@ -29,20 +42,61 @@ import { ActionsService } from '../../core/services/actions.service';
   templateUrl: './trucks.html',
 })
 export class Trucks {
-  private remoteFilters = bindRemoteFilters(() => ({
-    search: this.query(),
-    status: this.status()?.toUpperCase().replaceAll(' ', '_'),
-  }));
   data = inject(TrucksService);
-  onRoad = computed(() => this.data.trucks().filter((t) => t.status === 'IN_TRANSIT').length);
-  profit = computed(() => this.data.trucks().reduce((sum, t) => sum + t.profit, 0));
-  mpg = computed(() => {
-    const rows = this.data.trucks().filter((t) => Number(t.averageMpg ?? 0) > 0);
-    return rows.reduce((sum, t) => sum + Number(t.averageMpg ?? 0), 0) / (rows.length || 1);
-  });
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  readonly columnFilter = signal('');
+  private readonly filtersQuery = computed(() => ({
+    ...{
+      search: this.query(),
+      status: this.status()?.toUpperCase().replaceAll(' ', '_'),
+    },
+    columnFilters: this.columnFilter(),
+  }));
+  private readonly filters$ = toObservable(this.filtersQuery).pipe(
+    debounceTime(350),
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+  readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
+  private readonly refreshChanges = toObservable(this.refreshTick);
+  readonly listState = toSignal(
+    combineLatest([this.filters$, this.companyChanges]).pipe(
+      switchMap(([query]) =>
+        combineLatest([
+          this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
+          this.refreshChanges,
+        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
+      ),
+    ),
+  );
+  readonly statsState = toSignal(
+    combineLatest([this.filters$, toObservable(this.refreshTick), this.companyChanges]).pipe(
+      switchMap(([query]) => requestState(this.data.stats(query))),
+    ),
+  );
+  readonly loading = computed(() => this.listState()?.loading ?? true);
+  readonly error = computed(() => this.listState()?.error ?? '');
+  readonly meta = computed(
+    () => this.listState()?.value?.meta ?? { page: 1, pageSize: 10, total: 0, totalPages: 0 },
+  );
+  readonly statistics = computed(() => this.statsState()?.value);
+  readonly statsError = computed(() => this.statsState()?.error ?? '');
+  readonly statsLoading = computed(() => this.statsState()?.loading ?? true);
+  readonly financials = computed(() => this.listState()?.value?.financials ?? {});
+  readonly readTrucks = computed<Truck[]>(() => this.listState()?.value?.data ?? []);
+
   a = inject(ActionsService);
   query = signal('');
   status = signal('');
   statuses = [...ASSET_STATUSES];
-  filtered = computed(() => this.data.trucks());
+  filtered = computed(() => this.readTrucks().map((row) => truckRow(row, this.financials())));
 }

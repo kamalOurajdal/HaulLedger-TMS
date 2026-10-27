@@ -1,10 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TabsModule } from 'primeng/tabs';
+import { Subject, combineLatest, filter, startWith, switchMap, take } from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth-store';
+import { ActionsService } from '../../../core/services/actions.service';
 import { Column, DataTable } from '../../../shared/components/data-table';
 import {
   expenseColumns,
@@ -12,17 +15,25 @@ import {
   maintenanceColumns,
   tripColumns,
 } from '../../../shared/components/domain-columns';
-import { LoadTable } from '../../../shared/components/load-table';
+import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { SHARED } from '../../../shared/components/ui';
-import { RECORD_CONTEXT } from '../../../shared/utils/record-context';
-import { fuelRow, maintenanceRow, tripRow } from '../../../shared/utils/view-rows';
+import { financialSummary } from '../../../shared/utils/financial-summary';
+import { requestState } from '../../../shared/utils/request-state';
+import { fuelRow, maintenanceRow, tripRow, truckRow } from '../../../shared/utils/view-rows';
+import { DocumentRecord } from '../../documents/documents.models';
+import { Expense } from '../../expenses/expenses.models';
+import { FuelTransaction } from '../../fuel/fuel.models';
+import { LoadTable } from '../../loads/load-table/load-table';
+import { Load } from '../../loads/loads.models';
+import { MaintenanceRecord } from '../../maintenance/maintenance.models';
+import { Trip } from '../../trips/trips.models';
+import { Truck } from '../trucks.models';
 import { TrucksService } from '../trucks.service';
 
-import { ActionsService } from '../../../core/services/actions.service';
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: TrucksService }],
   selector: 'app-truck-detail',
   imports: [
+    RemotePageState,
     CommonModule,
     FormsModule,
     RouterLink,
@@ -36,48 +47,219 @@ import { ActionsService } from '../../../core/services/actions.service';
 })
 export class TruckDetail {
   activeTrailerForTruck(id: string) {
-    return this.data
-      .trips()
-      .find((t) => t.truckId === id && ['DISPATCHED', 'IN_PROGRESS'].includes(t.status))?.trailerId;
+    return this.readDetail()?.trip_truck?.find(
+      (t) => t.truckId === id && ['DISPATCHED', 'IN_PROGRESS'].includes(t.status),
+    )?.trailerId;
   }
   data = inject(TrucksService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  private readonly routeParams = toSignal(inject(ActivatedRoute).paramMap);
+  readonly recordId = computed(() => this.routeParams()?.get('id') ?? '');
+  readonly detailState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(switchMap(([id]) => requestState(this.data.get(id)))),
+  );
+  readonly readDetail = computed(() => this.detailState()?.value);
+  readonly financials = computed(() => this.readDetail()?.financials ?? {});
+  readonly loading = computed(() => this.detailState()?.loading ?? true);
+  readonly error = computed(() => this.detailState()?.error ?? '');
+  readonly selectedTab = signal('Overview');
+  private readonly selectedTab$ = toObservable(this.selectedTab);
+  readonly documentsPageChanges = new Subject<number>();
+  readonly documentsState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(([id]) =>
+        this.selectedTab$.pipe(
+          filter((tab) => ['Documents'].includes(tab)),
+          take(1),
+          switchMap(() =>
+            this.documentsPageChanges.pipe(
+              startWith(1),
+              switchMap((page) => requestState(this.data.documents(id, page))),
+            ),
+          ),
+          startWith(undefined),
+        ),
+      ),
+    ),
+  );
+  readonly fuelsPageChanges = new Subject<number>();
+  readonly fuelsState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(([id]) =>
+        this.selectedTab$.pipe(
+          filter((tab) => ['Fuel'].includes(tab)),
+          take(1),
+          switchMap(() =>
+            this.fuelsPageChanges.pipe(
+              startWith(1),
+              switchMap((page) => requestState(this.data.fuel(id, page))),
+            ),
+          ),
+          startWith(undefined),
+        ),
+      ),
+    ),
+  );
+  readonly tripsPageChanges = new Subject<number>();
+  readonly tripsState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(([id]) =>
+        this.selectedTab$.pipe(
+          filter((tab) => ['Trips'].includes(tab)),
+          take(1),
+          switchMap(() =>
+            this.tripsPageChanges.pipe(
+              startWith(1),
+              switchMap((page) => requestState(this.data.trips(id, page))),
+            ),
+          ),
+          startWith(undefined),
+        ),
+      ),
+    ),
+  );
+  readonly loadsPageChanges = new Subject<number>();
+  readonly loadsState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(([id]) =>
+        this.selectedTab$.pipe(
+          filter((tab) => ['Loads'].includes(tab)),
+          take(1),
+          switchMap(() =>
+            this.loadsPageChanges.pipe(
+              startWith(1),
+              switchMap((page) => requestState(this.data.loads(id, page))),
+            ),
+          ),
+          startWith(undefined),
+        ),
+      ),
+    ),
+  );
+  readonly expensesPageChanges = new Subject<number>();
+  readonly expensesState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(([id]) =>
+        this.selectedTab$.pipe(
+          filter((tab) => ['Expenses'].includes(tab)),
+          take(1),
+          switchMap(() =>
+            this.expensesPageChanges.pipe(
+              startWith(1),
+              switchMap((page) => requestState(this.data.expenses(id, page))),
+            ),
+          ),
+          startWith(undefined),
+        ),
+      ),
+    ),
+  );
+  readonly maintenancePageChanges = new Subject<number>();
+  readonly maintenanceState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(([id]) =>
+        this.selectedTab$.pipe(
+          filter((tab) => ['Maintenance'].includes(tab)),
+          take(1),
+          switchMap(() =>
+            this.maintenancePageChanges.pipe(
+              startWith(1),
+              switchMap((page) => requestState(this.data.maintenance(id, page))),
+            ),
+          ),
+          startWith(undefined),
+        ),
+      ),
+    ),
+  );
+  readonly readDocuments = computed<DocumentRecord[]>(
+    () => (this.documentsState()?.value?.data ?? []) as DocumentRecord[],
+  );
+  readonly readExpenses = computed<Expense[]>(
+    () => (this.expensesState()?.value?.data ?? []) as Expense[],
+  );
+  readonly readFuels = computed<FuelTransaction[]>(
+    () => (this.fuelsState()?.value?.data ?? []) as FuelTransaction[],
+  );
+  readonly readLoads = computed<Load[]>(() => (this.loadsState()?.value?.data ?? []) as Load[]);
+  readonly readMaintenance = computed<MaintenanceRecord[]>(
+    () => (this.maintenanceState()?.value?.data ?? []) as MaintenanceRecord[],
+  );
+  readonly readTrailers = computed(
+    () =>
+      this.readDetail()?.trip_truck?.flatMap((trip) => (trip.trailer ? [trip.trailer] : [])) ?? [],
+  );
+  readonly readTrips = computed<Trip[]>(() => (this.tripsState()?.value?.data ?? []) as Trip[]);
+  readonly readTrucks = computed<Truck[]>(() => (this.readDetail() ? [this.readDetail()!] : []));
+  readEntityFinance(kind: 'truck' | 'trailer' | 'driver', id: string) {
+    return financialSummary(this.financials()[kind + ':' + id]);
+  }
+
   a = inject(ActionsService);
   router = inject(Router);
   route = inject(ActivatedRoute);
   params = toSignal(this.route.paramMap);
-  truck = computed(() => this.data.trucks().find((truck) => truck.id === this.data.detail()?.id));
-  loads = computed(() =>
-    this.data.loads().filter((load) => this.data.loadTrip(load.id)?.truckId === this.truck()?.id),
+  truck = computed(() =>
+    this.readTrucks()
+      .map((row) => truckRow(row, this.financials()))
+      .find((truck) => truck.id === this.readDetail()?.id),
   );
-  expenses = computed(() => this.data.expenses().filter((e) => e.truckId === this.truck()?.id));
+  loads = computed(() => this.readLoads());
+  expenses = computed(() => this.readExpenses().filter((e) => e.truckId === this.truck()?.id));
   fuel = computed(() =>
-    this.data
-      .fuels()
+    this.readFuels()
       .filter((f) => f.truckId === this.truck()?.id)
-      .map((f) => fuelRow(this.data, f)),
+      .map((f) => fuelRow(f)),
   );
   maintenance = computed(() =>
-    this.data
-      .maintenance()
+    this.readMaintenance()
       .filter((e) => e.truckId === this.truck()?.id)
-      .map((m) => maintenanceRow(this.data, m)),
+      .map((m) => maintenanceRow(m)),
   );
-  documents = computed(() =>
-    this.data
-      .documents()
-      .filter(
-        (e) =>
-          this.trips().some((t) => t.id === e.tripId) ||
-          this.expenses().some((x) => x.id === e.expenseId),
-      ),
-  );
+  documents = computed(() => this.readDocuments());
   trips = computed(() =>
-    this.data
-      .trips()
+    this.readTrips()
       .filter((t) => t.truckId === this.truck()?.id)
-      .map((t) => tripRow(this.data, t)),
+      .map((t) => tripRow(t, this.tripsState()?.value?.financials ?? {})),
   );
-  finance = computed(() => this.data.entityFinance('truck', this.truck()?.id ?? ''));
+  finance = computed(() => this.readEntityFinance('truck', this.truck()?.id ?? ''));
   tripColumns = tripColumns;
   expenseColumns = expenseColumns;
   fuelColumns = fuelColumns;

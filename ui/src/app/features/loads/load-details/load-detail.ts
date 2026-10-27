@@ -1,77 +1,220 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TabsModule } from 'primeng/tabs';
+import {
+  combineLatest,
+  filter,
+  firstValueFrom,
+  startWith,
+  Subject,
+  switchMap,
+  take,
+  tap,
+} from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
-import { RECORD_CONTEXT } from '../../../shared/utils/record-context';
-import { LoadsService } from '../loads.service';
-
 import { Column, DataTable } from '../../../shared/components/data-table';
 import {
   documentColumns,
   expenseColumns,
   invoiceColumns,
 } from '../../../shared/components/domain-columns';
-import { RelationshipStrip } from '../../../shared/components/relationship-strip';
+import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { SHARED } from '../../../shared/components/ui';
-import { invoiceRow } from '../../../shared/utils/view-rows';
+import { financialSummary } from '../../../shared/utils/financial-summary';
+import { requestState } from '../../../shared/utils/request-state';
+import { invoiceRow, loadView } from '../../../shared/utils/view-rows';
+import { DocumentRecord } from '../../documents/documents.models';
+import { Expense } from '../../expenses/expenses.models';
+import { Invoice } from '../../invoices/invoices.models';
+import { Load, LoadStatus } from '../loads.models';
+import { LoadsService } from '../loads.service';
 
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: LoadsService }],
   selector: 'app-load-detail',
   imports: [
+    RemotePageState,
     CommonModule,
     RouterLink,
     ButtonModule,
     TabsModule,
     ...SHARED,
     DataTable,
-    RelationshipStrip,
   ],
   templateUrl: './load-detail.html',
 })
 export class LoadDetail {
-  number = Number;
-  data = inject(LoadsService);
-  actions = inject(ActionsService);
-  params = toSignal(inject(ActivatedRoute).paramMap);
-  load = this.data.detail;
-  view = computed(() => (this.load() ? this.data.loadView(this.load()!) : undefined));
-  financial = computed(() => this.data.loadFinance(this.load()?.id || ''));
-  expenses = computed(() =>
-    this.data.expenses().filter((expense) => expense.loadId === this.load()?.id),
-  );
-  invoices = computed(() =>
-    this.data
-      .invoices()
-      .filter((invoice) =>
-        this.data
-          .invoiceLines()
-          .some((line) => line.invoiceId === invoice.id && line.loadId === this.load()?.id),
-      )
-      .map((invoice) => invoiceRow(this.data, invoice)),
-  );
-  documents = computed(() =>
-    this.data.documents().filter((document) => document.loadId === this.load()?.id),
-  );
+  private readonly actionService = inject(ActionsService);
+  loadService = inject(LoadsService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly authStore = inject(AuthStore);
+  readonly activatedRoute = inject(ActivatedRoute);
+
   invoiceColumns = invoiceColumns;
   expenseColumns = expenseColumns;
   documentColumns = documentColumns;
   stopColumns: Column[] = [];
+  readonly expensesPageChanges = new Subject<number>();
+  number = Number;
+  readonly refreshTick = signal(0);
+
+  private readonly companyChanges = toObservable(this.authStore.company);
+  private readonly routeParams = toSignal(this.activatedRoute.paramMap);
+  readonly recordId = computed(() => this.routeParams()?.get('id') ?? '');
+
+  readonly readDetail = computed(() => this.detailState()?.value);
+  readonly financials = computed(() => this.readDetail()?.financials ?? {});
+  readonly loading = computed(() => this.detailState()?.loading ?? true);
+  readonly error = computed(() => this.detailState()?.error ?? '');
+
+  readonly selectedTab = signal('Overview');
+  private readonly selectedTab$ = toObservable(this.selectedTab);
+  readonly documentsPageChanges = new Subject<number>();
+
+  readonly invoicesPageChanges = new Subject<number>();
+
+  readonly readDocuments = computed<DocumentRecord[]>(
+    () => (this.documentsState()?.value?.data ?? []) as DocumentRecord[],
+  );
+  readonly readExpenses = computed<Expense[]>(
+    () => (this.expensesState()?.value?.data ?? []) as Expense[],
+  );
+  readonly readInvoices = computed<Invoice[]>(
+    () => (this.invoicesState()?.value?.data ?? []) as Invoice[],
+  );
+
+  load = this.readDetail;
+  view = computed(() => (this.load() ? this.readLoadView(this.load()!) : undefined));
+  financial = computed(() => this.readLoadFinance(this.load()?.id || ''));
+  expenses = computed(() =>
+    this.readExpenses().filter((expense) => expense.loadId === this.load()?.id),
+  );
+  invoices = computed(() => this.readInvoices().map(invoiceRow));
+  documents = computed(() =>
+    this.readDocuments().filter((document) => document.loadId === this.load()?.id),
+  );
+
+
+  ngOnInit(): void {
+    this.actionService
+    .saved.pipe(takeUntilDestroyed(this.destroyRef))
+    .subscribe(() => this.refresh());
+  }
+  
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+
+  
+  readonly detailState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(switchMap(([id]) => requestState(this.loadService.get(id)))),
+  );
+
+
+  readonly documentsState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(([id]) =>
+        this.selectedTab$.pipe(
+          filter((tab) => ['Documents'].includes(tab)),
+          take(1),
+          switchMap(() =>
+            this.documentsPageChanges.pipe(
+              startWith(1),
+              switchMap((page) => requestState(this.loadService.documents(id, page))),
+            ),
+          ),
+          startWith(undefined),
+        ),
+      ),
+    ),
+  );
+  
+  readonly expensesState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(([id]) =>
+        this.selectedTab$.pipe(
+          filter((tab) => ['Expenses'].includes(tab)),
+          take(1),
+          switchMap(() =>
+            this.expensesPageChanges.pipe(
+              startWith(1),
+              switchMap((page) => requestState(this.loadService.expenses(id, page))),
+            ),
+          ),
+          startWith(undefined),
+        ),
+      ),
+    ),
+  );
+
+  readonly invoicesState = toSignal(
+    combineLatest([
+      toObservable(this.recordId),
+      toObservable(this.refreshTick),
+      this.companyChanges,
+    ]).pipe(
+      switchMap(([id]) =>
+        this.selectedTab$.pipe(
+          filter((tab) => ['Invoices'].includes(tab)),
+          take(1),
+          switchMap(() =>
+            this.invoicesPageChanges.pipe(
+              startWith(1),
+              switchMap((page) => requestState(this.loadService.invoices(id, page))),
+            ),
+          ),
+          startWith(undefined),
+        ),
+      ),
+    ),
+  );
+
+  readLoadFinance(id: string) {
+    return financialSummary(this.financials()['load:' + id]);
+  }
+  readLoadView(load: Load) {
+    return loadView(load, this.financials());
+  }
+
+
 
   cancel() {
-    this.actions.confirm('Cancel this load?', async () => {
-      await this.data.updateLoad(this.load()!.id, 'CANCELLED');
-      this.actions.notify('Load cancelled.');
+    this.actionService.confirm('Cancel this load?', async () => {
+      await firstValueFrom(
+        this.loadService.updateLoad(this.load()!.id, LoadStatus.CANCELLED).pipe(
+          tap(() => this.refresh()),
+          takeUntilDestroyed(this.destroyRef),
+        ),
+      );
+      this.actionService.notify('Load cancelled.');
     });
   }
+
   deliver() {
     if (!this.load()) return;
-    this.actions.confirm('Mark this commercial load delivered?', async () => {
-      await this.data.updateLoad(this.load()!.id, 'DELIVERED');
-      this.actions.notify('Load marked delivered. Add a POD to complete the paperwork.');
+    this.actionService.confirm('Mark this commercial load delivered?', async () => {
+      await firstValueFrom(
+        this.loadService.updateLoad(this.load()!.id, LoadStatus.DELIVERED, this.view()?.tripId).pipe(
+          tap(() => this.refresh()),
+          takeUntilDestroyed(this.destroyRef),
+        ),
+      );
+      this.actionService.notify('Load marked delivered. Add a POD to complete the paperwork.');
     });
   }
 
@@ -79,11 +222,16 @@ export class LoadDetail {
     if (!this.load() || !this.view()?.tripId) return;
     const loadId = this.load()!.id;
     const tripId = this.view()!.tripId!;
-    this.actions.confirm(
+    this.actionService.confirm(
       `Remove ${loadId} from Trip ${tripId}? The load will become available for dispatch again.`,
       async () => {
-        await this.data.removeLoadFromTrip(loadId);
-        this.actions.notify(`${loadId} removed from ${tripId} and is available for dispatch.`);
+        await firstValueFrom(
+          this.loadService.removeLoadFromTrip(loadId, tripId).pipe(
+            tap(() => this.refresh()),
+            takeUntilDestroyed(this.destroyRef),
+          ),
+        );
+        this.actionService.notify(`${loadId} removed from ${tripId} and is available for dispatch.`);
       },
     );
   }

@@ -1,30 +1,29 @@
-import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 export interface Page<T> {
   data: T[];
   meta: { page: number; pageSize: number; total: number; totalPages: number };
+  financials?: Record<string, Record<string, any>>;
 }
 @Injectable({ providedIn: 'root' })
 export class ApiClient {
-  private http = inject(HttpClient);
-
-  get<T>(path: string, query: Record<string, unknown> = {}) {
+  private readonly http = inject(HttpClient);
+  get<T>(path: string, query: Record<string, unknown> = {}): Observable<T> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(query))
       if (value !== undefined && value !== null && value !== '')
         params = params.set(key, String(value));
     return this.http.get<T>(environment.apiBaseUrl + '/' + path, { params });
   }
-
-  read<T>(path: string, query: Record<string, unknown> = {}) {
-    return firstValueFrom(this.get<T>(path, query));
+  post<T>(path: string, body?: unknown): Observable<T> {
+    return this.http.post<T>(environment.apiBaseUrl + '/' + path, body);
   }
-
-  command<T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown) {
-    return firstValueFrom(
-      this.http.request<T>(method, environment.apiBaseUrl + '/' + path, { body }),
-    );
+  patch<T>(path: string, body?: unknown): Observable<T> {
+    return this.http.patch<T>(environment.apiBaseUrl + '/' + path, body);
+  }
+  delete<T>(path: string): Observable<T> {
+    return this.http.delete<T>(environment.apiBaseUrl + '/' + path);
   }
 }

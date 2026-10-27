@@ -1,8 +1,7 @@
 import { ASSET_STATUSES, EQUIPMENT_TYPES } from '../../core/config/domain-options';
 import { FormSection, options } from '../../shared/forms/form-fields';
 import { field } from '../../shared/forms/form-schema';
-import { RecordRelations } from '../../shared/utils/record-relations';
-export function trailersFormSections(data: RecordRelations): FormSection[] {
+export function trailersFormSections(): FormSection[] {
   return [
     {
       label: 'Trailer',

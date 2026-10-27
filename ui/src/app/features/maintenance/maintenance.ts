@@ -1,48 +1,137 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
+import {
+  Subject,
+  combineLatest,
+  debounceTime,
+  distinctUntilChanged,
+  shareReplay,
+  skip,
+  startWith,
+  switchMap,
+  takeUntil,
+} from 'rxjs';
+import { AuthStore } from '../../core/auth/auth-store';
+import { ActionsService } from '../../core/services/actions.service';
 import { Column, DataTable } from '../../shared/components/data-table';
+import { maintenanceColumns } from '../../shared/components/domain-columns';
+import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
-import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { requestState } from '../../shared/utils/request-state';
+import { maintenanceRow, recordLabel } from '../../shared/utils/view-rows';
+import { VendorsService } from '../vendors/vendors.service';
+import { MaintenanceRecord } from './maintenance.models';
 import { MaintenanceService } from './maintenance.service';
 
-import { ActionsService } from '../../core/services/actions.service';
-import { maintenanceColumns } from '../../shared/components/domain-columns';
-import { maintenanceRow } from '../../shared/utils/view-rows';
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: MaintenanceService }],
   selector: 'app-maintenance',
-  imports: [CommonModule, FormsModule, ButtonModule, ...SHARED, DataTable],
+  imports: [RemotePageState, CommonModule, FormsModule, ButtonModule, ...SHARED, DataTable],
   templateUrl: './maintenance.html',
 })
 export class MaintenancePage {
+  readonly recordLabel = recordLabel;
   data = inject(MaintenanceService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  private readonly resetChoices = effect(() => {
+    this.auth.company();
+    this.filterOptions.set({});
+    this.openedFilters.clear();
+  });
+  readonly columnFilter = signal('');
+  private readonly filtersQuery = computed(() => ({ ...{}, columnFilters: this.columnFilter() }));
+  private readonly filters$ = toObservable(this.filtersQuery).pipe(
+    debounceTime(350),
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+  readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
+  private readonly refreshChanges = toObservable(this.refreshTick);
+  readonly listState = toSignal(
+    combineLatest([this.filters$, this.companyChanges]).pipe(
+      switchMap(([query]) =>
+        combineLatest([
+          this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
+          this.refreshChanges,
+        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
+      ),
+    ),
+  );
+  readonly statsState = toSignal(
+    combineLatest([this.filters$, toObservable(this.refreshTick), this.companyChanges]).pipe(
+      switchMap(([query]) => requestState(this.data.stats(query))),
+    ),
+  );
+  readonly loading = computed(() => this.listState()?.loading ?? true);
+  readonly error = computed(() => this.listState()?.error ?? '');
+  readonly meta = computed(
+    () => this.listState()?.value?.meta ?? { page: 1, pageSize: 10, total: 0, totalPages: 0 },
+  );
+  readonly statistics = computed(() => this.statsState()?.value);
+  readonly statsError = computed(() => this.statsState()?.error ?? '');
+  readonly statsLoading = computed(() => this.statsState()?.loading ?? true);
+  readonly financials = computed(() => this.listState()?.value?.financials ?? {});
+  readonly readMaintenance = computed<MaintenanceRecord[]>(
+    () => this.listState()?.value?.data ?? [],
+  );
+  readonly schedulePages = new Subject<{ page: number; pageSize: number }>();
+  readonly scheduleState = toSignal(
+    combineLatest([toObservable(this.refreshTick), this.companyChanges]).pipe(
+      switchMap(() =>
+        this.schedulePages.pipe(
+          startWith({ page: 1, pageSize: 10 }),
+          switchMap((page) => requestState(this.data.schedules(page))),
+        ),
+      ),
+    ),
+  );
+  readonly readSchedules = computed(() => this.scheduleState()?.value?.data ?? []);
+  readonly filterOptions = signal<Record<string, string[]>>({});
+  private readonly vendorFilterService = inject(VendorsService);
+  private readonly openedFilters = new Set<string>();
+  openFilter(field: string) {
+    if (this.openedFilters.has(field)) return;
+    this.openedFilters.add(field);
+    switch (field) {
+      case 'vendor':
+        this.vendorFilterService
+          .list({ pageSize: 100 })
+          .pipe(takeUntil(this.companyChanges.pipe(skip(1))), takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (page) =>
+              this.filterOptions.update((options) => ({
+                ...options,
+                [field]: page.data.map((row) => row.name),
+              })),
+            error: () => {
+              this.openedFilters.delete(field);
+            },
+          });
+        break;
+    }
+  }
+
   a = inject(ActionsService);
-  history = computed(() => this.data.maintenance().map((m) => maintenanceRow(this.data, m)));
+  history = computed(() => this.readMaintenance().map((m) => maintenanceRow(m)));
   schedule = computed(() =>
-    this.data.schedules().map((s) => ({
+    this.readSchedules().map((s) => ({
       ...s,
-      equipment: s.truckId
-        ? this.data.label(s.truckId, 'truck')
-        : this.data.label(s.trailerId, 'trailer'),
+      equipment: s.truckId ? this.recordLabel(s.truck) : this.recordLabel(s.trailer),
       due: s.nextDueDate || Number(s.nextDueMileage ?? 0).toLocaleString() + ' mi',
     })),
   );
-  cost = computed(() => this.data.maintenance().reduce((sum, m) => sum + Number(m.cost), 0));
-  due = computed(
-    () =>
-      this.data
-        .schedules()
-        .filter(
-          (s) =>
-            s.status === 'ACTIVE' &&
-            ((s.nextDueDate && Date.parse(s.nextDueDate) <= Date.now()) ||
-              (s.nextDueMileage &&
-                Number(this.data.trucks().find((t) => t.id === s.truckId)?.odometer ?? 0) >=
-                  Number(s.nextDueMileage))),
-        ).length,
-  );
+
   historyColumns = maintenanceColumns;
   scheduleColumns: Column[] = [
     { field: 'equipment', label: 'Equipment' },
@@ -51,6 +140,10 @@ export class MaintenancePage {
     { field: 'status', label: 'Status', type: 'status' },
   ];
   log(row: any) {
-    this.a.open('Add Maintenance', row.truckId || row.trailerId);
+    this.a.open('Add Maintenance', row.truckId || row.trailerId, {
+      truckId: row.truckId ?? '',
+      trailerId: row.trailerId ?? '',
+      serviceType: row.serviceType ?? '',
+    });
   }
 }

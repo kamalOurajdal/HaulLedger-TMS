@@ -1,8 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { providePrimeNG } from 'primeng/config';
-import { WorkspaceRepository } from '../../data-access/http/workspace.repository';
-import { PerDiemStore } from '../../features/per-diems/per-diem.store';
+import { of } from 'rxjs';
 import { TruckForm } from '../../features/trucks/truck-form/truck-form';
 import { TrucksService } from '../../features/trucks/trucks.service';
 import { ActionsService } from '../services/actions.service';
@@ -47,17 +46,16 @@ function setup(title: 'Add Truck' | 'Edit Truck') {
     driverDefaults: () => ({ defaultPerDiemRate: 69 }),
     id: () => 'new-truck',
     company: () => ({ id: 'company-1' }),
-    addTruck: vi.fn(async (row) => row),
-    saveTruck: vi.fn(async (_id, row) => row),
+    get: vi.fn(() => of(existing)),
+    addTruck: vi.fn((row) => of(row)),
+    saveTruck: vi.fn((_id, row) => of(row)),
   };
   TestBed.configureTestingModule({
     imports: [TruckForm],
     providers: [
       providePrimeNG({ unstyled: true }),
-      { provide: PerDiemStore, useValue: {} },
       { provide: ActionsService, useValue: actions },
       { provide: TrucksService, useValue: workspace },
-      { provide: WorkspaceRepository, useValue: {} },
     ],
   });
   const fixture = TestBed.createComponent(TruckForm);
@@ -144,7 +142,7 @@ describe('Truck master data forms', () => {
     expect(workspace.addTruck).not.toHaveBeenCalled();
     form.form.controls['status'].setValue('AVAILABLE');
     await form.save();
-    expect(await workspace.addTruck.mock.results[0].value).toEqual({
+    expect(workspace.addTruck.mock.calls[0][0]).toEqual({
       unitNumber: '42',
       status: 'AVAILABLE',
       registrationExpiration: null,
@@ -176,7 +174,7 @@ describe('Truck master data forms', () => {
     form.form.controls['insuranceExpiration'].setValue(new Date(2028, 5, 18));
     await form.save();
     expect(workspace.saveTruck.mock.calls[0][0]).toBe(existing.id);
-    const payload = await workspace.saveTruck.mock.results[0].value;
+    const payload = workspace.saveTruck.mock.calls[0][1];
     expect(payload).toMatchObject({
       unitNumber: '42',
       year: 2021,

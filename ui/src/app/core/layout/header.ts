@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -8,10 +8,11 @@ import { Dialog } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MenuModule } from 'primeng/menu';
 import { PopoverModule } from 'primeng/popover';
-import { filter, map } from 'rxjs';
-import { ApiClient } from '../../data-access/http/api-client';
+import { debounceTime, filter, map, of, switchMap } from 'rxjs';
+import { requestState } from '../../shared/utils/request-state';
 import { AuthStore } from '../auth/auth-store';
 import { ActionsService } from '../services/actions.service';
+import { SearchService } from '../services/search.service';
 @Component({
   selector: 'app-header',
   imports: [
@@ -81,34 +82,16 @@ export class AppHeader {
       },
     },
   ]);
-  private api = inject(ApiClient);
-  results = signal<{ label: string; detail: string; link: string; icon: string }[]>([]);
-  searchLoading = signal(false);
-  searchError = signal('');
-  constructor() {
-    effect((onCleanup) => {
-      const search = this.query().trim();
-      let active = true;
-      this.results.set([]);
-      this.searchError.set('');
-      this.searchLoading.set(!!search);
-      const timer = setTimeout(async () => {
-        if (!search) return;
-        try {
-          const rows = await this.api.read<
-            { label: string; detail: string; link: string; icon: string }[]
-          >('workspace/search', { search });
-          if (active) this.results.set(rows);
-        } catch (error) {
-          if (active) this.searchError.set((error as Error).message);
-        } finally {
-          if (active) this.searchLoading.set(false);
-        }
-      }, 350);
-      onCleanup(() => {
-        active = false;
-        clearTimeout(timer);
-      });
-    });
-  }
+  private readonly searchService = inject(SearchService);
+  private readonly searchState = toSignal(
+    toObservable(this.query).pipe(
+      debounceTime(350),
+      switchMap((query) =>
+        requestState(query.trim() ? this.searchService.search(query.trim()) : of([])),
+      ),
+    ),
+  );
+  readonly results = computed(() => this.searchState()?.value ?? []);
+  readonly searchLoading = computed(() => this.searchState()?.loading ?? false);
+  readonly searchError = computed(() => this.searchState()?.error ?? '');
 }

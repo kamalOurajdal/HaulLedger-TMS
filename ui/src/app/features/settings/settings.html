@@ -87,11 +87,11 @@
         >
           <span
             class="avatar inline-flex items-center justify-center shrink-0 rounded-[50%] bg-[#eee4d7] text-[#8c7154] [border-width:1px] border-solid border-[#e6d8c7] text-xs font-[650] size-8 in-[.app-dark]:bg-[#483e31] in-[.app-dark]:border-[#5c4d37] in-[.app-dark]:text-[#d3b993]"
-            >{{ data.auth.initials() }}</span
+            >{{ auth.initials() }}</span
           >
           <div>
-            <strong>{{ data.company().name }}</strong>
-            <small>{{ data.auth.user()?.email }}</small>
+            <strong>{{ companyProfile()?.name }}</strong>
+            <small>{{ auth.user()?.email }}</small>
           </div>
         </div>
         <form (ngSubmit)="save()">
@@ -242,6 +242,9 @@
       }
       @case ('Team') {
         <h2>Your team</h2>
+        @if (teamError()) {
+          <app-error-state [message]="teamError()" />
+        }
         @if (teamLoading()) {
           <p role="status">Loading team…</p>
         }

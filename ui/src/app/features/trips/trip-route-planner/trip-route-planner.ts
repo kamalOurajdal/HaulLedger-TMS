@@ -1,16 +1,21 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SelectButtonModule } from 'primeng/selectbutton';
-import { RECORD_CONTEXT } from '../../../shared/utils/record-context';
+import { firstValueFrom, tap } from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth-store';
+import { ActionsService } from '../../../core/services/actions.service';
+import { ApiRecord } from '../../../data-access/http/api-types';
+import { locationLabel } from '../../../domain/utils/route';
+import { StatusBadge } from '../../../shared/components/ui';
+import { Load, LoadStop } from '../../loads/loads.models';
+import { Trip, TripSegment, TripStop } from '../trips.models';
 import { TripsService } from '../trips.service';
 
-import { ActionsService } from '../../../core/services/actions.service';
-import { StatusBadge } from '../../../shared/components/ui';
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: TripsService }],
   selector: 'app-trip-route-planner',
   imports: [CommonModule, FormsModule, RouterLink, ButtonModule, SelectButtonModule, StatusBadge],
   template: ` <div
@@ -59,7 +64,7 @@ import { StatusBadge } from '../../../shared/components/ui';
                 >
               }
             </strong>
-            <p>{{ data.locationLabel(row.stop.location) }}</p>
+            <p>{{ readLocationLabel(row.stop.location) }}</p>
             <small class="muted">{{
               (mode() === 'Actual' ? row.stop.actualArrival : row.stop.plannedArrival)
                 | date: 'MMM d, h:mm a'
@@ -171,8 +176,38 @@ import { StatusBadge } from '../../../shared/components/ui';
     </p>`,
 })
 export class TripRoutePlanner {
+  private readonly commandDestroy = inject(DestroyRef);
   tripId = input.required<string>();
   data = inject(TripsService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.changed.emit();
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  record = input.required<Trip>();
+  changed = output<void>();
+  readonly readDetail = this.record;
+  readonly financials = computed<Record<string, ApiRecord>>(() => ({}));
+  readonly readLoadStops = computed<LoadStop[]>(() =>
+    this.readLoads().flatMap((row) => row.loadStop_load ?? []),
+  );
+  readonly readLoads = computed<Load[]>(
+    () => this.record().tripLoad_trip?.flatMap((link) => (link.load ? [link.load] : [])) ?? [],
+  );
+  readonly readTripSegments = computed<TripSegment[]>(() =>
+    this.readTrips().flatMap((row) => row.tripSegment_trip ?? []),
+  );
+  readonly readTripStops = computed<TripStop[]>(() =>
+    this.readTrips().flatMap((row) => row.tripStop_trip ?? []),
+  );
+  readonly readTrips = computed<Trip[]>(() => (this.readDetail() ? [this.readDetail()!] : []));
+  readLocationLabel = locationLabel;
+
   a = inject(ActionsService);
   mode = signal('Planned');
   draft: Record<string, number> = {};
@@ -180,12 +215,11 @@ export class TripRoutePlanner {
   editable = computed(
     () =>
       !['COMPLETED', 'CANCELLED'].includes(
-        this.data.trips().find((t) => t.id === this.tripId())?.status || '',
+        this.readTrips().find((t) => t.id === this.tripId())?.status || '',
       ),
   );
   rows = computed(() =>
-    this.data
-      .tripStops()
+    this.readTripStops()
       .filter(
         (s) =>
           s.tripId === this.tripId() && (this.mode() === 'Planned' || s.actualSequence != null),
@@ -196,23 +230,28 @@ export class TripRoutePlanner {
           : (a.actualSequence || 0) - (b.actualSequence || 0),
       )
       .map((stop) => {
-        const requirement = this.data.loadStops().find((s) => s.id === stop.loadStopId);
+        const requirement = this.readLoadStops().find((s) => s.id === stop.loadStopId);
         return {
           stop,
           requirement,
-          load: this.data.loads().find((l) => l.id === requirement?.loadId),
-          segment: this.data.tripSegments().find((s) => s.fromTripStopId === stop.id),
+          load: this.readLoads().find((l) => l.id === requirement?.loadId),
+          segment: this.readTripSegments().find((s) => s.fromTripStopId === stop.id),
         };
       }),
   );
   loadLabel(id: string) {
-    return this.data.loads().find((l) => l.id === id)?.loadNumber || id;
+    return this.readLoads().find((l) => l.id === id)?.loadNumber || id;
   }
   async move(i: number, delta: number) {
     const ids = this.rows().map((r) => r.stop.id);
     [ids[i], ids[i + delta]] = [ids[i + delta], ids[i]];
     try {
-      await this.data.reorderTripStops(this.tripId(), ids);
+      await firstValueFrom(
+        this.data.reorderTripStops(this.tripId(), ids).pipe(
+          tap(() => this.refresh()),
+          takeUntilDestroyed(this.commandDestroy),
+        ),
+      );
       this.a.notify('Stop order updated.');
     } catch (e) {
       this.a.notify((e as Error).message, 'Check route', 'warn');
@@ -221,7 +260,12 @@ export class TripRoutePlanner {
   async saveMiles(id: string, actual: boolean) {
     const miles = (actual ? this.actualDraft : this.draft)[id];
     try {
-      await this.data.setSegmentMiles(id, Number(miles).toFixed(2), actual);
+      await firstValueFrom(
+        this.data.setSegmentMiles(this.tripId(), id, Number(miles).toFixed(2), actual).pipe(
+          tap(() => this.refresh()),
+          takeUntilDestroyed(this.commandDestroy),
+        ),
+      );
       this.a.notify('Mileage updated.');
     } catch (e) {
       this.a.notify((e as Error).message, 'Check miles', 'warn');

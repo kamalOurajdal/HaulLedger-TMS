@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
 import { DialogModule } from 'primeng/dialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { CustomerForm } from '../../features/customers/customer-form/customer-form';
@@ -18,6 +18,7 @@ import { TrailerForm } from '../../features/trailers/trailer-form/trailer-form';
 import { TripForm } from '../../features/trips/trip-form/trip-form';
 import { TruckForm } from '../../features/trucks/truck-form/truck-form';
 import { VendorForm } from '../../features/vendors/vendor-form/vendor-form';
+import { AuthStore } from '../auth/auth-store';
 import { ActionsService } from '../services/actions.service';
 @Component({
   selector: 'app-action-dialog',
@@ -46,4 +47,14 @@ import { ActionsService } from '../services/actions.service';
 })
 export class ActionDialog {
   a = inject(ActionsService);
+  private readonly auth = inject(AuthStore);
+  private companyId = this.auth.company()?.id;
+  private readonly companyChange = effect(() => {
+    const id = this.auth.company()?.id;
+    if (id !== this.companyId) {
+      this.a.visible.set(false);
+      this.a.dirtyCheck = null;
+      this.companyId = id;
+    }
+  });
 }

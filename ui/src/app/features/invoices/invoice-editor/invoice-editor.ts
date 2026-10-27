@@ -1,37 +1,115 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
-import { debounceTime, startWith } from 'rxjs';
-import { money } from '../../../domain/utils/money';
-import { calendarDate, compact, decimalString, isoDate } from '../../../shared/forms/input-values';
-import { RECORD_CONTEXT } from '../../../shared/utils/record-context';
-import { InvoicesService } from '../invoices.service';
-
+import {
+  combineLatest,
+  debounceTime,
+  firstValueFrom,
+  map,
+  of,
+  skip,
+  switchMap,
+  takeUntil,
+  tap,
+} from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
+import { ApiRecord } from '../../../data-access/http/api-types';
+import { money } from '../../../domain/utils/money';
+import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { FormField, FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { InvoiceLineItem } from '../invoices.models';
+import { calendarDate, compact, decimalString, isoDate } from '../../../shared/forms/input-values';
+import { requestState } from '../../../shared/utils/request-state';
+import { loadView, recordLabel } from '../../../shared/utils/view-rows';
+import { Customer } from '../../customers/customers.models';
+import { CustomersService } from '../../customers/customers.service';
+import { Load } from '../../loads/loads.models';
+import { LoadsService } from '../../loads/loads.service';
+import { Invoice, InvoiceLineItem } from '../invoices.models';
+import { InvoicesService } from '../invoices.service';
+
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: InvoicesService }],
   selector: 'app-invoice-editor',
-  imports: [CommonModule, ReactiveFormsModule, ButtonModule, SelectModule, FormFields, FormShell],
+  imports: [
+    LoadingSkeleton,
+    ErrorState,
+    CommonModule,
+    ReactiveFormsModule,
+    ButtonModule,
+    SelectModule,
+    FormFields,
+    FormShell,
+  ],
   templateUrl: './invoice-editor.html',
 })
 export class InvoiceEditor {
+  private readonly commandDestroy = inject(DestroyRef);
+  private readonly dialogActions = inject(ActionsService);
   data = inject(InvoicesService);
+  readonly editRecord = this.dialogActions.title().startsWith('Edit ')
+    ? toSignal(requestState(this.data.get(this.dialogActions.context)))
+    : undefined;
+  readonly initializing = computed(() => this.editRecord?.()?.loading ?? false);
+  readonly initializationError = computed(() => this.editRecord?.()?.error ?? '');
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthStore);
+  readonly refreshTick = signal(0);
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
+  }
+  private readonly savedSubscription = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => this.refresh());
+  private readonly companyChanges = toObservable(this.auth.company);
+  private readonly resetChoices = effect(() => {
+    this.auth.company();
+    this.customersOptionRows.set([]);
+    this.loadsOptionRows.set([]);
+  });
+  readonly financials = computed<Record<string, ApiRecord>>(
+    () => this.editRecord?.()?.value?.financials ?? {},
+  );
+  private readonly customersService = inject(CustomersService);
+  readonly customersOptionRows = signal<Customer[]>([]);
+  readonly readCustomers = computed<Customer[]>(() => this.customersOptionRows());
+  readonly readInvoiceLines = computed<InvoiceLineItem[]>(() =>
+    this.readInvoices().flatMap((row) => row.invoiceLineItem_invoice ?? []),
+  );
+  readonly readInvoices = computed<Invoice[]>(() =>
+    this.editRecord?.()?.value ? [this.editRecord?.()?.value as Invoice] : [],
+  );
+  private readonly loadsService = inject(LoadsService);
+  readonly loadsOptionRows = signal<Load[]>([]);
+  readonly readLoads = computed<Load[]>(() => this.eligibleState?.()?.value?.data ?? []);
+  readLoadView(load: Load) {
+    return loadView(load, this.financials());
+  }
+  readonly customersOptionsRequest = (search: string) =>
+    this.customersService.list({ search, pageSize: 100 }).pipe(
+      takeUntil(this.companyChanges.pipe(skip(1))),
+      tap((page) => this.customersOptionRows.set(page.data)),
+    );
+  readonly loadsOptionsRequest = (search: string) =>
+    this.loadsService.list({ search, pageSize: 100 }).pipe(
+      takeUntil(this.companyChanges.pipe(skip(1))),
+      tap((page) => this.loadsOptionRows.set(page.data)),
+    );
+
   a = inject(ActionsService);
   fb = inject(FormBuilder).nonNullable;
-  existing = this.a.title() === 'Edit Invoice' ? (this.data.detail() ?? undefined) : undefined;
-  contextLoad = this.data.loads().find((l) => l.id === this.a.context);
+  existing =
+    this.a.title() === 'Edit Invoice' ? (this.editRecord?.()?.value ?? undefined) : undefined;
+  contextLoad: Load | undefined = undefined;
   form = this.fb.group({
     customerId: [
       this.existing?.customerId ||
         this.contextLoad?.customerId ||
-        (this.data.customers().some((c) => c.id === this.a.context) ? this.a.context : ''),
+        String(this.a.values['customerId'] ?? this.a.context ?? ''),
       Validators.required,
     ],
     invoiceDate: [calendarDate(this.existing?.invoiceDate) || new Date(), Validators.required],
@@ -43,7 +121,7 @@ export class InvoiceEditor {
     notes: [this.existing?.notes || ''],
     lines: this.fb.array(
       (this.existing
-        ? this.data.invoiceLines().filter((l) => l.invoiceId === this.existing!.id)
+        ? this.readInvoiceLines().filter((l) => l.invoiceId === this.existing!.id)
         : []
       ).map((l) => this.line(l)),
       [Validators.required, Validators.minLength(1)],
@@ -59,7 +137,7 @@ export class InvoiceEditor {
           label: 'Customer',
           type: 'select',
           required: true,
-          options: this.data.customers().map((c) => ({ value: c.id, label: c.name })),
+          options: this.readCustomers().map((c) => ({ value: c.id, label: c.name })),
         },
         { key: 'invoiceDate', label: 'Invoice date', type: 'date', required: true },
         { key: 'dueDate', label: 'Due date', type: 'date', required: true },
@@ -84,17 +162,31 @@ export class InvoiceEditor {
     { key: 'quantity', label: 'Quantity', type: 'number', required: true, min: 0.01 },
     { key: 'rate', label: 'Rate ($)', type: 'number', required: true, min: 0 },
   ];
+  private readonly configureOptions = this.sections.forEach((section) =>
+    section.fields.forEach((field) => {
+      switch (field.key) {
+        case 'customerId':
+          field.loadOptions = (search) =>
+            this.customersOptionsRequest(search).pipe(
+              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+            );
+          break;
+        case 'loadId':
+          field.loadOptions = (search) =>
+            this.loadsOptionsRequest(search).pipe(
+              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+            );
+          break;
+      }
+    }),
+  );
   wizard = new FormWorkflow(this.form, this.sections, this.a);
-  eligibleIds = signal<string[]>([]);
   constructor() {
-    this.form.controls.customerId.valueChanges
-      .pipe(startWith(this.form.controls.customerId.value), debounceTime(350), takeUntilDestroyed())
-      .subscribe((customerId) => {
-        void this.loadEligible(customerId);
-      });
     if (this.contextLoad && this.loads().some((l) => l.id === this.contextLoad!.id))
       this.add(this.contextLoad.id);
-    this.form.controls.customerId.valueChanges.subscribe(() => this.form.controls.lines.clear());
+    this.form.controls.customerId.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.form.controls.lines.clear());
   }
   get lines() {
     return this.form.controls.lines;
@@ -107,39 +199,42 @@ export class InvoiceEditor {
       rate: [Number(l.rate ?? 0), [Validators.required, Validators.min(0)]],
     });
   }
-  async loadEligible(customerId: string, search = '') {
-    if (!customerId) {
-      this.eligibleIds.set([]);
-      return;
-    }
-    try {
-      const page = await this.data.repository.options('loads', search, 'invoice-eligible', {
-        customerId,
-        invoiceId: this.existing?.id,
-      });
-      if (customerId === this.form.controls.customerId.value)
-        this.eligibleIds.set(page.data.map((row) => row['id']));
-    } catch (error) {
-      this.wizard.error = (error as Error).message;
-    }
+  readonly eligibleSearch = signal('');
+  private readonly customerId = toSignal(this.form.controls.customerId.valueChanges, {
+    initialValue: this.form.controls.customerId.value,
+  });
+  readonly eligibleState = toSignal(
+    combineLatest([toObservable(this.customerId), toObservable(this.eligibleSearch)]).pipe(
+      debounceTime(350),
+      switchMap(([customerId, search]) =>
+        requestState(
+          customerId
+            ? this.loadsService.list({
+                search,
+                purpose: 'invoice-eligible',
+                customerId,
+                invoiceId: this.existing?.id,
+                pageSize: 100,
+              })
+            : of({ data: [], meta: { page: 1, pageSize: 100, total: 0, totalPages: 0 } }),
+        ),
+      ),
+    ),
+  );
+  loadEligible(customerId: string, search = '') {
+    this.eligibleSearch.set(search);
   }
   loads() {
-    return this.data.repository
-      .all<import('../../loads/loads.models').Load>('loads')
-      .filter(
-        (l) =>
-          this.eligibleIds().includes(l.id) &&
-          !this.lines.value.some((line) => line.loadId === l.id),
-      );
+    return this.readLoads().filter((l) => !this.lines.value.some((line) => line.loadId === l.id));
   }
   add(id = '') {
-    const l = this.data.loads().find((l) => l.id === id);
+    const l = this.readLoads().find((l) => l.id === id);
     this.lines.push(
       this.line(
         l
           ? {
               loadId: l.id,
-              description: l.loadNumber + ' · ' + this.data.loadView(l).route,
+              description: l.loadNumber + ' · ' + this.readLoadView(l).route,
               rate: l.rate,
             }
           : {},
@@ -174,8 +269,33 @@ export class InvoiceEditor {
           }),
         ),
       };
-      if (this.existing) await this.data.update(this.existing.id, input);
-      else await this.data.create(input);
+      if (this.existing)
+        await firstValueFrom(
+          this.data.update(this.existing.id, input).pipe(takeUntilDestroyed(this.commandDestroy)),
+        );
+      else
+        await firstValueFrom(this.data.create(input).pipe(takeUntilDestroyed(this.commandDestroy)));
     }, 'Invoice draft created.');
   }
+  private readonly hydrate = effect(() => {
+    const record = this.editRecord?.()?.value;
+    if (record) {
+      this.existing = record;
+      const customerField = this.sections
+        .flatMap((section) => section.fields)
+        .find((field) => field.key === 'customerId');
+      if (customerField && record.customer)
+        customerField.options = [{ value: record.customerId, label: record.customer.name }];
+      this.form.patchValue({
+        customerId: record.customerId,
+        invoiceDate: calendarDate(record.invoiceDate) || new Date(),
+        dueDate: calendarDate(record.dueDate) || new Date(),
+        adjustments: Number(record.adjustments ?? 0),
+        notes: record.notes ?? '',
+      });
+      this.lines.clear();
+      for (const line of record.invoiceLineItem_invoice ?? []) this.lines.push(this.line(line));
+      this.form.markAsPristine();
+    }
+  });
 }

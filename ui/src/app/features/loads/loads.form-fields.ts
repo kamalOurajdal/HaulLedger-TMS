@@ -1,21 +1,26 @@
+import { inject } from '@angular/core';
+import { map } from 'rxjs';
 import { FormSection } from '../../shared/forms/form-fields';
 import { select } from '../../shared/forms/form-schema';
-import { RecordRelations } from '../../shared/utils/record-relations';
-export function loadsFormSections(data: RecordRelations): FormSection[] {
-  return [
+import { recordLabel } from '../../shared/utils/view-rows';
+import { LoadsService } from '../loads/loads.service';
+export function loadsFormSections(): FormSection[] {
+  const loadIdService = inject(LoadsService);
+  const sections: FormSection[] = [
     {
       label: 'Load',
-      fields: [
-        select(
-          'loadId',
-          'Available load',
-          data
-            .loads()
-            .filter((l) => !data.activeTripLoad(l.id) && l.status === 'AVAILABLE')
-            .map((l) => ({ id: l.id, name: l.loadNumber })),
-          true,
-        ),
-      ],
+      fields: [select('loadId', 'Available load', [], true)],
     },
   ];
+  for (const section of sections)
+    for (const field of section.fields) {
+      if (field.key === 'loadId')
+        field.loadOptions = (search) =>
+          loadIdService
+            .list({ search, pageSize: 100 })
+            .pipe(
+              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+            );
+    }
+  return sections;
 }

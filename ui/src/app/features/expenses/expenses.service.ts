@@ -1,6 +1,8 @@
-import { Injectable } from '@angular/core';
-import { FeatureService } from '../../data-access/http/feature-service';
-import type {
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { ApiClient, Page } from '../../data-access/http/api-client';
+import { ApiRecord } from '../../data-access/http/api-types';
+import {
   AllocationMethod,
   CreateExpenseInput,
   Expense,
@@ -8,15 +10,26 @@ import type {
 } from './expenses.models';
 
 @Injectable({ providedIn: 'root' })
-export class ExpensesService extends FeatureService<Expense> {
-  constructor() {
-    super('expenses');
+export class ExpensesService {
+  private readonly api = inject(ApiClient);
+  list(query: Record<string, unknown> = {}): Observable<Page<Expense>> {
+    return this.api.get<Page<Expense>>('workspace/expenses', query);
   }
+  stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
+    const { page, pageSize, ...filters } = query;
+    return this.api.get<Record<string, number>>('workspace/expenses/stats', filters);
+  }
+  get(id: string): Observable<Expense & { financials: Record<string, ApiRecord> }> {
+    return this.api
+      .get<{ data: Expense; financials: Record<string, ApiRecord> }>('workspace/expenses/' + id)
+      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+  }
+
   create(input: CreateExpenseInput) {
-    return this.command<Expense>('POST', 'expenses', input);
+    return this.api.post<Expense>('expenses', input);
   }
   update(id: string, input: UpdateExpenseInput) {
-    return this.command<Expense>('PATCH', 'expenses/' + id, input);
+    return this.api.patch<Expense>('expenses/' + id, input);
   }
   addExpense(input: CreateExpenseInput) {
     return this.create(input);
@@ -26,9 +39,9 @@ export class ExpensesService extends FeatureService<Expense> {
     method: AllocationMethod,
     allocations?: { loadId: string; amount: string }[],
   ) {
-    return this.command('POST', 'expenses/' + id + '/allocations', { method, allocations });
+    return this.api.post<Expense>('expenses/' + id + '/allocations', { method, allocations });
   }
   deleteExpense(id: string) {
-    return this.command('DELETE', 'expenses/' + id);
+    return this.api.delete<Expense>('expenses/' + id);
   }
 }

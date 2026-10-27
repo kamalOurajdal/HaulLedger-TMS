@@ -24,17 +24,13 @@
         </header>
       }
       <main
-        class="pt-7.75 pr-8.25 pb-6 pl-8.25 max-w-[1720px] mt-0 mr-auto mb-0 ml-auto min-h-[calc(100vh-115px)] [outline:none]! max-[1350.01px]:pt-7 max-[1350.01px]:pr-6.25 max-[1350.01px]:pb-7 max-[1350.01px]:pl-6.25 max-[999.01px]:pt-6.75 max-[999.01px]:pr-5.5 max-[999.01px]:pb-6.75 max-[999.01px]:pl-5.5 max-[480.01px]:pt-5.75 max-[480.01px]:pr-3.75 max-[480.01px]:pb-5.75 max-[480.01px]:pl-3.75"
+        class="pt-7.75 pr-8.25 pb-6 pl-8.25 mt-0 mr-auto mb-0 ml-auto min-h-[calc(100vh-115px)] [outline:none]! max-[1350.01px]:pt-7 max-[1350.01px]:pr-6.25 max-[1350.01px]:pb-7 max-[1350.01px]:pl-6.25 max-[999.01px]:pt-6.75 max-[999.01px]:pr-5.5 max-[999.01px]:pb-6.75 max-[999.01px]:pl-5.5 max-[480.01px]:pt-5.75 max-[480.01px]:pr-3.75 max-[480.01px]:pb-5.75 max-[480.01px]:pl-3.75"
         id="main"
         tabindex="-1"
       >
-        @defer (on immediate) {
-          <app-remote-page-state part="status" />
-        }
+        @defer (on immediate) {}
         <router-outlet />
-        @defer (on immediate) {
-          <app-remote-page-state part="pager" />
-        }
+        @defer (on immediate) {}
       </main>
       <footer
         class="app-footer flex justify-between gap-5 pt-2.5 pr-8.25 pb-5 pl-8.25 text-xs text-(--muted) max-w-[1720px] mt-0 mr-auto mb-0 ml-auto [&_.pi]:text-[5px] [&_.pi]:text-[#8ba77c] [&_.pi]:mr-1 in-[.app-dark]:text-[#91a48a] max-[999.01px]:pl-5.5 max-[999.01px]:pr-5.5 max-[760.01px]:flex-col max-[760.01px]:gap-1.5 max-[760.01px]:text-center max-[760.01px]:text-xs"
@@ -72,4 +68,3 @@
 }
 <p-toast position="bottom-right" />
 <p-confirmdialog styleClass="w-100" />
-

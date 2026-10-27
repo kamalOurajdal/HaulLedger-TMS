@@ -3,13 +3,14 @@ import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { formatPayConfig } from '../../core/utils/driver';
-import { injectRecordContext } from '../utils/record-context';
+import { Driver } from '../../features/drivers/drivers.models';
 
 @Component({
   selector: 'app-driver-select',
   imports: [CommonModule, FormsModule, SelectModule],
   template: `
     <p-select
+      (onShow)="opened.emit()"
       [inputId]="inputId()"
       [options]="options()"
       optionLabel="label"
@@ -41,19 +42,19 @@ import { injectRecordContext } from '../utils/record-context';
   `,
 })
 export class DriverSelect {
-  private recordContext = injectRecordContext();
-  get data() {
-    return this.recordContext();
-  }
+  drivers = input<Driver[]>([]);
+  opened = output<void>();
   inputId = input('driver-select');
   placeholder = input('Select driver');
   allowBusy = input(false);
   value = input('');
   valueChange = output<string>();
   options() {
-    return this.data.drivers().map((driver) => {
-      const trip = this.data.getActiveTripForDriver(driver.id);
-      const available = this.data.isDriverAvailable(driver.id);
+    return this.drivers().map((driver) => {
+      const trip = driver.trip_driver?.find((trip) =>
+        ['PLANNED', 'DISPATCHED', 'IN_PROGRESS'].includes(trip.status),
+      );
+      const available = driver.status === 'ACTIVE' && !trip;
       return {
         ...driver,
         label: `${driver.firstName} ${driver.lastName}`,
@@ -64,13 +65,15 @@ export class DriverSelect {
     });
   }
   selectedHint() {
-    const driver = this.data.getDriver(this.value());
+    const driver = this.drivers().find((driver) => driver.id === this.value());
     if (!driver) return '';
-    const trip = this.data.getActiveTripForDriver(driver.id);
+    const trip = driver.trip_driver?.find((trip) =>
+      ['PLANNED', 'DISPATCHED', 'IN_PROGRESS'].includes(trip.status),
+    );
     return trip ? `Driver currently assigned to Trip ${trip.tripNumber}.` : '';
   }
   selectedPay() {
-    const driver = this.data.getDriver(this.value());
+    const driver = this.drivers().find((driver) => driver.id === this.value());
     return driver ? `${driver.firstName + ' ' + driver.lastName} · ${formatPayConfig(driver)}` : '';
   }
 }

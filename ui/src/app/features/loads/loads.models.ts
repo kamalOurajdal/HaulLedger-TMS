@@ -4,29 +4,26 @@ import type { Expense, ExpenseAllocation } from '../expenses/expenses.models';
 import type { FuelTransaction } from '../fuel/fuel.models';
 import type { InvoiceLineItem } from '../invoices/invoices.models';
 import type { SettlementLineItem } from '../settlements/settlements.models';
+import type { EquipmentType } from '../trailers/trailers.models';
 import type { Trip, TripLoad, TripSegment, TripSegmentLoad, TripStop } from '../trips/trips.models';
 
-export const LoadStatus = {
-  DRAFT: 'DRAFT',
-  AVAILABLE: 'AVAILABLE',
-  DISPATCHED: 'DISPATCHED',
-  PICKED_UP: 'PICKED_UP',
-  IN_TRANSIT: 'IN_TRANSIT',
-  DELIVERED: 'DELIVERED',
-  INVOICED: 'INVOICED',
-  PAID: 'PAID',
-  CANCELLED: 'CANCELLED',
-} as const;
+export enum LoadStatus {
+  DRAFT = 'DRAFT',
+  AVAILABLE = 'AVAILABLE',
+  DISPATCHED = 'DISPATCHED',
+  PICKED_UP = 'PICKED_UP',
+  IN_TRANSIT = 'IN_TRANSIT',
+  DELIVERED = 'DELIVERED',
+  INVOICED = 'INVOICED',
+  PAID = 'PAID',
+  CANCELLED = 'CANCELLED',
+}
 
-export type LoadStatus = (typeof LoadStatus)[keyof typeof LoadStatus];
-
-export const LoadStopType = {
-  PICKUP: 'PICKUP',
-  DELIVERY: 'DELIVERY',
-  STOP: 'STOP',
-} as const;
-
-export type LoadStopType = (typeof LoadStopType)[keyof typeof LoadStopType];
+export enum LoadStopType {
+  PICKUP = 'PICKUP',
+  DELIVERY = 'DELIVERY',
+  STOP = 'STOP',
+}
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
 export interface Load {
@@ -38,31 +35,9 @@ export interface Load {
   rate: string;
   commodity?: string | null;
   weightLb?: string | null;
-  equipmentRequired?:
-    | 'CONESTOGA'
-    | 'LOWBOY_RGN'
-    | 'HOTSHOT'
-    | 'BOX_TRUCK'
-    | 'CONTAINER_CHASSIS'
-    | 'TANKER'
-    | 'DRY_VAN'
-    | 'REEFER'
-    | 'FLATBED'
-    | 'STEP_DECK'
-    | 'POWER_ONLY'
-    | 'OTHER'
-    | null;
+  equipmentRequired?: EquipmentType | null;
   estimatedRouteMiles?: string | null;
-  status:
-    | 'DRAFT'
-    | 'AVAILABLE'
-    | 'DISPATCHED'
-    | 'PICKED_UP'
-    | 'IN_TRANSIT'
-    | 'DELIVERED'
-    | 'INVOICED'
-    | 'PAID'
-    | 'CANCELLED';
+  status: LoadStatus;
   notes?: string | null;
   deletedAt?: string | null;
   deletedBy?: string | null;
@@ -87,7 +62,7 @@ export interface LoadStop {
   id: string;
   companyId: string;
   sequence: number;
-  type: 'PICKUP' | 'DELIVERY' | 'STOP';
+  type: LoadStopType;
   facilityName?: string | null;
   address?: string | null;
   city: string;
@@ -141,7 +116,7 @@ export interface LoadView extends Omit<Load, 'customer'> {
 
 /** Request body accepted by the loads API. */
 export interface LoadStopInput {
-  type: 'PICKUP' | 'DELIVERY' | 'STOP';
+  type: LoadStopType;
   facilityName?: string | null;
   address?: string | null;
   city: string;
@@ -163,36 +138,9 @@ export interface CreateLoadInput {
   rate: string;
   commodity?: string | null;
   weightLb?: string | null;
-  equipmentRequired?:
-    | (
-        | 'CONESTOGA'
-        | 'LOWBOY_RGN'
-        | 'HOTSHOT'
-        | 'BOX_TRUCK'
-        | 'CONTAINER_CHASSIS'
-        | 'TANKER'
-        | 'DRY_VAN'
-        | 'REEFER'
-        | 'FLATBED'
-        | 'STEP_DECK'
-        | 'POWER_ONLY'
-        | 'OTHER'
-      )
-    | null;
+  equipmentRequired?: EquipmentType | null;
   estimatedRouteMiles?: string | null;
-  status?:
-    | (
-        | 'DRAFT'
-        | 'AVAILABLE'
-        | 'DISPATCHED'
-        | 'PICKED_UP'
-        | 'IN_TRANSIT'
-        | 'DELIVERED'
-        | 'INVOICED'
-        | 'PAID'
-        | 'CANCELLED'
-      )
-    | null;
+  status?: LoadStatus | null;
   notes?: string | null;
   stops: LoadStopInput[];
 }
@@ -205,36 +153,9 @@ export interface UpdateLoadInput {
   rate?: string | null;
   commodity?: string | null;
   weightLb?: string | null;
-  equipmentRequired?:
-    | (
-        | 'CONESTOGA'
-        | 'LOWBOY_RGN'
-        | 'HOTSHOT'
-        | 'BOX_TRUCK'
-        | 'CONTAINER_CHASSIS'
-        | 'TANKER'
-        | 'DRY_VAN'
-        | 'REEFER'
-        | 'FLATBED'
-        | 'STEP_DECK'
-        | 'POWER_ONLY'
-        | 'OTHER'
-      )
-    | null;
+  equipmentRequired?: EquipmentType | null;
   estimatedRouteMiles?: string | null;
-  status?:
-    | (
-        | 'DRAFT'
-        | 'AVAILABLE'
-        | 'DISPATCHED'
-        | 'PICKED_UP'
-        | 'IN_TRANSIT'
-        | 'DELIVERED'
-        | 'INVOICED'
-        | 'PAID'
-        | 'CANCELLED'
-      )
-    | null;
+  status?: LoadStatus | null;
   notes?: string | null;
   stops?: LoadStopInput[] | null;
 }

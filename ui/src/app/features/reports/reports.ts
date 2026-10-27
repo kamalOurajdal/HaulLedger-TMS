@@ -1,19 +1,32 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, computed, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { PaginatorModule } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
+import { combineLatest, map, Observable, Subject, switchMap } from 'rxjs';
+import { AuthStore } from '../../core/auth/auth-store';
+import { ActionsService } from '../../core/services/actions.service';
+import { Page } from '../../data-access/http/api-client';
+import { ApiRecord } from '../../data-access/http/api-types';
 import { Column, DataTable } from '../../shared/components/data-table';
 import { SHARED } from '../../shared/components/ui';
 import { financialSummary } from '../../shared/utils/financial-summary';
-import { RECORD_CONTEXT } from '../../shared/utils/record-context';
+import { requestState } from '../../shared/utils/request-state';
+import { CustomersService } from '../customers/customers.service';
+import { DriversService } from '../drivers/drivers.service';
+import { ExpensesService } from '../expenses/expenses.service';
+import { FuelService } from '../fuel/fuel.service';
+import { LoadsService } from '../loads/loads.service';
+import { MaintenanceService } from '../maintenance/maintenance.service';
+import { TrailersService } from '../trailers/trailers.service';
+import { TripsService } from '../trips/trips.service';
+import { TrucksService } from '../trucks/trucks.service';
 import { ReportsService } from './reports.service';
 
-import { ActionsService } from '../../core/services/actions.service';
 @Component({
-  providers: [{ provide: RECORD_CONTEXT, useExisting: ReportsService }],
   selector: 'app-reports',
   imports: [
     CommonModule,
@@ -28,6 +41,23 @@ import { ActionsService } from '../../core/services/actions.service';
   templateUrl: './reports.html',
 })
 export class Reports {
+  readonly auth = inject(AuthStore);
+  readonly companyProfile = computed(() => this.auth.company());
+  private readonly commandDestroy = inject(DestroyRef);
+  private readonly reportServices: Record<
+    string,
+    { list(query: Record<string, unknown>): Observable<Page<ApiRecord>> }
+  > = {
+    loads: inject(LoadsService),
+    trips: inject(TripsService),
+    trucks: inject(TrucksService),
+    trailers: inject(TrailersService),
+    drivers: inject(DriversService),
+    customers: inject(CustomersService),
+    fuel: inject(FuelService),
+    maintenance: inject(MaintenanceService),
+    expenses: inject(ExpensesService),
+  };
   data = inject(ReportsService);
   a = inject(ActionsService);
   period = 'All recorded dates';
@@ -92,7 +122,59 @@ export class Reports {
       description: 'Understand the miles that are costing you money.',
     },
   ];
-  async preview(name: string, page = 1) {
+  private readonly previewRequests = new Subject<{ name: string; page: number }>();
+  private readonly previewSubscription = combineLatest([
+    this.previewRequests,
+    toObservable(this.auth.company),
+  ])
+    .pipe(
+      switchMap(([{ name, page }]) => {
+        const resource =
+          (
+            {
+              'Truck Performance': 'trucks',
+              'Driver Performance': 'drivers',
+              'Customer Performance': 'customers',
+              Fuel: 'fuel',
+              Maintenance: 'maintenance',
+              'Expense Summary': 'expenses',
+              Mileage: 'trips',
+              Deadhead: 'trips',
+            } as Record<string, string>
+          )[name] ?? 'loads';
+        const request: Observable<{ response: Page<ApiRecord>; overview?: ApiRecord }> =
+          name === 'Profit & Loss'
+            ? this.data.overview().pipe(
+                map((overview) => ({
+                  response: {
+                    data: [],
+                    meta: { page, pageSize: 25, total: 5, totalPages: 1 },
+                  } as Page<ApiRecord>,
+                  overview,
+                })),
+              )
+            : this.reportServices[resource]
+                .list({ page, pageSize: 25 })
+                .pipe(map((response) => ({ response, overview: undefined })));
+        return requestState(request).pipe(map((state) => ({ name, state })));
+      }),
+      takeUntilDestroyed(),
+    )
+    .subscribe(({ name, state }) => {
+      this.loading = state.loading;
+      this.error = state.error;
+      if (state.loading) this.reportRows = [];
+      if (state.value) this.display(name, state.value.response, state.value.overview);
+    });
+  preview(name: string, page = 1) {
+    this.selected = name;
+    this.visible = true;
+    this.page = page;
+    this.reportRows = [];
+    this.previewRequests.next({ name, page });
+  }
+  private display(name: string, response: Page<ApiRecord>, overview?: ApiRecord) {
+    const page = response.meta.page;
     this.selected = name;
     this.visible = true;
     this.page = page;
@@ -103,7 +185,7 @@ export class Reports {
     const money = (field: string, label: string): Column => ({ field, label, type: 'money' });
     try {
       if (name === 'Profit & Loss') {
-        const f = financialSummary(await this.data.overview());
+        const f = financialSummary(overview);
         if (version !== this.version) return;
         this.reportRows = [
           { name: 'Gross revenue', value: f.revenue },
@@ -128,10 +210,6 @@ export class Reports {
               Deadhead: 'trips',
             } as Record<string, string>
           )[name] ?? 'loads';
-        const response = await this.data.records(resource, {
-          page,
-          pageSize: 25,
-        });
         if (version !== this.version) return;
         this.total = response.meta.total;
         if (['trucks', 'drivers', 'customers', 'loads', 'trips'].includes(resource)) {

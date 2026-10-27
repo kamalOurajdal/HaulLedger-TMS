@@ -1,14 +1,30 @@
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <app-page-header
   title="Maintenance"
   subtitle="Know what work was done and what is due next."
   eyebrow="FLEET HEALTH"
   ><button pButton (click)="a.open('Add Maintenance')">Add Maintenance</button></app-page-header
 >
+@if (statsError()) {
+  <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
+}
+
 <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  <app-stat label="Recorded maintenance cost" [value]="cost() | currency" /><app-stat
-    label="Services due"
-    [value]="'' + due()"
-  /><app-stat label="Completed service records" [value]="'' + history().length" />
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat label="Recorded maintenance cost" [value]="stats['cost'] | currency" />
+  }
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat label="Services due" [value]="'' + stats['due']" />
+  }
+  @if (statsLoading()) {
+    <app-loading-skeleton layout="card" />
+  } @else if (statistics(); as stats) {
+    <app-stat label="Completed service records" [value]="'' + stats['total']" />
+  }
 </div>
 <section
   class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
@@ -18,11 +34,17 @@
   >
     <h2>Maintenance schedules</h2>
   </div>
+  <app-remote-page-state [error]="scheduleState()?.error || ''" (retry)="refresh()" />
   <app-data-table
+    [loading]="scheduleState()?.loading ?? true"
     [rows]="schedule()"
     [columns]="scheduleColumns"
     action="Log service"
     (activate)="log($event)"
+  />
+  <app-remote-page-state
+    [meta]="scheduleState()?.value?.meta"
+    (pageChange)="schedulePages.next($event)"
   />
 </section>
 <section
@@ -34,5 +56,15 @@
     <h2>Service history</h2>
     <span>Each service links to one expense</span>
   </div>
-  <app-data-table [rows]="history()" [columns]="historyColumns" />
+  <app-data-table
+    [loading]="loading()"
+    [serverFiltered]="true"
+    [filterOptions]="filterOptions()"
+    (filterOpened)="openFilter($event)"
+    (columnFilters)="columnFilter.set($event)"
+    [rows]="history()"
+    [columns]="historyColumns"
+  />
 </section>
+
+<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />
