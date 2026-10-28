@@ -1,285 +1,340 @@
-<!-- <app-remote-page-state [loading]="loading()" [error]="error()" (retry)="refresh()" /> -->
-
-  @if (view(); as view) {
-    <a
-      routerLink="/loads"
-      class="back-link text-sm text-(--muted) flex items-center gap-1.75 mb-4.75 [&_.pi]:text-xs"
-      ><i class="pi pi-arrow-left"></i>All loads</a
+@let record = displayLoad();
+@let detail = displayView();
+<a
+  routerLink="/loads"
+  class="mb-5 inline-flex items-center gap-2 text-sm text-(--muted) hover:text-(--accent)"
+>
+  <i class="pi pi-arrow-left text-xs" aria-hidden="true"></i>All loads
+</a>
+<app-page-header
+  [loading]="loading()"
+  [title]="record ? 'Load ' + record.loadNumber : 'Load details'"
+  [subtitle]="detail ? detail.route : loading() ? 'Pickup location → Delivery location' : ''"
+  eyebrow="CUSTOMER FREIGHT"
+>
+  <app-loading-content [loading]="loading()" radius="0.375rem">
+    <app-status [value]="record?.status || 'AVAILABLE'" />
+  </app-loading-content>
+  <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      variant="outlined"
+      (click)="refresh()"
+      [disabled]="loading()"
+      aria-label="Refresh load details"
     >
-    <app-page-header
-      [loading]="loading()"
-      [title]="'Load ' + load.loadNumber"
-      [subtitle]="view.route"
-      eyebrow="CUSTOMER FREIGHT"
-    >
-      <app-status [value]="load.status" />
-      <!-- refresh button -->
-      <button pButton severity="secondary" variant="outlined" (click)="refresh()">
-        <i class="pi pi-refresh"></i>Refresh
-      </button>
-      @if (['AVAILABLE', 'DISPATCHED'].includes(load.status) && view.tripId) {
-        
+      <i class="pi pi-refresh" aria-hidden="true"></i>Refresh
+    </button>
+  </app-loading-content>
+  @if (record || loading()) {
+    @if (record && ['AVAILABLE', 'DISPATCHED'].includes(record.status) && detail?.tripId) {
+      <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
         <button
           pButton
           severity="secondary"
           variant="outlined"
-          (click)="actionService.open('Dispatch Load', load.id)"
+          [disabled]="loading()"
+          (click)="actionService.open('Dispatch Load', record.id)"
         >
           Reassign
         </button>
-        <button pButton severity="danger" variant="outlined" (click)="remove()">
+      </app-loading-content>
+      <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
+        <button
+          pButton
+          severity="danger"
+          variant="outlined"
+          [disabled]="loading()"
+          (click)="remove()"
+        >
           Remove From Trip
         </button>
-      }
-      @if (['DRAFT', 'AVAILABLE', 'DISPATCHED'].includes(load.status)) {
-        <button pButton severity="danger" variant="text" (click)="cancel()">Cancel Load</button>
-      }
+      </app-loading-content>
+    }
+    @if (!record || ['DRAFT', 'AVAILABLE', 'DISPATCHED'].includes(record.status)) {
+      <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
+        <button
+          pButton
+          severity="danger"
+          variant="outlined"
+          [disabled]="loading()"
+          (click)="cancel()"
+        >
+          Cancel Load
+        </button>
+      </app-loading-content>
+    }
+    <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
       <button
         pButton
         severity="secondary"
         variant="outlined"
-        (click)="actionService.open('Edit Load', load.id)"
+        [disabled]="loading()"
+        (click)="actionService.open('Edit Load', record!.id)"
       >
         Edit Load
       </button>
-      @if (view.tripId) {
-        <a pButton [routerLink]="'/trips/' + view.tripId">View Trip</a>
-      } @else if (load.status === 'AVAILABLE' || load.status === 'DRAFT') {
-        <button pButton (click)="actionService.open('Dispatch Load', load.id)">
-          <i class="pi pi-send"></i>Dispatch Load
+    </app-loading-content>
+    @if (detail?.tripId) {
+      <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
+        <a pButton [routerLink]="'/trips/' + detail?.tripId">View Trip</a>
+      </app-loading-content>
+    } @else if (!record || record.status === 'AVAILABLE' || record.status === 'DRAFT') {
+      <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
+        <button
+          pButton
+          [disabled]="loading()"
+          (click)="actionService.open('Dispatch Load', record!.id)"
+        >
+          <i class="pi pi-send" aria-hidden="true"></i>Dispatch Load
         </button>
-      }
-      </app-page-header
-    >
-    <!-- <app-relationships
-      [customer]="load.customerId"
-      [labels]="{ customer: load.customer?.name || '' }"
-    /> -->
-    <div
-      class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7"
-    >
-      <app-stat 
+      </app-loading-content>
+    }
+  }
+</app-page-header>
+
+@if (error()) {
+  <app-error-state title="Unable to load details" [message]="error()" (retry)="refresh()" />
+} @else {
+  @if (loading()) {
+    <span class="sr-only" role="status">Loading load details…</span>
+  }
+  <div [attr.aria-busy]="loading()">
+    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <app-stat
         [loading]="loading()"
-        label="Load revenue" 
-        [value]="load.rate | currency" 
+        label="Load revenue"
+        [value]="record?.rate | currency"
+        note="Customer rate"
       />
       <app-stat
         [loading]="loading()"
         label="Estimated route miles"
-        [value]="(load.estimatedRouteMiles | number) + ' mi'"
+        [value]="
+          record?.estimatedRouteMiles != null ? (record?.estimatedRouteMiles | number) + ' mi' : '—'
+        "
         note="Commercial route estimate"
+        icon="pi-map"
       />
       <app-stat
         [loading]="loading()"
         label="Estimated RPM"
-        [value]="number(load.rate) / (number(load.estimatedRouteMiles) || 1) | currency"
+        [value]="
+          number(record?.estimatedRouteMiles) > 0
+            ? (number(record?.rate) / number(record?.estimatedRouteMiles) | currency)
+            : '—'
+        "
+        note="Revenue per estimated mile"
+        icon="pi-chart-line"
       />
       <app-stat
         [loading]="loading()"
         label="Estimated load profit"
-        [value]="financial().profit | currency"
+        [value]="displayProfit() | currency"
+        note="After allocated costs"
         [featured]="true"
       />
     </div>
+
     <p-tabs
       [value]="selectedTab()"
       (valueChange)="selectedTab.set($event?.toString() || 'Overview')"
-      ><p-tablist
-        ><p-tab value="Overview">Overview</p-tab><p-tab value="Expenses">Expenses</p-tab
-        ><p-tab value="Invoices">Invoices</p-tab><p-tab value="Documents">Documents</p-tab
-        ><p-tab value="Timeline">Timeline</p-tab></p-tablist
-      ><p-tabpanels
-        ><p-tabpanel value="Overview">
+    >
+      <p-tablist>
+        @for (tab of ['Overview', 'Expenses', 'Invoices', 'Documents', 'Timeline']; track tab) {
+          <p-tab [value]="tab" [disabled]="loading()">{{ tab }}</p-tab>
+        }
+      </p-tablist>
+      <p-tabpanels>
+        <p-tabpanel value="Overview">
           @if (selectedTab() === 'Overview') {
             <div
-              class="detail-grid grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5.5 max-[1100.01px]:grid-cols-[1fr] max-[1100.01px]:[&_>_.stack:last-child]:grid max-[1100.01px]:[&_>_.stack:last-child]:grid-cols-[1fr_1fr] max-[1100.01px]:[&_>_.stack:last-child]:[align-items:start] max-[760.01px]:[&_>_.stack:last-child]:flex *:min-w-0"
+              class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-stretch *:min-w-0"
             >
-              <section
-                class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-              >
-                <div
-                  class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-                >
-                  <div>
-                    <h2>Route</h2>
-                    <p>{{ view.stopCount }} customer-required stops</p>
-                  </div>
-                  @if (view.roundTrip) {
-                    <app-status value="Round Trip" />
-                  }
-                </div>
-                <div
-                  class="load-stop-timeline grid gap-0 [&_.stop-connector]:ml-0 [&_.stop-connector]:place-items-center"
-                >
-                  @for (stop of view.stops; track stop.id; let index = $index) {
-                    <article
-                      class="load-stop-card flex items-start gap-3.5 pt-3.5 pr-4 pb-3.5 pl-4 [border-width:1px] border-solid border-(--border) rounded-[14px] bg-(--surface) [&::before]:absolute [&::before]:top-0.5 [&::before]:-left-2 [&::before]:[border-width:3px] [&::before]:border-solid [&::before]:border-(--surface) [&::before]:rounded-[50%] [&::before]:bg-(--accent) [&::before]:[box-shadow:0_0_0_1px_var(--accent)] [&::before]:[content:''] [&::before]:size-3.5"
-                    >
-                      <span
-                        class="stop-number grid place-items-center rounded-[50%] bg-(--accent) text-white font-extrabold size-7.5"
-                        >{{ index + 1 }}</span
-                      >
-                      <div
-                        class="load-stop-body grid gap-1.5 min-w-0 [&_h3]:m-0 [&_p]:m-0 [&_p]:text-(--muted) [&_p]:text-sm [&_p]:leading-[1.45]"
-                      >
-                        <div class="load-stop-head flex flex-wrap items-center gap-2">
-                          <app-status [value]="stop.type" />
-                          <h3>{{ stop.facilityName || stop.city + ', ' + stop.state }}</h3>
-                        </div>
-                        <p>
-                          @if (stop.address) {
-                            {{ stop.address }}<br />
-                          }
-                          {{ stop.city }}, {{ stop.state }} {{ stop.zip }}
-                        </p>
-                        @if (stop.appointmentStart) {
-                          <p class="load-stop-meta flex items-center gap-1.5 text-sm">
-                            <i class="pi pi-calendar"></i>
-                            <span
-                              >{{ stop.appointmentStart | date: 'MMM d, h:mm a' }}
-                              @if (stop.appointmentEnd) {
-                                – {{ stop.appointmentEnd | date: 'h:mm a' }}
-                              }
-                            </span>
-                          </p>
-                        }
-                        @if (stop.referenceNumber) {
-                          <p class="load-stop-meta flex items-center gap-1.5 text-sm">
-                            Reference: {{ stop.referenceNumber }}
-                          </p>
-                        }
-                        @if (stop.notes) {
-                          <p class="load-stop-note flex items-center gap-1.5 text-sm text-(--text)">
-                            {{ stop.notes }}
-                          </p>
-                        }
-                      </div>
-                    </article>
-                    @if (!$last) {
-                      <div
-                        class="stop-connector grid h-7 ml-7.5 [place-items:center_start] text-(--accent)"
-                      >
-                        <i class="pi pi-arrow-down"></i>
-                      </div>
-                    }
-                  }
-                </div>
-                <div
-                  class="route-estimate grid items-center gap-0.75 mt-4 pt-3.5 pr-4 pb-3.5 pl-4 [border-width:1px] border-solid border-(--border) rounded-[14px] bg-(--surface-alt) [&_>_i]:text-(--accent) [&_>_i]:text-[22px] [&_>_div]:grid [&_>_div]:grid-cols-[1fr_auto] [&_>_div]:flex-1 [&_>_div]:gap-[2px_16px] [&_strong]:text-[18px] [&_small]:col-span-full [&_small]:text-(--muted)"
-                >
-                  <i class="pi pi-map"></i>
-                  <div>
-                    <span>Estimated Route Miles</span
-                    ><strong>{{ load.estimatedRouteMiles | number }} mi</strong
-                    ><small>Customer route estimate; excludes deadhead.</small>
-                  </div>
-                </div>
-              </section>
-              <div class="stack flex flex-col gap-5 min-w-0">
+              <app-load-route
+                [stops]="detail?.stops"
+                [roundTrip]="detail?.roundTrip ?? false"
+                [loading]="loading()"
+              />
+              <div class="grid min-w-0 gap-5">
                 <section
-                  class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+                  class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) p-5 shadow-(--shadow) sm:p-6"
                 >
                   <h2>Commercial information</h2>
                   <dl
-                    class="detail-list vertical mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-2.5 [&_>_div]:pr-0 [&_>_div]:pb-2.5 [&_>_div]:pl-0 [&_>_div]:text-sm [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&.vertical_>_div]:flex-col [&.vertical_>_div]:gap-1.25 [&.vertical_>_div]:pt-3.75 [&.vertical_>_div]:pr-0 [&.vertical_>_div]:pb-3.75 [&.vertical_>_div]:pl-0 [&.vertical_>_div]:[border-bottom-width:1px] [&.vertical_>_div]:[border-bottom-style:solid] [&.vertical_>_div]:border-b-(--border) [&.vertical_dd]:text-left max-[480.01px]:[&_>_div]:text-sm"
+                    class="mt-3 divide-y divide-(--border) [&_>_div]:grid [&_>_div]:gap-1.5 [&_>_div]:py-3 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-(--muted) [&_dd]:text-sm [&_dd]:font-medium [&_dd]:wrap-anywhere [&_a]:text-(--accent) [&_a:hover]:underline"
                   >
                     <div>
                       <dt>Customer</dt>
                       <dd>
-                        <a [routerLink]="'/customers/' + load.customerId">{{ view.customer }}</a>
+                        <app-loading-content class="w-full" [loading]="loading()"
+                          ><a [routerLink]="record ? '/customers/' + record.customerId : null">{{
+                            detail?.customer || 'Customer name'
+                          }}</a></app-loading-content
+                        >
                       </dd>
                     </div>
                     <div>
                       <dt>Customer load #</dt>
-                      <dd>{{ load.customerLoadNumber || '—' }}</dd>
+                      <dd>
+                        <app-loading-content class="w-full" [loading]="loading()">{{
+                          record?.customerLoadNumber || '—'
+                        }}</app-loading-content>
+                      </dd>
                     </div>
                     <div>
                       <dt>PO #</dt>
-                      <dd>{{ load.poNumber || '—' }}</dd>
+                      <dd>
+                        <app-loading-content class="w-full" [loading]="loading()">{{
+                          record?.poNumber || '—'
+                        }}</app-loading-content>
+                      </dd>
                     </div>
                     <div>
                       <dt>Equipment required</dt>
-                      <dd>{{ load.equipmentRequired || '—' }}</dd>
+                      <dd>
+                        <app-loading-content class="w-full" [loading]="loading()">{{
+                          record?.equipmentRequired || '—'
+                        }}</app-loading-content>
+                      </dd>
                     </div>
                     <div>
-                      <dt>Commodity / weightLb</dt>
-                      <dd>{{ load.commodity || '—' }} · {{ load.weightLb | number }} lb</dd>
+                      <dt>Commodity / weight</dt>
+                      <dd>
+                        <app-loading-content class="w-full" [loading]="loading()"
+                          >{{ record?.commodity || '—' }}
+                          @if (record?.weightLb != null) {
+                            <span class="text-(--muted)">· {{ record?.weightLb | number }} lb</span>
+                          }
+                        </app-loading-content>
+                      </dd>
                     </div>
-                    <div class="full">
+                    <div>
                       <dt>Notes</dt>
-                      <dd>{{ load.notes || '—' }}</dd>
+                      <dd>
+                        <app-loading-content class="w-full" [loading]="loading()"
+                          ><span class="whitespace-pre-line">{{
+                            record?.notes || '—'
+                          }}</span></app-loading-content
+                        >
+                      </dd>
                     </div>
                   </dl>
                 </section>
                 <section
-                  class="panel-pad dispatch-card bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+                  class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) p-5 shadow-(--shadow) sm:p-6"
                 >
-                  <div
-                    class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-                  >
+                  <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <span
-                        class="eyebrow text-(--muted) tracking-[1.4px] text-xs font-[650] mb-2 empty:hidden in-[.app-dark]:text-[#90a38d] max-[480.01px]:text-xs"
+                      <span class="mb-2 block text-xs font-semibold tracking-wide text-(--muted)"
                         >DISPATCH</span
                       >
-                      <h2>{{ view.tripId ? 'Assigned' : 'Not Dispatched' }}</h2>
+                      <app-loading-content [loading]="loading()"
+                        ><h2>
+                          {{ detail?.tripId ? 'Assigned' : 'Not dispatched' }}
+                        </h2></app-loading-content
+                      >
                     </div>
-                    <app-status [value]="view.tripLoad?.status || 'AVAILABLE'" />
+                    <app-loading-content [loading]="loading()"
+                      ><app-status
+                        [value]="detail?.tripLoad?.status || record?.status || 'AVAILABLE'"
+                    /></app-loading-content>
                   </div>
-                  @if (view.tripId) {
+                  @if (detail?.tripId) {
                     <dl
-                      class="detail-list vertical mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-2.5 [&_>_div]:pr-0 [&_>_div]:pb-2.5 [&_>_div]:pl-0 [&_>_div]:text-sm [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&.vertical_>_div]:flex-col [&.vertical_>_div]:gap-1.25 [&.vertical_>_div]:pt-3.75 [&.vertical_>_div]:pr-0 [&.vertical_>_div]:pb-3.75 [&.vertical_>_div]:pl-0 [&.vertical_>_div]:[border-bottom-width:1px] [&.vertical_>_div]:[border-bottom-style:solid] [&.vertical_>_div]:border-b-(--border) [&.vertical_dd]:text-left max-[480.01px]:[&_>_div]:text-sm"
+                      class="divide-y divide-(--border) [&_>_div]:grid [&_>_div]:gap-1.5 [&_>_div]:py-3 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-(--muted) [&_dd]:text-sm [&_dd]:font-medium [&_dd]:wrap-anywhere"
                     >
                       <div>
                         <dt>Trip</dt>
                         <dd>
-                          <a [routerLink]="'/trips/' + view.tripId">{{ view.tripId }}</a>
+                          <app-loading-content class="w-full" [loading]="loading()"
+                            ><a
+                              class="text-(--accent) hover:underline"
+                              [routerLink]="'/trips/' + detail?.tripId"
+                              >{{ detail?.trip?.tripNumber || '—' }}</a
+                            ></app-loading-content
+                          >
                         </dd>
                       </div>
                       <div>
                         <dt>Truck</dt>
-                        <dd>{{ view.truck }}</dd>
+                        <dd>
+                          <app-loading-content class="w-full" [loading]="loading()">{{
+                            detail?.truck
+                          }}</app-loading-content>
+                        </dd>
                       </div>
                       <div>
                         <dt>Driver</dt>
-                        <dd>{{ view.driver }}</dd>
+                        <dd>
+                          <app-loading-content class="w-full" [loading]="loading()">{{
+                            detail?.driver
+                          }}</app-loading-content>
+                        </dd>
                       </div>
                       <div>
                         <dt>Trailer</dt>
-                        <dd>{{ view.trailer }}</dd>
+                        <dd>
+                          <app-loading-content class="w-full" [loading]="loading()">{{
+                            detail?.trailer
+                          }}</app-loading-content>
+                        </dd>
                       </div>
                     </dl>
+                  } @else if (
+                    !record || record.status === 'AVAILABLE' || record.status === 'DRAFT'
+                  ) {
+                    <app-loading-content class="mb-4 w-full" [loading]="loading()"
+                      ><p class="text-sm leading-relaxed text-(--muted)">
+                        Equipment and driver will come from the trip you select.
+                      </p></app-loading-content
+                    >
+                    <app-loading-content
+                      [loading]="loading()"
+                      radius="var(--p-button-border-radius)"
+                    >
+                      <button
+                        pButton
+                        [disabled]="loading()"
+                        (click)="actionService.open('Dispatch Load', record!.id)"
+                      >
+                        <i class="pi pi-send" aria-hidden="true"></i>Dispatch Load
+                      </button>
+                    </app-loading-content>
                   } @else {
-                    <p class="muted">
-                      This load is available. Equipment and driver will come from the trip you
-                      select.
-                    </p>
-                    <button pButton (click)="actionService.open('Dispatch Load', load.id)">
-                      Dispatch Load
-                    </button>
+                    <app-loading-content class="w-full" [loading]="loading()"
+                      ><p class="text-sm text-(--muted)">
+                        No trip assigned to this load.
+                      </p></app-loading-content
+                    >
                   }
                 </section>
               </div>
             </div>
-          }</p-tabpanel
-        ><p-tabpanel value="Expenses">
+          }
+        </p-tabpanel>
+        <p-tabpanel value="Expenses">
           @if (selectedTab() === 'Expenses') {
             <app-related-panel
-              [loading]="expensesState()?.loading ?? true"
+              [loading]="loading() || (expensesState()?.loading ?? true)"
               [error]="expensesState()?.error ?? ''"
               [meta]="expensesState()?.value?.meta"
               (pageChange)="expensesPageChanges.next($event)"
               ><ng-template>
                 <section
-                  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+                  class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) shadow-(--shadow)"
                 >
                   <div
-                    class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+                    class="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3 [&_p]:mt-1 [&_p]:text-sm [&_p]:text-(--muted)"
                   >
                     <h2>Direct load expenses</h2>
                     <button
                       pButton
-                      (click)="actionService.open('Add Expense', load.id, { loadId: load.id })"
+                      (click)="
+                        actionService.open('Add Expense', record!.id, { loadId: record!.id })
+                      "
                     >
                       Add Expense
                     </button>
@@ -291,13 +346,13 @@
         ><p-tabpanel value="Invoices">
           @if (selectedTab() === 'Invoices') {
             <app-related-panel
-              [loading]="invoicesState()?.loading ?? true"
+              [loading]="loading() || (invoicesState()?.loading ?? true)"
               [error]="invoicesState()?.error ?? ''"
               [meta]="invoicesState()?.value?.meta"
               (pageChange)="invoicesPageChanges.next($event)"
               ><ng-template>
                 <section
-                  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+                  class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) shadow-(--shadow)"
                 >
                   <app-data-table [rows]="invoices()" [columns]="invoiceColumns" />
                 </section> </ng-template
@@ -306,19 +361,19 @@
         ><p-tabpanel value="Documents">
           @if (selectedTab() === 'Documents') {
             <app-related-panel
-              [loading]="documentsState()?.loading ?? true"
+              [loading]="loading() || (documentsState()?.loading ?? true)"
               [error]="documentsState()?.error ?? ''"
               [meta]="documentsState()?.value?.meta"
               (pageChange)="documentsPageChanges.next($event)"
               ><ng-template>
                 <section
-                  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+                  class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) shadow-(--shadow)"
                 >
                   <div
-                    class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+                    class="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3 [&_p]:mt-1 [&_p]:text-sm [&_p]:text-(--muted)"
                   >
                     <h2>Load documents</h2>
-                    <button pButton (click)="actionService.open('Upload Document', load.id)">
+                    <button pButton (click)="actionService.open('Upload Document', record!.id)">
                       Upload
                     </button>
                   </div>
@@ -328,45 +383,52 @@
           }</p-tabpanel
         ><p-tabpanel value="Timeline">
           @if (selectedTab() === 'Timeline') {
-            <section
-              class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-            >
-              <div class="timeline mt-6.25 mr-0 mb-0 ml-2.5">
-                <div
-                  class="timeline-item flex gap-5 pb-7.5 relative [&:before]:[content:''] [&:before]:absolute [&:before]:top-8.5 [&:before]:bottom-0 [&:before]:left-4 [&:before]:w-px [&:before]:bg-(--border) [&:last-child:before]:hidden [&_>_span]:shrink-0 [&_>_span]:flex [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-[50%] [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_>_span]:size-8.5 [&_small]:text-(--muted) [&_small]:text-xs [&_h3]:mt-1 [&_h3]:mr-0 [&_h3]:mb-1 [&_h3]:ml-0 [&_p]:text-(--muted) [&_p]:text-sm"
-                >
-                  <span><i class="pi pi-plus"></i></span>
-                  <div>
-                    <small>{{ load.createdAt | date: 'MMM d, h:mm a' }}</small>
-                    <h3>Commercial load created</h3>
-                  </div>
-                </div>
-                @for (stop of view.stops; track stop.id) {
-                  <div
-                    class="timeline-item flex gap-5 pb-7.5 relative [&:before]:[content:''] [&:before]:absolute [&:before]:top-8.5 [&:before]:bottom-0 [&:before]:left-4 [&:before]:w-px [&:before]:bg-(--border) [&:last-child:before]:hidden [&_>_span]:shrink-0 [&_>_span]:flex [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-[50%] [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_>_span]:size-8.5 [&_small]:text-(--muted) [&_small]:text-xs [&_h3]:mt-1 [&_h3]:mr-0 [&_h3]:mb-1 [&_h3]:ml-0 [&_p]:text-(--muted) [&_p]:text-sm"
+            @if (record; as load) {
+              @if (detail; as view) {
+                <app-loading-content class="w-full" [loading]="loading()" radius="0.75rem">
+                  <section
+                    class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) p-5 shadow-(--shadow) sm:p-6"
                   >
-                    <span><i class="pi pi-map-marker"></i></span>
-                    <div>
-                      <small>{{ stop.appointmentStart | date: 'MMM d, h:mm a' }}</small>
-                      <h3>{{ stop.type }} · {{ stop.city }}, {{ stop.state }}</h3>
+                    <div class="mt-2">
+                      <div
+                        class="relative flex gap-4 pb-7 before:absolute before:top-9 before:bottom-1 before:left-4 before:w-px before:bg-(--border) last:pb-0 last:before:hidden [&_>_span]:flex [&_>_span]:size-8 [&_>_span]:shrink-0 [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-full [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_small]:text-xs [&_small]:text-(--muted) [&_h3]:mt-1 [&_h3]:text-sm [&_h3]:wrap-anywhere"
+                      >
+                        <span><i class="pi pi-plus"></i></span>
+                        <div>
+                          <small>{{ load.createdAt | date: 'MMM d, h:mm a' }}</small>
+                          <h3>Commercial load created</h3>
+                        </div>
+                      </div>
+                      @for (stop of view.stops; track stop.id) {
+                        <div
+                          class="relative flex gap-4 pb-7 before:absolute before:top-9 before:bottom-1 before:left-4 before:w-px before:bg-(--border) last:pb-0 last:before:hidden [&_>_span]:flex [&_>_span]:size-8 [&_>_span]:shrink-0 [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-full [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_small]:text-xs [&_small]:text-(--muted) [&_h3]:mt-1 [&_h3]:text-sm [&_h3]:wrap-anywhere"
+                        >
+                          <span><i class="pi pi-map-marker"></i></span>
+                          <div>
+                            <small>{{ stop.appointmentStart | date: 'MMM d, h:mm a' }}</small>
+                            <h3>{{ stop.type }} · {{ stop.city }}, {{ stop.state }}</h3>
+                          </div>
+                        </div>
+                      }
+                      @if (view.tripId) {
+                        <div
+                          class="relative flex gap-4 pb-7 before:absolute before:top-9 before:bottom-1 before:left-4 before:w-px before:bg-(--border) last:pb-0 last:before:hidden [&_>_span]:flex [&_>_span]:size-8 [&_>_span]:shrink-0 [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-full [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_small]:text-xs [&_small]:text-(--muted) [&_h3]:mt-1 [&_h3]:text-sm [&_h3]:wrap-anywhere"
+                        >
+                          <span><i class="pi pi-send"></i></span>
+                          <div>
+                            <small>{{ view.tripLoad?.dispatchedAt | date: 'MMM d, h:mm a' }}</small>
+                            <h3>Dispatched to {{ view.tripId }}</h3>
+                          </div>
+                        </div>
+                      }
                     </div>
-                  </div>
-                }
-                @if (view.tripId) {
-                  <div
-                    class="timeline-item flex gap-5 pb-7.5 relative [&:before]:[content:''] [&:before]:absolute [&:before]:top-8.5 [&:before]:bottom-0 [&:before]:left-4 [&:before]:w-px [&:before]:bg-(--border) [&:last-child:before]:hidden [&_>_span]:shrink-0 [&_>_span]:flex [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-[50%] [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_>_span]:size-8.5 [&_small]:text-(--muted) [&_small]:text-xs [&_h3]:mt-1 [&_h3]:mr-0 [&_h3]:mb-1 [&_h3]:ml-0 [&_p]:text-(--muted) [&_p]:text-sm"
-                  >
-                    <span><i class="pi pi-send"></i></span>
-                    <div>
-                      <small>{{ view.tripLoad?.dispatchedAt | date: 'MMM d, h:mm a' }}</small>
-                      <h3>Dispatched to {{ view.tripId }}</h3>
-                    </div>
-                  </div>
-                }
-              </div>
-            </section>
+                  </section>
+                </app-loading-content>
+              }
+            }
           }
-        </p-tabpanel></p-tabpanels
-      ></p-tabs
-    >
-  }
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+  </div>
+}

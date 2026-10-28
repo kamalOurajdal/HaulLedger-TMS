@@ -14,6 +14,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { statusMetadata } from '../../core/config/domain-metadata';
 import { ErrorState, LoadingSkeleton } from './presentation-state';
 import { RelatedPanel } from './related-panel';
+import { LoadingContent } from './loading-content';
 export const UI = [
   CommonModule,
   FormsModule,
@@ -30,19 +31,23 @@ export const UI = [
 ];
 @Component({
   selector: 'app-page-header',
-  imports: [SkeletonModule],
+  imports: [LoadingContent],
   template: `<div class="page-heading flex flex-wrap items-start justify-between gap-5 mb-6">
     <div class="min-w-0 flex-1 basis-80">
       <div class="eyebrow text-xs font-semibold tracking-wide text-(--muted) mb-2 empty:hidden">
         {{ eyebrow() }}
       </div>
-      @if (loading()) {
-        <p-skeleton width="100%" height="2.25rem" />
-      } @else {
-        <h1 class="wrap-anywhere">{{ title() }}</h1>
-      }
+      <app-loading-content [loading]="loading()">
+        <h1 class="wrap-anywhere">{{ title() || 'Page details' }}</h1>
+      </app-loading-content>
       @if (subtitle()) {
-        <p class="mt-2 max-w-180 text-base leading-relaxed text-(--muted)">{{ subtitle() }}</p>
+        <div class="mt-2 max-w-180">
+          <app-loading-content [loading]="loading()">
+            <p class="text-base leading-relaxed text-(--muted)">
+              {{ subtitle() || 'Loading details' }}
+            </p>
+          </app-loading-content>
+        </div>
       }
     </div>
     <div class="page-actions flex flex-wrap items-center gap-3 max-[760.01px]:w-full">
@@ -58,11 +63,10 @@ export class PageHeader {
 }
 @Component({
   selector: 'app-stat',
-  imports: [SkeletonModule],
+  imports: [LoadingContent],
+  host: { class: 'block h-full min-w-0' },
   template: `
-    @if (loading()) {
-      <p-skeleton borderRadius="0.75rem" width="100%" height="9rem" />
-    } @else {
+    <app-loading-content class="h-full w-full" [loading]="loading()" radius="0.75rem">
       <div
         class="stat h-full min-w-0 rounded-xl border border-(--border) bg-(--surface) p-5 shadow-(--shadow) [&.featured]:bg-(--accent-soft) [&.featured]:border-(--accent)/25"
         [class.featured]="featured()"
@@ -87,7 +91,7 @@ export class PageHeader {
           {{ note() }}
         </div>
       </div>
-    }
+    </app-loading-content>
   `,
 })
 export class StatCard {
@@ -226,6 +230,7 @@ export class RevenueChart {
   }
 }
 export const SHARED = [
+  LoadingContent,
   RelatedPanel,
   LoadingSkeleton,
   ErrorState,

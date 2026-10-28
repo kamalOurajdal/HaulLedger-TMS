@@ -1,0 +1,156 @@
+<section
+  class="flex min-h-0 flex-col overflow-hidden rounded-xl border border-(--border) bg-(--surface) p-5 shadow-(--shadow) sm:p-6 lg:absolute lg:inset-0"
+>
+  <div class="mb-6 flex shrink-0 flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2>Stops</h2>
+      <app-loading-content [loading]="loading()">
+        <p class="mt-1 text-sm text-(--muted)">{{ routeStops().length }} customer-required stops</p>
+      </app-loading-content>
+    </div>
+    @if (roundTrip()) {
+      <app-loading-content [loading]="loading()"
+        ><app-status value="Round Trip"
+      /></app-loading-content>
+    }
+  </div>
+  <div
+    class="min-h-0 lg:overflow-y-auto lg:pr-1 lg:scrollbar-gutter-stable"
+    role="region"
+    aria-label="Route stops"
+    tabindex="0"
+  >
+    @if (routeStops().length) {
+      <p-timeline
+        [value]="routeStops()"
+        align="left"
+        class="[&_.p-timeline-event-opposite]:hidden [&_.p-timeline-event-content]:min-w-0 [&_.p-timeline-event-content]:pr-0 [&_.p-timeline-event-content]:pb-6 [&_.p-timeline-event:last-child_.p-timeline-event-content]:pb-0 [&_.p-timeline-event-connector]:bg-(--border)"
+      >
+        <ng-template #marker let-stop>
+          <app-loading-content [loading]="loading()" radius="50%">
+            <span
+              class="grid size-8 shrink-0 place-items-center rounded-full bg-(--accent-soft) text-sm font-semibold text-(--accent)"
+              >{{ stop.position }}</span
+            >
+          </app-loading-content>
+        </ng-template>
+        <ng-template #content let-stop>
+          <article
+            class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) shadow-(--shadow)"
+          >
+            <div class="grid gap-4 p-4 sm:p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <app-loading-content [loading]="loading()" radius="0.375rem">
+                  <app-status [value]="stop.type" />
+                </app-loading-content>
+                @if (stop.referenceNumber) {
+                  <app-loading-content [loading]="loading()">
+                    <p class="text-xs text-(--muted) wrap-anywhere">
+                      <span class="font-medium">Ref.</span> {{ stop.referenceNumber }}
+                    </p>
+                  </app-loading-content>
+                }
+              </div>
+              <div class="grid gap-2">
+                <app-loading-content class="w-full" [loading]="loading()">
+                  <h3 class="text-base font-semibold leading-snug text-(--heading) wrap-anywhere">
+                    {{
+                      stop.facilityName ||
+                        (stop.city ? stop.city + ', ' + stop.state : 'Stop location')
+                    }}
+                  </h3>
+                </app-loading-content>
+                <div class="flex items-start gap-2 text-(--muted)">
+                  <i class="pi pi-map-marker mt-1 shrink-0 text-sm" aria-hidden="true"></i>
+                  <app-loading-content class="w-full" [loading]="loading()">
+                    <address class="text-sm leading-relaxed not-italic wrap-anywhere">
+                      @if (stop.address || placeholder()) {
+                        {{ stop.address || 'Street address' }}<br />
+                      }
+                      {{ stop.city || (placeholder() ? 'City' : '')
+                      }}{{ stop.state ? ', ' + stop.state : '' }} {{ stop.zip }}
+                    </address>
+                  </app-loading-content>
+                </div>
+              </div>
+              @if (stop.notes) {
+                <div class="flex items-start gap-2 border-t border-(--border) pt-3">
+                  <i
+                    class="pi pi-align-left mt-1 shrink-0 text-sm text-(--muted)"
+                    aria-hidden="true"
+                  ></i>
+                  <app-loading-content class="w-full" [loading]="loading()">
+                    <p class="text-sm leading-relaxed whitespace-pre-line wrap-anywhere">
+                      {{ stop.notes }}
+                    </p>
+                  </app-loading-content>
+                </div>
+              }
+            </div>
+            <div
+              class="flex items-start gap-3 border-t border-(--border) bg-(--surface-alt) p-4 sm:px-5"
+            >
+              <span
+                class="grid size-9 shrink-0 place-items-center rounded-lg bg-(--accent-soft) text-(--accent)"
+              >
+                <i class="pi pi-calendar" aria-hidden="true"></i>
+              </span>
+              <div class="grid min-w-0 flex-1 gap-1">
+                <p class="text-xs font-medium text-(--muted)">Appointment</p>
+                <ng-container
+                  [ngTemplateOutlet]="appointment"
+                  [ngTemplateOutletContext]="{ $implicit: stop }"
+                />
+              </div>
+            </div>
+          </article>
+        </ng-template>
+      </p-timeline>
+    } @else {
+      <app-loading-content class="w-full" [loading]="loading()" radius="0.75rem">
+        <div
+          class="rounded-xl border border-dashed border-(--border) p-8 text-center text-sm text-(--muted)"
+        >
+          <i class="pi pi-map-marker mb-3 block text-2xl" aria-hidden="true"></i>
+          No stops added yet. Edit the load to add its route.
+        </div>
+      </app-loading-content>
+    }
+  </div>
+</section>
+
+<ng-template #appointment let-stop>
+  <app-loading-content class="w-full" [loading]="loading()">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-relaxed">
+      @if (stop.appointmentStart) {
+        <time class="font-semibold text-(--heading)" [attr.datetime]="stop.appointmentStart">{{
+          stop.appointmentStart | date: 'EEE, MMM d, y'
+        }}</time>
+        <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-(--muted)">
+          <i class="pi pi-clock mr-0.5 text-xs" aria-hidden="true"></i>
+          <span>{{ stop.appointmentStart | date: 'h:mm a' }}</span>
+          @if (stop.appointmentEnd) {
+            <span>–</span>
+            <time [attr.datetime]="stop.appointmentEnd">{{
+              stop.appointmentEnd
+                | date
+                  : ((stop.appointmentStart | date: 'yyyy-MM-dd') ===
+                    (stop.appointmentEnd | date: 'yyyy-MM-dd')
+                      ? 'h:mm a'
+                      : 'MMM d, y, h:mm a')
+            }}</time>
+          }
+        </div>
+      } @else if (stop.appointmentEnd) {
+        <span class="text-(--muted)">By</span>
+        <time class="font-medium text-(--heading)" [attr.datetime]="stop.appointmentEnd">{{
+          stop.appointmentEnd | date: 'EEE, MMM d, y, h:mm a'
+        }}</time>
+      } @else if (placeholder()) {
+        <span>Appointment date</span><span>Appointment time</span>
+      } @else {
+        <span class="text-(--muted)">Appointment not set</span>
+      }
+    </div>
+  </app-loading-content>
+</ng-template>

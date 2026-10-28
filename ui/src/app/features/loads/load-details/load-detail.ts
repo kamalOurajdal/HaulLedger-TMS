@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -22,7 +22,6 @@ import {
   expenseColumns,
   invoiceColumns,
 } from '../../../shared/components/domain-columns';
-import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { SHARED } from '../../../shared/components/ui';
 import { financialSummary } from '../../../shared/utils/financial-summary';
 import { requestState } from '../../../shared/utils/request-state';
@@ -32,22 +31,15 @@ import { Expense } from '../../expenses/expenses.models';
 import { Invoice } from '../../invoices/invoices.models';
 import { Load, LoadStatus } from '../loads.models';
 import { LoadsService } from '../loads.service';
+import { LoadRoute } from './route/route';
 
 @Component({
   selector: 'app-load-detail',
-  imports: [
-    RemotePageState,
-    CommonModule,
-    RouterLink,
-    ButtonModule,
-    TabsModule,
-    ...SHARED,
-    DataTable,
-  ],
+  imports: [CommonModule, RouterLink, ButtonModule, TabsModule, LoadRoute, ...SHARED, DataTable],
   templateUrl: './load-detail.html',
 })
 export class LoadDetail {
-  private readonly actionService = inject(ActionsService);
+  protected readonly actionService = inject(ActionsService);
   loadService = inject(LoadsService);
   private readonly destroyRef = inject(DestroyRef);
   readonly authStore = inject(AuthStore);
@@ -88,6 +80,41 @@ export class LoadDetail {
 
   load = this.readDetail;
   view = computed(() => (this.load() ? this.readLoadView(this.load()!) : undefined));
+  // Retain only this record's geometry while refreshing, underneath inert skeletons.
+  readonly displayLoad = linkedSignal<
+    {
+      record: ReturnType<LoadDetail['readDetail']>;
+      loading: boolean;
+      id: string;
+      companyId: string | undefined;
+    },
+    ReturnType<LoadDetail['readDetail']>
+  >({
+    source: () => ({
+      record: this.load(),
+      loading: this.loading(),
+      id: this.recordId(),
+      companyId: this.authStore.company()?.id,
+    }),
+    computation: (source, previous) => {
+      if (source.record?.id === source.id && source.record?.companyId === source.companyId) {
+        return source.record;
+      }
+      return source.loading &&
+        source.id === previous?.source.id &&
+        source.companyId === previous.source.companyId
+        ? previous.value
+        : undefined;
+    },
+  });
+  readonly displayView = computed(() => {
+    const load = this.displayLoad();
+    return load ? loadView(load, load.financials) : undefined;
+  });
+  readonly displayProfit = computed(() => {
+    const load = this.displayLoad();
+    return financialSummary(load?.financials['load:' + load.id]).profit;
+  });
   financial = computed(() => this.readLoadFinance(this.load()?.id || ''));
   expenses = computed(() =>
     this.readExpenses().filter((expense) => expense.loadId === this.load()?.id),
@@ -97,18 +124,16 @@ export class LoadDetail {
     this.readDocuments().filter((document) => document.loadId === this.load()?.id),
   );
 
-
   ngOnInit(): void {
-    this.actionService
-    .saved.pipe(takeUntilDestroyed(this.destroyRef))
-    .subscribe(() => this.refresh());
+    this.actionService.saved
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refresh());
   }
-  
+
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
 
-  
   readonly detailState = toSignal(
     combineLatest([
       toObservable(this.recordId),
@@ -116,7 +141,6 @@ export class LoadDetail {
       this.companyChanges,
     ]).pipe(switchMap(([id]) => requestState(this.loadService.get(id)))),
   );
-
 
   readonly documentsState = toSignal(
     combineLatest([
@@ -139,7 +163,7 @@ export class LoadDetail {
       ),
     ),
   );
-  
+
   readonly expensesState = toSignal(
     combineLatest([
       toObservable(this.recordId),
@@ -191,8 +215,6 @@ export class LoadDetail {
     return loadView(load, this.financials());
   }
 
-
-
   cancel() {
     this.actionService.confirm('Cancel this load?', async () => {
       await firstValueFrom(
@@ -209,10 +231,12 @@ export class LoadDetail {
     if (!this.load()) return;
     this.actionService.confirm('Mark this commercial load delivered?', async () => {
       await firstValueFrom(
-        this.loadService.updateLoad(this.load()!.id, LoadStatus.DELIVERED, this.view()?.tripId).pipe(
-          tap(() => this.refresh()),
-          takeUntilDestroyed(this.destroyRef),
-        ),
+        this.loadService
+          .updateLoad(this.load()!.id, LoadStatus.DELIVERED, this.view()?.tripId)
+          .pipe(
+            tap(() => this.refresh()),
+            takeUntilDestroyed(this.destroyRef),
+          ),
       );
       this.actionService.notify('Load marked delivered. Add a POD to complete the paperwork.');
     });
@@ -231,7 +255,9 @@ export class LoadDetail {
             takeUntilDestroyed(this.destroyRef),
           ),
         );
-        this.actionService.notify(`${loadId} removed from ${tripId} and is available for dispatch.`);
+        this.actionService.notify(
+          `${loadId} removed from ${tripId} and is available for dispatch.`,
+        );
       },
     );
   }
