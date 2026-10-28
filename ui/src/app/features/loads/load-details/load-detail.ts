@@ -1,3 +1,4 @@
+import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -25,7 +26,7 @@ import {
 import { SHARED } from '../../../shared/components/ui';
 import { financialSummary } from '../../../shared/utils/financial-summary';
 import { requestState } from '../../../shared/utils/request-state';
-import { invoiceRow, loadView } from '../../../shared/utils/view-rows';
+import { invoiceRow, loadView, expenseRow } from '../../../shared/utils/view-rows';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Expense } from '../../expenses/expenses.models';
 import { Invoice } from '../../invoices/invoices.models';
@@ -117,7 +118,9 @@ export class LoadDetail {
   });
   financial = computed(() => this.readLoadFinance(this.load()?.id || ''));
   expenses = computed(() =>
-    this.readExpenses().filter((expense) => expense.loadId === this.load()?.id),
+    this.readExpenses()
+      .filter((expense) => expense.loadId === this.load()?.id)
+      .map(expenseRow),
   );
   invoices = computed(() => this.readInvoices().map(invoiceRow));
   documents = computed(() =>
@@ -142,20 +145,22 @@ export class LoadDetail {
     ]).pipe(switchMap(([id]) => requestState(this.loadService.get(id)))),
   );
 
+  readonly documentsSort = signal<TableSort>({});
   readonly documentsState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.documentsSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Documents'].includes(tab)),
           take(1),
           switchMap(() =>
             this.documentsPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.loadService.documents(id, page))),
+              switchMap((page) => requestState(this.loadService.documents(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -164,20 +169,22 @@ export class LoadDetail {
     ),
   );
 
+  readonly expensesSort = signal<TableSort>({});
   readonly expensesState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.expensesSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Expenses'].includes(tab)),
           take(1),
           switchMap(() =>
             this.expensesPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.loadService.expenses(id, page))),
+              switchMap((page) => requestState(this.loadService.expenses(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -186,20 +193,22 @@ export class LoadDetail {
     ),
   );
 
+  readonly invoicesSort = signal<TableSort>({});
   readonly invoicesState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.invoicesSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Invoices'].includes(tab)),
           take(1),
           switchMap(() =>
             this.invoicesPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.loadService.invoices(id, page))),
+              switchMap((page) => requestState(this.loadService.invoices(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),

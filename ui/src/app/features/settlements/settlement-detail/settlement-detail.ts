@@ -1,3 +1,4 @@
+import { DetailLoading } from '../../detail-loading';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -18,6 +19,7 @@ import { SettlementsService } from '../settlements.service';
 @Component({
   selector: 'app-settlement-detail',
   imports: [
+    DetailLoading,
     RemotePageState,
     CommonModule,
     FormsModule,

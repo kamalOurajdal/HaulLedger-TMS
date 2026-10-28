@@ -2,7 +2,9 @@
   title="Profitability"
   subtitle="Recorded revenue and costs across your operation."
   eyebrow="KNOW YOUR NUMBERS"
-/>
+>
+  <app-refresh-button [loading]="loading()" (refresh)="load(scope(), search(), page())" />
+</app-page-header>
 <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
   <app-stat label="Company revenue" [value]="financial().revenue | currency" /><app-stat
     label="Company expenses & costs"
@@ -48,13 +50,14 @@
       {{ error() }} <button pButton variant="text" (click)="load()">Retry</button>
     </div>
   }
-  @if (loading()) {
-    <p class="panel-pad p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75" role="status">
-      Loading profitability…
-    </p>
-  } @else {
-    <app-data-table [rows]="groups()" [columns]="columns" />
-  }
+  <app-data-table
+    [loading]="loading()"
+    [serverSorted]="scope() !== 'Company'"
+    [sort]="sort()"
+    (sortChange)="sort.set($event)"
+    [rows]="groups()"
+    [columns]="columns"
+  />
   @if (scope() !== 'Company') {
     <p-paginator
       [first]="(page() - 1) * 25"

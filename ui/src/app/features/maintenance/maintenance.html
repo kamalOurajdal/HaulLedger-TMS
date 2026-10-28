@@ -3,29 +3,37 @@
   title="Maintenance"
   subtitle="Know what work was done and what is due next."
   eyebrow="FLEET HEALTH"
-  ><button pButton (click)="a.open('Add Maintenance')">Add Maintenance</button></app-page-header
+>
+  <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
+    pButton
+    (click)="a.open('Add Maintenance')"
+  >
+    Add Maintenance
+  </button></app-page-header
 >
 @if (statsError()) {
   <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
 }
 
-<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Recorded maintenance cost" [value]="stats['cost'] | currency" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Services due" [value]="'' + stats['due']" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Completed service records" [value]="'' + stats['total']" />
-  }
-</div>
+@if (statsLoading() || statistics()) {
+  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+    <app-stat
+      [loading]="statsLoading()"
+      label="Recorded maintenance cost"
+      [value]="statistics()?.['cost'] ?? 0 | currency"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Services due"
+      [value]="'' + (statistics()?.['due'] ?? 0)"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Completed service records"
+      [value]="'' + (statistics()?.['total'] ?? 0)"
+    />
+  </div>
+}
 <section
   class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
 >
@@ -38,6 +46,9 @@
   <app-data-table
     [loading]="scheduleState()?.loading ?? true"
     [rows]="schedule()"
+    [serverSorted]="true"
+    [sort]="scheduleSort()"
+    (sortChange)="scheduleSort.set($event)"
     [columns]="scheduleColumns"
     action="Log service"
     (activate)="log($event)"
@@ -57,6 +68,8 @@
     <span>Each service links to one expense</span>
   </div>
   <app-data-table
+    [sort]="sort()"
+    (sortChange)="sort.set($event)"
     [loading]="loading()"
     [serverFiltered]="true"
     [filterOptions]="filterOptions()"

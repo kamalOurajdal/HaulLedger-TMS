@@ -21,7 +21,7 @@ export class PageQuery {
   @ApiPropertyOptional({ enum: ['createdAt', 'updatedAt'] })
   @IsOptional()
   @IsIn(['createdAt', 'updatedAt'])
-  sortBy: 'createdAt' | 'updatedAt' = 'createdAt';
+  sortBy: string = 'createdAt';
   @Text(false, 100) search?: string;
   @Id() customerId?: string;
   @Id() driverId?: string;

@@ -62,6 +62,29 @@ export class PageHeader {
   loading = input(false);
 }
 @Component({
+  selector: 'app-refresh-button',
+  imports: [ButtonModule],
+  host: { class: 'inline-flex' },
+  template: `<button
+    pButton
+    type="button"
+    severity="secondary"
+    variant="outlined"
+    [disabled]="loading() || disabled()"
+    [attr.aria-label]="ariaLabel()"
+    (click)="refresh.emit()"
+  >
+    <i [class]="loading() ? 'pi pi-spinner pi-spin' : 'pi pi-refresh'" aria-hidden="true"></i>
+    Refresh
+  </button>`,
+})
+export class RefreshButton {
+  loading = input(false);
+  disabled = input(false);
+  ariaLabel = input('Refresh records');
+  refresh = output<void>();
+}
+@Component({
   selector: 'app-stat',
   imports: [LoadingContent],
   host: { class: 'block h-full min-w-0' },
@@ -235,6 +258,7 @@ export const SHARED = [
   LoadingSkeleton,
   ErrorState,
   PageHeader,
+  RefreshButton,
   StatCard,
   StatusBadge,
   EmptyState,

@@ -1,3 +1,4 @@
+import { TableSort } from '../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -62,12 +63,33 @@ export class Reports {
   a = inject(ActionsService);
   period = 'All recorded dates';
   loading = false;
+  refreshing = false;
   error = '';
   page = 1;
   total = 0;
   private version = 0;
   selected = '';
+  sort: TableSort = {};
+  sortReport(sort: TableSort) {
+    this.sort = sort;
+    this.preview(this.selected);
+  }
   visible = false;
+  async refresh() {
+    if (this.loading || this.refreshing) return;
+    if (this.selected) {
+      this.preview(this.selected, this.page);
+      return;
+    }
+    this.refreshing = true;
+    try {
+      await this.auth.reload();
+    } catch (error) {
+      this.error = (error as Error).message;
+    } finally {
+      this.refreshing = false;
+    }
+  }
   reportRows: any[] = [];
   reportColumns: Column[] = [];
   reports = [
@@ -122,13 +144,13 @@ export class Reports {
       description: 'Understand the miles that are costing you money.',
     },
   ];
-  private readonly previewRequests = new Subject<{ name: string; page: number }>();
+  private readonly previewRequests = new Subject<{ name: string; page: number; sort: TableSort }>();
   private readonly previewSubscription = combineLatest([
     this.previewRequests,
     toObservable(this.auth.company),
   ])
     .pipe(
-      switchMap(([{ name, page }]) => {
+      switchMap(([{ name, page, sort }]) => {
         const resource =
           (
             {
@@ -154,7 +176,12 @@ export class Reports {
                 })),
               )
             : this.reportServices[resource]
-                .list({ page, pageSize: 25 })
+                .list({
+                  page,
+                  pageSize: 25,
+                  sortBy: sort.sortBy ? 'report.' + sort.sortBy : undefined,
+                  sortOrder: sort.sortOrder,
+                })
                 .pipe(map((response) => ({ response, overview: undefined })));
         return requestState(request).pipe(map((state) => ({ name, state })));
       }),
@@ -167,11 +194,12 @@ export class Reports {
       if (state.value) this.display(name, state.value.response, state.value.overview);
     });
   preview(name: string, page = 1) {
+    if (name !== this.selected) this.sort = {};
     this.selected = name;
     this.visible = true;
     this.page = page;
     this.reportRows = [];
-    this.previewRequests.next({ name, page });
+    this.previewRequests.next({ name, page, sort: this.sort });
   }
   private display(name: string, response: Page<ApiRecord>, overview?: ApiRecord) {
     const page = response.meta.page;

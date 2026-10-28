@@ -1,6 +1,10 @@
-  <p-table
+<p-table
   [value]="listLoading() ? skeletonRows : tableRows()"
-  [lazy]="serverPaged()"
+  [lazy]="serverPaged() || serverSorted()"
+  [lazyLoadOnInit]="false"
+  [sortField]="sortField()"
+  [sortOrder]="sort().sortOrder === 'desc' ? -1 : 1"
+  (onSort)="onSort($event)"
   (onFilter)="onFilter($event)"
   [paginator]="paginate() && !serverPaged()"
   [rows]="10"
@@ -34,7 +38,7 @@
   </ng-template>
   <ng-template #header>
     <tr>
-      @for (column of filters(); track column.field) {
+      @for (column of filters(); track column.field; let index = $index) {
         <th [pSortableColumn]="column.field" [class.numeric]="column.type === 'numeric'">
           <div class="flex items-center justify-between gap-2">
             <span class="flex items-center gap-1"
@@ -42,7 +46,7 @@
             /></span>
             @if (serverPaged()) {
               <app-table-column-filter
-                (opened)="filterOpened.emit(column.field)"
+                (opened)="filterOpened.emit(columns()[index].field)"
                 [config]="column"
               />
             }

@@ -1,3 +1,4 @@
+import { DetailLoading } from '../../detail-loading';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -21,6 +22,7 @@ import { ExpensesService } from '../expenses.service';
 @Component({
   selector: 'app-expense-detail',
   imports: [
+    DetailLoading,
     RemotePageState,
     CommonModule,
     FormsModule,

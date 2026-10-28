@@ -1,6 +1,10 @@
 <p-table
-  [value]="listLoading() ? [] : tableRows()"
-  [lazy]="serverFiltered()"
+  [value]="listLoading() ? skeletonRows : tableRows()"
+  [lazy]="serverFiltered() || serverSorted()"
+  [lazyLoadOnInit]="false"
+  [sortField]="sortField()"
+  [sortOrder]="sort().sortOrder === 'desc' ? -1 : 1"
+  (onSort)="onSort($event)"
   (onFilter)="onFilter($event)"
   [paginator]="false"
   [rows]="10"
@@ -9,6 +13,7 @@
   currentPageReportTemplate="{first}–{last} of {totalRecords} records"
   [rowHover]="true"
   class="[&_table]:min-w-190"
+  [attr.aria-busy]="listLoading()"
 >
   <ng-template #caption>
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -46,7 +51,10 @@
               >{{ c.label }}<p-sorticon [field]="filters()[index].field"
             /></span>
             @if (serverFiltered()) {
-              <app-table-column-filter [config]="filters()[index]" />
+              <app-table-column-filter
+                [config]="filters()[index]"
+                (opened)="filterOpened.emit(c.field)"
+              />
             }
           </div>
         </th>
@@ -58,90 +66,98 @@
   </ng-template>
   <ng-template #body let-row>
     <tr>
-      @for (c of columns(); track c.field) {
-        <td [class.numeric]="c.type === 'money' || c.type === 'number'">
-          @switch (c.type) {
-            @case ('money') {
-              <span [class.negative]="row[c.field] < 0">{{ row[c.field] | currency }}</span>
-            }
-            @case ('date') {
-              {{ row[c.field] | date: 'MMM d, y' }}
-            }
-            @case ('status') {
-              <app-status [value]="row[c.field]" />
-            }
-            @case ('link') {
-              @if (row[c.idField || c.field] && row[c.idField || c.field] !== '—') {
+      @if (listLoading()) {
+        @for (c of columns(); track c.field) {
+          <td><p-skeleton width="100%" height="2.25rem" /></td>
+        }
+        @if (action()) {
+          <td><p-skeleton width="4.5rem" height="2.25rem" /></td>
+        }
+      } @else {
+        @for (c of columns(); track c.field) {
+          <td [class.numeric]="c.type === 'money' || c.type === 'number'">
+            @switch (c.type) {
+              @case ('money') {
+                <span [class.negative]="row[c.field] < 0">{{ row[c.field] | currency }}</span>
+              }
+              @case ('date') {
+                {{ row[c.field] | date: 'MMM d, y' }}
+              }
+              @case ('status') {
+                <app-status [value]="row[c.field]" />
+              }
+              @case ('link') {
+                @if (row[c.idField || c.field] && row[c.idField || c.field] !== '—') {
+                  <a
+                    class="table-id text-sm font-[550] whitespace-nowrap [&:hover]:text-(--accent) [&:hover]:[text-decoration:underline]"
+                    [routerLink]="(c.route || '') + '/' + (row[c.idField || c.field] || '')"
+                    >{{
+                      c.field === 'loadId'
+                        ? row[c.field]
+                        : c.field === 'tripId'
+                          ? row[c.field]
+                          : c.field === 'date' || c.field.endsWith('Date')
+                            ? (row[c.field] | date: 'MMM d, y')
+                            : row[c.field] || '—'
+                    }}</a
+                  >
+                } @else {
+                  —
+                }
+              }
+              @case ('load') {
                 <a
                   class="table-id text-sm font-[550] whitespace-nowrap [&:hover]:text-(--accent) [&:hover]:[text-decoration:underline]"
-                  [routerLink]="(c.route || '') + '/' + (row[c.idField || c.field] || '')"
-                  >{{
-                    c.field === 'loadId'
-                      ? row[c.field]
-                      : c.field === 'tripId'
-                        ? row[c.field]
-                        : c.field === 'date' || c.field.endsWith('Date')
-                          ? (row[c.field] | date: 'MMM d, y')
-                          : row[c.field] || '—'
-                  }}</a
+                  [routerLink]="'/loads/' + row[c.field]"
+                  >{{ row[c.field] }}</a
                 >
-              } @else {
-                —
+              }
+              @case ('truck') {
+                <a [routerLink]="'/trucks/' + row[c.field]">{{ row[c.field] }}</a>
+              }
+              @case ('number') {
+                {{ row[c.field] | number }}
+              }
+              @default {
+                {{ row[c.field] }}
               }
             }
-            @case ('load') {
-              <a
-                class="table-id text-sm font-[550] whitespace-nowrap [&:hover]:text-(--accent) [&:hover]:[text-decoration:underline]"
-                [routerLink]="'/loads/' + row[c.field]"
-                >{{ row[c.field] }}</a
-              >
-            }
-            @case ('truck') {
-              <a [routerLink]="'/trucks/' + row[c.field]">{{ row[c.field] }}</a>
-            }
-            @case ('number') {
-              {{ row[c.field] | number }}
-            }
-            @default {
-              {{ row[c.field] }}
-            }
-          }
-        </td>
-      }
-      @if (action()) {
-        <td>
-          <button
-            pButton
-            type="button"
-            [attr.aria-label]="action()"
-            size="small"
-            variant="text"
-            (click)="activate.emit(row.__source)"
-          >
-            {{ action() }}
-          </button>
-        </td>
+          </td>
+        }
+        @if (action()) {
+          <td>
+            <button
+              pButton
+              type="button"
+              [attr.aria-label]="action()"
+              size="small"
+              variant="text"
+              (click)="activate.emit(row.__source)"
+            >
+              {{ action() }}
+            </button>
+          </td>
+        }
       }
     </tr>
   </ng-template>
   <ng-template #emptymessage>
     <tr>
       <td [attr.colspan]="columns().length + (action() ? 1 : 0)">
-        @if (listLoading()) {
-          <app-loading-skeleton layout="table" />
-        } @else {
-          <app-empty
-            [title]="activeFilters() ? 'No matching records' : 'No results found'"
-            [description]="
-              activeFilters()
-                ? 'Try another column filter or clear the filters.'
-                : 'No records to show.'
-            "
-            [action]="activeFilters() ? 'Clear filters' : ''"
-            (activate)="clearFilters()"
-          />
-        }
+        <app-empty
+          [title]="activeFilters() ? 'No matching records' : 'No results found'"
+          [description]="
+            activeFilters()
+              ? 'Try another column filter or clear the filters.'
+              : 'No records to show.'
+          "
+          [action]="activeFilters() ? 'Clear filters' : ''"
+          (activate)="clearFilters()"
+        />
       </td>
     </tr>
   </ng-template>
 </p-table>
+@if (listLoading()) {
+  <span class="sr-only" role="status">Loading records…</span>
+}

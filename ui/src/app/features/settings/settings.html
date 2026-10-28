@@ -2,7 +2,12 @@
   title="Settings"
   subtitle="Make HaulLedger work the way you do."
   eyebrow="YOUR WORKSPACE"
-/>
+>
+  <app-refresh-button
+    [loading]="refreshing() || (section === 'Team' && teamLoading())"
+    (refresh)="refresh()"
+  />
+</app-page-header>
 @if (error()) {
   <p class="error-text" role="alert">{{ error() }}</p>
 }
@@ -246,22 +251,23 @@
           <app-error-state [message]="teamError()" />
         }
         @if (teamLoading()) {
-          <p role="status">Loading team…</p>
-        }
-        @for (member of team(); track member.id) {
-          <div
-            class="team-member flex items-center gap-3 pt-5.75 pr-0 pb-5.75 pl-0 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_small]:block [&_small]:text-(--muted) [&_small]:mt-0.75 [&_small]:text-xs [&_app-status]:ml-auto"
-          >
-            <span
-              class="avatar inline-flex items-center justify-center shrink-0 rounded-[50%] bg-[#eee4d7] text-[#8c7154] [border-width:1px] border-solid border-[#e6d8c7] text-xs font-[650] size-8 in-[.app-dark]:bg-[#483e31] in-[.app-dark]:border-[#5c4d37] in-[.app-dark]:text-[#d3b993]"
-              >{{ member.firstName[0] }}{{ member.lastName[0] }}</span
+          <app-loading-skeleton layout="rows" label="Loading team…" />
+        } @else {
+          @for (member of team(); track member.id) {
+            <div
+              class="team-member flex items-center gap-3 pt-5.75 pr-0 pb-5.75 pl-0 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_small]:block [&_small]:text-(--muted) [&_small]:mt-0.75 [&_small]:text-xs [&_app-status]:ml-auto"
             >
-            <div>
-              <strong>{{ member.firstName }} {{ member.lastName }}</strong
-              ><small>{{ member.email }}</small>
+              <span
+                class="avatar inline-flex items-center justify-center shrink-0 rounded-[50%] bg-[#eee4d7] text-[#8c7154] [border-width:1px] border-solid border-[#e6d8c7] text-xs font-[650] size-8 in-[.app-dark]:bg-[#483e31] in-[.app-dark]:border-[#5c4d37] in-[.app-dark]:text-[#d3b993]"
+                >{{ member.firstName[0] }}{{ member.lastName[0] }}</span
+              >
+              <div>
+                <strong>{{ member.firstName }} {{ member.lastName }}</strong
+                ><small>{{ member.email }}</small>
+              </div>
+              <app-status [value]="member.role" />
             </div>
-            <app-status [value]="member.role" />
-          </div>
+          }
         }
         <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
           Team invitations are not available yet.

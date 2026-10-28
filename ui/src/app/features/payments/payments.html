@@ -3,19 +3,27 @@
   title="Payments"
   subtitle="Track customer receipts and partial payments against invoices."
   eyebrow="FINANCE"
-  ><button pButton (click)="a.open('Record Payment')">Record Payment</button></app-page-header
+>
+  <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
+    pButton
+    (click)="a.open('Record Payment')"
+  >
+    Record Payment
+  </button></app-page-header
 >
 @if (statsError()) {
   <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
 }
 
-<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Received" [value]="stats['total'] | currency" />
-  }
-</div>
+@if (statsLoading() || statistics()) {
+  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+    <app-stat
+      [loading]="statsLoading()"
+      label="Received"
+      [value]="statistics()?.['total'] ?? 0 | currency"
+    />
+  </div>
+}
 <section
   class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
 >
@@ -31,6 +39,8 @@
     /><a routerLink="/invoices">View invoices and balances <i class="pi pi-arrow-right"></i></a>
   </div>
   <app-data-table
+    [sort]="sort()"
+    (sortChange)="sort.set($event)"
     [loading]="loading()"
     [serverFiltered]="true"
     [filterOptions]="filterOptions()"

@@ -1,3 +1,5 @@
+import { DetailLoading } from '../../detail-loading';
+import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -31,7 +33,7 @@ import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { SHARED } from '../../../shared/components/ui';
 import { financialSummary } from '../../../shared/utils/financial-summary';
 import { requestState } from '../../../shared/utils/request-state';
-import { fuelRow, loadView } from '../../../shared/utils/view-rows';
+import { fuelRow, loadView, expenseRow } from '../../../shared/utils/view-rows';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Expense } from '../../expenses/expenses.models';
 import { FuelTransaction } from '../../fuel/fuel.models';
@@ -45,6 +47,7 @@ import { TripsService } from '../trips.service';
 @Component({
   selector: 'app-trip-detail',
   imports: [
+    DetailLoading,
     RemotePageState,
     TripPerDiem,
     TripRoutePlanner,
@@ -91,20 +94,22 @@ export class TripDetail {
   readonly selectedTab = signal('Overview');
   private readonly selectedTab$ = toObservable(this.selectedTab);
   readonly documentsPageChanges = new Subject<number>();
+  readonly documentsSort = signal<TableSort>({});
   readonly documentsState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.documentsSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Documents'].includes(tab)),
           take(1),
           switchMap(() =>
             this.documentsPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.data.documents(id, page))),
+              switchMap((page) => requestState(this.data.documents(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -135,20 +140,22 @@ export class TripDetail {
     ),
   );
   readonly expensesPageChanges = new Subject<number>();
+  readonly expensesSort = signal<TableSort>({});
   readonly expensesState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.expensesSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Expenses'].includes(tab)),
           take(1),
           switchMap(() =>
             this.expensesPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.data.expenses(id, page))),
+              switchMap((page) => requestState(this.data.expenses(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -157,20 +164,22 @@ export class TripDetail {
     ),
   );
   readonly fuelsPageChanges = new Subject<number>();
+  readonly fuelsSort = signal<TableSort>({});
   readonly fuelsState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.fuelsSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Fuel'].includes(tab)),
           take(1),
           switchMap(() =>
             this.fuelsPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.data.fuel(id, page))),
+              switchMap((page) => requestState(this.data.fuel(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -250,7 +259,7 @@ export class TripDetail {
           (this.readTripStops().find((s) => s.id === b.fromTripStopId)?.plannedSequence ?? 0),
       ),
   );
-  expenses = computed(() => this.readTripExpenses(this.trip()?.id || ''));
+  expenses = computed(() => this.readTripExpenses(this.trip()?.id || '').map(expenseRow));
   fuels = computed(() =>
     this.readFuels()
       .filter((f) => f.tripId === this.trip()?.id)

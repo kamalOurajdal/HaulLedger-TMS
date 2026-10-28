@@ -4,6 +4,7 @@
   eyebrow="YOUR OPERATION, ON PAPER"
 >
   <span class="muted">{{ period }}</span>
+  <app-refresh-button [loading]="loading || refreshing" (refresh)="refresh()" />
 </app-page-header>
 <div
   class="three-col reports-grid grid grid-cols-3 gap-5 max-[1100.01px]:grid-cols-2 max-[480.01px]:grid-cols-[1fr]"
@@ -55,11 +56,14 @@
       {{ error }} <button pButton variant="text" (click)="preview(selected, page)">Retry</button>
     </p>
   }
-  @if (loading) {
-    <p role="status">Loading report…</p>
-  } @else {
-    <app-data-table [rows]="reportRows" [columns]="reportColumns" />
-  }
+  <app-data-table
+    [loading]="loading"
+    [serverSorted]="selected !== 'Profit & Loss'"
+    [sort]="sort"
+    (sortChange)="sortReport($event)"
+    [rows]="reportRows"
+    [columns]="reportColumns"
+  />
   @if (selected !== 'Profit & Loss') {
     <p-paginator
       [first]="(page - 1) * 25"

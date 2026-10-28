@@ -318,6 +318,7 @@
         <p-tabpanel value="Expenses">
           @if (selectedTab() === 'Expenses') {
             <app-related-panel
+              [keepContentWhileLoading]="true"
               [loading]="loading() || (expensesState()?.loading ?? true)"
               [error]="expensesState()?.error ?? ''"
               [meta]="expensesState()?.value?.meta"
@@ -339,13 +340,21 @@
                       Add Expense
                     </button>
                   </div>
-                  <app-data-table [rows]="expenses()" [columns]="expenseColumns" />
+                  <app-data-table
+                    [loading]="loading() || (expensesState()?.loading ?? true)"
+                    [serverSorted]="true"
+                    [sort]="expensesSort()"
+                    (sortChange)="expensesSort.set($event)"
+                    [rows]="expenses()"
+                    [columns]="expenseColumns"
+                  />
                 </section> </ng-template
             ></app-related-panel>
           }</p-tabpanel
         ><p-tabpanel value="Invoices">
           @if (selectedTab() === 'Invoices') {
             <app-related-panel
+              [keepContentWhileLoading]="true"
               [loading]="loading() || (invoicesState()?.loading ?? true)"
               [error]="invoicesState()?.error ?? ''"
               [meta]="invoicesState()?.value?.meta"
@@ -354,13 +363,21 @@
                 <section
                   class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) shadow-(--shadow)"
                 >
-                  <app-data-table [rows]="invoices()" [columns]="invoiceColumns" />
+                  <app-data-table
+                    [loading]="loading() || (invoicesState()?.loading ?? true)"
+                    [serverSorted]="true"
+                    [sort]="invoicesSort()"
+                    (sortChange)="invoicesSort.set($event)"
+                    [rows]="invoices()"
+                    [columns]="invoiceColumns"
+                  />
                 </section> </ng-template
             ></app-related-panel>
           }</p-tabpanel
         ><p-tabpanel value="Documents">
           @if (selectedTab() === 'Documents') {
             <app-related-panel
+              [keepContentWhileLoading]="true"
               [loading]="loading() || (documentsState()?.loading ?? true)"
               [error]="documentsState()?.error ?? ''"
               [meta]="documentsState()?.value?.meta"
@@ -377,7 +394,14 @@
                       Upload
                     </button>
                   </div>
-                  <app-data-table [rows]="documents()" [columns]="documentColumns" />
+                  <app-data-table
+                    [loading]="loading() || (documentsState()?.loading ?? true)"
+                    [serverSorted]="true"
+                    [sort]="documentsSort()"
+                    (sortChange)="documentsSort.set($event)"
+                    [rows]="documents()"
+                    [columns]="documentColumns"
+                  />
                 </section> </ng-template
             ></app-related-panel>
           }</p-tabpanel

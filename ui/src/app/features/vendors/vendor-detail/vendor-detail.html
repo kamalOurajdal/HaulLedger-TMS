@@ -1,5 +1,8 @@
-<app-remote-page-state [loading]="loading()" [error]="error()" (retry)="refresh()" />
-@if (entity(); as e) {
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
+@if (loading()) {
+  <app-detail-loading kind="vendor" />
+}
+@if (!loading() && entity(); as e) {
   <a
     [routerLink]="'/' + kind"
     class="back-link text-sm text-(--muted) flex items-center gap-1.75 mb-4.75 [&_.pi]:text-xs"
@@ -10,7 +13,10 @@
       kind === 'customers' ? 'Customer account · ' + e.type : 'Vendor account · ' + e.type
     "
     eyebrow="CONNECTED RECORDS"
-    ><app-status [value]="e.status" />
+  >
+    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><app-status
+      [value]="e.status"
+    />
     @if (kind === 'customers') {
       <p-button
         label="Create invoice"
@@ -117,6 +123,7 @@
       <p-tabpanel value="Expenses">
         @if (selectedTab() === 'Expenses') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="expensesState()?.loading ?? true"
             [error]="expensesState()?.error ?? ''"
             [meta]="expensesState()?.value?.meta"
@@ -126,6 +133,10 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [loading]="expensesState()?.loading ?? true"
+                  [serverSorted]="true"
+                  [sort]="expensesSort()"
+                  (sortChange)="expensesSort.set($event)"
                   [rows]="expenses()"
                   [columns]="expenseColumns"
                 /></section></ng-template
@@ -134,6 +145,7 @@
       ><p-tabpanel value="Fuel Transactions">
         @if (selectedTab() === 'Fuel Transactions') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="fuelsState()?.loading ?? true"
             [error]="fuelsState()?.error ?? ''"
             [meta]="fuelsState()?.value?.meta"
@@ -142,12 +154,20 @@
               ><section
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
-                <app-data-table [rows]="fuel()" [columns]="fuelColumns" /></section></ng-template
+                <app-data-table
+                  [loading]="fuelsState()?.loading ?? true"
+                  [serverSorted]="true"
+                  [sort]="fuelsSort()"
+                  (sortChange)="fuelsSort.set($event)"
+                  [rows]="fuel()"
+                  [columns]="fuelColumns"
+                /></section></ng-template
           ></app-related-panel>
         }</p-tabpanel
       ><p-tabpanel value="Maintenance">
         @if (selectedTab() === 'Maintenance') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="maintenanceState()?.loading ?? true"
             [error]="maintenanceState()?.error ?? ''"
             [meta]="maintenanceState()?.value?.meta"
@@ -157,6 +177,10 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [loading]="maintenanceState()?.loading ?? true"
+                  [serverSorted]="true"
+                  [sort]="maintenanceSort()"
+                  (sortChange)="maintenanceSort.set($event)"
                   [rows]="maintenance()"
                   [columns]="maintenanceColumns"
                 /></section></ng-template
@@ -165,6 +189,7 @@
       ><p-tabpanel value="Documents">
         @if (selectedTab() === 'Documents') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="documentsState()?.loading ?? true"
             [error]="documentsState()?.error ?? ''"
             [meta]="documentsState()?.value?.meta"
@@ -174,6 +199,10 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [loading]="documentsState()?.loading ?? true"
+                  [serverSorted]="true"
+                  [sort]="documentsSort()"
+                  (sortChange)="documentsSort.set($event)"
                   [rows]="documents()"
                   [columns]="documentColumns"
                 /></section></ng-template

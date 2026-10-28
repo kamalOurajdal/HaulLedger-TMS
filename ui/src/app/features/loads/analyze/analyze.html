@@ -7,7 +7,9 @@
   title="Should I take this load?"
   subtitle="Estimate the return using your mileage and cost assumptions."
   eyebrow="LOAD ANALYZER"
-/>
+>
+  <app-refresh-button [loading]="loading()" [disabled]="!result()" (refresh)="analyze()" />
+</app-page-header>
 <div
   class="two-col analyzer-layout grid grid-cols-2 gap-5.5 max-[760.01px]:grid-cols-[1fr] *:min-w-0 [&_.panel_>_p]:mt-2 [&_.panel_>_p]:mr-0 [&_.panel_>_p]:mb-6.25 [&_.panel_>_p]:ml-0"
 >

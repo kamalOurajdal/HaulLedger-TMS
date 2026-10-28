@@ -19,32 +19,25 @@ export class InvoicesService {
       .get<{ data: Invoice; financials: Record<string, ApiRecord> }>('workspace/invoices/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
-  payments(id: string, page = 1): Observable<Page<ApiRecord>> {
-    // The existing API exposes allocations on the invoice, not an invoiceId payment filter.
-    return this.api.get<{ data: Invoice }>('workspace/invoices/' + id).pipe(
-      map(({ data }) => {
-        const payments = [
-          ...new Map(
-            (data.paymentAllocation_invoice ?? []).flatMap((allocation) =>
-              allocation.payment ? [[allocation.payment.id, allocation.payment] as const] : [],
-            ),
-          ).values(),
-        ];
-        const pageSize = 10;
-        return {
-          data: payments.slice((page - 1) * pageSize, page * pageSize),
-          meta: {
-            page,
-            pageSize,
-            total: payments.length,
-            totalPages: Math.ceil(payments.length / pageSize),
-          },
-        };
-      }),
-    );
+  payments(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
+    return this.api.get<Page<ApiRecord>>('workspace/payments', {
+      ...query,
+      invoiceId: id,
+      page,
+      pageSize: query['pageSize'] ?? 10,
+    });
   }
-  documents(loadId: string, page = 1): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/documents', { loadId, page, pageSize: 10 });
+  documents(
+    loadId: string,
+    page = 1,
+    query: Record<string, unknown> = {},
+  ): Observable<Page<ApiRecord>> {
+    return this.api.get<Page<ApiRecord>>('workspace/documents', {
+      ...query,
+      loadId,
+      page,
+      pageSize: query['pageSize'] ?? 10,
+    });
   }
 
   create(input: CreateInvoiceInput) {

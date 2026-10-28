@@ -4,6 +4,7 @@
   subtitle="The paperwork behind every mile, all in one place."
   eyebrow="FROM RECEIPT TO REAL INSIGHT"
 >
+  <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
   <p-selectbutton
     [options]="['List', 'Review']"
     [(ngModel)]="mode"
@@ -62,6 +63,8 @@
   </div>
   @if (mode === 'List') {
     <app-data-table
+      [sort]="sort()"
+      (sortChange)="sort.set($event)"
       [loading]="loading()"
       [serverFiltered]="true"
       (columnFilters)="columnFilter.set($event)"

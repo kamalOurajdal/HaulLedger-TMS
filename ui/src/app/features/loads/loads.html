@@ -30,33 +30,33 @@
 >
 
 <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-    <app-stat
-      [loading]="statsLoading()"
-      label="Dispatched loads"
-      [value]="statistics()?.active"
-      note="Assigned to physical trips"
-      icon="pi-directions"
-    />
-    <app-stat
-      [loading]="statsLoading()"
-      label="Delivered loads"
-      [value]="statistics()?.delivered"
-      icon="pi-check-circle"
-    />
-  
-    <app-stat
-      [loading]="statsLoading()"
-      label="Revenue"
-      [value]="statistics()?.revenue | currency: 'USD' : 'symbol' : '1.0-0'"
-      note="Filtered loads"
-    />
-    <app-stat
-      [loading]="statsLoading()"
-      label="Avg revenue / estimated mile"
-      [value]="statistics()?.rpm | currency"
-      note="Commercial route estimate"
-      icon="pi-map"
-    />
+  <app-stat
+    [loading]="statsLoading()"
+    label="Dispatched loads"
+    [value]="statistics()?.active"
+    note="Assigned to physical trips"
+    icon="pi-directions"
+  />
+  <app-stat
+    [loading]="statsLoading()"
+    label="Delivered loads"
+    [value]="statistics()?.delivered"
+    icon="pi-check-circle"
+  />
+
+  <app-stat
+    [loading]="statsLoading()"
+    label="Revenue"
+    [value]="statistics()?.revenue | currency: 'USD' : 'symbol' : '1.0-0'"
+    note="Filtered loads"
+  />
+  <app-stat
+    [loading]="statsLoading()"
+    label="Avg revenue / estimated mile"
+    [value]="statistics()?.rpm | currency"
+    note="Commercial route estimate"
+    icon="pi-map"
+  />
 </div>
 <section
   class="bg-(--surface) overflow-hidden [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0"
@@ -86,12 +86,19 @@
         (click)="actionsService.open('Upload Document')"
       >
         <i class="pi pi-upload"></i>Import</button
-      ><button pButton variant="outlined" severity="secondary" (click)="actionsService.export('Loads')">
+      ><button
+        pButton
+        variant="outlined"
+        severity="secondary"
+        (click)="actionsService.export('Loads')"
+      >
         <i class="pi pi-download"></i>Export
       </button>
     </div>
   </div>
   <app-load-table
+    [sort]="sort()"
+    (sortChange)="sort.set($event)"
     [loading]="loading()"
     [serverPaged]="true"
     [meta]="meta()"

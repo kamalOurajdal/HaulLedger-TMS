@@ -1,3 +1,4 @@
+import { TableSort } from '../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -49,6 +50,8 @@ export class MaintenancePage {
     this.filterOptions.set({});
     this.openedFilters.clear();
   });
+  readonly sort = signal<TableSort>({});
+  private readonly sortChanges = toObservable(this.sort);
   readonly columnFilter = signal('');
   private readonly filtersQuery = computed(() => ({ ...{}, columnFilters: this.columnFilter() }));
   private readonly filters$ = toObservable(this.filtersQuery).pipe(
@@ -59,12 +62,14 @@ export class MaintenancePage {
   readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
   private readonly refreshChanges = toObservable(this.refreshTick);
   readonly listState = toSignal(
-    combineLatest([this.filters$, this.companyChanges]).pipe(
-      switchMap(([query]) =>
+    combineLatest([this.filters$, this.companyChanges, this.sortChanges]).pipe(
+      switchMap(([query, , sort]) =>
         combineLatest([
           this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
           this.refreshChanges,
-        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
+        ]).pipe(
+          switchMap(([page]) => requestState(this.data.list({ ...query, ...sort, ...page }))),
+        ),
       ),
     ),
   );
@@ -86,12 +91,17 @@ export class MaintenancePage {
     () => this.listState()?.value?.data ?? [],
   );
   readonly schedulePages = new Subject<{ page: number; pageSize: number }>();
+  readonly scheduleSort = signal<TableSort>({});
   readonly scheduleState = toSignal(
-    combineLatest([toObservable(this.refreshTick), this.companyChanges]).pipe(
-      switchMap(() =>
+    combineLatest([
+      toObservable(this.refreshTick),
+      this.companyChanges,
+      toObservable(this.scheduleSort),
+    ]).pipe(
+      switchMap(([, , sort]) =>
         this.schedulePages.pipe(
           startWith({ page: 1, pageSize: 10 }),
-          switchMap((page) => requestState(this.data.schedules(page))),
+          switchMap((page) => requestState(this.data.schedules({ ...page, ...sort }))),
         ),
       ),
     ),

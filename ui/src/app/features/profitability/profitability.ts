@@ -1,3 +1,4 @@
+import { TableSort } from '../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -59,6 +60,7 @@ export class Profitability {
   };
   data = inject(ProfitabilityService);
   scope = signal('Company');
+  readonly sort = signal<TableSort>({});
   search = signal('');
   scopes = ['Company', 'Truck', 'Trailer', 'Driver', 'Trip', 'Load', 'Customer'];
   columns: Column[] = [
@@ -74,8 +76,9 @@ export class Profitability {
     combineLatest([
       toObservable(this.filters).pipe(debounceTime(350)),
       toObservable(this.auth.company),
+      toObservable(this.sort),
     ]).pipe(
-      switchMap(([filters]) =>
+      switchMap(([filters, , sort]) =>
         this.pages.pipe(
           startWith(1),
           switchMap((page) =>
@@ -100,6 +103,8 @@ export class Profitability {
                     search: filters.search,
                     page,
                     pageSize: 25,
+                    sortBy: sort.sortBy ? 'report.' + sort.sortBy : undefined,
+                    sortOrder: sort.sortOrder,
                   }),
             ),
           ),

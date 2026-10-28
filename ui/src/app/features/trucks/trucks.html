@@ -4,6 +4,7 @@
   subtitle="A clear view of every truck, every mile, and every dollar."
   eyebrow="THE ENGINES OF YOUR BUSINESS"
 >
+  <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
   <button pButton type="button" aria-label="Add truck" (click)="a.open('Add Truck')">
     <i class="pi pi-plus" aria-hidden="true"></i>
     Add truck
@@ -13,48 +14,38 @@
   <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
 }
 
-<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
+@if (statsLoading() || statistics()) {
+  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
     <app-stat
+      [loading]="statsLoading()"
       label="Total trucks"
-      [value]="stats['total'].toString()"
+      [value]="(statistics()?.['total'] ?? 0).toString()"
       note="Filtered records"
       icon="pi-truck"
     />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
     <app-stat
+      [loading]="statsLoading()"
       label="On the road"
-      [value]="stats['onRoad'].toString()"
+      [value]="(statistics()?.['onRoad'] ?? 0).toString()"
       note="Filtered records"
       icon="pi-directions"
     />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
     <app-stat
+      [loading]="statsLoading()"
       label="Fleet profit"
-      [value]="stats['profit'] | currency"
+      [value]="statistics()?.['profit'] ?? 0 | currency"
       note="Filtered trucks"
       [featured]="true"
     />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
     <app-stat
+      [loading]="statsLoading()"
       label="Average fuel economy"
-      [value]="(stats['mpg'] | number: '1.1-1') + ' MPG'"
+      [value]="(statistics()?.['mpg'] ?? 0 | number: '1.1-1') + ' MPG'"
       note="Recorded MPG settings"
       icon="pi-gauge"
     />
-  }
-</div>
+  </div>
+}
 <div
   class="table-toolbar standalone-toolbar flex items-center gap-2.5 pt-0 pr-0 pb-5 pl-0 flex-wrap max-[480.01px]:gap-2.5 max-[480.01px]:[&_>_.search-input]:max-w-none max-[480.01px]:[&_>_.search-input]:basis-full max-[480.01px]:[&_>_.p-select]:flex-1 max-[480.01px]:[&_>_.p-select]:min-w-30"
 >
@@ -82,11 +73,12 @@
   />
 </div>
 @if (loading()) {
-  <app-loading-skeleton layout="table" />
+  <app-loading-skeleton layout="card-grid" />
 } @else {
   <div class="truck-grid grid grid-cols-2 gap-5.5 max-[760.01px]:grid-cols-[1fr]">
     @for (t of filtered(); track t.id) {
-      <article
+      <app-loading-content [loading]="loading()">
+        <article
         class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.75 [transition:border-color_0.2s,box-shadow_0.2s] [&:hover]:border-[#a8c2ac] [&:hover]:[box-shadow:0_6px_20px_#294f2d09] [&_>_p]:text-sm [&_>_p]:mt-1.25 [&_>_p]:mr-0 [&_>_p]:mb-5 [&_>_p]:ml-0 max-[480.01px]:p-5"
       >
         <div class="flex items-start justify-between mb-5">
@@ -165,6 +157,8 @@
           </div>
         </a>
       </article>
+      </app-loading-content>
+     
     } @empty {
       <app-empty title="No trucks found" />
     }

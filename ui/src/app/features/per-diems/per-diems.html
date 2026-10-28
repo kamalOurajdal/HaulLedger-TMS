@@ -2,5 +2,7 @@
   title="Per diems"
   subtitle="Review suggested allowances and track them through settlement."
   eyebrow="FINANCE"
-/>
+>
+  <app-refresh-button [loading]="panel()?.loading() ?? true" (refresh)="refresh()" />
+</app-page-header>
 <app-per-diem-panel [showSummary]="true" />

@@ -2,13 +2,26 @@
 @if (showSummary()) {
   <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
     <app-stat
+      [loading]="loading()"
       label="Suggested"
       [value]="'' + summary('SUGGESTED').count"
       [note]="(summary('SUGGESTED').amount | currency) || ''"
     />
-    <app-stat label="Approved / awaiting settlement" [value]="'' + summary('APPROVED').count" />
-    <app-stat label="Settled this period" [value]="summary('SETTLED').amount | currency" />
-    <app-stat label="Total approved amount" [value]="summary('APPROVED').amount | currency" />
+    <app-stat
+      [loading]="loading()"
+      label="Approved / awaiting settlement"
+      [value]="'' + summary('APPROVED').count"
+    />
+    <app-stat
+      [loading]="loading()"
+      label="Settled this period"
+      [value]="summary('SETTLED').amount | currency"
+    />
+    <app-stat
+      [loading]="loading()"
+      label="Total approved amount"
+      [value]="summary('APPROVED').amount | currency"
+    />
   </div>
 }
 <section class="rounded-xl border border-(--border) bg-(--surface) min-w-0 overflow-hidden">
@@ -115,16 +128,20 @@
     <p role="alert" class="error-text px-5 pb-4">{{ error() }}</p>
   }
   <p-table
-    [value]="entries()"
+    [value]="loading() ? skeletonRows : entries()"
     [(selection)]="selected"
     dataKey="id"
-    [loading]="loading()"
     [scrollable]="true"
+    [attr.aria-busy]="loading()"
   >
     <ng-template #header
       ><tr>
         <th class="w-12">
-          <p-table-header-checkbox ariaLabel="Select all entries on this page" />
+          @if (loading()) {
+            <p-skeleton width="1rem" height="1rem" />
+          } @else {
+            <p-table-header-checkbox ariaLabel="Select all entries on this page" />
+          }
         </th>
         <th>Date</th>
         @if (!driverId()) {
@@ -141,39 +158,45 @@
     >
     <ng-template #body let-row
       ><tr>
-        <td><p-table-checkbox [value]="row" [ariaLabel]="'Select per diem on ' + row.date" /></td>
-        <td class="whitespace-nowrap">{{ row.date | date: 'mediumDate' : 'UTC' }}</td>
-        @if (!driverId()) {
+        @if (loading()) {
+          @for (column of driverId() ? compactSkeletonColumns : skeletonColumns; track column) {
+            <td><p-skeleton width="100%" height="2.25rem" /></td>
+          }
+        } @else {
+          <td><p-table-checkbox [value]="row" [ariaLabel]="'Select per diem on ' + row.date" /></td>
+          <td class="whitespace-nowrap">{{ row.date | date: 'mediumDate' : 'UTC' }}</td>
+          @if (!driverId()) {
+            <td>
+              <a [routerLink]="['/drivers', row.driverId]"
+                >{{ row.driver?.firstName }} {{ row.driver?.lastName }}</a
+              >
+            </td>
+          }
           <td>
-            <a [routerLink]="['/drivers', row.driverId]"
-              >{{ row.driver?.firstName }} {{ row.driver?.lastName }}</a
-            >
+            @if (row.tripId) {
+              <a [routerLink]="['/trips', row.tripId]">{{ row.trip?.tripNumber }}</a>
+            } @else {
+              —
+            }
+          </td>
+          <td>{{ row.dayType | titlecase }}</td>
+          <td>{{ row.baseRate | currency }}</td>
+          <td>{{ row.percentage }}%</td>
+          <td class="font-semibold">{{ row.amount | currency }}</td>
+          <td>
+            <app-status [value]="row.status" />
+            @if (row.settlementId && row.status !== 'SETTLED') {
+              <small class="block text-(--muted)">Reserved in draft</small>
+            }
+          </td>
+          <td>
+            @if (row.settlementId) {
+              <a [routerLink]="['/settlements', row.settlementId]">View settlement</a>
+            } @else {
+              <button pButton variant="text" (click)="review([row])">Review</button>
+            }
           </td>
         }
-        <td>
-          @if (row.tripId) {
-            <a [routerLink]="['/trips', row.tripId]">{{ row.trip?.tripNumber }}</a>
-          } @else {
-            —
-          }
-        </td>
-        <td>{{ row.dayType | titlecase }}</td>
-        <td>{{ row.baseRate | currency }}</td>
-        <td>{{ row.percentage }}%</td>
-        <td class="font-semibold">{{ row.amount | currency }}</td>
-        <td>
-          <app-status [value]="row.status" />
-          @if (row.settlementId && row.status !== 'SETTLED') {
-            <small class="block text-(--muted)">Reserved in draft</small>
-          }
-        </td>
-        <td>
-          @if (row.settlementId) {
-            <a [routerLink]="['/settlements', row.settlementId]">View settlement</a>
-          } @else {
-            <button pButton variant="text" (click)="review([row])">Review</button>
-          }
-        </td>
       </tr></ng-template
     >
     <ng-template #emptymessage
@@ -184,7 +207,10 @@
       </tr></ng-template
     >
   </p-table>
-  @if (!owned()) {
+  @if (loading()) {
+    <span class="sr-only" role="status">Loading per diem entries…</span>
+  }
+  @if (!owned() && !loading()) {
     <p-paginator
       [first]="(page - 1) * pageSize"
       [rows]="pageSize"

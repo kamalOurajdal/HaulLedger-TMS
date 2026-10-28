@@ -1,5 +1,8 @@
-<app-remote-page-state [loading]="loading()" [error]="error()" (retry)="refresh()" />
-@if (trip(); as trip) {
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
+@if (loading()) {
+  <app-detail-loading kind="trip" />
+}
+@if (!loading() && trip(); as trip) {
   <a
     routerLink="/trips"
     class="back-link text-sm text-(--muted) flex items-center gap-1.75 mb-4.75 [&_.pi]:text-xs"
@@ -13,7 +16,8 @@
       (readLocationLabel(trip.endLocation) || 'Open ended')
     "
     eyebrow="OPERATIONS"
-    ><p-select
+  >
+    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><p-select
       [options]="statuses"
       optionLabel="label"
       optionValue="value"
@@ -221,35 +225,57 @@
       <p-tabpanel value="Expenses">
         @if (selectedTab() === 'Expenses') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="expensesState()?.loading ?? true"
             [error]="expensesState()?.error ?? ''"
             [meta]="expensesState()?.value?.meta"
             (pageChange)="expensesPageChanges.next($event)"
             ><ng-template
-              ><app-data-table [rows]="expenses()" [columns]="expenseColumns" /></ng-template
+              ><app-data-table
+                [loading]="expensesState()?.loading ?? true"
+                [serverSorted]="true"
+                [sort]="expensesSort()"
+                (sortChange)="expensesSort.set($event)"
+                [rows]="expenses()"
+                [columns]="expenseColumns" /></ng-template
           ></app-related-panel>
         }
       </p-tabpanel>
       <p-tabpanel value="Fuel">
         @if (selectedTab() === 'Fuel') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="fuelsState()?.loading ?? true"
             [error]="fuelsState()?.error ?? ''"
             [meta]="fuelsState()?.value?.meta"
             (pageChange)="fuelsPageChanges.next($event)"
-            ><ng-template><app-data-table [rows]="fuels()" [columns]="fuelColumns" /></ng-template
+            ><ng-template
+              ><app-data-table
+                [loading]="fuelsState()?.loading ?? true"
+                [serverSorted]="true"
+                [sort]="fuelsSort()"
+                (sortChange)="fuelsSort.set($event)"
+                [rows]="fuels()"
+                [columns]="fuelColumns" /></ng-template
           ></app-related-panel>
         }
       </p-tabpanel>
       <p-tabpanel value="Documents">
         @if (selectedTab() === 'Documents') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="documentsState()?.loading ?? true"
             [error]="documentsState()?.error ?? ''"
             [meta]="documentsState()?.value?.meta"
             (pageChange)="documentsPageChanges.next($event)"
             ><ng-template
-              ><app-data-table [rows]="documents()" [columns]="documentColumns" /></ng-template
+              ><app-data-table
+                [loading]="documentsState()?.loading ?? true"
+                [serverSorted]="true"
+                [sort]="documentsSort()"
+                (sortChange)="documentsSort.set($event)"
+                [rows]="documents()"
+                [columns]="documentColumns" /></ng-template
           ></app-related-panel>
         }
       </p-tabpanel>

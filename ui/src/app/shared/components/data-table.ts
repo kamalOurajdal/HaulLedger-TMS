@@ -3,8 +3,8 @@ import { Component, computed, effect, input, output, signal, viewChild } from '@
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { SkeletonModule } from 'primeng/skeleton';
 import { Table, TableFilterEvent, TableModule } from 'primeng/table';
-import { LoadingSkeleton } from './presentation-state';
 import { TableColumnFilter } from './table-column-filter';
 import {
   FilterableColumn,
@@ -14,6 +14,7 @@ import {
   serializeColumnFilters,
 } from './table-filtering';
 import { SHARED } from './ui';
+import { TableSort, tableSort, tableSortField } from './table-sorting';
 export interface Column extends FilterableColumn {
   field: string;
   label: string;
@@ -24,11 +25,11 @@ export interface Column extends FilterableColumn {
 @Component({
   selector: 'app-data-table',
   imports: [
-    LoadingSkeleton,
     CommonModule,
     FormsModule,
     RouterLink,
     ButtonModule,
+    SkeletonModule,
     TableModule,
     TableColumnFilter,
     ...SHARED,
@@ -38,6 +39,10 @@ export interface Column extends FilterableColumn {
 export class DataTable {
   loading = input(false);
   serverFiltered = input(false);
+  serverSorted = input(false);
+  sort = input<TableSort>({});
+  sortChange = output<TableSort>();
+  sortField = computed(() => tableSortField(this.sort(), this.columns()));
   resource = input('');
   filterOptions = input<Record<string, string[]>>({});
   columnFilters = output<string>();
@@ -55,6 +60,7 @@ export class DataTable {
     }),
   );
   listLoading = this.loading;
+  protected readonly skeletonRows = Array.from({ length: 10 }, () => ({}));
   tableRows = computed(() => prepareTableRows(this.rows(), this.columns()));
 
   constructor() {
@@ -72,9 +78,17 @@ export class DataTable {
     this.columnFilters.emit(filters.length ? JSON.stringify(filters) : '');
   }
 
+  onSort(event: { field?: string; order?: number }) {
+    if (!this.serverSorted() && !this.serverFiltered()) return;
+    const sort = tableSort(event, this.columns());
+    if (sort.sortBy !== this.sort().sortBy || sort.sortOrder !== this.sort().sortOrder)
+      this.sortChange.emit(sort);
+  }
+
   clearFilters() {
     this.table()?.clear();
     this.activeFilters.set(0);
     if (this.serverFiltered()) this.columnFilters.emit('');
+    if (this.serverSorted() || this.serverFiltered()) this.sortChange.emit({});
   }
 }

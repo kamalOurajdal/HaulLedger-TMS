@@ -3,55 +3,57 @@
   title="Trips"
   subtitle="Track truck movement, loads, mileage, expenses, and profitability by trip."
   eyebrow="THE MOVEMENT BEHIND THE MONEY"
-  ><p-button label="New trip" ariaLabel="New trip" icon="pi pi-plus" (onClick)="a.open('New Trip')"
+>
+  <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><p-button
+    label="New trip"
+    ariaLabel="New trip"
+    icon="pi pi-plus"
+    (onClick)="a.open('New Trip')"
 /></app-page-header>
 @if (statsError()) {
   <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
 }
 
-<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
+@if (statsLoading() || statistics()) {
+  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
     <app-stat
+      [loading]="statsLoading()"
       label="Active trips"
-      [value]="stats['active'].toString()"
+      [value]="(statistics()?.['active'] ?? 0).toString()"
       icon="pi-directions"
       note="Dispatched and in progress"
     />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Total trips" [value]="stats['total'].toString()" note="Filtered records" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Total miles" [value]="(stats['miles'] | number) + ' mi'" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
     <app-stat
+      [loading]="statsLoading()"
+      label="Total trips"
+      [value]="(statistics()?.['total'] ?? 0).toString()"
+      note="Filtered records"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Total miles"
+      [value]="(statistics()?.['miles'] ?? 0 | number) + ' mi'"
+    />
+    <app-stat
+      [loading]="statsLoading()"
       label="Deadhead"
       [value]="
-        ((stats['miles'] ? (stats['deadhead'] / stats['miles']) * 100 : 0) | number: '1.1-1') + '%'
+        (((statistics()?.['miles'] ?? 0)
+          ? ((statistics()?.['deadhead'] ?? 0) / (statistics()?.['miles'] ?? 0)) * 100
+          : 0
+        ) | number: '1.1-1') + '%'
       "
       note="Empty miles / total movement"
     />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
     <app-stat
+      [loading]="statsLoading()"
       label="Trip profit"
-      [value]="stats['profit'] | currency: 'USD' : 'symbol' : '1.0-0'"
+      [value]="statistics()?.['profit'] ?? 0 | currency: 'USD' : 'symbol' : '1.0-0'"
       [featured]="true"
       note="Selected trips, all costs included"
     />
-  }
-</div>
+  </div>
+}
 <div
   class="soft-callout flex gap-3.5 items-start bg-(--accent-soft) [border-width:1px] border-solid border-[#dce9df] rounded-lg p-4.75 [&_>_.pi]:mt-0.75 [&_>_.pi]:text-(--accent) [&_>_.pi]:text-[17px] [&_h3]:text-base [&_h3]:mb-1.5 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:leading-[1.7] [&_.p-button]:mt-1.25 [&_.text-link]:mt-2 [&_>_div]:flex-1 [&_>_a]:self-center [&_>_a]:whitespace-nowrap in-[.app-dark]:border-[#3b513d] max-[760.01px]:flex-wrap max-[760.01px]:[&_>_.text-link]:ml-7.5"
 >
@@ -147,6 +149,8 @@
     </div>
   }
   <app-data-table
+    [sort]="sort()"
+    (sortChange)="sort.set($event)"
     [loading]="loading()"
     [serverFiltered]="true"
     [filterOptions]="filterOptions()"

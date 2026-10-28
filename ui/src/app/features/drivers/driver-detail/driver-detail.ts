@@ -1,3 +1,5 @@
+import { DetailLoading } from '../../detail-loading';
+import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -23,7 +25,7 @@ import { tripColumns } from '../../../shared/components/domain-columns';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { SHARED } from '../../../shared/components/ui';
 import { requestState } from '../../../shared/utils/request-state';
-import { recordLabel, tripRow } from '../../../shared/utils/view-rows';
+import { recordLabel, tripRow, expenseRow } from '../../../shared/utils/view-rows';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Expense } from '../../expenses/expenses.models';
 import { LoadTable } from '../../loads/load-table/load-table';
@@ -38,6 +40,7 @@ import { DriversService } from '../drivers.service';
 @Component({
   selector: 'app-driver-detail',
   imports: [
+    DetailLoading,
     RemotePageState,
     PerDiemPanel,
     DriverPerDiemSummary,
@@ -82,20 +85,22 @@ export class DriverDetail {
   readonly selectedTab = signal('Overview');
   private readonly selectedTab$ = toObservable(this.selectedTab);
   readonly documentsPageChanges = new Subject<number>();
+  readonly documentsSort = signal<TableSort>({});
   readonly documentsState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.documentsSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Documents'].includes(tab)),
           take(1),
           switchMap(() =>
             this.documentsPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.data.documents(id, page))),
+              switchMap((page) => requestState(this.data.documents(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -104,20 +109,22 @@ export class DriverDetail {
     ),
   );
   readonly tripsPageChanges = new Subject<number>();
+  readonly tripsSort = signal<TableSort>({});
   readonly tripsState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.tripsSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Trips', 'Activity'].includes(tab)),
           take(1),
           switchMap(() =>
             this.tripsPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.data.trips(id, page))),
+              switchMap((page) => requestState(this.data.trips(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -126,20 +133,22 @@ export class DriverDetail {
     ),
   );
   readonly settlementsPageChanges = new Subject<number>();
+  readonly settlementsSort = signal<TableSort>({});
   readonly settlementsState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.settlementsSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Pay & Settlements'].includes(tab)),
           take(1),
           switchMap(() =>
             this.settlementsPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.data.settlements(id, page))),
+              switchMap((page) => requestState(this.data.settlements(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -148,20 +157,22 @@ export class DriverDetail {
     ),
   );
   readonly loadsPageChanges = new Subject<number>();
+  readonly loadsSort = signal<TableSort>({});
   readonly loadsState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.loadsSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Loads'].includes(tab)),
           take(1),
           switchMap(() =>
             this.loadsPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.data.loads(id, page))),
+              switchMap((page) => requestState(this.data.loads(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -195,20 +206,22 @@ export class DriverDetail {
     ),
   );
   readonly expensesPageChanges = new Subject<number>();
+  readonly expensesSort = signal<TableSort>({});
   readonly expensesState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.expensesSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Expenses'].includes(tab)),
           take(1),
           switchMap(() =>
             this.expensesPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.data.expenses(id, page))),
+              switchMap((page) => requestState(this.data.expenses(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -341,15 +354,17 @@ export class DriverDetail {
   );
   loads = computed(() => this.readLoads());
   expenses = computed(() =>
-    this.readGetDriverExpenses(this.driver()?.id || '').map((expense) => ({
-      ...expense,
-      adjustment:
-        this.readExpenseAdjustment(expense)?.type === 'REIMBURSE'
-          ? `Reimburse ${this.readExpenseAdjustment(expense)?.percentage}%`
-          : this.readExpenseAdjustment(expense)?.type === 'DEDUCT'
-            ? `Deduct ${this.readExpenseAdjustment(expense)?.percentage}%`
-            : 'No adjustment',
-    })),
+    this.readGetDriverExpenses(this.driver()?.id || '')
+      .map((expense) => ({
+        ...expense,
+        adjustment:
+          this.readExpenseAdjustment(expense)?.type === 'REIMBURSE'
+            ? `Reimburse ${this.readExpenseAdjustment(expense)?.percentage}%`
+            : this.readExpenseAdjustment(expense)?.type === 'DEDUCT'
+              ? `Deduct ${this.readExpenseAdjustment(expense)?.percentage}%`
+              : 'No adjustment',
+      }))
+      .map(expenseRow),
   );
   settlements = computed(() =>
     this.readGetDriverSettlements(this.driver()?.id || '').map((row) => ({

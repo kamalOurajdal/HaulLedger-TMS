@@ -19,6 +19,7 @@ import { EmptyState, StatusBadge } from '../../../shared/components/ui';
 import { loadView } from '../../../shared/utils/view-rows';
 import { Load } from '../loads.models';
 import { SkeletonModule } from 'primeng/skeleton';
+import { TableSort, tableSort, tableSortField } from '../../../shared/components/table-sorting';
 
 @Component({
   selector: 'app-load-table',
@@ -41,6 +42,10 @@ export class LoadTable {
   protected readonly skeletonRows = Array.from({ length: 10 }, () => ({}));
   meta = input<Page<unknown>['meta']>({ page: 1, pageSize: 10, total: 0, totalPages: 0 });
   serverPaged = input(false);
+  serverSorted = input(false);
+  sort = input<TableSort>({});
+  sortChange = output<TableSort>();
+  sortField = computed(() => tableSortField(this.sort(), this.columns()));
   filterOptions = input<Record<string, string[]>>({});
   pageChange = output<{ page: number; pageSize: number }>();
   columnFilters = output<string>();
@@ -88,6 +93,14 @@ export class LoadTable {
     this.table()?.clear();
     this.activeFilters.set(0);
     if (this.serverPaged()) this.columnFilters.emit('');
+    if (this.serverPaged() || this.serverSorted()) this.sortChange.emit({});
+  }
+
+  onSort(event: { field?: string; order?: number }) {
+    if (!this.serverPaged() && !this.serverSorted()) return;
+    const sort = tableSort(event, this.columns());
+    if (sort.sortBy !== this.sort().sortBy || sort.sortOrder !== this.sort().sortOrder)
+      this.sortChange.emit(sort);
   }
 
   open(id: string, event: Event) {

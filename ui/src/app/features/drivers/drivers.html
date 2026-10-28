@@ -4,6 +4,7 @@
   subtitle="The people behind every successful delivery."
   eyebrow="YOUR TEAM ON THE ROAD"
 >
+  <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
   <button pButton type="button" aria-label="Add driver" (click)="a.open('Add Driver')">
     <i class="pi pi-user-plus" aria-hidden="true"></i>
     Add driver
@@ -13,41 +14,40 @@
   <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
 }
 
-<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Active drivers" [value]="'' + stats['activeCount']" icon="pi-users" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="On active trips" [value]="'' + stats['onTripCount']" icon="pi-directions" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Available" [value]="'' + stats['availableCount']" icon="pi-check" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
+@if (statsLoading() || statistics()) {
+  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
     <app-stat
+      [loading]="statsLoading()"
+      label="Active drivers"
+      [value]="'' + (statistics()?.['activeCount'] ?? 0)"
+      icon="pi-users"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="On active trips"
+      [value]="'' + (statistics()?.['onTripCount'] ?? 0)"
+      icon="pi-directions"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Available"
+      [value]="'' + (statistics()?.['availableCount'] ?? 0)"
+      icon="pi-check"
+    />
+    <app-stat
+      [loading]="statsLoading()"
       label="Compliance attention"
-      [value]="'' + stats['attentionCount']"
+      [value]="'' + (statistics()?.['attentionCount'] ?? 0)"
       icon="pi-exclamation-triangle"
     />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
     <app-stat
+      [loading]="statsLoading()"
       label="Pending settlements"
-      [value]="'' + stats['pendingSettlements']"
+      [value]="'' + (statistics()?.['pendingSettlements'] ?? 0)"
       [featured]="true"
     />
-  }
-</div>
+  </div>
+}
 <div
   class="table-toolbar standalone-toolbar flex items-center gap-2.5 pt-0 pr-0 pb-5 pl-0 flex-wrap max-[480.01px]:p-3.75 max-[480.01px]:gap-2.5 max-[480.01px]:[&_>_.search-input]:max-w-none max-[480.01px]:[&_>_.search-input]:basis-full max-[480.01px]:[&_>_.p-select]:flex-1 max-[480.01px]:[&_>_.p-select]:min-w-30"
 >
@@ -134,6 +134,8 @@
   class="driver-desktop bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden max-[700.01px]:hidden"
 >
   <app-data-table
+    [sort]="sort()"
+    (sortChange)="sort.set($event)"
     [loading]="loading()"
     [serverFiltered]="true"
     (columnFilters)="columnFilter.set($event)"

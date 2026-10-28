@@ -1,206 +1,237 @@
-<app-page-header
-  [title]="'Welcome, ' + (auth.user()?.firstName || 'there')"
-  subtitle="Here's how your operation is performing."
-  eyebrow="YOUR OPERATION, AT A GLANCE"
-  ><span class="muted">{{ readCompany().name }}</span
-  ><button pButton (click)="a.open('New Trip')">
-    <i class="pi pi-plus"></i>New Trip
-  </button></app-page-header
->
-<div class="overview-kpis grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  <app-stat
-    label="Gross revenue"
-    [value]="financial().revenue | currency: 'USD' : 'symbol' : '1.0-0'"
-    icon="pi-wallet"
-  /><app-stat
-    label="Estimated profit"
-    [value]="financial().profit | currency: 'USD' : 'symbol' : '1.0-0'"
-    [featured]="true"
-    icon="pi-chart-line"
-  /><app-stat
-    label="Cost / mile"
-    [value]="(financial().revenue - financial().profit) / (financial().totalMiles || 1) | currency"
-  /><app-stat
-    label="Profit / mile"
-    [value]="financial().profit / (financial().totalMiles || 1) | currency"
-  /><app-stat label="Total miles" [value]="financial().totalMiles | number" /><app-stat
-    label="Deadhead"
-    [value]="financial().deadheadMiles | number"
-    [note]="
-      ((financial().deadheadMiles / (financial().totalMiles || 1)) * 100 | number: '1.1-1') +
-      '% of total miles'
-    "
-  />
-</div>
-<div
-  class="operational-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,160px),1fr))] gap-4 my-6"
->
-  @for (w of widgets(); track w.title) {
-    <a
-      class="operational-card relative grid grid-cols-[24px_1fr] items-center gap-2.25 p-4.5 [border-width:1px] border-solid border-(--border) rounded-xl bg-(--surface) [&_>_strong]:text-[24px] [&_>_strong]:[letter-spacing:-1px] [&_>_span]:col-span-full [&_>_span]:text-(--muted) [&_>_span]:text-sm [&_>_i:last-child]:absolute [&_>_i:last-child]:right-3 [&_>_i:last-child]:top-3.75 [&_>_i:last-child]:text-xs [&_>_i:last-child]:text-(--muted)"
-      [routerLink]="w.link"
-      ><i [class]="'pi ' + w.icon"></i><strong>{{ w.value }}</strong
-      ><span>{{ w.title }}</span
-      ><i class="pi pi-arrow-up-right"></i
-    ></a>
-  }
-</div>
-<div
-  class="dashboard-main grid grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] gap-5.25 max-[1100.01px]:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] max-[999.01px]:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] max-[760.01px]:grid-cols-[1fr] max-[760.01px]:gap-4.25"
->
-  <section
-    class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+@if (loading()) {
+  <app-loading-skeleton layout="dashboard" />
+} @else {
+  <app-page-header
+    [title]="'Welcome, ' + (auth.user()?.firstName || 'there')"
+    subtitle="Here's how your operation is performing."
+    eyebrow="YOUR OPERATION, AT A GLANCE"
   >
-    <div
-      class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-    >
-      <div>
-        <h2>From revenue to profit</h2>
-        <p>Every cost, counted once.</p>
-      </div>
+    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><span class="muted">{{
+      readCompany().name
+    }}</span
+    ><button pButton (click)="a.open('New Trip')">
+      <i class="pi pi-plus"></i>New Trip
+    </button></app-page-header
+  >
+  <div
+    class="overview-kpis grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7"
+  >
+    <app-stat
+      label="Gross revenue"
+      [value]="financial().revenue | currency: 'USD' : 'symbol' : '1.0-0'"
+      icon="pi-wallet"
+    /><app-stat
+      label="Estimated profit"
+      [value]="financial().profit | currency: 'USD' : 'symbol' : '1.0-0'"
+      [featured]="true"
+      icon="pi-chart-line"
+    /><app-stat
+      label="Cost / mile"
+      [value]="
+        (financial().revenue - financial().profit) / (financial().totalMiles || 1) | currency
+      "
+    /><app-stat
+      label="Profit / mile"
+      [value]="financial().profit / (financial().totalMiles || 1) | currency"
+    /><app-stat label="Total miles" [value]="financial().totalMiles | number" /><app-stat
+      label="Deadhead"
+      [value]="financial().deadheadMiles | number"
+      [note]="
+        ((financial().deadheadMiles / (financial().totalMiles || 1)) * 100 | number: '1.1-1') +
+        '% of total miles'
+      "
+    />
+  </div>
+  <div
+    class="operational-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,160px),1fr))] gap-4 my-6"
+  >
+    @for (w of widgets(); track w.title) {
       <a
-        routerLink="/profitability"
-        class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
-        >Explore</a
+        class="operational-card relative grid grid-cols-[24px_1fr] items-center gap-2.25 p-4.5 [border-width:1px] border-solid border-(--border) rounded-xl bg-(--surface) [&_>_strong]:text-[24px] [&_>_strong]:[letter-spacing:-1px] [&_>_span]:col-span-full [&_>_span]:text-(--muted) [&_>_span]:text-sm [&_>_i:last-child]:absolute [&_>_i:last-child]:right-3 [&_>_i:last-child]:top-3.75 [&_>_i:last-child]:text-xs [&_>_i:last-child]:text-(--muted)"
+        [routerLink]="w.link"
+        ><i [class]="'pi ' + w.icon"></i><strong>{{ w.value }}</strong
+        ><span>{{ w.title }}</span
+        ><i class="pi pi-arrow-up-right"></i
+      ></a>
+    }
+  </div>
+  <div
+    class="dashboard-main grid grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] gap-5.25 max-[1100.01px]:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] max-[999.01px]:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] max-[760.01px]:grid-cols-[1fr] max-[760.01px]:gap-4.25"
+  >
+    <section
+      class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+    >
+      <div
+        class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
       >
-    </div>
-    <app-metric-bars [rows]="bridge()" prefix="$" />
-    <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
-      Recorded ledger expenses plus driver and allocated operating costs. Fuel and maintenance
-      records reference the same expenses.
-    </p>
-  </section>
+        <div>
+          <h2>From revenue to profit</h2>
+          <p>Every cost, counted once.</p>
+        </div>
+        <a
+          routerLink="/profitability"
+          class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
+          >Explore</a
+        >
+      </div>
+      <app-metric-bars [rows]="bridge()" prefix="$" />
+      <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
+        Recorded ledger expenses plus driver and allocated operating costs. Fuel and maintenance
+        records reference the same expenses.
+      </p>
+    </section>
+    <section
+      class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden [&_.panel-heading]:pb-2 max-[760.01px]:[&_.profit-load-row]:pt-3.5 max-[760.01px]:[&_.profit-load-row]:pr-0 max-[760.01px]:[&_.profit-load-row]:pb-3.5 max-[760.01px]:[&_.profit-load-row]:pl-0 max-[760.01px]:[&_.panel-heading]:pt-5"
+    >
+      <div
+        class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+      >
+        <div>
+          <h2>Profit by load</h2>
+          <p>Profit contributions from recent loads.</p>
+        </div>
+      </div>
+      @for (l of profitLoads(); track l.id) {
+        <a
+          class="profit-load-row block mt-0 mr-5.25 mb-0 ml-5.25 pt-3.75 pr-0 pb-3.25 pl-0 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_>_div:first-child]:flex [&_>_div:first-child]:items-center [&_>_div:first-child]:justify-between [&_>_div:first-child]:gap-2 [&_strong]:text-sm [&_strong]:font-[550] [&_small]:flex [&_small]:justify-between [&_small]:gap-1.5 [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mt-1.75 [&_small_b]:font-normal [&_small_b]:mt-0 [&_small_b]:mr-1.25 [&_small_b]:mb-0 [&_small_b]:ml-1.25 min-[1600px]:[&_strong]:text-sm min-[1600px]:[&_small]:text-xs max-[760.01px]:[&_strong]:text-sm max-[760.01px]:[&_small]:text-xs max-[760.01px]:[&_.profit-amount]:text-sm"
+          [routerLink]="'/loads/' + l.id"
+          ><div>
+            <strong>{{ l.origin }} → {{ l.destination }}</strong
+            ><span
+              class="profit-amount text-sm font-[650] text-(--positive)"
+              [class.negative]="l.profit < 0"
+              >{{ l.profit | currency: 'USD' : 'symbol' : '1.0-0' }}</span
+            >
+          </div>
+          <small>{{ l.loadNumber }} · {{ l.trip?.tripNumber || 'No trip assigned' }}</small></a
+        >
+      } @empty {
+        <app-empty
+          title="No load profit to show yet"
+          description="Create a load to start tracking its revenue and costs."
+          action="Create a load"
+          (activate)="a.open('New Load')"
+        />
+      }
+      <a
+        class="text-link card-bottom-link flex items-center gap-1.75 text-(--accent) text-sm font-[550] justify-center p-3.5 [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
+        routerLink="/profitability"
+        >Explore profitability <i class="pi pi-arrow-right"></i
+      ></a>
+    </section>
+  </div>
+  <div class="two-col mt grid grid-cols-2 gap-5.5 mt-5.5 max-[760.01px]:grid-cols-[1fr] *:min-w-0">
+    <section
+      class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+    >
+      <h2>Fleet on recent trips</h2>
+      @for (t of readTrucks(); track t.id) {
+        <a
+          class="fleet-row flex items-center gap-2.25 pt-3 pr-4.25 pb-3 pl-4.25 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&:hover]:bg-(--surface-alt) [&_strong]:text-sm [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mt-0.75 min-[1600px]:pt-4 min-[1600px]:pb-4 min-[1600px]:[&_strong]:text-sm min-[1600px]:[&_small]:text-xs max-[760.01px]:pt-3.75 max-[760.01px]:pr-5 max-[760.01px]:pb-3.75 max-[760.01px]:pl-5 max-[760.01px]:gap-3 max-[760.01px]:[&_strong]:text-sm max-[760.01px]:[&_small]:text-xs"
+          [routerLink]="'/trucks/' + t.id"
+          ><span
+            class="truck-icon inline-flex items-center justify-center bg-[#f2f5f0] text-(--muted) [border-width:1px] border-solid border-[#e8ede5] rounded-[7px] w-8.25 h-8.75 shrink-0 [&_.pi]:text-sm [&.large]:size-11.5 [&.large_.pi]:text-[22px] in-[.app-dark]:bg-[#2b392a] in-[.app-dark]:text-[#a5bba1] in-[.app-dark]:border-[#394b35]"
+            ><i class="pi pi-truck"></i
+          ></span>
+          <div>
+            <strong>{{ t.unitNumber }}</strong
+            ><small>{{ t.currentLocation }}</small>
+          </div>
+          <app-status [value]="t.status"
+        /></a>
+      } @empty {
+        <app-empty
+          title="Your fleet starts here"
+          description="Add a truck to connect trips, mileage, and expenses."
+          action="Add a truck"
+          (activate)="a.open('Add Truck')"
+        />
+      }
+    </section>
+    <section
+      class="cash-card bg-[#edf2e9] [border-width:1px] border-solid border-[#e0e8d9] rounded-[9px] relative overflow-hidden pt-4.75 pr-5 pb-4.75 pl-5 text-[#53674f] flex flex-col [&_>_small]:text-xs [&_>_small]:text-(--muted) [&_>_a]:flex [&_>_a]:items-center [&_>_a]:justify-between [&_>_a]:mt-auto [&_>_a]:pt-4.75 [&_>_a]:text-xs [&_>_a]:font-semibold [&_>_a]:relative [&_>_a]:z-1 [&_>_a_.pi]:text-xs in-[.app-dark]:bg-[#283925] in-[.app-dark]:border-[#3a4c31] in-[.app-dark]:text-[#b2c4a2] [.app-dark_&_>_small]:text-[#a7b594] min-[1600px]:p-5.75 min-[1600px]:[&_>_a]:text-sm max-[1350.01px]:col-span-full max-[1350.01px]:grid max-[1350.01px]:grid-cols-[1fr_1.2fr_1.2fr] max-[1350.01px]:items-center max-[1350.01px]:gap-[6px_30px] max-[1350.01px]:pt-4.5 max-[1350.01px]:pr-5.5 max-[1350.01px]:pb-4.5 max-[1350.01px]:pl-5.5 max-[1350.01px]:[&_>_small]:col-2 max-[1350.01px]:[&_>_a]:col-span-full max-[1350.01px]:[&_>_a]:[border-top-width:1px] max-[1350.01px]:[&_>_a]:[border-top-style:solid] max-[1350.01px]:[&_>_a]:border-t-[#dce4d5] max-[1350.01px]:[&_>_a]:mt-2.25 max-[1350.01px]:[&_>_a]:pt-2.5 max-[760.01px]:grid-cols-[1fr_1fr] max-[760.01px]:p-5.5 max-[760.01px]:[&_>_small]:col-1 max-[760.01px]:[&_>_small]:row-2 max-[760.01px]:[&_>_a]:pt-3.75 max-[760.01px]:[&_>_a]:mt-3.25 max-[760.01px]:[&_>_a]:text-sm"
+    >
+      <div
+        class="cash-heading flex items-center gap-2 mb-5.5 text-xs font-[550] [&_>_.pi]:ml-auto [&_>_.pi]:text-xs min-[1600px]:text-sm max-[1350.01px]:row-[1/3] max-[1350.01px]:m-0 max-[760.01px]:col-span-full max-[760.01px]:row-1 max-[760.01px]:mb-2"
+      >
+        <span
+          class="cash-icon [border-width:1px] border-solid border-[#d5dfcd] rounded-[7px] flex items-center justify-center size-7 [&_.pi]:text-sm in-[.app-dark]:border-[#405036]"
+          ><i class="pi pi-wallet"></i></span
+        ><span>Money on the way</span>
+      </div>
+      <small>Outstanding invoices</small
+      ><strong
+        class="cash-value text-[32px] [letter-spacing:-1.2px] text-[#354c31] font-[550] mt-0.75 relative z-1 [&_>_span]:text-[20px] [&_>_span]:text-(--muted) [&_>_span]:[letter-spacing:-0.6px] in-[.app-dark]:text-[#d5e3c8] [.app-dark_&_>_span]:text-(--muted) min-[1600px]:text-[37px] max-[1350.01px]:col-2 max-[1350.01px]:text-[29px] max-[1350.01px]:row-2 max-[760.01px]:col-1 max-[760.01px]:row-3 max-[760.01px]:text-[31px] max-[480.01px]:text-[27px] max-[480.01px]:[&_>_span]:text-[17px]"
+        >{{ outstanding() | currency }}</strong
+      >
+      <div
+        class="cash-split flex [border-top-width:1px] [border-top-style:solid] border-t-[#dce4d5] mt-5.25 pt-3.75 gap-7 z-1 [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mb-1 [&_strong]:text-base [&_strong]:font-[550] [.app-dark_&_small]:text-[#a7b594] in-[.app-dark]:border-[#405036] max-[1350.01px]:col-3 max-[1350.01px]:row-[1/3] max-[1350.01px]:m-0 max-[1350.01px]:p-0 max-[1350.01px]:[border-width:0px] max-[1350.01px]:justify-between max-[760.01px]:col-2 max-[760.01px]:row-[2/4] max-[760.01px]:gap-4 max-[760.01px]:[&_small]:text-xs max-[760.01px]:[&_strong]:text-[17px] max-[480.01px]:gap-3 max-[480.01px]:[&_strong]:text-base max-[480.01px]:[&_small]:text-xs"
+      >
+        <div>
+          <small>Overdue invoices</small><strong>{{ dashboard()['overdueInvoices'] ?? 0 }}</strong>
+        </div>
+        <div>
+          <small>Open settlements</small
+          ><strong>{{ dashboard()['settlementBalance'] | currency }}</strong>
+        </div>
+      </div>
+      <a routerLink="/invoices">Manage invoices <i class="pi pi-arrow-right"></i></a>
+      <div
+        class="cash-decoration absolute -right-13.75 -bottom-16.25 rounded-[50%] [border-width:1px] border-solid border-[#dfe7d8] [box-shadow:0_0_0_20px_#e3eadc55,0_0_0_40px_#e3eadc33] pointer-events-none size-50 in-[.app-dark]:border-[#3a4d32] in-[.app-dark]:[box-shadow:0_0_0_20px_#3a4d3233,0_0_0_40px_#3a4d3211]"
+      ></div>
+    </section>
+  </div>
   <section
-    class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden [&_.panel-heading]:pb-2 max-[760.01px]:[&_.profit-load-row]:pt-3.5 max-[760.01px]:[&_.profit-load-row]:pr-0 max-[760.01px]:[&_.profit-load-row]:pb-3.5 max-[760.01px]:[&_.profit-load-row]:pl-0 max-[760.01px]:[&_.panel-heading]:pt-5"
+    class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
   >
     <div
       class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
     >
       <div>
-        <h2>Profit by load</h2>
-        <p>Profit contributions from recent loads.</p>
+        <h2>Recent trips</h2>
+        <p>Truck + trailer + driver, moving freight together.</p>
       </div>
-    </div>
-    @for (l of profitLoads(); track l.id) {
       <a
-        class="profit-load-row block mt-0 mr-5.25 mb-0 ml-5.25 pt-3.75 pr-0 pb-3.25 pl-0 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_>_div:first-child]:flex [&_>_div:first-child]:items-center [&_>_div:first-child]:justify-between [&_>_div:first-child]:gap-2 [&_strong]:text-sm [&_strong]:font-[550] [&_small]:flex [&_small]:justify-between [&_small]:gap-1.5 [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mt-1.75 [&_small_b]:font-normal [&_small_b]:mt-0 [&_small_b]:mr-1.25 [&_small_b]:mb-0 [&_small_b]:ml-1.25 min-[1600px]:[&_strong]:text-sm min-[1600px]:[&_small]:text-xs max-[760.01px]:[&_strong]:text-sm max-[760.01px]:[&_small]:text-xs max-[760.01px]:[&_.profit-amount]:text-sm"
-        [routerLink]="'/loads/' + l.id"
-        ><div>
-          <strong>{{ l.origin }} → {{ l.destination }}</strong
-          ><span
-            class="profit-amount text-sm font-[650] text-(--positive)"
-            [class.negative]="l.profit < 0"
-            >{{ l.profit | currency: 'USD' : 'symbol' : '1.0-0' }}</span
-          >
-        </div>
-        <small>{{ l.loadNumber }} · {{ l.trip?.tripNumber || 'No trip assigned' }}</small></a
+        routerLink="/trips"
+        class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
+        >View all trips</a
       >
-    } @empty {
-      <app-empty
-        title="No load profit to show yet"
-        description="Create a load to start tracking its revenue and costs."
-        action="Create a load"
-        (activate)="a.open('New Load')"
-      />
+    </div>
+    @if (sortedTrips()?.error) {
+      <app-error-state [message]="sortedTrips()!.error" (retry)="refresh()" />
     }
-    <a
-      class="text-link card-bottom-link flex items-center gap-1.75 text-(--accent) text-sm font-[550] justify-center p-3.5 [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
-      routerLink="/profitability"
-      >Explore profitability <i class="pi pi-arrow-right"></i
-    ></a>
+    <app-data-table
+      [loading]="loading() || !!sortedTrips()?.loading"
+      [serverSorted]="true"
+      [sort]="tripsSort()"
+      (sortChange)="tripsSort.set($event)"
+      [rows]="recent()"
+      [columns]="tripColumns"
+    />
   </section>
-</div>
-<div class="two-col mt grid grid-cols-2 gap-5.5 mt-5.5 max-[760.01px]:grid-cols-[1fr] *:min-w-0">
   <section
-    class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+    class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
   >
-    <h2>Fleet on recent trips</h2>
-    @for (t of readTrucks(); track t.id) {
+    <div
+      class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+    >
+      <h2>Recent loads</h2>
       <a
-        class="fleet-row flex items-center gap-2.25 pt-3 pr-4.25 pb-3 pl-4.25 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&:hover]:bg-(--surface-alt) [&_strong]:text-sm [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mt-0.75 min-[1600px]:pt-4 min-[1600px]:pb-4 min-[1600px]:[&_strong]:text-sm min-[1600px]:[&_small]:text-xs max-[760.01px]:pt-3.75 max-[760.01px]:pr-5 max-[760.01px]:pb-3.75 max-[760.01px]:pl-5 max-[760.01px]:gap-3 max-[760.01px]:[&_strong]:text-sm max-[760.01px]:[&_small]:text-xs"
-        [routerLink]="'/trucks/' + t.id"
-        ><span
-          class="truck-icon inline-flex items-center justify-center bg-[#f2f5f0] text-(--muted) [border-width:1px] border-solid border-[#e8ede5] rounded-[7px] w-8.25 h-8.75 shrink-0 [&_.pi]:text-sm [&.large]:size-11.5 [&.large_.pi]:text-[22px] in-[.app-dark]:bg-[#2b392a] in-[.app-dark]:text-[#a5bba1] in-[.app-dark]:border-[#394b35]"
-          ><i class="pi pi-truck"></i
-        ></span>
-        <div>
-          <strong>{{ t.unitNumber }}</strong
-          ><small>{{ t.currentLocation }}</small>
-        </div>
-        <app-status [value]="t.status"
-      /></a>
-    } @empty {
-      <app-empty
-        title="Your fleet starts here"
-        description="Add a truck to connect trips, mileage, and expenses."
-        action="Add a truck"
-        (activate)="a.open('Add Truck')"
-      />
+        routerLink="/loads"
+        class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
+        >View all loads</a
+      >
+    </div>
+    @if (sortedLoads()?.error) {
+      <app-error-state [message]="sortedLoads()!.error" (retry)="refresh()" />
     }
+    <app-load-table
+      [loading]="loading() || !!sortedLoads()?.loading"
+      [serverSorted]="true"
+      [sort]="loadsSort()"
+      (sortChange)="loadsSort.set($event)"
+      [loads]="recentLoads()"
+      [paginate]="false"
+    />
   </section>
-  <section
-    class="cash-card bg-[#edf2e9] [border-width:1px] border-solid border-[#e0e8d9] rounded-[9px] relative overflow-hidden pt-4.75 pr-5 pb-4.75 pl-5 text-[#53674f] flex flex-col [&_>_small]:text-xs [&_>_small]:text-(--muted) [&_>_a]:flex [&_>_a]:items-center [&_>_a]:justify-between [&_>_a]:mt-auto [&_>_a]:pt-4.75 [&_>_a]:text-xs [&_>_a]:font-semibold [&_>_a]:relative [&_>_a]:z-1 [&_>_a_.pi]:text-xs in-[.app-dark]:bg-[#283925] in-[.app-dark]:border-[#3a4c31] in-[.app-dark]:text-[#b2c4a2] [.app-dark_&_>_small]:text-[#a7b594] min-[1600px]:p-5.75 min-[1600px]:[&_>_a]:text-sm max-[1350.01px]:col-span-full max-[1350.01px]:grid max-[1350.01px]:grid-cols-[1fr_1.2fr_1.2fr] max-[1350.01px]:items-center max-[1350.01px]:gap-[6px_30px] max-[1350.01px]:pt-4.5 max-[1350.01px]:pr-5.5 max-[1350.01px]:pb-4.5 max-[1350.01px]:pl-5.5 max-[1350.01px]:[&_>_small]:col-2 max-[1350.01px]:[&_>_a]:col-span-full max-[1350.01px]:[&_>_a]:[border-top-width:1px] max-[1350.01px]:[&_>_a]:[border-top-style:solid] max-[1350.01px]:[&_>_a]:border-t-[#dce4d5] max-[1350.01px]:[&_>_a]:mt-2.25 max-[1350.01px]:[&_>_a]:pt-2.5 max-[760.01px]:grid-cols-[1fr_1fr] max-[760.01px]:p-5.5 max-[760.01px]:[&_>_small]:col-1 max-[760.01px]:[&_>_small]:row-2 max-[760.01px]:[&_>_a]:pt-3.75 max-[760.01px]:[&_>_a]:mt-3.25 max-[760.01px]:[&_>_a]:text-sm"
-  >
-    <div
-      class="cash-heading flex items-center gap-2 mb-5.5 text-xs font-[550] [&_>_.pi]:ml-auto [&_>_.pi]:text-xs min-[1600px]:text-sm max-[1350.01px]:row-[1/3] max-[1350.01px]:m-0 max-[760.01px]:col-span-full max-[760.01px]:row-1 max-[760.01px]:mb-2"
-    >
-      <span
-        class="cash-icon [border-width:1px] border-solid border-[#d5dfcd] rounded-[7px] flex items-center justify-center size-7 [&_.pi]:text-sm in-[.app-dark]:border-[#405036]"
-        ><i class="pi pi-wallet"></i></span
-      ><span>Money on the way</span>
-    </div>
-    <small>Outstanding invoices</small
-    ><strong
-      class="cash-value text-[32px] [letter-spacing:-1.2px] text-[#354c31] font-[550] mt-0.75 relative z-1 [&_>_span]:text-[20px] [&_>_span]:text-(--muted) [&_>_span]:[letter-spacing:-0.6px] in-[.app-dark]:text-[#d5e3c8] [.app-dark_&_>_span]:text-(--muted) min-[1600px]:text-[37px] max-[1350.01px]:col-2 max-[1350.01px]:text-[29px] max-[1350.01px]:row-2 max-[760.01px]:col-1 max-[760.01px]:row-3 max-[760.01px]:text-[31px] max-[480.01px]:text-[27px] max-[480.01px]:[&_>_span]:text-[17px]"
-      >{{ outstanding() | currency }}</strong
-    >
-    <div
-      class="cash-split flex [border-top-width:1px] [border-top-style:solid] border-t-[#dce4d5] mt-5.25 pt-3.75 gap-7 z-1 [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mb-1 [&_strong]:text-base [&_strong]:font-[550] [.app-dark_&_small]:text-[#a7b594] in-[.app-dark]:border-[#405036] max-[1350.01px]:col-3 max-[1350.01px]:row-[1/3] max-[1350.01px]:m-0 max-[1350.01px]:p-0 max-[1350.01px]:[border-width:0px] max-[1350.01px]:justify-between max-[760.01px]:col-2 max-[760.01px]:row-[2/4] max-[760.01px]:gap-4 max-[760.01px]:[&_small]:text-xs max-[760.01px]:[&_strong]:text-[17px] max-[480.01px]:gap-3 max-[480.01px]:[&_strong]:text-base max-[480.01px]:[&_small]:text-xs"
-    >
-      <div>
-        <small>Overdue invoices</small><strong>{{ dashboard()['overdueInvoices'] ?? 0 }}</strong>
-      </div>
-      <div>
-        <small>Open settlements</small
-        ><strong>{{ dashboard()['settlementBalance'] | currency }}</strong>
-      </div>
-    </div>
-    <a routerLink="/invoices">Manage invoices <i class="pi pi-arrow-right"></i></a>
-    <div
-      class="cash-decoration absolute -right-13.75 -bottom-16.25 rounded-[50%] [border-width:1px] border-solid border-[#dfe7d8] [box-shadow:0_0_0_20px_#e3eadc55,0_0_0_40px_#e3eadc33] pointer-events-none size-50 in-[.app-dark]:border-[#3a4d32] in-[.app-dark]:[box-shadow:0_0_0_20px_#3a4d3233,0_0_0_40px_#3a4d3211]"
-    ></div>
-  </section>
-</div>
-<section
-  class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
->
-  <div
-    class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-  >
-    <div>
-      <h2>Recent trips</h2>
-      <p>Truck + trailer + driver, moving freight together.</p>
-    </div>
-    <a
-      routerLink="/trips"
-      class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
-      >View all trips</a
-    >
-  </div>
-  <app-data-table [rows]="recent()" [columns]="tripColumns" />
-</section>
-<section
-  class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
->
-  <div
-    class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-  >
-    <h2>Recent loads</h2>
-    <a
-      routerLink="/loads"
-      class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
-      >View all loads</a
-    >
-  </div>
-  <app-load-table [loads]="readLoads().slice(0, 5)" [paginate]="false" />
-</section>
+}

@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -13,6 +13,10 @@ import { ActionsService } from '../../core/services/actions.service';
 })
 export class Integrations {
   a = inject(ActionsService);
+  private readonly document = inject(DOCUMENT);
+  refresh() {
+    this.document.defaultView?.location.reload();
+  }
   telegram = false;
   email = false;
   visible = false;

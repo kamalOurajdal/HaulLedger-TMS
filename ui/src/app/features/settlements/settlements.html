@@ -3,29 +3,37 @@
   title="Driver settlements"
   subtitle="Load pay, expenses, and per diems reconciled for each driver."
   eyebrow="FINANCE"
-  ><button pButton (click)="a.open('Create Settlement')">Create Settlement</button></app-page-header
+>
+  <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
+    pButton
+    (click)="a.open('Create Settlement')"
+  >
+    Create Settlement
+  </button></app-page-header
 >
 @if (statsError()) {
   <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
 }
 
-<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Pending net pay" [value]="stats['pending'] | currency" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Paid settlements" [value]="stats['paid'] | currency" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Settlement periods" [value]="'' + stats['total']" />
-  }
-</div>
+@if (statsLoading() || statistics()) {
+  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+    <app-stat
+      [loading]="statsLoading()"
+      label="Pending net pay"
+      [value]="statistics()?.['pending'] ?? 0 | currency"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Paid settlements"
+      [value]="statistics()?.['paid'] ?? 0 | currency"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Settlement periods"
+      [value]="'' + (statistics()?.['total'] ?? 0)"
+    />
+  </div>
+}
 <section
   class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
 >
@@ -55,6 +63,8 @@
     />
   </div>
   <app-data-table
+    [sort]="sort()"
+    (sortChange)="sort.set($event)"
     [loading]="loading()"
     [serverFiltered]="true"
     [filterOptions]="filterOptions()"

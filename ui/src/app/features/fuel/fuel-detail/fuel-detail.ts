@@ -1,3 +1,4 @@
+import { DetailLoading } from '../../detail-loading';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -17,6 +18,7 @@ import { FuelService } from '../fuel.service';
 @Component({
   selector: 'app-fuel-detail',
   imports: [
+    DetailLoading,
     RemotePageState,
     CommonModule,
     FormsModule,

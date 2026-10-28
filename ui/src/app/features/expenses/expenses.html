@@ -3,7 +3,11 @@
   title="Expenses"
   subtitle="One financial ledger for every cost of keeping your fleet moving."
   eyebrow="FINANCE"
-  ><button pButton (click)="a.open('Add Expense')">
+>
+  <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
+    pButton
+    (click)="a.open('Add Expense')"
+  >
     <i class="pi pi-plus"></i>Add Expense
   </button></app-page-header
 >
@@ -11,23 +15,25 @@
   <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
 }
 
-<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Recorded expenses" [value]="stats['total'] | currency" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Driver adjustments pending" [value]="stats['adjustments'] | currency" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Missing receipts" [value]="'' + stats['missing']" />
-  }
-</div>
+@if (statsLoading() || statistics()) {
+  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+    <app-stat
+      [loading]="statsLoading()"
+      label="Recorded expenses"
+      [value]="statistics()?.['total'] ?? 0 | currency"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Driver adjustments pending"
+      [value]="statistics()?.['adjustments'] ?? 0 | currency"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Missing receipts"
+      [value]="'' + (statistics()?.['missing'] ?? 0)"
+    />
+  </div>
+}
 <section
   class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
 >
@@ -74,6 +80,8 @@
     />
   </div>
   <app-data-table
+    [sort]="sort()"
+    (sortChange)="sort.set($event)"
     [loading]="loading()"
     [serverFiltered]="true"
     [filterOptions]="filterOptions()"

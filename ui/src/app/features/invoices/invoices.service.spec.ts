@@ -62,18 +62,18 @@ describe('InvoicesService HTTP ownership', () => {
       financials: { 'invoices:record-1': { revenue: '1200.50' } },
     });
   });
-  it('uses invoice allocations for payments instead of an unsupported invoiceId list filter', () => {
-    const next = vi.fn();
-    TestBed.inject(InvoicesService).payments('invoice-1').subscribe(next);
-    TestBed.inject(HttpTestingController)
-      .expectOne((request) => request.url.endsWith('/workspace/invoices/invoice-1'))
-      .flush({
-        data: { paymentAllocation_invoice: [{ payment: { id: 'payment-1', amount: '80.00' } }] },
-      });
-    expect(next).toHaveBeenCalledWith({
-      data: [{ id: 'payment-1', amount: '80.00' }],
-      meta: { page: 1, pageSize: 10, total: 1, totalPages: 1 },
-    });
+  it('requests sorted invoice payments from the backend', () => {
+    TestBed.inject(InvoicesService)
+      .payments('invoice-1', 2, { sortBy: 'amount', sortOrder: 'asc' })
+      .subscribe();
+    const request = TestBed.inject(HttpTestingController).expectOne((request) =>
+      request.url.endsWith('/workspace/payments'),
+    );
+    expect(request.request.params.get('invoiceId')).toBe('invoice-1');
+    expect(request.request.params.get('page')).toBe('2');
+    expect(request.request.params.get('sortBy')).toBe('amount');
+    expect(request.request.params.get('sortOrder')).toBe('asc');
+    request.flush({ data: [], meta: { page: 2, pageSize: 10, total: 0, totalPages: 0 } });
   });
   it('pages documents for the selected invoice load', () => {
     TestBed.inject(InvoicesService).documents('load-1', 2).subscribe();

@@ -84,9 +84,10 @@ export const invoiceRow = <T extends ApiRecord>(i: T) => ({
 });
 export const expenseRow = <T extends ApiRecord>(e: T) => ({
   ...e,
+  description: e['description']?.trim() || (e['category'] ? recordLabel(e['category']) : 'Expense'),
   category: recordLabel(e['category']),
   vendor: recordLabel(e['vendor']),
-  truck: recordLabel(e['truck']),
+  truck: recordLabel(e['truck'] ?? e['trailer']),
   load: recordLabel(e['load']),
   trip: recordLabel(e['trip']),
   receipt: e['document_expense']?.length ? 'Available' : 'Missing',

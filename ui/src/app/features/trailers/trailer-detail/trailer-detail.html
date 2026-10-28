@@ -1,5 +1,8 @@
-<app-remote-page-state [loading]="loading()" [error]="error()" (retry)="refresh()" />
-@if (trailer(); as t) {
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
+@if (loading()) {
+  <app-detail-loading kind="trailer" />
+}
+@if (!loading() && trailer(); as t) {
   <a
     routerLink="/trailers"
     class="back-link text-sm text-(--muted) flex items-center gap-1.75 mb-4.75 [&_.pi]:text-xs"
@@ -11,6 +14,7 @@
     [subtitle]="t.year + ' ' + t.make + ' ' + t.model + ' · ' + t.type"
     eyebrow="TRAILER PERFORMANCE"
   >
+    <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
     <app-status [value]="t.status" />
     <button
       pButton
@@ -197,6 +201,7 @@
       <p-tabpanel value="Trips">
         @if (selectedTab() === 'Trips') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="tripsState()?.loading ?? true"
             [error]="tripsState()?.error ?? ''"
             [meta]="tripsState()?.value?.meta"
@@ -205,12 +210,20 @@
               ><section
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
-                <app-data-table [rows]="trips()" [columns]="tripColumns" /></section></ng-template
+                <app-data-table
+                  [loading]="tripsState()?.loading ?? true"
+                  [serverSorted]="true"
+                  [sort]="tripsSort()"
+                  (sortChange)="tripsSort.set($event)"
+                  [rows]="trips()"
+                  [columns]="tripColumns"
+                /></section></ng-template
           ></app-related-panel>
         }</p-tabpanel
       ><p-tabpanel value="Loads">
         @if (selectedTab() === 'Loads') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="loadsState()?.loading ?? true"
             [error]="loadsState()?.error ?? ''"
             [meta]="loadsState()?.value?.meta"
@@ -219,7 +232,14 @@
               <section
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
-                <app-load-table [loads]="loads()" />
+                <app-load-table
+                  [loading]="loadsState()?.loading ?? true"
+                  [serverSorted]="true"
+                  [sort]="loadsSort()"
+                  (sortChange)="loadsSort.set($event)"
+                  [paginate]="false"
+                  [loads]="loads()"
+                />
               </section> </ng-template
           ></app-related-panel>
         }
@@ -227,6 +247,7 @@
       <p-tabpanel value="Expenses">
         @if (selectedTab() === 'Expenses') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="expensesState()?.loading ?? true"
             [error]="expensesState()?.error ?? ''"
             [meta]="expensesState()?.value?.meta"
@@ -235,7 +256,14 @@
               <section
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
-                <app-data-table [rows]="expenses()" [columns]="expenseColumns" />
+                <app-data-table
+                  [loading]="expensesState()?.loading ?? true"
+                  [serverSorted]="true"
+                  [sort]="expensesSort()"
+                  (sortChange)="expensesSort.set($event)"
+                  [rows]="expenses()"
+                  [columns]="expenseColumns"
+                />
               </section> </ng-template
           ></app-related-panel>
         }
@@ -243,6 +271,7 @@
       <p-tabpanel value="Maintenance">
         @if (selectedTab() === 'Maintenance') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="maintenanceState()?.loading ?? true"
             [error]="maintenanceState()?.error ?? ''"
             [meta]="maintenanceState()?.value?.meta"
@@ -251,7 +280,14 @@
               <section
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
-                <app-data-table [rows]="maintenance()" [columns]="maintenanceColumns" />
+                <app-data-table
+                  [loading]="maintenanceState()?.loading ?? true"
+                  [serverSorted]="true"
+                  [sort]="maintenanceSort()"
+                  (sortChange)="maintenanceSort.set($event)"
+                  [rows]="maintenance()"
+                  [columns]="maintenanceColumns"
+                />
               </section> </ng-template
           ></app-related-panel>
         }
@@ -259,6 +295,7 @@
       <p-tabpanel value="Documents">
         @if (selectedTab() === 'Documents') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="documentsState()?.loading ?? true"
             [error]="documentsState()?.error ?? ''"
             [meta]="documentsState()?.value?.meta"
@@ -268,6 +305,10 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [loading]="documentsState()?.loading ?? true"
+                  [serverSorted]="true"
+                  [sort]="documentsSort()"
+                  (sortChange)="documentsSort.set($event)"
                   [rows]="documents()"
                   [columns]="documentColumns"
                   action="Review"

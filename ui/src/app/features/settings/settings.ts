@@ -98,7 +98,20 @@ export class Settings {
     { key: 'address', label: 'Business address' },
   ];
   busy = signal(false);
+  refreshing = signal(false);
   error = signal('');
+  async refresh() {
+    if (this.refreshing()) return;
+    this.refreshing.set(true);
+    this.error.set('');
+    try {
+      await this.auth.reload();
+    } catch (error) {
+      this.error.set((error as Error).message);
+    } finally {
+      this.refreshing.set(false);
+    }
+  }
   company: Record<string, string> = {
     name: this.companyProfile()?.name ?? '',
     dotNumber: this.companyProfile()?.dotNumber ?? '',

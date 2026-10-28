@@ -10,7 +10,8 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiTags, OmitType } from '@nestjs/swagger';
+import { workspaceSort } from './table-sorting.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { columnFilterWhere } from './column-filters.js';
 import { Prisma } from '../../generated/prisma/client.js';
@@ -62,6 +63,7 @@ const expenseInclude = {
   category: true,
   vendor: true,
   truck: true,
+  trailer: true,
   driver: true,
   load: { include: loadInclude },
   trip: {
@@ -297,7 +299,8 @@ const registry: Record<
   },
   'expense-categories': { model: 'expenseCategory', search: ['name'] },
 };
-class WorkspaceQuery extends PageQuery {
+export class WorkspaceQuery extends OmitType(PageQuery, ['sortBy'] as const) {
+  @Text(false, 64) sortBy = 'createdAt';
   @Text(false, 40) status?: string;
   @Text(false, 40) purpose?: string;
   @Text(false, 100) origin?: string;
@@ -309,6 +312,7 @@ class WorkspaceQuery extends PageQuery {
   @Id() invoiceId?: string;
   @Id() vendorId?: string;
   @Text(false, 4000) filters?: string;
+  @Text(false, 4000) columnFilters?: string;
 }
 @Injectable()
 export class WorkspaceReadService {
@@ -353,6 +357,9 @@ export class WorkspaceReadService {
     if (name === 'invoices' && q.loadId) {
       delete where.loadId;
       where.invoiceLineItem_invoice = { some: { loadId: q.loadId } };
+    }
+    if (name === 'payments' && q.invoiceId) {
+      where.paymentAllocation_payment = { some: { invoiceId: q.invoiceId } };
     }
     if (name === 'documents') {
       // Documents inherit their parent through a load, trip, or expense.
@@ -482,7 +489,7 @@ export class WorkspaceReadService {
         };
       }
     }
-    const columnFilters = columnFilterWhere(name, q.filters);
+    const columnFilters = columnFilterWhere(name, q.filters ?? q.columnFilters);
     if (columnFilters.length)
       where.AND = [
         ...(Array.isArray(where.AND) ? where.AND : []),
@@ -516,10 +523,40 @@ export class WorkspaceReadService {
     const delegate = this.delegate(name),
       where = this.where(a, name, q),
       config = this.resource(name);
+    const sorting = workspaceSort(name, q.sortBy, q.sortOrder);
+    if (sorting.sort) {
+      // Derived columns (route labels, balances, financial totals) must be evaluated
+      // over the entire filtered set before selecting a page.
+      const rows = await delegate.findMany({
+        where,
+        ...(config.include ? { include: config.include } : {}),
+      });
+      const records =
+        name === 'invoices' ? rows.map((row) => this.invoice(row)) : rows;
+      const financials = sorting.financials
+        ? await this.financials(a, name, rows)
+        : {};
+      const warningDays = sorting.compliance
+        ? (
+            await this.db.company.findUniqueOrThrow({
+              where: { id: a.companyId },
+              select: { complianceWarningDays: true },
+            })
+          ).complianceWarningDays
+        : 60;
+      const data = sorting
+        .sort(records, financials, warningDays)
+        .slice((q.page - 1) * q.pageSize, q.page * q.pageSize);
+      return {
+        ...paged(data, rows.length, q),
+        financials: await this.financials(a, name, data),
+      };
+    }
     const [rows, total] = await Promise.all([
       delegate.findMany({
         where,
         ...pageArgs(q),
+        orderBy: sorting.orderBy,
         ...(config.include ? { include: config.include } : {}),
       }),
       delegate.count({ where }),

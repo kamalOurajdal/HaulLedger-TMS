@@ -1,3 +1,5 @@
+import { DetailLoading } from '../../detail-loading';
+import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -28,7 +30,7 @@ import {
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { SHARED } from '../../../shared/components/ui';
 import { requestState } from '../../../shared/utils/request-state';
-import { fuelRow, maintenanceRow } from '../../../shared/utils/view-rows';
+import { fuelRow, maintenanceRow, expenseRow } from '../../../shared/utils/view-rows';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Expense } from '../../expenses/expenses.models';
 import { FuelTransaction } from '../../fuel/fuel.models';
@@ -38,6 +40,7 @@ import { VendorsService } from '../vendors.service';
 @Component({
   selector: 'app-vendor-detail',
   imports: [
+    DetailLoading,
     RemotePageState,
     CommonModule,
     FormsModule,
@@ -79,20 +82,22 @@ export class VendorDetail {
   readonly selectedTab = signal('Overview');
   private readonly selectedTab$ = toObservable(this.selectedTab);
   readonly documentsPageChanges = new Subject<number>();
+  readonly documentsSort = signal<TableSort>({});
   readonly documentsState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.documentsSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Documents'].includes(tab)),
           take(1),
           switchMap(() =>
             this.documentsPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.data.documents(id, page))),
+              switchMap((page) => requestState(this.data.documents(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -101,20 +106,22 @@ export class VendorDetail {
     ),
   );
   readonly expensesPageChanges = new Subject<number>();
+  readonly expensesSort = signal<TableSort>({});
   readonly expensesState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.expensesSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Expenses'].includes(tab)),
           take(1),
           switchMap(() =>
             this.expensesPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.data.expenses(id, page))),
+              switchMap((page) => requestState(this.data.expenses(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -123,20 +130,22 @@ export class VendorDetail {
     ),
   );
   readonly maintenancePageChanges = new Subject<number>();
+  readonly maintenanceSort = signal<TableSort>({});
   readonly maintenanceState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.maintenanceSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Maintenance'].includes(tab)),
           take(1),
           switchMap(() =>
             this.maintenancePageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.data.maintenance(id, page))),
+              switchMap((page) => requestState(this.data.maintenance(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -145,20 +154,22 @@ export class VendorDetail {
     ),
   );
   readonly fuelsPageChanges = new Subject<number>();
+  readonly fuelsSort = signal<TableSort>({});
   readonly fuelsState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.fuelsSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Fuel Transactions'].includes(tab)),
           take(1),
           switchMap(() =>
             this.fuelsPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.data.fuel(id, page))),
+              switchMap((page) => requestState(this.data.fuel(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),
@@ -197,7 +208,11 @@ export class VendorDetail {
       this.financials()[(this.kind === 'customers' ? 'customer:' : 'vendor:') + this.id()] ?? {},
   );
   tabs = ['Overview', 'Expenses', 'Fuel Transactions', 'Maintenance', 'Documents'];
-  expenses = computed(() => this.readExpenses().filter((e) => e.vendorId === this.id()));
+  expenses = computed(() =>
+    this.readExpenses()
+      .filter((e) => e.vendorId === this.id())
+      .map(expenseRow),
+  );
   fuel = computed(() =>
     this.readFuels()
       .filter((f) => f.vendorId === this.id())

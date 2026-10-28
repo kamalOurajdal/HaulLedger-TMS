@@ -49,7 +49,6 @@ describe('Loads component subscriptions', () => {
     TestBed.tick();
     await vi.advanceTimersByTimeAsync(200);
     screen.search.set('Acme');
-    screen.tab.set('Dispatched');
     TestBed.tick();
     await vi.advanceTimersByTimeAsync(349);
     expect(get).toHaveBeenCalledTimes(2);
@@ -57,7 +56,7 @@ describe('Loads component subscriptions', () => {
     expect(cancelled).toHaveBeenCalledTimes(1);
     expect(get).toHaveBeenCalledWith(
       'workspace/loads',
-      expect.objectContaining({ search: 'Acme', tab: 'Dispatched', page: 1 }),
+      expect.objectContaining({ search: 'Acme', page: 1 }),
     );
     const statsCalls = () =>
       get.mock.calls.filter(([path]) => path === 'workspace/loads/stats').length;
@@ -125,6 +124,7 @@ describe('Loads component subscriptions', () => {
   it('refreshes only its own service with the current page and filters after a dialog save', async () => {
     const screen = TestBed.runInInjectionContext(() => new Loads());
     screen.search.set('Acme');
+    screen.ngOnInit();
     TestBed.tick();
     await vi.advanceTimersByTimeAsync(350);
     screen.pageChanges.next({ page: 4, pageSize: 25 });

@@ -1,5 +1,5 @@
 @if (initializing()) {
-  <app-loading-skeleton layout="card" />
+  <app-loading-skeleton layout="form" />
 } @else if (initializationError()) {
   <app-error-state [message]="initializationError()" />
 } @else {

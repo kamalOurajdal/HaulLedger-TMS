@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, viewChild } from '@angular/core';
 import { SHARED } from '../../shared/components/ui';
 import { PerDiemPanel } from './per-diem-panel/per-diem-panel';
 @Component({
@@ -6,4 +6,9 @@ import { PerDiemPanel } from './per-diem-panel/per-diem-panel';
   imports: [...SHARED, PerDiemPanel],
   templateUrl: './per-diems.html',
 })
-export class PerDiems {}
+export class PerDiems {
+  readonly panel = viewChild(PerDiemPanel);
+  refresh() {
+    this.panel()?.load();
+  }
+}

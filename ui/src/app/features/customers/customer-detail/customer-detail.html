@@ -1,5 +1,8 @@
-<app-remote-page-state [loading]="loading()" [error]="error()" (retry)="refresh()" />
-@if (entity(); as e) {
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
+@if (loading()) {
+  <app-detail-loading kind="customer" />
+}
+@if (!loading() && entity(); as e) {
   <a
     [routerLink]="'/' + kind"
     class="back-link text-sm text-(--muted) flex items-center gap-1.75 mb-4.75 [&_.pi]:text-xs"
@@ -10,7 +13,10 @@
       kind === 'customers' ? 'Customer account · ' + e.type : 'Vendor account · ' + e.type
     "
     eyebrow="CONNECTED RECORDS"
-    ><app-status [value]="e.status" />
+  >
+    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><app-status
+      [value]="e.status"
+    />
     @if (kind === 'customers') {
       <p-button
         label="Create invoice"
@@ -117,6 +123,7 @@
       <p-tabpanel value="Loads">
         @if (selectedTab() === 'Loads') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="loadsState()?.loading ?? true"
             [error]="loadsState()?.error ?? ''"
             [meta]="loadsState()?.value?.meta"
@@ -125,12 +132,20 @@
               ><section
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
-                <app-load-table [loads]="loads()" /></section></ng-template
+                <app-load-table
+                  [loading]="loadsState()?.loading ?? true"
+                  [serverSorted]="true"
+                  [sort]="loadsSort()"
+                  (sortChange)="loadsSort.set($event)"
+                  [paginate]="false"
+                  [loads]="loads()"
+                /></section></ng-template
           ></app-related-panel>
         }</p-tabpanel
       ><p-tabpanel value="Invoices">
         @if (selectedTab() === 'Invoices') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="invoicesState()?.loading ?? true"
             [error]="invoicesState()?.error ?? ''"
             [meta]="invoicesState()?.value?.meta"
@@ -140,6 +155,10 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [loading]="invoicesState()?.loading ?? true"
+                  [serverSorted]="true"
+                  [sort]="invoicesSort()"
+                  (sortChange)="invoicesSort.set($event)"
                   [rows]="invoices()"
                   [columns]="invoiceColumns"
                 /></section></ng-template
@@ -148,6 +167,7 @@
       ><p-tabpanel value="Payments">
         @if (selectedTab() === 'Payments') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="paymentsState()?.loading ?? true"
             [error]="paymentsState()?.error ?? ''"
             [meta]="paymentsState()?.value?.meta"
@@ -157,6 +177,10 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [loading]="paymentsState()?.loading ?? true"
+                  [serverSorted]="true"
+                  [sort]="paymentsSort()"
+                  (sortChange)="paymentsSort.set($event)"
                   [rows]="payments()"
                   [columns]="paymentColumns"
                 /></section></ng-template
@@ -165,6 +189,7 @@
       ><p-tabpanel value="Documents">
         @if (selectedTab() === 'Documents') {
           <app-related-panel
+            [keepContentWhileLoading]="true"
             [loading]="documentsState()?.loading ?? true"
             [error]="documentsState()?.error ?? ''"
             [meta]="documentsState()?.value?.meta"
@@ -174,6 +199,10 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [loading]="documentsState()?.loading ?? true"
+                  [serverSorted]="true"
+                  [sort]="documentsSort()"
+                  (sortChange)="documentsSort.set($event)"
                   [rows]="documents()"
                   [columns]="documentColumns"
                 /></section></ng-template

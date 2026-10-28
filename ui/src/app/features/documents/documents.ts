@@ -1,3 +1,4 @@
+import { TableSort } from '../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -59,6 +60,8 @@ export class Documents {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
+  readonly sort = signal<TableSort>({});
+  private readonly sortChanges = toObservable(this.sort);
   readonly columnFilter = signal('');
   private readonly filtersQuery = computed(() => ({
     ...{
@@ -75,12 +78,14 @@ export class Documents {
   readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
   private readonly refreshChanges = toObservable(this.refreshTick);
   readonly listState = toSignal(
-    combineLatest([this.filters$, this.companyChanges]).pipe(
-      switchMap(([query]) =>
+    combineLatest([this.filters$, this.companyChanges, this.sortChanges]).pipe(
+      switchMap(([query, , sort]) =>
         combineLatest([
           this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
           this.refreshChanges,
-        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
+        ]).pipe(
+          switchMap(([page]) => requestState(this.data.list({ ...query, ...sort, ...page }))),
+        ),
       ),
     ),
   );

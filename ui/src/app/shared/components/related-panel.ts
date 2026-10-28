@@ -7,14 +7,14 @@ import { ErrorState, LoadingSkeleton } from './presentation-state';
   selector: 'app-related-panel',
   imports: [NgTemplateOutlet, PaginatorModule, LoadingSkeleton, ErrorState],
   template: `
-    @if (loading()) {
+    @if (loading() && !keepContentWhileLoading()) {
       <app-loading-skeleton layout="table" />
     } @else if (error()) {
       <app-error-state [message]="error()" (retry)="pageChange.emit(1)" />
     } @else {
       <ng-container [ngTemplateOutlet]="content() ?? null" />
       @if (meta(); as page) {
-        @if (page.total > page.pageSize) {
+        @if (!loading() && page.total > page.pageSize) {
           <p-paginator
             [first]="(page.page - 1) * page.pageSize"
             [rows]="page.pageSize"
@@ -28,6 +28,7 @@ import { ErrorState, LoadingSkeleton } from './presentation-state';
 })
 export class RelatedPanel {
   loading = input(false);
+  keepContentWhileLoading = input(false);
   error = input('');
   meta = input<Page<unknown>['meta']>();
   pageChange = output<number>();

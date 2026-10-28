@@ -1,3 +1,5 @@
+import { DetailLoading } from '../../detail-loading';
+import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -33,6 +35,7 @@ import { InvoicesService } from '../invoices.service';
 @Component({
   selector: 'app-invoice-detail',
   imports: [
+    DetailLoading,
     RemotePageState,
     CommonModule,
     FormsModule,
@@ -96,14 +99,16 @@ export class InvoiceDetail {
       '',
   );
   readonly documentsPageChanges = new Subject<number>();
+  readonly documentsSort = signal<TableSort>({});
   readonly documentsState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.documentsSort),
       toObservable(this.documentLoadId),
     ]).pipe(
-      switchMap(([, , , loadId]) =>
+      switchMap(([, , , sort, loadId]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Documents'].includes(tab)),
           take(1),
@@ -113,7 +118,7 @@ export class InvoiceDetail {
               switchMap((page) =>
                 requestState(
                   loadId
-                    ? this.data.documents(loadId, page)
+                    ? this.data.documents(loadId, page, { ...sort })
                     : of({ data: [], meta: { page: 1, pageSize: 10, total: 0, totalPages: 0 } }),
                 ),
               ),
@@ -125,20 +130,22 @@ export class InvoiceDetail {
     ),
   );
   readonly paymentsPageChanges = new Subject<number>();
+  readonly paymentsSort = signal<TableSort>({});
   readonly paymentsState = toSignal(
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
       this.companyChanges,
+      toObservable(this.paymentsSort),
     ]).pipe(
-      switchMap(([id]) =>
+      switchMap(([id, , , sort]) =>
         this.selectedTab$.pipe(
           filter((tab) => ['Payments'].includes(tab)),
           take(1),
           switchMap(() =>
             this.paymentsPageChanges.pipe(
               startWith(1),
-              switchMap((page) => requestState(this.data.payments(id, page))),
+              switchMap((page) => requestState(this.data.payments(id, page, { ...sort }))),
             ),
           ),
           startWith(undefined),

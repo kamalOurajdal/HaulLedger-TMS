@@ -18,6 +18,7 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { PaginatorModule } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
+import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
 import {
@@ -58,6 +59,7 @@ export function dayString(date: Date | null): string {
     ButtonModule,
     DialogModule,
     SelectModule,
+    SkeletonModule,
     InputTextModule,
     DatePickerModule,
     PaginatorModule,
@@ -68,6 +70,11 @@ export function dayString(date: Date | null): string {
   templateUrl: './per-diem-panel.html',
 })
 export class PerDiemPanel {
+  protected readonly skeletonRows = Array.from({ length: 10 }, (_, index) => ({
+    id: `skeleton-${index}`,
+  }));
+  protected readonly skeletonColumns = Array.from({ length: 10 }, (_, index) => index);
+  protected readonly compactSkeletonColumns = this.skeletonColumns.slice(0, 9);
   readonly canManage = computed(() =>
     ['OWNER', 'ADMIN', 'ACCOUNTANT'].includes(this.auth.user()?.role ?? ''),
   );

@@ -3,35 +3,43 @@
   title="Invoices"
   subtitle="From delivered freight to collected revenue."
   eyebrow="FINANCE"
-  ><a pButton severity="secondary" variant="outlined" routerLink="/payments">Payments</a
+>
+  <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><a
+    pButton
+    severity="secondary"
+    variant="outlined"
+    routerLink="/payments"
+    >Payments</a
   ><button pButton (click)="a.open('Create Invoice')">Create Invoice</button></app-page-header
 >
 @if (statsError()) {
   <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
 }
 
-<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Outstanding" [value]="stats['outstanding'] | currency" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Due this week" [value]="stats['due'] | currency" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Overdue" [value]="stats['overdue'] | currency" />
-  }
-  @if (statsLoading()) {
-    <app-loading-skeleton layout="card" />
-  } @else if (statistics(); as stats) {
-    <app-stat label="Paid this month" [value]="stats['paid'] | currency" />
-  }
-</div>
+@if (statsLoading() || statistics()) {
+  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+    <app-stat
+      [loading]="statsLoading()"
+      label="Outstanding"
+      [value]="statistics()?.['outstanding'] ?? 0 | currency"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Due this week"
+      [value]="statistics()?.['due'] ?? 0 | currency"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Overdue"
+      [value]="statistics()?.['overdue'] ?? 0 | currency"
+    />
+    <app-stat
+      [loading]="statsLoading()"
+      label="Paid this month"
+      [value]="statistics()?.['paid'] ?? 0 | currency"
+    />
+  </div>
+}
 <section
   class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
 >
@@ -56,6 +64,8 @@
     />
   </div>
   <app-data-table
+    [sort]="sort()"
+    (sortChange)="sort.set($event)"
     [loading]="loading()"
     [serverFiltered]="true"
     [filterOptions]="filterOptions()"
