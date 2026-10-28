@@ -7,15 +7,21 @@
     (onClick)="a.open(action)"
 /></app-page-header>
 <div
-  class="entity-intro bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+  class="entity-intro flex items-center gap-4 bg-(--surface) border border-(--border) rounded-xl shadow-(--shadow) min-w-0 p-5 max-[480.01px]:items-start max-[480.01px]:gap-3.5 max-[480.01px]:p-4"
+  [attr.aria-busy]="loading()"
 >
   <span
-    class="entity-icon flex items-center justify-center rounded-lg bg-(--accent-soft) text-(--accent) size-8.75"
+    class="entity-icon flex items-center justify-center shrink-0 rounded-lg bg-(--accent-soft) text-(--accent) size-11"
     ><i aria-hidden="true" [class]="kind === 'customers' ? 'pi pi-building' : 'pi pi-shop'"></i
   ></span>
-  <div>
-    <h2>{{ all().length }} {{ kind }} in your workspace</h2>
-    <p class="muted">
+  <div class="min-w-0 flex-1">
+    <app-loading-content [loading]="loading()">
+      <h2 class="text-lg font-semibold leading-snug">
+        {{ meta().total }} {{ kind }}
+        {{ query() || status() ? 'match your filters' : 'in your workspace' }}
+      </h2>
+    </app-loading-content>
+    <p class="muted mt-1 text-sm leading-relaxed">
       {{
         kind === 'customers'
           ? 'Brokers, shippers, and direct customers — all linked to loads, invoices, and payments.'
