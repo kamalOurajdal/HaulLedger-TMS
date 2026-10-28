@@ -35,18 +35,22 @@ export class LoadsController {
     @Inject(ProfitabilityService)
     private readonly profits: ProfitabilityService,
   ) {}
+
   @Get('') list(@CurrentUser() a: Actor, @Query() q: LoadQuery) {
     return this.service.list(a, q);
   }
+  
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.service.get(a, id);
   }
+
   @Post('') create(@CurrentUser() a: Actor, @Body() d: CreateLoadDto) {
     return this.service.create(a, d);
   }
+
   @Patch(':id') update(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -54,12 +58,14 @@ export class LoadsController {
   ) {
     return this.service.update(a, id, d);
   }
+
   @Delete(':id') remove(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.service.remove(a, id);
   }
+
   @Post(':id/dispatch') dispatchLoad(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -67,6 +73,7 @@ export class LoadsController {
   ) {
     return this.dispatch.dispatch(a, id, d);
   }
+  
   @Post(':id/reassign') reassign(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -74,12 +81,14 @@ export class LoadsController {
   ) {
     return this.dispatch.dispatch(a, id, d, true);
   }
+
   @Delete(':id/dispatch') removeDispatch(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.dispatch.remove(a, id);
   }
+  
   @Get(':id/profitability') profitability(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,

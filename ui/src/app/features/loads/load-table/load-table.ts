@@ -39,7 +39,10 @@ import { TableSort, tableSort, tableSortField } from '../../../shared/components
 })
 export class LoadTable {
   loading = input(false);
-  protected readonly skeletonRows = Array.from({ length: 10 }, () => ({}));
+  skeletonRowCount = input(10);
+  protected readonly skeletonRows = computed(() =>
+    Array.from({ length: this.skeletonRowCount() }, () => ({})),
+  );
   meta = input<Page<unknown>['meta']>({ page: 1, pageSize: 10, total: 0, totalPages: 0 });
   serverPaged = input(false);
   serverSorted = input(false);

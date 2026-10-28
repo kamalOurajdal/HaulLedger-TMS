@@ -520,6 +520,7 @@ export class WorkspaceReadService {
     };
   }
   async page(a: Actor, name: string, q: WorkspaceQuery) {
+    console.log('page', { name, q });
     const delegate = this.delegate(name),
       where = this.where(a, name, q),
       config = this.resource(name);

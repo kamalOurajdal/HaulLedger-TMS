@@ -3,16 +3,7 @@ import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
 
 export type SkeletonLayout =
-  | 'list'
-  | 'detail'
-  | 'dashboard'
-  | 'cards'
-  | 'card-grid'
-  | 'inbox'
-  | 'rows'
-  | 'form'
-  | 'table'
-  | 'card';
+  'list' | 'detail' | 'cards' | 'card-grid' | 'inbox' | 'rows' | 'form' | 'table' | 'card';
 
 /** Bounded, structural placeholders. Only the enclosing region announces loading. */
 @Component({
@@ -42,10 +33,7 @@ export type SkeletonLayout =
           <p-skeleton width="8rem" height="2.75rem" />
         </div>
         <div class="stats-grid">
-          @for (
-            card of layout() === 'dashboard' ? dashboardStats : statCards.slice(0, statCount());
-            track card
-          ) {
+          @for (card of statCards.slice(0, statCount()); track card) {
             <div class="panel panel-pad grid gap-4">
               <p-skeleton width="60%" height="0.875rem" />
               <p-skeleton width="75%" height="2rem" />
@@ -81,7 +69,9 @@ export type SkeletonLayout =
       } @else if (layout() === 'card-grid') {
         <div class="grid grid-cols-2 gap-5.5 max-[760.01px]:grid-cols-[1fr]">
           @for (card of cards; track card) {
-            <div class="panel panel-pad grid content-start gap-5 min-w-0 border border-(--border) rounded-lg p-5.75">
+            <div
+              class="panel panel-pad grid content-start gap-5 min-w-0 border border-(--border) rounded-lg p-5.75"
+            >
               <div class="flex justify-between gap-4 items-start">
                 <!-- truck icon -->
                 <p-skeleton width="2.875rem" height="2.875rem" borderRadius="0.5rem" />
@@ -152,7 +142,7 @@ export type SkeletonLayout =
             </div>
           }
         </div>
-      } @else if (layout() === 'cards' || layout() === 'dashboard') {
+      } @else if (layout() === 'cards') {
         <div class="grid gap-5 md:grid-cols-2">
           @for (card of cards; track card) {
             <div class="panel panel-pad grid gap-5">
@@ -209,7 +199,6 @@ export class LoadingSkeleton {
   showTabs = input(true);
   readonly cards = [0, 1, 2, 3];
   readonly statCards = [0, 1, 2, 3, 4, 5, 6, 7];
-  readonly dashboardStats = [0, 1, 2, 3, 4, 5];
   readonly fields = [0, 1, 2, 3, 4, 5];
   readonly tabs = [0, 1, 2, 3, 4, 5];
   readonly panels = [0, 1];

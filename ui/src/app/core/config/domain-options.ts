@@ -1,5 +1,6 @@
 import { CustomerType } from '../../features/customers/customers.models';
 import { LoadStatus } from '../../features/loads/loads.models';
+import { EquipmentType } from '../../features/trailers/trailers.models';
 import { statusMetadata } from './domain-metadata';
 
 const titleCase = (value: string) =>
@@ -93,19 +94,20 @@ export const PAYMENT_STATUSES = [
 ] as const;
 
 export const EQUIPMENT_TYPES = [
-  'DRY_VAN',
-  'REEFER',
-  'FLATBED',
-  'STEP_DECK',
-  'POWER_ONLY',
-  'LOWBOY_RGN',
-  'CONESTOGA',
-  'HOTSHOT',
-  'BOX_TRUCK',
-  'CONTAINER_CHASSIS',
-  'TANKER',
-  'OTHER',
-] as const;
+  { value: EquipmentType.DRY_VAN, label: 'Dry van' },
+  { value: EquipmentType.REEFER, label: 'Reefer' },
+  { value: EquipmentType.FLATBED, label: 'Flatbed' },
+  { value: EquipmentType.STEP_DECK, label: 'Step deck' },
+  { value: EquipmentType.POWER_ONLY, label: 'Power only' },
+  { value: EquipmentType.LOWBOY_RGN, label: 'Lowboy RGN' },
+  { value: EquipmentType.CONESTOGA, label: 'Conestoga' },
+  { value: EquipmentType.HOTSHOT, label: 'Hotshot' },
+  { value: EquipmentType.BOX_TRUCK, label: 'Box truck' },
+  { value: EquipmentType.CONTAINER_CHASSIS, label: 'Container chassis' },
+  { value: EquipmentType.TANKER, label: 'Tanker' },
+  { value: EquipmentType.OTHER, label: 'Other' },
+];
+
 export const CUSTOMER_TYPES = [
   { value: CustomerType.BROKER, label: 'Broker' },
   { value: CustomerType.SHIPPER, label: 'Shipper' },
@@ -168,8 +170,8 @@ const resourceStatuses = {
 };
 
 const fieldEnums: Record<string, readonly string[]> = {
-  equipment: EQUIPMENT_TYPES,
-  equipmentRequired: EQUIPMENT_TYPES,
+  equipment: EQUIPMENT_TYPES.map((type) => type.value),
+  equipmentRequired: EQUIPMENT_TYPES.map((type) => type.value),
   paidBy: PAID_BY,
   method: PAYMENT_METHODS,
   engagement: ENGAGEMENT_TYPES,
@@ -181,7 +183,7 @@ const resourceTypes: Record<string, readonly string[]> = {
   customers: CUSTOMER_TYPES.map((type) => type.value),
   vendors: VENDOR_TYPES,
   documents: DOCUMENT_TYPES,
-  trailers: EQUIPMENT_TYPES,
+  trailers: EQUIPMENT_TYPES.map((type) => type.value),
 };
 
 export function enumFilterOptions(resource: string, field: string) {

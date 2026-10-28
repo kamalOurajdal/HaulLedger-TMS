@@ -49,6 +49,7 @@ export class LoadsService {
       q,
     );
   }
+
   async get(a: Actor, id: string) {
     return this.map(
       found(
@@ -64,10 +65,12 @@ export class LoadsService {
       ),
     );
   }
+
   private map<T extends { loadStop_load: unknown }>(row: T) {
     const { loadStop_load, ...rest } = row;
     return { ...rest, stops: loadStop_load };
   }
+
   create(a: Actor, input: CreateLoadDto) {
     return this.db.transaction(async (tx) => {
       this.validate(input);
@@ -96,6 +99,7 @@ export class LoadsService {
       };
     });
   }
+
   update(a: Actor, id: string, input: UpdateLoadDto) {
     return this.db.transaction(async (tx) => {
       const old = found(
@@ -145,6 +149,7 @@ export class LoadsService {
       return load;
     });
   }
+
   remove(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
       const load = found(
@@ -173,6 +178,7 @@ export class LoadsService {
       return archived;
     });
   }
+
   private validate(input: CreateLoadDto) {
     positive(input.rate, 'Rate');
     validateCommercialStops(input.stops);
@@ -182,6 +188,7 @@ export class LoadsService {
       'New loads must be draft or available.',
     );
   }
+  
   private stopRows(companyId: string, loadId: string, stops: LoadStopDto[]) {
     return stops.map((stop, index) => ({
       ...stop,

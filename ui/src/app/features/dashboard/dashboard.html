@@ -1,15 +1,13 @@
-@if (loading()) {
-  <app-loading-skeleton layout="dashboard" />
-} @else {
+<!-- @if (loading()) {
+  <app-dashboard-loading />
+} @else { -->
   <app-page-header
+    [loading]="loading()"
     [title]="'Welcome, ' + (auth.user()?.firstName || 'there')"
     subtitle="Here's how your operation is performing."
     eyebrow="YOUR OPERATION, AT A GLANCE"
   >
-    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><span class="muted">{{
-      readCompany().name
-    }}</span
-    ><button pButton (click)="a.open('New Trip')">
+    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button pButton (click)="a.open('New Trip')">
       <i class="pi pi-plus"></i>New Trip
     </button></app-page-header
   >
@@ -17,24 +15,29 @@
     class="overview-kpis grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7"
   >
     <app-stat
+      [loading]="loading()"
       label="Gross revenue"
       [value]="financial().revenue | currency: 'USD' : 'symbol' : '1.0-0'"
       icon="pi-wallet"
     /><app-stat
+    [loading]="loading()"
       label="Estimated profit"
       [value]="financial().profit | currency: 'USD' : 'symbol' : '1.0-0'"
       [featured]="true"
       icon="pi-chart-line"
     /><app-stat
+    [loading]="loading()"
       label="Cost / mile"
       [value]="
         (financial().revenue - financial().profit) / (financial().totalMiles || 1) | currency
       "
     /><app-stat
+    [loading]="loading()"
       label="Profit / mile"
       [value]="financial().profit / (financial().totalMiles || 1) | currency"
-    /><app-stat label="Total miles" [value]="financial().totalMiles | number" /><app-stat
+    /><app-stat [loading]="loading()" label="Total miles" [value]="financial().totalMiles | number" /><app-stat
       label="Deadhead"
+      [loading]="loading()"
       [value]="financial().deadheadMiles | number"
       [note]="
         ((financial().deadheadMiles / (financial().totalMiles || 1)) * 100 | number: '1.1-1') +
@@ -46,13 +49,21 @@
     class="operational-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,160px),1fr))] gap-4 my-6"
   >
     @for (w of widgets(); track w.title) {
-      <a
+      @if (loading()){
+        <p-skeleton borderRadius="0.75rem" height="6.5rem" />
+      }
+      @else {
+        <a
         class="operational-card relative grid grid-cols-[24px_1fr] items-center gap-2.25 p-4.5 [border-width:1px] border-solid border-(--border) rounded-xl bg-(--surface) [&_>_strong]:text-[24px] [&_>_strong]:[letter-spacing:-1px] [&_>_span]:col-span-full [&_>_span]:text-(--muted) [&_>_span]:text-sm [&_>_i:last-child]:absolute [&_>_i:last-child]:right-3 [&_>_i:last-child]:top-3.75 [&_>_i:last-child]:text-xs [&_>_i:last-child]:text-(--muted)"
         [routerLink]="w.link"
-        ><i [class]="'pi ' + w.icon"></i><strong>{{ w.value }}</strong
-        ><span>{{ w.title }}</span
-        ><i class="pi pi-arrow-up-right"></i
-      ></a>
+        >
+        <i [class]="'pi ' + w.icon"></i>
+        <strong>{{ w.value }}</strong>
+        <span>{{ w.title }}</span>
+        <i class="pi pi-arrow-up-right"></i>
+      </a>
+      }
+     
     }
   </div>
   <div
@@ -202,6 +213,7 @@
     }
     <app-data-table
       [loading]="loading() || !!sortedTrips()?.loading"
+      [skeletonRowCount]="5"
       [serverSorted]="true"
       [sort]="tripsSort()"
       (sortChange)="tripsSort.set($event)"
@@ -227,6 +239,7 @@
     }
     <app-load-table
       [loading]="loading() || !!sortedLoads()?.loading"
+      [skeletonRowCount]="5"
       [serverSorted]="true"
       [sort]="loadsSort()"
       (sortChange)="loadsSort.set($event)"
@@ -234,4 +247,4 @@
       [paginate]="false"
     />
   </section>
-}
+<!-- } -->

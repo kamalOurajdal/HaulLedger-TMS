@@ -22,6 +22,7 @@ import { Load } from '../loads/loads.models';
 import { Trip } from '../trips/trips.models';
 import { Truck } from '../trucks/trucks.models';
 import { DashboardService } from './dashboard.service';
+import { SkeletonModule } from 'primeng/skeleton';
 
 @Component({
   selector: 'app-dashboard',
@@ -34,6 +35,7 @@ import { DashboardService } from './dashboard.service';
     DataTable,
     LoadTable,
     MetricBars,
+    SkeletonModule,
   ],
   templateUrl: './dashboard.html',
 })

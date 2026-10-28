@@ -38,6 +38,7 @@ export interface Column extends FilterableColumn {
 })
 export class DataTable {
   loading = input(false);
+  skeletonRowCount = input(10);
   serverFiltered = input(false);
   serverSorted = input(false);
   sort = input<TableSort>({});
@@ -60,7 +61,9 @@ export class DataTable {
     }),
   );
   listLoading = this.loading;
-  protected readonly skeletonRows = Array.from({ length: 10 }, () => ({}));
+  protected readonly skeletonRows = computed(() =>
+    Array.from({ length: this.skeletonRowCount() }, () => ({})),
+  );
   tableRows = computed(() => prepareTableRows(this.rows(), this.columns()));
 
   constructor() {

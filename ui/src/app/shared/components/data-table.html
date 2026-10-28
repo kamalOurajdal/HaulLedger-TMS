@@ -1,5 +1,5 @@
 <p-table
-  [value]="listLoading() ? skeletonRows : tableRows()"
+  [value]="listLoading() ? skeletonRows() : tableRows()"
   [lazy]="serverFiltered() || serverSorted()"
   [lazyLoadOnInit]="false"
   [sortField]="sortField()"
