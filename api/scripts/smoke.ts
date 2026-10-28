@@ -1,8 +1,8 @@
-import 'dotenv/config';
-import { randomBytes } from 'node:crypto';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { PrismaPg } from '@prisma/adapter-pg';
+import 'dotenv/config';
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 if (process.env.NODE_ENV === 'production')
   throw new Error('Local smoke test is disabled in production');
@@ -64,7 +64,7 @@ try {
       '/loads',
       '/trips',
       '/profitability/overview',
-      '/workspace/dashboard',
+      '/dashboard',
       '/fuel',
       '/reports/profitability',
       '/companies/current',

@@ -1,14 +1,14 @@
-import { ApiProperty, PartialType, OmitType } from '@nestjs/swagger';
+import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsArray, ArrayMaxSize, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, ValidateNested } from 'class-validator';
 import {
-  Id,
+  Choice,
   DateInput,
   DecimalInput,
+  Id,
   Text,
-  Choice,
 } from '../../common/dto/fields.js';
-import { PaymentMethod } from '../../generated/prisma/enums.js';
+import { PaymentMethod } from './payments.enums.js';
 export class PaymentAllocationDto {
   @Id(true) invoiceId: string;
   @DecimalInput() amount: string;

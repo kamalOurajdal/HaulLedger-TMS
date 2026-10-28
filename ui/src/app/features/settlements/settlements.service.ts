@@ -14,17 +14,15 @@ import {
 export class SettlementsService {
   private readonly api = inject(ApiClient);
   list(query: Record<string, unknown> = {}): Observable<Page<DriverSettlement>> {
-    return this.api.get<Page<DriverSettlement>>('workspace/settlements', query);
+    return this.api.get<Page<DriverSettlement>>('settlements', query);
   }
   stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
     const { page, pageSize, ...filters } = query;
-    return this.api.get<Record<string, number>>('workspace/settlements/stats', filters);
+    return this.api.get<Record<string, number>>('settlements/stats', filters);
   }
   get(id: string): Observable<DriverSettlement & { financials: Record<string, ApiRecord> }> {
     return this.api
-      .get<{ data: DriverSettlement; financials: Record<string, ApiRecord> }>(
-        'workspace/settlements/' + id,
-      )
+      .get<{ data: DriverSettlement; financials: Record<string, ApiRecord> }>('settlements/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { columnFilterWhere, parseColumnFilters } from './column-filters.js';
+import { featureColumnFilters as columnFilterWhere } from '../../../test/feature-read-fixtures.js';
+import { parseColumnFilters } from './column-filters.js';
 
 describe('column filters', () => {
   it('accepts canonical record fields used by the UI', () => {

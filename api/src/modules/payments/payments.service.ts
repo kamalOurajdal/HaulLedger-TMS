@@ -1,56 +1,39 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { found, invariant } from '../../common/domain/domain-error.js';
+import { isOneOf } from '../../common/domain/enum-values.js';
+import { validatePaymentAllocation } from '../../common/domain/finance.js';
+import { money, sum } from '../../common/domain/money.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import {
+  aggregateMetrics,
+  readDetail,
+  readPage,
+} from '../../common/query/read-model.js';
+import { AuditService } from '../../database/audit.service.js';
 import {
   PrismaService,
   type Transaction,
 } from '../../database/prisma.service.js';
-import { AuditService } from '../../database/audit.service.js';
 import { validateReferences } from '../../database/references.js';
-import { found, invariant } from '../../common/domain/domain-error.js';
-import { sum, money } from '../../common/domain/money.js';
-import { validatePaymentAllocation } from '../../common/domain/finance.js';
-import {
-  PageQuery,
-  paged,
-  pageArgs,
-  dateRange,
-} from '../../common/dto/query.dto.js';
 import type { Actor } from '../auth/actor.js';
+import { InvoiceStatus } from '../invoices/invoices.enums.js';
+import { LoadStatus } from '../loads/loads.enums.js';
 import {
   CreatePaymentDto,
   InvoicePaymentDto,
   UpdatePaymentDto,
 } from './payments.dto.js';
+import { paymentReadOptions, paymentWhere } from './payments.read-model.js';
 @Injectable()
 export class PaymentsService {
   constructor(
     @Inject(PrismaService) private readonly db: PrismaService,
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
-  async list(a: Actor, q: PageQuery) {
-    const where = {
-      companyId: a.companyId,
-      deletedAt: null,
-      customerId: q.customerId,
-      paymentDate: dateRange(q),
-    };
-    const [rows, total] = await Promise.all([
-      this.db.payment.findMany({
-        where,
-        ...pageArgs(q),
-        include: { paymentAllocation_payment: true },
-      }),
-      this.db.payment.count({ where }),
-    ]);
-    return paged(
-      rows.map((r) => ({
-        ...r,
-        unallocatedAmount: r.amount.minus(
-          sum(r.paymentAllocation_payment.map((p) => p.amount)),
-        ),
-      })),
-      total,
-      q,
-    );
+  list(a: Actor, q: ListQuery) {
+    return readPage(this.db.payment, paymentWhere(a, q), q, {
+      ...paymentReadOptions,
+    });
   }
   async get(a: Actor, id: string) {
     const payment = found(
@@ -115,7 +98,7 @@ export class PaymentsService {
         422,
       );
       invariant(
-        !['DRAFT', 'VOID'].includes(invoice.status),
+        !isOneOf(invoice.status, [InvoiceStatus.DRAFT, InvoiceStatus.VOID]),
         'INVALID_STATE',
         'Payments require an issued invoice.',
       );
@@ -166,10 +149,10 @@ export class PaymentsService {
     );
     const paid = sum(invoice.paymentAllocation_invoice.map((p) => p.amount));
     const status = paid.gte(invoice.total)
-      ? 'PAID'
+      ? InvoiceStatus.PAID
       : paid.gt(0)
-        ? 'PARTIALLY_PAID'
-        : 'SENT';
+        ? InvoiceStatus.PARTIALLY_PAID
+        : InvoiceStatus.SENT;
     await tx.invoice.update({
       where: { companyId_id: { companyId, id } },
       data: { status },
@@ -183,7 +166,10 @@ export class PaymentsService {
           ),
         },
       },
-      data: { status: status === 'PAID' ? 'PAID' : 'INVOICED' },
+      data: {
+        status:
+          status === InvoiceStatus.PAID ? LoadStatus.PAID : LoadStatus.INVOICED,
+      },
     });
   }
   update(a: Actor, id: string, d: UpdatePaymentDto) {
@@ -222,5 +208,21 @@ export class PaymentsService {
       });
       return result;
     });
+  }
+
+  detail(a: Actor, id: string) {
+    return readDetail(
+      this.db.payment,
+      { ...paymentWhere(a, new ListQuery()), id },
+      { ...paymentReadOptions },
+    );
+  }
+
+  async stats(a: Actor, q: ListQuery) {
+    const where = paymentWhere(a, q),
+      delegate = this.db.payment;
+    const { totals } = aggregateMetrics(delegate, where);
+
+    return { total: (await totals(['amount'])).amount };
   }
 }

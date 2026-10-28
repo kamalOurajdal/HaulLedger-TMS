@@ -8,19 +8,19 @@ import { CreateTripInput, Trip, TripStatus, UpdateTripInput } from './trips.mode
 export class TripsService {
   private readonly api = inject(ApiClient);
   list(query: Record<string, unknown> = {}): Observable<Page<Trip>> {
-    return this.api.get<Page<Trip>>('workspace/trips', query);
+    return this.api.get<Page<Trip>>('trips', query);
   }
   stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
     const { page, pageSize, ...filters } = query;
-    return this.api.get<Record<string, number>>('workspace/trips/stats', filters);
+    return this.api.get<Record<string, number>>('trips/stats', filters);
   }
   get(id: string): Observable<Trip & { financials: Record<string, ApiRecord> }> {
     return this.api
-      .get<{ data: Trip; financials: Record<string, ApiRecord> }>('workspace/trips/' + id)
+      .get<{ data: Trip; financials: Record<string, ApiRecord> }>('trips/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
   loads(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/loads', {
+    return this.api.get<Page<ApiRecord>>('loads', {
       ...query,
       tripId: id,
       page,
@@ -28,7 +28,7 @@ export class TripsService {
     });
   }
   expenses(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/expenses', {
+    return this.api.get<Page<ApiRecord>>('expenses', {
       ...query,
       tripId: id,
       page,
@@ -36,7 +36,7 @@ export class TripsService {
     });
   }
   fuel(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/fuel', {
+    return this.api.get<Page<ApiRecord>>('fuel', {
       ...query,
       tripId: id,
       page,
@@ -48,7 +48,7 @@ export class TripsService {
     page = 1,
     query: Record<string, unknown> = {},
   ): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/documents', {
+    return this.api.get<Page<ApiRecord>>('documents', {
       ...query,
       tripId: id,
       page,

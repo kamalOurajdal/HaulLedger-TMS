@@ -8,16 +8,16 @@ import { CategoryInput, ExpenseCategory } from './expense-categories.models';
 export class ExpenseCategoriesService {
   private readonly api = inject(ApiClient);
   list(query: Record<string, unknown> = {}): Observable<Page<ExpenseCategory>> {
-    return this.api.get<Page<ExpenseCategory>>('workspace/expense-categories', query);
+    return this.api.get<Page<ExpenseCategory>>('expense-categories', query);
   }
   stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
     const { page, pageSize, ...filters } = query;
-    return this.api.get<Record<string, number>>('workspace/expense-categories/stats', filters);
+    return this.api.get<Record<string, number>>('expense-categories/stats', filters);
   }
   get(id: string): Observable<ExpenseCategory & { financials: Record<string, ApiRecord> }> {
     return this.api
       .get<{ data: ExpenseCategory; financials: Record<string, ApiRecord> }>(
-        'workspace/expense-categories/' + id,
+        'expense-categories/' + id,
       )
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }

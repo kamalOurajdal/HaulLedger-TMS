@@ -16,19 +16,24 @@ import {
 export class LoadsService {
   private readonly api = inject(ApiClient);
   list(query: Record<string, unknown> = {}): Observable<Page<Load>> {
-    return this.api.get<Page<Load>>('workspace/loads', query);
+    return this.api.get<Page<Load>>('loads', query);
   }
-  stats(query: Record<string, unknown> = {}): Observable<{ active: number, delivered: number, revenue: number, rpm: number }> {
+  stats(
+    query: Record<string, unknown> = {},
+  ): Observable<{ active: number; delivered: number; revenue: number; rpm: number }> {
     const { page, pageSize, ...filters } = query;
-    return this.api.get<{ active: number, delivered: number, revenue: number, rpm: number }>('workspace/loads/stats', filters);
+    return this.api.get<{ active: number; delivered: number; revenue: number; rpm: number }>(
+      'loads/stats',
+      filters,
+    );
   }
   get(id: string): Observable<Load & { financials: Record<string, ApiRecord> }> {
     return this.api
-      .get<{ data: Load; financials: Record<string, ApiRecord> }>('workspace/loads/' + id)
+      .get<{ data: Load; financials: Record<string, ApiRecord> }>('loads/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
   expenses(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/expenses', {
+    return this.api.get<Page<ApiRecord>>('expenses', {
       ...query,
       loadId: id,
       page,
@@ -36,7 +41,7 @@ export class LoadsService {
     });
   }
   invoices(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/invoices', {
+    return this.api.get<Page<ApiRecord>>('invoices', {
       ...query,
       loadId: id,
       page,
@@ -48,7 +53,7 @@ export class LoadsService {
     page = 1,
     query: Record<string, unknown> = {},
   ): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/documents', {
+    return this.api.get<Page<ApiRecord>>('documents', {
       ...query,
       loadId: id,
       page,

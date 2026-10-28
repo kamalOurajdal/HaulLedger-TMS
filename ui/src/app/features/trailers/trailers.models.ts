@@ -15,7 +15,7 @@ export interface Trailer {
   companyId: string;
   unitNumber: string;
   type: EquipmentType;
- 
+
   vin?: string | null;
   plate?: string | null;
   year?: number | null;

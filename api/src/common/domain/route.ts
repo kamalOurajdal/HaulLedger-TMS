@@ -1,7 +1,6 @@
-import type {
-  LoadStopType,
-  MovementType,
-} from '../../generated/prisma/enums.js';
+import { LoadStopType } from '../../modules/loads/loads.enums.js';
+import { MovementType } from '../../modules/trips/trips.enums.js';
+
 import { invariant } from './domain-error.js';
 import { decimal, sum, type DecimalValue } from './money.js';
 export interface CommercialStop {
@@ -29,14 +28,15 @@ export function validateCommercialStops(
   }[],
 ) {
   invariant(
-    stops.some((s) => s.type === 'PICKUP') &&
-      stops.some((s) => s.type === 'DELIVERY'),
+    stops.some((s) => s.type === LoadStopType.PICKUP) &&
+      stops.some((s) => s.type === LoadStopType.DELIVERY),
     'INVALID_STOP_SEQUENCE',
     'A load requires at least one pickup and one delivery.',
     422,
   );
   invariant(
-    stops[0]?.type !== 'DELIVERY' && stops.at(-1)?.type !== 'PICKUP',
+    stops[0]?.type !== LoadStopType.DELIVERY &&
+      stops.at(-1)?.type !== LoadStopType.PICKUP,
     'INVALID_STOP_SEQUENCE',
     'Pickup must precede delivery.',
     422,
@@ -105,33 +105,37 @@ export function buildSegments(
   for (let i = 0; i < physical.length - 1; i++) {
     const from = physical[i]!;
     const commercial = requirements.find((s) => s.id === from.loadStopId);
-    if (commercial?.type === 'PICKUP') onboard.add(commercial.loadId);
-    if (commercial?.type === 'DELIVERY') {
+    if (commercial?.type === LoadStopType.PICKUP)
+      onboard.add(commercial.loadId);
+    if (commercial?.type === LoadStopType.DELIVERY) {
       const next = requirements
         .filter(
           (s) =>
             s.loadId === commercial.loadId && s.sequence > commercial.sequence,
         )
         .sort((a, b) => a.sequence - b.sequence)
-        .find((s) => s.type !== 'STOP');
-      if (!next || next.type === 'PICKUP') onboard.delete(commercial.loadId);
+        .find((s) => s.type !== LoadStopType.STOP);
+      if (!next || next.type === LoadStopType.PICKUP)
+        onboard.delete(commercial.loadId);
     }
     const nextPickup = physical
       .slice(i + 1)
       .map((p) => requirements.find((s) => s.id === p.loadStopId))
-      .find((s) => s?.type === 'PICKUP');
+      .find((s) => s?.type === LoadStopType.PICKUP);
     result.push({
       fromTripStopId: from.id,
       toTripStopId: physical[i + 1]!.id,
       loadIds: [...onboard],
-      movementType: onboard.size ? 'LOADED' : 'EMPTY',
+      movementType: onboard.size ? MovementType.LOADED : MovementType.EMPTY,
       positioningForLoadId: onboard.size ? undefined : nextPickup?.loadId,
     });
   }
   return result;
 }
 export function tripMiles(segments: SegmentMileage[]) {
-  const included = segments.filter((s) => s.movementType !== 'PERSONAL');
+  const included = segments.filter(
+    (s) => s.movementType !== MovementType.PERSONAL,
+  );
   const miles = (s: SegmentMileage) => decimal(s.actualMiles ?? s.plannedMiles);
   return {
     totalMiles: sum(included.map(miles)),
@@ -146,7 +150,7 @@ export function loadMiles(
 ) {
   return sum(
     segments
-      .filter((s) => s.movementType !== 'PERSONAL')
+      .filter((s) => s.movementType !== MovementType.PERSONAL)
       .map((s) => {
         const miles = decimal(s.actualMiles ?? s.plannedMiles);
         if (s.loadIds.includes(loadId)) return miles.div(s.loadIds.length);

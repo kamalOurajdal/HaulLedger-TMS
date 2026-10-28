@@ -1,5 +1,5 @@
-import { Test } from '@nestjs/testing';
 import { UnauthorizedException, type INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApplication } from '../src/config/application.js';
@@ -75,6 +75,12 @@ describe('HTTP contract and security', () => {
     const res = await api().get('/api/docs-json').expect(200);
     expect(res.body.paths['/api/v1/loads/{id}/dispatch']).toBeDefined();
     expect(res.body.components.schemas.CreateLoadDto).toBeDefined();
+    expect(res.body.paths['/api/v1/loads/stats']).toBeDefined();
+    expect(res.body.paths['/api/v1/dashboard']).toBeDefined();
+    expect(res.body.paths['/api/v1/search']).toBeDefined();
+    expect(
+      Object.keys(res.body.paths).some((path) => path.includes('/workspace')),
+    ).toBe(false);
     expect(res.body.components.securitySchemes.bearer).toBeDefined();
     expect(JSON.stringify(res.body)).not.toMatch(/ifta/i);
   });
@@ -86,7 +92,7 @@ describe('HTTP contract and security', () => {
         .set('Authorization', 'Bearer owner')
         .expect(404);
     }
-    // The generic workspace route rejects unknown resource names with 400.
+    // Workspace routes are retired; all reads belong to feature controllers.
     for (const path of [
       '/workspace/ifta-quarters',
       '/workspace/ifta-mileage',
@@ -94,8 +100,8 @@ describe('HTTP contract and security', () => {
       const response = await api()
         .get('/api/v1' + path)
         .set('Authorization', 'Bearer owner')
-        .expect(400);
-      expect(response.body.message).toBe('Unknown resource.');
+        .expect(404);
+      expect(response.body.code).toBe('NOT_FOUND');
     }
     await api()
       .post('/api/v1/ifta/prepare')
@@ -103,11 +109,97 @@ describe('HTTP contract and security', () => {
       .send({ year: 2026, quarter: 4 })
       .expect(404);
     const dashboard = await api()
-      .get('/api/v1/workspace/dashboard')
+      .get('/api/v1/dashboard')
       .set('Authorization', 'Bearer owner')
       .expect(200);
     expect(dashboard.body.finance).toBeDefined();
     expect(dashboard.body).not.toHaveProperty('iftaExceptions');
+  });
+  it('serves feature lists, stats, and details through their own controllers', async () => {
+    for (const resource of [
+      'loads',
+      'trips',
+      'trucks',
+      'trailers',
+      'drivers',
+      'customers',
+      'vendors',
+      'expenses',
+      'expense-categories',
+      'fuel',
+      'maintenance',
+      'maintenance-schedules',
+      'invoices',
+      'payments',
+      'settlements',
+      'documents',
+      'inbox',
+      'per-diems',
+    ]) {
+      const response = await api()
+        .get('/api/v1/' + resource)
+        .auth('owner', { type: 'bearer' })
+        .query({ pageSize: 1 })
+        .expect(200);
+      expect(response.body.meta.pageSize).toBe(1);
+      expect(Array.isArray(response.body.data)).toBe(true);
+    }
+    for (const resource of [
+      'loads',
+      'trips',
+      'trucks',
+      'trailers',
+      'drivers',
+      'expenses',
+      'fuel',
+      'maintenance',
+      'invoices',
+      'payments',
+      'settlements',
+    ]) {
+      await api()
+        .get(`/api/v1/${resource}/stats`)
+        .auth('owner', { type: 'bearer' })
+        .expect(200);
+    }
+    const detail = await api()
+      .get(`/api/v1/customers/${f.customer.id}`)
+      .auth('owner', { type: 'bearer' })
+      .expect(200);
+    expect(detail.body.data.id).toBe(f.customer.id);
+    expect(detail.body.financials).toHaveProperty(`customer:${f.customer.id}`);
+    await api()
+      .get(`/api/v1/customers/${other.customer.id}`)
+      .auth('owner', { type: 'bearer' })
+      .expect(404);
+    const search = await api()
+      .get('/api/v1/search')
+      .auth('owner', { type: 'bearer' })
+      .query({ search: 'Test Customer' })
+      .expect(200);
+    expect(search.body).toContainEqual(
+      expect.objectContaining({
+        detail: 'customers',
+        link: `/customers/${f.customer.id}`,
+      }),
+    );
+    expect(search.body).not.toContainEqual(
+      expect.objectContaining({ link: `/customers/${other.customer.id}` }),
+    );
+    await api()
+      .get('/api/v1/loads')
+      .auth('owner', { type: 'bearer' })
+      .query({ status: 'UNKNOWN' })
+      .expect(400);
+    await api()
+      .get('/api/v1/loads')
+      .auth('owner', { type: 'bearer' })
+      .query({ sortBy: 'constructor' })
+      .expect(400);
+    await api()
+      .get('/api/v1/workspace/loads')
+      .auth('owner', { type: 'bearer' })
+      .expect(404);
   });
   it('rejects absent and invalid authentication', async () => {
     expect((await api().get('/api/v1/loads').expect(401)).body.code).toBe(
@@ -285,34 +377,129 @@ describe('HTTP contract and security', () => {
 });
 
 describe('per diem HTTP policy and review contract', () => {
-  const policy = { enabled: true, defaultDailyRate: '80', departureDayPercent: '75', fullDayPercent: '100', returnDayPercent: '75', requireOvernightTravel: true, autoSuggestOnTripCompletion: true };
+  const policy = {
+    enabled: true,
+    defaultDailyRate: '80',
+    departureDayPercent: '75',
+    fullDayPercent: '100',
+    returnDayPercent: '75',
+    requireOvernightTravel: true,
+    autoSuggestOnTripCompletion: true,
+  };
   it('allows owner policy changes, validates decimal input and blocks dispatcher writes', async () => {
-    await api().patch('/api/v1/companies/current/per-diem-policy').auth('owner', { type: 'bearer' }).send(policy).expect(200);
-    await api().patch('/api/v1/companies/current/per-diem-policy').auth('dispatcher', { type: 'bearer' }).send(policy).expect(403);
-    await api().patch('/api/v1/companies/current/per-diem-policy').auth('owner', { type: 'bearer' }).send({ ...policy, departureDayPercent: '101' }).expect(422);
-    const result = await api().get('/api/v1/companies/current/per-diem-policy').auth('dispatcher', { type: 'bearer' }).expect(200);
+    await api()
+      .patch('/api/v1/companies/current/per-diem-policy')
+      .auth('owner', { type: 'bearer' })
+      .send(policy)
+      .expect(200);
+    await api()
+      .patch('/api/v1/companies/current/per-diem-policy')
+      .auth('dispatcher', { type: 'bearer' })
+      .send(policy)
+      .expect(403);
+    await api()
+      .patch('/api/v1/companies/current/per-diem-policy')
+      .auth('owner', { type: 'bearer' })
+      .send({ ...policy, departureDayPercent: '101' })
+      .expect(422);
+    const result = await api()
+      .get('/api/v1/companies/current/per-diem-policy')
+      .auth('dispatcher', { type: 'bearer' })
+      .expect(200);
     expect(result.body.defaultDailyRate).toBe('80');
   });
   it('saves a custom driver policy and clears custom values on inheritance', async () => {
     const url = `/api/v1/drivers/${f.driver.id}/per-diem-config`;
-    await api().patch(url).auth('owner', { type: 'bearer' }).send({ enabled: true, policyMode: 'CUSTOM', customDailyRate: '75', customDepartureDayPercent: '75', customFullDayPercent: '100', customReturnDayPercent: '75' }).expect(200);
-    await api().patch(url).auth('owner', { type: 'bearer' }).send({ enabled: true, policyMode: 'COMPANY_DEFAULT', customDailyRate: null, customDepartureDayPercent: null, customFullDayPercent: null, customReturnDayPercent: null }).expect(200);
-    const result = await api().get(`/api/v1/drivers/${f.driver.id}/effective-per-diem-policy`).auth('owner', { type: 'bearer' }).expect(200);
-    expect(result.body).toMatchObject({ dailyRate: '80', source: 'COMPANY_DEFAULT' });
-    await api().get(`/api/v1/drivers/${other.driver.id}/effective-per-diem-policy`).auth('owner', { type: 'bearer' }).expect(404);
+    await api()
+      .patch(url)
+      .auth('owner', { type: 'bearer' })
+      .send({
+        enabled: true,
+        policyMode: 'CUSTOM',
+        customDailyRate: '75',
+        customDepartureDayPercent: '75',
+        customFullDayPercent: '100',
+        customReturnDayPercent: '75',
+      })
+      .expect(200);
+    await api()
+      .patch(url)
+      .auth('owner', { type: 'bearer' })
+      .send({
+        enabled: true,
+        policyMode: 'COMPANY_DEFAULT',
+        customDailyRate: null,
+        customDepartureDayPercent: null,
+        customFullDayPercent: null,
+        customReturnDayPercent: null,
+      })
+      .expect(200);
+    const result = await api()
+      .get(`/api/v1/drivers/${f.driver.id}/effective-per-diem-policy`)
+      .auth('owner', { type: 'bearer' })
+      .expect(200);
+    expect(result.body).toMatchObject({
+      dailyRate: '80',
+      source: 'COMPANY_DEFAULT',
+    });
+    await api()
+      .get(`/api/v1/drivers/${other.driver.id}/effective-per-diem-policy`)
+      .auth('owner', { type: 'bearer' })
+      .expect(404);
   });
   it('calculates authoritative amounts, refuses posted amount/status and audits approvals only on writes', async () => {
-    const value = { driverId: f.driver.id, date: '2026-10-22', baseRate: '80', percentage: '75' };
-    await api().post('/api/v1/per-diems').auth('owner', { type: 'bearer' }).send({ ...value, amount: '999', status: 'APPROVED' }).expect(400);
-    const result = await api().post('/api/v1/per-diems').auth('owner', { type: 'bearer' }).send(value).expect(201);
-    expect(result.body).toMatchObject({ amount: '60', status: 'SUGGESTED', dayType: 'MANUAL' });
+    const value = {
+      driverId: f.driver.id,
+      date: '2026-10-22',
+      baseRate: '80',
+      percentage: '75',
+    };
+    await api()
+      .post('/api/v1/per-diems')
+      .auth('owner', { type: 'bearer' })
+      .send({ ...value, amount: '999', status: 'APPROVED' })
+      .expect(400);
+    const result = await api()
+      .post('/api/v1/per-diems')
+      .auth('owner', { type: 'bearer' })
+      .send(value)
+      .expect(201);
+    expect(result.body).toMatchObject({
+      amount: '60',
+      status: 'SUGGESTED',
+      dayType: 'MANUAL',
+    });
     const id = result.body.id;
-    await api().post(`/api/v1/per-diems/${id}/approve`).auth('dispatcher', { type: 'bearer' }).send({}).expect(403);
-    await api().post('/api/v1/per-diems/approve').auth('other', { type: 'bearer' }).send({ ids: [id] }).expect(404);
-    await api().post('/api/v1/per-diems/approve').auth('owner', { type: 'bearer' }).send({ ids: [id] }).expect(201);
-    const count = await db.auditLog.count({ where: { companyId: f.actor.companyId } });
-    const read = await api().get('/api/v1/per-diems').auth('owner', { type: 'bearer' }).query({ status: 'APPROVED', driverId: f.driver.id }).expect(200);
-    expect(read.body.data[0]).toMatchObject({ id, driver: { firstName: 'Test' }, approvedByUserId: f.actor.id });
-    expect(await db.auditLog.count({ where: { companyId: f.actor.companyId } })).toBe(count);
+    await api()
+      .post(`/api/v1/per-diems/${id}/approve`)
+      .auth('dispatcher', { type: 'bearer' })
+      .send({})
+      .expect(403);
+    await api()
+      .post('/api/v1/per-diems/approve')
+      .auth('other', { type: 'bearer' })
+      .send({ ids: [id] })
+      .expect(404);
+    await api()
+      .post('/api/v1/per-diems/approve')
+      .auth('owner', { type: 'bearer' })
+      .send({ ids: [id] })
+      .expect(201);
+    const count = await db.auditLog.count({
+      where: { companyId: f.actor.companyId },
+    });
+    const read = await api()
+      .get('/api/v1/per-diems')
+      .auth('owner', { type: 'bearer' })
+      .query({ status: 'APPROVED', driverId: f.driver.id })
+      .expect(200);
+    expect(read.body.data[0]).toMatchObject({
+      id,
+      driver: { firstName: 'Test' },
+      approvedByUserId: f.actor.id,
+    });
+    expect(
+      await db.auditLog.count({ where: { companyId: f.actor.companyId } }),
+    ).toBe(count);
   });
 });

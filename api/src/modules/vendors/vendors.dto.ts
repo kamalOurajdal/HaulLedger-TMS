@@ -1,7 +1,9 @@
 import { PartialType } from '@nestjs/swagger';
-import { Text, Choice, Email } from '../../common/dto/fields.js';
-import { EntityStatus, VendorType } from '../../generated/prisma/enums.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
+import { EntityStatus } from '../../common/domain/entity-status.js';
+import { Choice, Email, Text } from '../../common/dto/fields.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import { VendorType } from './vendors.enums.js';
+
 export class CreateVendorDto {
   @Text() name: string;
   @Choice(VendorType) type?: VendorType;
@@ -14,6 +16,6 @@ export class CreateVendorDto {
 export class UpdateVendorDto extends PartialType(CreateVendorDto, {
   skipNullProperties: false,
 }) {}
-export class VendorQuery extends PageQuery {
-  @Choice(EntityStatus) status?: EntityStatus;
+export class VendorQuery extends ListQuery {
+  @Choice(EntityStatus) declare status?: EntityStatus;
 }

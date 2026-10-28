@@ -1,0 +1,96 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { found } from '../../common/domain/domain-error.js';
+import { sum } from '../../common/domain/money.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import {
+  readDetail,
+  readPage,
+  type RecordRow,
+} from '../../common/query/read-model.js';
+import { PrismaService } from '../../database/prisma.service.js';
+import type { Actor } from '../auth/actor.js';
+import { ProfitabilityService } from '../profitability/profitability.service.js';
+import { assertAssetStatus } from './asset-status.js';
+import { fleetFinancials } from './fleet-financials.js';
+import { CreateTruckDto, UpdateTruckDto } from './fleet.dto.js';
+import { AssetStatus } from './fleet.enums.js';
+import { truckReadOptions, truckWhere } from './trucks.read-model.js';
+@Injectable()
+export class TrucksService {
+  constructor(
+    @Inject(PrismaService) private readonly db: PrismaService,
+    @Inject(ProfitabilityService)
+    private readonly profits: ProfitabilityService,
+  ) {}
+  async truck(a: Actor, id: string) {
+    return found(
+      await this.db.truck.findFirst({ where: { companyId: a.companyId, id } }),
+      'Truck',
+    );
+  }
+  createTruck(a: Actor, d: CreateTruckDto) {
+    return this.db.truck.create({ data: { ...d, companyId: a.companyId } });
+  }
+  updateTruck(a: Actor, id: string, d: UpdateTruckDto) {
+    return this.db.transaction(async (tx) => {
+      found(
+        await tx.truck.findFirst({ where: { companyId: a.companyId, id } }),
+        'Truck',
+      );
+      await assertAssetStatus(tx, a, 'truckId', id, d.status);
+      return tx.truck.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: d,
+      });
+    });
+  }
+  list(a: Actor, q: ListQuery) {
+    return readPage(this.db.truck, truckWhere(a, q), q, {
+      ...truckReadOptions,
+      financials: (rows: RecordRow[]) => this.financials(a, rows),
+    });
+  }
+  detail(a: Actor, id: string) {
+    return readDetail(
+      this.db.truck,
+      { ...truckWhere(a, new ListQuery()), id },
+      {
+        ...truckReadOptions,
+        financials: (rows: RecordRow[]) => this.financials(a, rows),
+      },
+    );
+  }
+  private financials(a: Actor, rows: RecordRow[]) {
+    return fleetFinancials(this.db, this.profits, a, 'trucks', rows);
+  }
+  async stats(a: Actor, q: ListQuery) {
+    const where = truckWhere(a, q),
+      delegate = this.db.truck;
+
+    const rows = await delegate.findMany({
+      where,
+      select: {
+        id: true,
+        status: true,
+        averageMpg: true,
+      },
+    });
+    const financials = await this.financials(a, rows);
+    const profit = Number(
+      sum(
+        rows.map(
+          (row) =>
+            (financials['truck' + ':' + row.id] as RecordRow)?.profit ?? 0,
+        ),
+      ),
+    );
+
+    const mpg = rows.filter((r) => Number(r.averageMpg) > 0);
+    return {
+      total: rows.length,
+      profit,
+      onRoad: rows.filter((r) => r.status === AssetStatus.IN_TRANSIT).length,
+      mpg: Number(sum(mpg.map((r) => r.averageMpg ?? 0))) / (mpg.length || 1),
+    };
+  }
+}

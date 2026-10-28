@@ -1,8 +1,23 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsUUID, ValidateIf } from 'class-validator';
-import { Bool, Choice, DateInput, DecimalInput, Id, Text } from '../../common/dto/fields.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
-import { PerDiemPolicyMode, PerDiemStatus } from '../../generated/prisma/enums.js';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
+  IsUUID,
+  ValidateIf,
+} from 'class-validator';
+import {
+  Bool,
+  Choice,
+  DateInput,
+  DecimalInput,
+  Id,
+  Text,
+} from '../../common/dto/fields.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import { PerDiemPolicyMode, PerDiemStatus } from './per-diems.enums.js';
 
 export class CompanyPerDiemPolicyDto {
   @ApiProperty() @IsBoolean() enabled: boolean;
@@ -16,10 +31,18 @@ export class CompanyPerDiemPolicyDto {
 export class DriverPerDiemConfigDto {
   @ApiProperty() @IsBoolean() enabled: boolean;
   @Choice(PerDiemPolicyMode, true) policyMode: PerDiemPolicyMode;
-  @ValidateIf((_o, v) => v != null) @DecimalInput(false) customDailyRate?: string;
-  @ValidateIf((_o, v) => v != null) @DecimalInput(false) customDepartureDayPercent?: string;
-  @ValidateIf((_o, v) => v != null) @DecimalInput(false) customFullDayPercent?: string;
-  @ValidateIf((_o, v) => v != null) @DecimalInput(false) customReturnDayPercent?: string;
+  @ValidateIf((_o, v) => v != null)
+  @DecimalInput(false)
+  customDailyRate?: string;
+  @ValidateIf((_o, v) => v != null)
+  @DecimalInput(false)
+  customDepartureDayPercent?: string;
+  @ValidateIf((_o, v) => v != null)
+  @DecimalInput(false)
+  customFullDayPercent?: string;
+  @ValidateIf((_o, v) => v != null)
+  @DecimalInput(false)
+  customReturnDayPercent?: string;
 }
 export class CreatePerDiemDto {
   @Id(true) driverId: string;
@@ -35,13 +58,19 @@ export class UpdatePerDiemDto {
   @DecimalInput() percentage: string;
   @Text(false, 2000) notes?: string;
 }
-export class PerDiemQuery extends PageQuery {
-  @Choice(PerDiemStatus) status?: PerDiemStatus;
+export class PerDiemQuery extends ListQuery {
+  @Choice(PerDiemStatus) declare status?: PerDiemStatus;
 }
-export class RejectPerDiemDto { @Text(false, 2000) reason?: string; }
+export class RejectPerDiemDto {
+  @Text(false, 2000) reason?: string;
+}
 export class BulkPerDiemDto extends RejectPerDiemDto {
   @ApiProperty({ type: [String], maxItems: 200 })
-  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(200) @ArrayUnique() @IsUUID(undefined, { each: true })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @ArrayUnique()
+  @IsUUID(undefined, { each: true })
   ids: string[];
 }
 export class GeneratePerDiemDto {

@@ -1,26 +1,25 @@
+import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ValidateNested, IsOptional } from 'class-validator';
-import { DriverPerDiemConfigDto } from '../per-diems/per-diem.dto.js';
-import { ApiProperty } from '@nestjs/swagger';
-import { PartialType } from '@nestjs/swagger';
+import { IsOptional, ValidateNested } from 'class-validator';
 import {
-  Text,
   Choice,
-  Email,
-  Integer,
-  DecimalInput,
   DateInput,
+  DecimalInput,
+  Email,
   Id,
-  Bool,
+  Integer,
+  Text,
 } from '../../common/dto/fields.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
 import {
   AssetStatus,
-  EquipmentType,
   DriverStatus,
   EngagementType,
+  EquipmentType,
   PayMethod,
-} from '../../generated/prisma/enums.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
+} from './fleet.enums.js';
+
+import { DriverPerDiemConfigDto } from '../per-diems/per-diem.dto.js';
 export class CreateTruckDto {
   @Text(true, 40) unitNumber: string;
   @Text(false, 17) vin?: string;
@@ -56,7 +55,11 @@ export class UpdateTrailerDto extends PartialType(CreateTrailerDto, {
   skipNullProperties: false,
 }) {}
 export class CreateDriverDto {
-  @ApiProperty({ required: false, type: DriverPerDiemConfigDto }) @IsOptional() @ValidateNested() @Type(() => DriverPerDiemConfigDto) perDiemConfig?: DriverPerDiemConfigDto;
+  @ApiProperty({ required: false, type: DriverPerDiemConfigDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => DriverPerDiemConfigDto)
+  perDiemConfig?: DriverPerDiemConfigDto;
   @Text(true, 100) firstName: string;
   @Text(true, 100) lastName: string;
   @Text(false, 40) phone?: string;
@@ -82,9 +85,9 @@ export class CreateDriverDto {
 export class UpdateDriverDto extends PartialType(CreateDriverDto, {
   skipNullProperties: false,
 }) {}
-export class AssetQuery extends PageQuery {
-  @Choice(AssetStatus) status?: AssetStatus;
+export class AssetQuery extends ListQuery {
+  @Choice(AssetStatus) declare status?: AssetStatus;
 }
-export class DriverQuery extends PageQuery {
-  @Choice(DriverStatus) status?: DriverStatus;
+export class DriverQuery extends ListQuery {
+  @Choice(DriverStatus) declare status?: DriverStatus;
 }

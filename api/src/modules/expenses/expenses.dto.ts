@@ -1,28 +1,25 @@
-import { PartialType, ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  IsArray,
   ArrayMaxSize,
   ArrayUnique,
-  IsUUID,
+  IsArray,
   IsOptional,
+  IsUUID,
   ValidateNested,
 } from 'class-validator';
 import {
-  Text,
-  Id,
+  Bool,
   Choice,
   DateInput,
   DecimalInput,
-  Bool,
+  Id,
   Integer,
+  Text,
 } from '../../common/dto/fields.js';
-import {
-  PaidBy,
-  AllocationMethod,
-  AdjustmentType,
-} from '../../generated/prisma/enums.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import { AdjustmentType, AllocationMethod, PaidBy } from './expenses.enums.js';
+
 export class CreateExpenseDto {
   @Id(true) categoryId: string;
   @Id() vendorId?: string;
@@ -56,9 +53,9 @@ export class AllocateExpenseDto {
   @Type(() => ManualAllocationDto)
   allocations?: ManualAllocationDto[];
 }
-export class ExpenseQuery extends PageQuery {
-  @Id() categoryId?: string;
-  @Id() loadId?: string;
+export class ExpenseQuery extends ListQuery {
+  @Id() declare categoryId?: string;
+  @Id() declare loadId?: string;
   @Choice(PaidBy) paidBy?: PaidBy;
 }
 export class CreateCategoryDto {

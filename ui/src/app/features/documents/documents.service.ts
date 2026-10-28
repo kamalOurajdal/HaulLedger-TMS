@@ -8,17 +8,15 @@ import { CreateDocumentInput, DocumentRecord, UpdateDocumentInput } from './docu
 export class DocumentsService {
   private readonly api = inject(ApiClient);
   list(query: Record<string, unknown> = {}): Observable<Page<DocumentRecord>> {
-    return this.api.get<Page<DocumentRecord>>('workspace/documents', query);
+    return this.api.get<Page<DocumentRecord>>('documents', query);
   }
   stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
     const { page, pageSize, ...filters } = query;
-    return this.api.get<Record<string, number>>('workspace/documents/stats', filters);
+    return this.api.get<Record<string, number>>('documents/stats', filters);
   }
   get(id: string): Observable<DocumentRecord & { financials: Record<string, ApiRecord> }> {
     return this.api
-      .get<{ data: DocumentRecord; financials: Record<string, ApiRecord> }>(
-        'workspace/documents/' + id,
-      )
+      .get<{ data: DocumentRecord; financials: Record<string, ApiRecord> }>('documents/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
 

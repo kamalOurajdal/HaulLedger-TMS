@@ -1,4 +1,4 @@
-import type { Role } from '../../generated/prisma/enums.js';
+import type { Role } from './auth.enums.js';
 export interface Actor {
   id: string;
   companyId: string;

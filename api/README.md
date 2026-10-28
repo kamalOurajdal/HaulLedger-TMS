@@ -51,6 +51,10 @@ Send `Authorization: Bearer <your local token>`, including through Swagger's **A
 | Profitability, reports       | Calculated reporting with explicit unallocated costs                                                        |
 | Integrations                 | Typed boundaries for routing, telematics, fuel cards, object storage, extraction, notification and accounting |
 
+Feature controllers own their read and write endpoints. Use `/loads`, `/loads/:id`, and `/loads/stats` (and the equivalent routes for other features); dashboard and global search are `/dashboard` and `/search`. The former `/workspace/*` routes have been removed. Lists include `data`, `meta`, and optional `financials`; feature details include `data` and `financials`. Per-diem endpoints retain their review summaries and direct detail response.
+
+Each feature keeps its filters, sort columns, relation selections, and enum exports in its folder. Database enum values come from Prisma through `*.enums.ts`; feature-only choices use TypeScript enums there. Shared query helpers in `common/query` handle pagination and filter/sort mechanics without choosing a model or exposing generic resource endpoints.
+
 A **Load** is commercial. Its customer and stops define the freight obligation; it has no required truck, driver, trailer, or deadhead fields. A **Trip** is physical execution. `TripLoad` retains removed assignments while a partial unique index permits one active assignment per load. Active-trip indexes also prevent conflicting truck, driver, and trailer assignments.
 
 `LoadStop` preserves customer order. `TripStop` defines physical visit order; commercial stop order must remain valid when multiple loads are interleaved. `TripSegmentLoad` represents overlapping freight. Physical miles are counted once, overlap is apportioned for attribution, and positioning miles are tracked separately. Actual zero mileage overrides estimates. No routing provider is installed: new legs start with unknown mileage represented by zero plus `missingMileageSegments`, and the API accepts manual planned or actual miles.

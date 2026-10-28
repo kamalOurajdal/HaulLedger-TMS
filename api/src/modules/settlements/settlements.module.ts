@@ -1,29 +1,30 @@
 import {
-  Module,
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
-  Param,
-  Query,
-  ParseUUIDPipe,
+  Controller,
+  Delete,
+  Get,
   Inject,
+  Module,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
 import type { Actor } from '../auth/actor.js';
 import {
   CreateSettlementDto,
-  UpdateSettlementDto,
-  SettlementQuery,
-  SettlementPreviewQuery,
   PaySettlementDto,
+  SettlementPreviewQuery,
+  SettlementQuery,
+  UpdateSettlementDto,
 } from './settlements.dto.js';
+import { SettlementStatus } from './settlements.enums.js';
 import { SettlementsService } from './settlements.service.js';
 @ApiTags('settlements')
 @ApiBearerAuth()
@@ -42,11 +43,14 @@ export class SettlementsController {
   ) {
     return this.service.preview(a, q);
   }
+  @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: SettlementQuery) {
+    return this.service.stats(a, q);
+  }
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.get(a, id);
+    return this.service.detail(a, id);
   }
   @Post('') create(@CurrentUser() a: Actor, @Body() d: CreateSettlementDto) {
     return this.service.create(a, d);
@@ -62,26 +66,26 @@ export class SettlementsController {
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.transition(a, id, 'APPROVED');
+    return this.service.transition(a, id, SettlementStatus.APPROVED);
   }
   @Post(':id/pay') pay(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() d: PaySettlementDto,
   ) {
-    return this.service.transition(a, id, 'PAID', d.paidDate);
+    return this.service.transition(a, id, SettlementStatus.PAID, d.paidDate);
   }
   @Post(':id/void') voidSettlement(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.transition(a, id, 'VOID');
+    return this.service.transition(a, id, SettlementStatus.VOID);
   }
   @Delete(':id') voidDraft(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.transition(a, id, 'VOID');
+    return this.service.transition(a, id, SettlementStatus.VOID);
   }
 }
 @Module({

@@ -9,19 +9,19 @@ import { CreateDriverInput, Driver, UpdateDriverInput } from './drivers.models';
 export class DriversService {
   private readonly api = inject(ApiClient);
   list(query: Record<string, unknown> = {}): Observable<Page<Driver>> {
-    return this.api.get<Page<Driver>>('workspace/drivers', query);
+    return this.api.get<Page<Driver>>('drivers', query);
   }
   stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
     const { page, pageSize, ...filters } = query;
-    return this.api.get<Record<string, number>>('workspace/drivers/stats', filters);
+    return this.api.get<Record<string, number>>('drivers/stats', filters);
   }
   get(id: string): Observable<Driver & { financials: Record<string, ApiRecord> }> {
     return this.api
-      .get<{ data: Driver; financials: Record<string, ApiRecord> }>('workspace/drivers/' + id)
+      .get<{ data: Driver; financials: Record<string, ApiRecord> }>('drivers/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
   trips(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/trips', {
+    return this.api.get<Page<ApiRecord>>('trips', {
       ...query,
       driverId: id,
       page,
@@ -29,7 +29,7 @@ export class DriversService {
     });
   }
   loads(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/loads', {
+    return this.api.get<Page<ApiRecord>>('loads', {
       ...query,
       driverId: id,
       page,
@@ -41,7 +41,7 @@ export class DriversService {
     page = 1,
     query: Record<string, unknown> = {},
   ): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/settlements', {
+    return this.api.get<Page<ApiRecord>>('settlements', {
       ...query,
       driverId: id,
       page,
@@ -49,7 +49,7 @@ export class DriversService {
     });
   }
   expenses(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/expenses', {
+    return this.api.get<Page<ApiRecord>>('expenses', {
       ...query,
       driverId: id,
       page,
@@ -57,7 +57,7 @@ export class DriversService {
     });
   }
   perDiems(id: string, page = 1, query: Record<string, unknown> = {}): Observable<PerDiemPage> {
-    return this.api.get<PerDiemPage>('workspace/per-diems', {
+    return this.api.get<PerDiemPage>('per-diems', {
       ...query,
       driverId: id,
       page,
@@ -69,7 +69,7 @@ export class DriversService {
     page = 1,
     query: Record<string, unknown> = {},
   ): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/documents', {
+    return this.api.get<Page<ApiRecord>>('documents', {
       ...query,
       driverId: id,
       page,

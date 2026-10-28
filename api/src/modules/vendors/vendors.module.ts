@@ -1,22 +1,23 @@
 import {
-  Module,
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
-  Param,
-  Query,
-  ParseUUIDPipe,
+  Controller,
+  Delete,
+  Get,
   Inject,
+  Module,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
 import type { Actor } from '../auth/actor.js';
+import { ProfitabilityModule } from '../profitability/profitability.module.js';
 import {
   CreateVendorDto,
   UpdateVendorDto,
@@ -36,7 +37,7 @@ export class VendorController {
     @CurrentUser() actor: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.get(actor, id);
+    return this.service.detail(actor, id);
   }
   @Post() create(@CurrentUser() actor: Actor, @Body() input: CreateVendorDto) {
     return this.service.create(actor, input);
@@ -56,6 +57,7 @@ export class VendorController {
   }
 }
 @Module({
+  imports: [ProfitabilityModule],
   controllers: [VendorController],
   providers: [VendorService],
   exports: [VendorService],

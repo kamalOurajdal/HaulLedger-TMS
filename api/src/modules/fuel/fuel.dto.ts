@@ -1,18 +1,16 @@
 import { PartialType } from '@nestjs/swagger';
 import {
-  Id,
+  Choice,
   DateInput,
   DecimalInput,
-  Text,
-  Choice,
+  Id,
   Jurisdiction,
+  Text,
 } from '../../common/dto/fields.js';
-import {
-  FuelType,
-  PaidBy,
-  AdjustmentType,
-} from '../../generated/prisma/enums.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import { AdjustmentType, PaidBy } from '../expenses/expenses.enums.js';
+import { FuelType } from './fuel.enums.js';
+
 export class CreateFuelDto {
   @Id(true) truckId: string;
   @Id() driverId?: string;
@@ -34,7 +32,7 @@ export class CreateFuelDto {
 export class UpdateFuelDto extends PartialType(CreateFuelDto, {
   skipNullProperties: false,
 }) {}
-export class FuelQuery extends PageQuery {
+export class FuelQuery extends ListQuery {
   @Choice(FuelType) fuelType?: FuelType;
   @Jurisdiction(false) state?: string;
 }

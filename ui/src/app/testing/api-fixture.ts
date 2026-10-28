@@ -22,13 +22,14 @@ export function apiFixture() {
     };
   };
   const response = (url: string) => {
-    const [, resource, id] = url.split('/');
-    if (url === 'workspace/dashboard')
+    const [resource, id] = url.split('/');
+    if (url === 'dashboard')
       return { recentLoads: page('loads'), recentTrips: page('trips'), finance: {} };
     if (url.startsWith('per-diems/trips/'))
       return { enabled: false, entries: [], driver: { name: '' } };
     if (url === 'per-diems') return { ...page(''), summary: {} };
-    if (!url.startsWith('workspace/')) return { ...page(''), lines: [], totals: {} };
+    if (['reports', 'profitability', 'companies'].includes(resource))
+      return { ...page(''), lines: [], totals: {} };
     if (!id) return page(resource);
     if (id === 'stats') {
       const metrics: Record<string, string[]> = {

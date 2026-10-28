@@ -1,23 +1,41 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { found, invariant } from '../../common/domain/domain-error.js';
+import { isOneOf } from '../../common/domain/enum-values.js';
+import { driverPay, settlementTotals } from '../../common/domain/finance.js';
+import { money, splitMoney, sum } from '../../common/domain/money.js';
+import { loadMiles, tripMiles } from '../../common/domain/route.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import {
+  aggregateMetrics,
+  readDetail,
+  readPage,
+} from '../../common/query/read-model.js';
+import { AuditService } from '../../database/audit.service.js';
 import {
   PrismaService,
   type Transaction,
 } from '../../database/prisma.service.js';
 import { SequenceService } from '../../database/sequence.service.js';
-import { AuditService } from '../../database/audit.service.js';
-import { found, invariant } from '../../common/domain/domain-error.js';
-import { money, splitMoney, sum } from '../../common/domain/money.js';
-import { settlementTotals, driverPay } from '../../common/domain/finance.js';
-import { loadMiles, tripMiles } from '../../common/domain/route.js';
-import { paged, pageArgs } from '../../common/dto/query.dto.js';
 import type { Actor } from '../auth/actor.js';
 import {
+  AdjustmentStatus,
+  AdjustmentType,
+} from '../expenses/expenses.enums.js';
+import { PayMethod } from '../fleet/fleet.enums.js';
+import { LoadStatus } from '../loads/loads.enums.js';
+import { PerDiemStatus } from '../per-diems/per-diems.enums.js';
+import { TripLoadStatus } from '../trips/trips.enums.js';
+import {
   CreateSettlementDto,
-  UpdateSettlementDto,
-  SettlementQuery,
-  SettlementPreviewQuery,
   SettlementLineDto,
+  SettlementPreviewQuery,
+  UpdateSettlementDto,
 } from './settlements.dto.js';
+import { SettlementLineType, SettlementStatus } from './settlements.enums.js';
+import {
+  settlementReadOptions,
+  settlementWhere,
+} from './settlements.read-model.js';
 @Injectable()
 export class SettlementsService {
   constructor(
@@ -25,17 +43,10 @@ export class SettlementsService {
     @Inject(SequenceService) private readonly numbers: SequenceService,
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
-  async list(a: Actor, q: SettlementQuery) {
-    const where = {
-      companyId: a.companyId,
-      driverId: q.driverId,
-      status: q.status,
-    };
-    const [rows, total] = await Promise.all([
-      this.db.driverSettlement.findMany({ where, ...pageArgs(q) }),
-      this.db.driverSettlement.count({ where }),
-    ]);
-    return paged(rows, total, q);
+  list(a: Actor, q: ListQuery) {
+    return readPage(this.db.driverSettlement, settlementWhere(a, q), q, {
+      ...settlementReadOptions,
+    });
   }
   async preview(a: Actor, q: SettlementPreviewQuery) {
     invariant(
@@ -60,12 +71,20 @@ export class SettlementsService {
         tx.tripLoad.findMany({
           where: {
             companyId: a.companyId,
-            status: 'COMPLETED',
+            status: TripLoadStatus.COMPLETED,
             trip: { driverId, endDate: { gte: start, lte: endOfDay } },
             load: {
-              status: { in: ['DELIVERED', 'INVOICED', 'PAID'] },
+              status: {
+                in: [
+                  LoadStatus.DELIVERED,
+                  LoadStatus.INVOICED,
+                  LoadStatus.PAID,
+                ],
+              },
               settlementLineItem_load: {
-                none: { settlement: { status: { not: 'VOID' } } },
+                none: {
+                  settlement: { status: { not: SettlementStatus.VOID } },
+                },
               },
             },
           },
@@ -76,11 +95,11 @@ export class SettlementsService {
           where: {
             companyId: a.companyId,
             driverId,
-            status: 'PENDING',
-            type: { not: 'NONE' },
+            status: AdjustmentStatus.PENDING,
+            type: { not: AdjustmentType.NONE },
             expense: { deletedAt: null, date: { gte: start, lte: endOfDay } },
             settlementLineItem_expenseAdjustment: {
-              none: { settlement: { status: { not: 'VOID' } } },
+              none: { settlement: { status: { not: SettlementStatus.VOID } } },
             },
           },
           include: { expense: true },
@@ -90,7 +109,7 @@ export class SettlementsService {
           where: {
             companyId: a.companyId,
             driverId,
-            status: 'APPROVED',
+            status: PerDiemStatus.APPROVED,
             settlementId: null,
             date: { gte: start, lte: endOfDay },
           },
@@ -107,42 +126,51 @@ export class SettlementsService {
         'Use a shorter settlement period to include every eligible source.',
         422,
       );
-      const needsConfirmedPay = ['HOURLY', 'SALARY', 'CUSTOM'].includes(
-        driver.defaultPayMethod,
-      );
+      const needsConfirmedPay = isOneOf(driver.defaultPayMethod, [
+        PayMethod.HOURLY,
+        PayMethod.SALARY,
+        PayMethod.CUSTOM,
+      ]);
       const inputs: SettlementLineDto[] = [
         ...(!needsConfirmedPay
           ? links.map((l) => ({
-              type: 'LOAD_PAY' as const,
+              type: SettlementLineType.LOAD_PAY,
               loadId: l.loadId,
               description: 'Load pay · ' + l.load.loadNumber,
             }))
           : []),
         ...adjustments.map((x) => ({
           type:
-            x.type === 'REIMBURSE'
-              ? ('REIMBURSEMENT' as const)
-              : ('DEDUCTION' as const),
+            x.type === AdjustmentType.REIMBURSE
+              ? SettlementLineType.REIMBURSEMENT
+              : SettlementLineType.DEDUCTION,
           expenseAdjustmentId: x.id,
           description: x.expense.description ?? 'Driver expense adjustment',
         })),
         ...perDiems.map((x) => ({
-          type: 'PER_DIEM' as const,
+          type: SettlementLineType.PER_DIEM,
           perDiemId: x.id,
-          description: 'Per diem · ' + x.date.toISOString().slice(0, 10) + (x.trip ? ' · ' + x.trip.tripNumber : ' · Manual'),
+          description:
+            'Per diem · ' +
+            x.date.toISOString().slice(0, 10) +
+            (x.trip ? ' · ' + x.trip.tripNumber : ' · Manual'),
         })),
       ];
       if (q.bonus && Number(q.bonus) > 0)
-        inputs.push({ type: 'BONUS', description: 'Bonus', amount: q.bonus });
+        inputs.push({
+          type: SettlementLineType.BONUS,
+          description: 'Bonus',
+          amount: q.bonus,
+        });
       if (q.advance && Number(q.advance) > 0)
         inputs.push({
-          type: 'ADVANCE',
+          type: SettlementLineType.ADVANCE,
           description: 'Advance recovery',
           amount: q.advance,
         });
       if (q.otherEarnings && Number(q.otherEarnings) > 0)
         inputs.push({
-          type: 'OTHER',
+          type: SettlementLineType.OTHER,
           description: 'Confirmed period earnings',
           amount: q.otherEarnings,
         });
@@ -235,7 +263,7 @@ export class SettlementsService {
         'Settlement',
       );
       invariant(
-        old.status === 'DRAFT',
+        old.status === SettlementStatus.DRAFT,
         'INVALID_STATE',
         'Only draft settlements can be edited.',
       );
@@ -337,7 +365,7 @@ export class SettlementsService {
           where: {
             companyId,
             settlementId: settlementId ? { not: settlementId } : undefined,
-            settlement: { status: { not: 'VOID' } },
+            settlement: { status: { not: SettlementStatus.VOID } },
             OR: [
               ...(line.loadId ? [{ loadId: line.loadId }] : []),
               ...(line.expenseAdjustmentId
@@ -356,7 +384,7 @@ export class SettlementsService {
       let amount = line.amount ? money(line.amount) : undefined;
       if (line.loadId) {
         invariant(
-          line.type === 'LOAD_PAY',
+          line.type === SettlementLineType.LOAD_PAY,
           'INVALID_SETTLEMENT',
           'Load sources require LOAD_PAY.',
           422,
@@ -366,7 +394,7 @@ export class SettlementsService {
             where: {
               companyId,
               loadId: line.loadId,
-              status: 'COMPLETED',
+              status: TripLoadStatus.COMPLETED,
               trip: { driverId, companyId },
             },
             include: {
@@ -377,7 +405,7 @@ export class SettlementsService {
                     include: { tripSegmentLoad_tripSegment: true },
                   },
                   tripLoad_trip: {
-                    where: { status: { not: 'REMOVED' } },
+                    where: { status: { not: TripLoadStatus.REMOVED } },
                     include: { load: true },
                   },
                 },
@@ -412,7 +440,7 @@ export class SettlementsService {
             422,
           );
           const weights = assigned.map((v) =>
-            driver.defaultPayMethod === 'PERCENTAGE'
+            driver.defaultPayMethod === PayMethod.PERCENTAGE
               ? v.rate
               : loadMiles(v.id, segments),
           );
@@ -434,13 +462,15 @@ export class SettlementsService {
           'Expense adjustment',
         );
         invariant(
-          adjustment.status === 'PENDING',
+          adjustment.status === AdjustmentStatus.PENDING,
           'SOURCE_ALREADY_SETTLED',
           'Adjustment is already settled.',
         );
         invariant(
           line.type ===
-            (adjustment.type === 'REIMBURSE' ? 'REIMBURSEMENT' : 'DEDUCTION'),
+            (adjustment.type === AdjustmentType.REIMBURSE
+              ? SettlementLineType.REIMBURSEMENT
+              : SettlementLineType.DEDUCTION),
           'INVALID_SETTLEMENT',
           'Line type must match its expense adjustment.',
           422,
@@ -454,7 +484,7 @@ export class SettlementsService {
         amount = adjustment.amount;
       } else if (line.perDiemId) {
         invariant(
-          line.type === 'PER_DIEM',
+          line.type === SettlementLineType.PER_DIEM,
           'INVALID_SETTLEMENT',
           'Per diem sources require PER_DIEM.',
           422,
@@ -466,7 +496,7 @@ export class SettlementsService {
           'Per diem',
         );
         invariant(
-          entry.status === 'APPROVED' &&
+          entry.status === PerDiemStatus.APPROVED &&
             (!entry.settlementId || entry.settlementId === settlementId),
           'SOURCE_ALREADY_SETTLED',
           'Per diem is not available for settlement.',
@@ -480,7 +510,11 @@ export class SettlementsService {
         amount = entry.amount;
       } else
         invariant(
-          !['REIMBURSEMENT', 'PER_DIEM', 'LOAD_PAY'].includes(line.type),
+          !isOneOf(line.type, [
+            SettlementLineType.REIMBURSEMENT,
+            SettlementLineType.PER_DIEM,
+            SettlementLineType.LOAD_PAY,
+          ]),
           'SOURCE_REQUIRED',
           'This line type requires its original source.',
           422,
@@ -508,12 +542,21 @@ export class SettlementsService {
       },
       data: { settlementId },
     });
-    for (const line of lines) if (line.perDiemId) await this.audit.write(tx, a, 'PerDiemEntry', line.perDiemId, 'INCLUDED_IN_SETTLEMENT', { newValue: { settlementId } });
+    for (const line of lines)
+      if (line.perDiemId)
+        await this.audit.write(
+          tx,
+          a,
+          'PerDiemEntry',
+          line.perDiemId,
+          'INCLUDED_IN_SETTLEMENT',
+          { newValue: { settlementId } },
+        );
   }
   transition(
     a: Actor,
     id: string,
-    status: 'APPROVED' | 'PAID' | 'VOID',
+    status: Exclude<SettlementStatus, typeof SettlementStatus.DRAFT>,
     paidDate?: Date,
   ) {
     return this.db.transaction(async (tx) => {
@@ -525,15 +568,18 @@ export class SettlementsService {
         'Settlement',
       );
       invariant(
-        status === 'APPROVED'
-          ? old.status === 'DRAFT'
-          : status === 'PAID'
-            ? old.status === 'APPROVED'
-            : ['DRAFT', 'APPROVED'].includes(old.status),
+        status === SettlementStatus.APPROVED
+          ? old.status === SettlementStatus.DRAFT
+          : status === SettlementStatus.PAID
+            ? old.status === SettlementStatus.APPROVED
+            : isOneOf(old.status, [
+                SettlementStatus.DRAFT,
+                SettlementStatus.APPROVED,
+              ]),
         'INVALID_STATE',
         `Cannot change settlement from ${old.status} to ${status}.`,
       );
-      if (status === 'PAID') {
+      if (status === SettlementStatus.PAID) {
         invariant(paidDate, 'VALIDATION_ERROR', 'Paid date is required.', 422);
         await tx.driverExpenseAdjustment.updateMany({
           where: {
@@ -544,21 +590,47 @@ export class SettlementsService {
               ),
             },
           },
-          data: { status: 'SETTLED' },
+          data: { status: AdjustmentStatus.SETTLED },
         });
-
       }
-      const allowances = await tx.perDiemEntry.findMany({ where: { companyId: a.companyId, settlementId: id } });
-      if (status === 'APPROVED') {
-        await tx.perDiemEntry.updateMany({ where: { companyId: a.companyId, settlementId: id }, data: { status: 'SETTLED' } });
-      }
-      if (status === 'APPROVED' || status === 'VOID') {
-        for (const entry of allowances) await this.audit.write(tx, a, 'PerDiemEntry', entry.id, status === 'VOID' ? 'SETTLEMENT_VOIDED' : 'SETTLED', { oldValue: { status: entry.status, settlementId: id }, newValue: { status: status === 'VOID' ? 'APPROVED' : 'SETTLED', settlementId: status === 'VOID' ? null : id } });
-      }
-      if (status === 'VOID')
+      const allowances = await tx.perDiemEntry.findMany({
+        where: { companyId: a.companyId, settlementId: id },
+      });
+      if (status === SettlementStatus.APPROVED) {
         await tx.perDiemEntry.updateMany({
           where: { companyId: a.companyId, settlementId: id },
-          data: { settlementId: null, status: 'APPROVED' },
+          data: { status: PerDiemStatus.SETTLED },
+        });
+      }
+      if (
+        status === SettlementStatus.APPROVED ||
+        status === SettlementStatus.VOID
+      ) {
+        for (const entry of allowances)
+          await this.audit.write(
+            tx,
+            a,
+            'PerDiemEntry',
+            entry.id,
+            status === SettlementStatus.VOID
+              ? 'SETTLEMENT_VOIDED'
+              : AdjustmentStatus.SETTLED,
+            {
+              oldValue: { status: entry.status, settlementId: id },
+              newValue: {
+                status:
+                  status === SettlementStatus.VOID
+                    ? SettlementStatus.APPROVED
+                    : AdjustmentStatus.SETTLED,
+                settlementId: status === SettlementStatus.VOID ? null : id,
+              },
+            },
+          );
+      }
+      if (status === SettlementStatus.VOID)
+        await tx.perDiemEntry.updateMany({
+          where: { companyId: a.companyId, settlementId: id },
+          data: { settlementId: null, status: PerDiemStatus.APPROVED },
         });
       const result = await tx.driverSettlement.update({
         where: { companyId_id: { companyId: a.companyId, id } },
@@ -578,5 +650,26 @@ export class SettlementsService {
   }
   private inPeriod(value: Date, start: Date, end: Date) {
     return value >= start && value.getTime() < end.getTime() + 86400000;
+  }
+
+  detail(a: Actor, id: string) {
+    return readDetail(
+      this.db.driverSettlement,
+      { ...settlementWhere(a, new ListQuery()), id },
+      { ...settlementReadOptions },
+    );
+  }
+
+  async stats(a: Actor, q: ListQuery) {
+    const where = settlementWhere(a, q),
+      delegate = this.db.driverSettlement;
+    const { count, totals } = aggregateMetrics(delegate, where);
+
+    const [pending, paid, total] = await Promise.all([
+      totals(['netPay'], { status: { not: SettlementStatus.PAID } }),
+      totals(['netPay'], { status: SettlementStatus.PAID }),
+      count(),
+    ]);
+    return { pending: pending.netPay, paid: paid.netPay, total };
   }
 }

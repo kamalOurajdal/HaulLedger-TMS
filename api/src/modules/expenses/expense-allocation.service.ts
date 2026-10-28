@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import type { Transaction } from '../../database/prisma.service.js';
-import type { AllocationMethod } from '../../generated/prisma/enums.js';
+import { found, invariant } from '../../common/domain/domain-error.js';
 import { allocateExpense } from '../../common/domain/finance.js';
 import { decimal, sum } from '../../common/domain/money.js';
-import { found, invariant } from '../../common/domain/domain-error.js';
+import type { Transaction } from '../../database/prisma.service.js';
+import { LoadStatus } from '../loads/loads.enums.js';
+import { TripLoadStatus } from '../trips/trips.enums.js';
+import { AllocationMethod } from './expenses.enums.js';
+
 @Injectable()
 export class ExpenseAllocationService {
   async allocate(
@@ -26,7 +29,7 @@ export class ExpenseAllocationService {
       422,
     );
     invariant(
-      expense.tripId || method === 'NONE',
+      expense.tripId || method === AllocationMethod.NONE,
       'INVALID_ALLOCATION',
       'Select a trip before allocating this expense.',
       422,
@@ -36,8 +39,8 @@ export class ExpenseAllocationService {
           where: {
             companyId,
             tripId: expense.tripId,
-            status: { not: 'REMOVED' },
-            load: { status: { not: 'CANCELLED' } },
+            status: { not: TripLoadStatus.REMOVED },
+            load: { status: { not: LoadStatus.CANCELLED } },
           },
           include: { load: true },
         })
@@ -85,9 +88,9 @@ export class ExpenseAllocationService {
       where: { companyId, tripId, loadId: null, deletedAt: null },
     });
     for (const expense of expenses) {
-      if (expense.allocationMethod === 'MANUAL') {
+      if (expense.allocationMethod === AllocationMethod.MANUAL) {
         const links = await tx.tripLoad.findMany({
-          where: { companyId, tripId, status: { not: 'REMOVED' } },
+          where: { companyId, tripId, status: { not: TripLoadStatus.REMOVED } },
           select: { loadId: true },
         });
         await tx.expenseAllocation.deleteMany({

@@ -1,17 +1,16 @@
-import type {
-  AllocationMethod,
-  PayMethod,
-  SettlementLineType,
-} from '../../generated/prisma/enums.js';
+import { AllocationMethod } from '../../modules/expenses/expenses.enums.js';
+import { PayMethod } from '../../modules/fleet/fleet.enums.js';
+import { SettlementLineType } from '../../modules/settlements/settlements.enums.js';
+
+import { invariant } from './domain-error.js';
 import {
   decimal,
   money,
-  sum,
   positive,
   splitMoney,
+  sum,
   type DecimalValue,
 } from './money.js';
-import { invariant } from './domain-error.js';
 import { loadMiles, type SegmentMileage } from './route.js';
 export function allocateExpense(
   amount: DecimalValue,
@@ -20,8 +19,8 @@ export function allocateExpense(
   segments: SegmentMileage[],
   manual: { loadId: string; amount: DecimalValue }[] = [],
 ) {
-  if (method === 'NONE') return [];
-  if (method === 'MANUAL') {
+  if (method === AllocationMethod.NONE) return [];
+  if (method === AllocationMethod.MANUAL) {
     invariant(
       new Set(manual.map((m) => m.loadId)).size === manual.length,
       'INVALID_ALLOCATION',
@@ -45,11 +44,15 @@ export function allocateExpense(
     return manual.map((m) => ({ loadId: m.loadId, amount: money(m.amount) }));
   }
   const weights = loads.map((load) =>
-    method === 'REVENUE'
+    method === AllocationMethod.REVENUE
       ? decimal(load.rate)
-      : method === 'EQUAL'
+      : method === AllocationMethod.EQUAL
         ? decimal(1)
-        : loadMiles(load.id, segments, method === 'ATTRIBUTABLE_MILES'),
+        : loadMiles(
+            load.id,
+            segments,
+            method === AllocationMethod.ATTRIBUTABLE_MILES,
+          ),
   );
   const values = splitMoney(amount, weights);
   return loads.map((load, index) => ({
@@ -71,11 +74,14 @@ export function settlementTotals(
     money(
       sum(lines.filter((l) => types.includes(l.type)).map((l) => l.amount)),
     );
-  const grossPay = total('LOAD_PAY', 'OTHER');
-  const reimbursements = total('REIMBURSEMENT');
-  const perDiem = total('PER_DIEM');
-  const bonuses = total('BONUS');
-  const deductions = total('DEDUCTION', 'ADVANCE');
+  const grossPay = total(SettlementLineType.LOAD_PAY, SettlementLineType.OTHER);
+  const reimbursements = total(SettlementLineType.REIMBURSEMENT);
+  const perDiem = total(SettlementLineType.PER_DIEM);
+  const bonuses = total(SettlementLineType.BONUS);
+  const deductions = total(
+    SettlementLineType.DEDUCTION,
+    SettlementLineType.ADVANCE,
+  );
   return {
     grossPay,
     reimbursements,
@@ -98,11 +104,11 @@ export function driverPay(
   revenue: DecimalValue,
 ) {
   switch (method) {
-    case 'PER_MILE':
+    case PayMethod.PER_MILE:
       return money(decimal(rate).mul(miles));
-    case 'PERCENTAGE':
+    case PayMethod.PERCENTAGE:
       return money(decimal(rate).mul(revenue).div(100));
-    case 'FLAT_RATE':
+    case PayMethod.FLAT_RATE:
       return money(rate);
     default:
       return null; // Hours/period inputs must be confirmed; never invent paid hours.

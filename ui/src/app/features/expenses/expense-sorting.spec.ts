@@ -44,12 +44,12 @@ describe('expense list and detail sort requests', () => {
     screen.sort.set({ sortBy: 'amount', sortOrder: 'asc' });
     TestBed.tick();
     expect(get).toHaveBeenLastCalledWith(
-      'workspace/expenses',
+      'expenses',
       expect.objectContaining({ page: 1, sortBy: 'amount', sortOrder: 'asc' }),
     );
     screen.pageChanges.next({ page: 2, pageSize: 10 });
     expect(get).toHaveBeenLastCalledWith(
-      'workspace/expenses',
+      'expenses',
       expect.objectContaining({ page: 2, sortBy: 'amount', sortOrder: 'asc' }),
     );
     expect(get.mock.calls.filter(([path]) => path.endsWith('/stats'))).toHaveLength(1);
@@ -89,12 +89,12 @@ describe('expense list and detail sort requests', () => {
     screen.expensesSort.set({ sortBy: 'vendor', sortOrder: 'desc' });
     TestBed.tick();
     expect(get).toHaveBeenLastCalledWith(
-      'workspace/expenses',
+      'expenses',
       expect.objectContaining({ loadId: 'load-1', page: 1, sortBy: 'vendor', sortOrder: 'desc' }),
     );
     screen.expensesPageChanges.next(2);
     expect(get).toHaveBeenLastCalledWith(
-      'workspace/expenses',
+      'expenses',
       expect.objectContaining({ page: 2, sortBy: 'vendor' }),
     );
     screen.selectedTab.set('Overview');

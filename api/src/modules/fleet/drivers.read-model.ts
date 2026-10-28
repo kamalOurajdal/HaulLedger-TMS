@@ -1,0 +1,84 @@
+import {
+  columnFilterWhere,
+  type FilterKind,
+} from '../../common/query/column-filters.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import {
+  readWhere,
+  type ReadConfig,
+  type ReadOptions,
+  type RecordRow,
+} from '../../common/query/read-model.js';
+import {
+  field,
+  financialReportFields,
+  label,
+  metric,
+  text,
+} from '../../common/query/table-sorting.js';
+import type { Actor } from '../auth/actor.js';
+import { activeTrip, tripAssets } from '../trips/trips.includes.js';
+import { DriverStatus } from './fleet.enums.js';
+
+const config: ReadConfig = {
+  search: ['firstName', 'lastName', 'employeeNumber', 'email'],
+  statuses: Object.values(DriverStatus),
+};
+export const columns: Record<string, FilterKind> = {
+  name: { kind: 'driverName' },
+  fullName: { kind: 'driverName' },
+  status: { kind: 'enum', path: ['status'] },
+  engagement: { kind: 'enum', path: ['engagementType'] },
+  currentTrip: { kind: 'string', path: ['trip_driver', 'some', 'tripNumber'] },
+  currentTruck: {
+    kind: 'string',
+    path: ['trip_driver', 'some', 'truck', 'unitNumber'],
+  },
+};
+export const driverReadOptions: ReadOptions = {
+  include: {
+    perDiemConfig: true,
+    trip_driver: { where: activeTrip, take: 1, include: tripAssets },
+  },
+  sorts: {
+    firstName: field('firstName', 'lastName'),
+    name: field('firstName', 'lastName'),
+    status: field('status'),
+    engagement: field('engagementType'),
+    currentTruck: text((r) => label(r.trip_driver?.[0]?.truck) || 'Available'),
+    currentTrip: text(
+      (r) => r.trip_driver?.[0]?.tripNumber || 'No Active Trip',
+    ),
+    loadsThisMonth: metric('driver-stats', 'loads'),
+    milesThisMonth: metric('driver-stats', 'miles'),
+    defaultPay: field('defaultPayRate', 'defaultPayMethod'),
+    compliance: {
+      kind: 'text',
+      compliance: true,
+      value: (r, _f, warningDays) => {
+        const today = Date.parse(new Date().toISOString().slice(0, 10));
+        const days = [r.cdlExpiration, r.medicalCardExpiration].map((d) =>
+          d ? Math.round((new Date(d).getTime() - today) / 86400000) : null,
+        );
+        return days.some((d) => d === null || d < 0)
+          ? 'Attention Needed'
+          : days.some((d) => d! <= warningDays)
+            ? 'Expiring Soon'
+            : 'Valid';
+      },
+    },
+  },
+  reports: financialReportFields('driver'),
+};
+export function driverWhere(a: Actor, q: ListQuery): RecordRow {
+  const where = readWhere(a, q, config);
+
+  if (q.purpose === 'available') {
+    where.status = DriverStatus.ACTIVE;
+    where.trip_driver = { none: activeTrip };
+  }
+  const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
+  if (filters.length)
+    where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...filters];
+  return where;
+}

@@ -1,27 +1,29 @@
-import { PartialType, ApiProperty } from '@nestjs/swagger';
-import {
-  IsArray,
-  ArrayMinSize,
-  ArrayMaxSize,
-  IsUUID,
-  ArrayUnique,
-  IsOptional,
-  ValidateNested,
-} from 'class-validator';
+import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  Text,
-  Id,
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsOptional,
+  IsUUID,
+  ValidateNested,
+} from 'class-validator';
+import {
   Choice,
   DateInput,
   DecimalInput,
+  Id,
+  Text,
 } from '../../common/dto/fields.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
 import {
-  TripStatus,
+  ManualTripStopType,
   MileageSource,
   MovementType,
-} from '../../generated/prisma/enums.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
+  TripStatus,
+} from './trips.enums.js';
+
 export class CreateTripDto {
   @Id(true) truckId: string;
   @Id(true) driverId: string;
@@ -68,17 +70,12 @@ export class UpdateSegmentDto {
   @Choice(MileageSource) actualMilesSource?: MileageSource;
   @Choice(MovementType) movementType?: MovementType;
 }
-export class TripQuery extends PageQuery {
-  @Choice(TripStatus) status?: TripStatus;
+export class TripQuery extends ListQuery {
+  @Choice(TripStatus) declare status?: TripStatus;
 }
 
-const manualStopTypes = {
-  FUEL: 'FUEL',
-  BREAK: 'BREAK',
-  OTHER: 'OTHER',
-} as const;
 export class CreateTripStopDto {
-  @Choice(manualStopTypes, true) type: 'FUEL' | 'BREAK' | 'OTHER';
+  @Choice(ManualTripStopType, true) type: ManualTripStopType;
   @Text(true) location: string;
   @DateInput(false) plannedArrival?: Date;
   @DateInput(false) plannedDeparture?: Date;

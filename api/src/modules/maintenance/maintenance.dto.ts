@@ -1,15 +1,15 @@
-import { CreateExpenseDto } from '../expenses/expenses.dto.js';
-import { PartialType, OmitType, PickType } from '@nestjs/swagger';
+import { OmitType, PartialType, PickType } from '@nestjs/swagger';
+import { EntityStatus } from '../../common/domain/entity-status.js';
 import {
-  Id,
+  Bool,
+  Choice,
   DateInput,
   DecimalInput,
-  Text,
-  Bool,
+  Id,
   Integer,
-  Choice,
+  Text,
 } from '../../common/dto/fields.js';
-import { EntityStatus } from '../../generated/prisma/enums.js';
+import { CreateExpenseDto } from '../expenses/expenses.dto.js';
 export class CreateMaintenanceDto extends PickType(CreateExpenseDto, [
   'paidBy',
   'driverId',

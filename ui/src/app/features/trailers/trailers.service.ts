@@ -8,19 +8,19 @@ import { CreateTrailerInput, Trailer, UpdateTrailerInput } from './trailers.mode
 export class TrailersService {
   private readonly api = inject(ApiClient);
   list(query: Record<string, unknown> = {}): Observable<Page<Trailer>> {
-    return this.api.get<Page<Trailer>>('workspace/trailers', query);
+    return this.api.get<Page<Trailer>>('trailers', query);
   }
   stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
     const { page, pageSize, ...filters } = query;
-    return this.api.get<Record<string, number>>('workspace/trailers/stats', filters);
+    return this.api.get<Record<string, number>>('trailers/stats', filters);
   }
   get(id: string): Observable<Trailer & { financials: Record<string, ApiRecord> }> {
     return this.api
-      .get<{ data: Trailer; financials: Record<string, ApiRecord> }>('workspace/trailers/' + id)
+      .get<{ data: Trailer; financials: Record<string, ApiRecord> }>('trailers/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
   trips(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/trips', {
+    return this.api.get<Page<ApiRecord>>('trips', {
       ...query,
       trailerId: id,
       page,
@@ -28,7 +28,7 @@ export class TrailersService {
     });
   }
   loads(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/loads', {
+    return this.api.get<Page<ApiRecord>>('loads', {
       ...query,
       trailerId: id,
       page,
@@ -36,7 +36,7 @@ export class TrailersService {
     });
   }
   expenses(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/expenses', {
+    return this.api.get<Page<ApiRecord>>('expenses', {
       ...query,
       trailerId: id,
       page,
@@ -48,7 +48,7 @@ export class TrailersService {
     page = 1,
     query: Record<string, unknown> = {},
   ): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/maintenance', {
+    return this.api.get<Page<ApiRecord>>('maintenance', {
       ...query,
       trailerId: id,
       page,
@@ -60,7 +60,7 @@ export class TrailersService {
     page = 1,
     query: Record<string, unknown> = {},
   ): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/documents', {
+    return this.api.get<Page<ApiRecord>>('documents', {
       ...query,
       trailerId: id,
       page,

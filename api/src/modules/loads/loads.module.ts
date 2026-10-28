@@ -1,28 +1,28 @@
 import {
-  Module,
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
-  Param,
-  Query,
-  ParseUUIDPipe,
+  Controller,
+  Delete,
+  Get,
   Inject,
+  Module,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
 import type { Actor } from '../auth/actor.js';
-import { CreateLoadDto, UpdateLoadDto, LoadQuery } from './loads.dto.js';
-import { DispatchDto } from '../trips/trips.dto.js';
-import { DispatchService } from '../trips/dispatch.service.js';
-import { TripsModule } from '../trips/trips.module.js';
 import { ProfitabilityModule } from '../profitability/profitability.module.js';
 import { ProfitabilityService } from '../profitability/profitability.service.js';
+import { DispatchService } from '../trips/dispatch.service.js';
+import { DispatchDto } from '../trips/trips.dto.js';
+import { TripsModule } from '../trips/trips.module.js';
+import { CreateLoadDto, LoadQuery, UpdateLoadDto } from './loads.dto.js';
 import { LoadsService } from './loads.service.js';
 @ApiTags('loads')
 @ApiBearerAuth()
@@ -39,12 +39,15 @@ export class LoadsController {
   @Get('') list(@CurrentUser() a: Actor, @Query() q: LoadQuery) {
     return this.service.list(a, q);
   }
-  
+
+  @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: LoadQuery) {
+    return this.service.stats(a, q);
+  }
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.get(a, id);
+    return this.service.detail(a, id);
   }
 
   @Post('') create(@CurrentUser() a: Actor, @Body() d: CreateLoadDto) {
@@ -73,7 +76,7 @@ export class LoadsController {
   ) {
     return this.dispatch.dispatch(a, id, d);
   }
-  
+
   @Post(':id/reassign') reassign(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -88,7 +91,7 @@ export class LoadsController {
   ) {
     return this.dispatch.remove(a, id);
   }
-  
+
   @Get(':id/profitability') profitability(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,

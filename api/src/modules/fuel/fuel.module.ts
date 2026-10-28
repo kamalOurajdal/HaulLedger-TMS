@@ -1,24 +1,24 @@
 import {
-  Module,
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
-  Param,
-  Query,
-  ParseUUIDPipe,
+  Controller,
+  Delete,
+  Get,
   Inject,
+  Module,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
 import type { Actor } from '../auth/actor.js';
-import { CreateFuelDto, UpdateFuelDto, FuelQuery } from './fuel.dto.js';
 import { ExpensesModule } from '../expenses/expenses.module.js';
+import { CreateFuelDto, FuelQuery, UpdateFuelDto } from './fuel.dto.js';
 import { FuelService } from './fuel.service.js';
 @ApiTags('fuel')
 @ApiBearerAuth()
@@ -29,11 +29,14 @@ export class FuelController {
   @Get('') list(@CurrentUser() a: Actor, @Query() q: FuelQuery) {
     return this.service.list(a, q);
   }
+  @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: FuelQuery) {
+    return this.service.stats(a, q);
+  }
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.get(a, id);
+    return this.service.detail(a, id);
   }
   @Post('') create(@CurrentUser() a: Actor, @Body() d: CreateFuelDto) {
     return this.service.create(a, d);

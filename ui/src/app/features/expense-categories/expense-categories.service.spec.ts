@@ -24,12 +24,10 @@ describe('ExpenseCategoriesService HTTP ownership', () => {
       pageSize: 25,
     };
     const result = service.list(query);
-    http.expectNone((request) => request.url.endsWith('/workspace/expense-categories'));
+    http.expectNone((request) => request.url.endsWith('/expense-categories'));
     const next = vi.fn();
     result.subscribe(next);
-    const request = http.expectOne((request) =>
-      request.url.endsWith('/workspace/expense-categories'),
-    );
+    const request = http.expectOne((request) => request.url.endsWith('/expense-categories'));
     for (const [key, value] of Object.entries(query))
       expect(request.request.params.get(key)).toBe(String(value));
     const page = {
@@ -43,7 +41,7 @@ describe('ExpenseCategoriesService HTTP ownership', () => {
     const service = TestBed.inject(ExpenseCategoriesService);
     service.stats({ search: 'Acme', page: 3, pageSize: 10 }).subscribe();
     const request = TestBed.inject(HttpTestingController).expectOne((request) =>
-      request.url.endsWith('/workspace/expense-categories/stats'),
+      request.url.endsWith('/expense-categories/stats'),
     );
     expect(request.request.params.keys()).toEqual(['search']);
     request.flush({ total: 42 });
@@ -52,7 +50,7 @@ describe('ExpenseCategoriesService HTTP ownership', () => {
     const next = vi.fn();
     TestBed.inject(ExpenseCategoriesService).get('record-1').subscribe(next);
     const request = TestBed.inject(HttpTestingController).expectOne((request) =>
-      request.url.endsWith('/workspace/expense-categories/record-1'),
+      request.url.endsWith('/expense-categories/record-1'),
     );
     request.flush({
       data: { id: 'record-1', notes: null },

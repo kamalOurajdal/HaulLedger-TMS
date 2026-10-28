@@ -18,7 +18,7 @@ describe('Loads component subscriptions', () => {
       of(
         path.endsWith('/stats')
           ? {}
-          : path === 'workspace/loads/load-1'
+          : path === 'loads/load-1'
             ? { data: { id: 'load-1' }, financials: {} }
             : page,
       ),
@@ -54,17 +54,13 @@ describe('Loads component subscriptions', () => {
     expect(get).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(1);
     expect(cancelled).toHaveBeenCalledTimes(1);
-    expect(get).toHaveBeenCalledWith(
-      'workspace/loads',
-      expect.objectContaining({ search: 'Acme', page: 1 }),
-    );
-    const statsCalls = () =>
-      get.mock.calls.filter(([path]) => path === 'workspace/loads/stats').length;
+    expect(get).toHaveBeenCalledWith('loads', expect.objectContaining({ search: 'Acme', page: 1 }));
+    const statsCalls = () => get.mock.calls.filter(([path]) => path === 'loads/stats').length;
     expect(statsCalls()).toBe(2);
     screen.pageChanges.next({ page: 2, pageSize: 10 });
     expect(statsCalls()).toBe(2);
     expect(get).toHaveBeenLastCalledWith(
-      'workspace/loads',
+      'loads',
       expect.objectContaining({ search: 'Acme', page: 2 }),
     );
   });
@@ -72,42 +68,36 @@ describe('Loads component subscriptions', () => {
     const screen = TestBed.runInInjectionContext(() => new Loads());
     TestBed.tick();
     await vi.advanceTimersByTimeAsync(350);
-    expect(get.mock.calls.map((call) => call[0])).toEqual([
-      'workspace/loads',
-      'workspace/loads/stats',
-    ]);
+    expect(get.mock.calls.map((call) => call[0])).toEqual(['loads', 'loads/stats']);
     screen.openFilter('customer');
     screen.openFilter('customer');
     screen.openFilter('dispatch');
-    expect(get.mock.calls.filter((call) => call[0] === 'workspace/customers')).toHaveLength(1);
-    expect(get.mock.calls.filter((call) => call[0] === 'workspace/trips')).toHaveLength(1);
+    expect(get.mock.calls.filter((call) => call[0] === 'customers')).toHaveLength(1);
+    expect(get.mock.calls.filter((call) => call[0] === 'trips')).toHaveLength(1);
   });
   it('requests a tab once, retains it between switches, and invalidates on refresh or record change', () => {
     const screen = TestBed.runInInjectionContext(() => new LoadDetail());
     TestBed.tick();
-    expect(get).toHaveBeenCalledExactlyOnceWith('workspace/loads/load-1');
+    expect(get).toHaveBeenCalledExactlyOnceWith('loads/load-1');
     screen.selectedTab.set('Expenses');
     TestBed.tick();
     expect(get).toHaveBeenCalledWith(
-      'workspace/expenses',
+      'expenses',
       expect.objectContaining({ loadId: 'load-1', page: 1 }),
     );
     screen.selectedTab.set('Overview');
     TestBed.tick();
     screen.selectedTab.set('Expenses');
     TestBed.tick();
-    expect(get.mock.calls.filter((call) => call[0] === 'workspace/expenses')).toHaveLength(1);
+    expect(get.mock.calls.filter((call) => call[0] === 'expenses')).toHaveLength(1);
     screen.refresh();
     TestBed.tick();
-    expect(get.mock.calls.filter((call) => call[0] === 'workspace/expenses')).toHaveLength(2);
+    expect(get.mock.calls.filter((call) => call[0] === 'expenses')).toHaveLength(2);
     (TestBed.inject(ActivatedRoute).paramMap as BehaviorSubject<unknown>).next(
       convertToParamMap({ id: 'load-2' }),
     );
     TestBed.tick();
-    expect(get).toHaveBeenCalledWith(
-      'workspace/expenses',
-      expect.objectContaining({ loadId: 'load-2' }),
-    );
+    expect(get).toHaveBeenCalledWith('expenses', expect.objectContaining({ loadId: 'load-2' }));
   });
   it('clears the old page as a company change starts its replacement', async () => {
     get.mockReturnValueOnce(of({ ...page, data: [{ id: 'old' }] }));
@@ -132,13 +122,10 @@ describe('Loads component subscriptions', () => {
     TestBed.inject(ActionsService).saved.next();
     TestBed.tick();
     expect(get).toHaveBeenCalledWith(
-      'workspace/loads',
+      'loads',
       expect.objectContaining({ search: 'Acme', page: 4, pageSize: 25 }),
     );
-    expect(get.mock.calls.map((call) => call[0]).sort()).toEqual([
-      'workspace/loads',
-      'workspace/loads/stats',
-    ]);
+    expect(get.mock.calls.map((call) => call[0]).sort()).toEqual(['loads', 'loads/stats']);
   });
   it('keeps a failed tab separate from its parent and retries without leaving a skeleton', () => {
     const screen = TestBed.runInInjectionContext(() => new LoadDetail());

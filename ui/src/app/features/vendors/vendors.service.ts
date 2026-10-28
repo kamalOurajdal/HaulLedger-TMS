@@ -8,19 +8,19 @@ import { CreateVendorInput, UpdateVendorInput, Vendor } from './vendors.models';
 export class VendorsService {
   private readonly api = inject(ApiClient);
   list(query: Record<string, unknown> = {}): Observable<Page<Vendor>> {
-    return this.api.get<Page<Vendor>>('workspace/vendors', query);
+    return this.api.get<Page<Vendor>>('vendors', query);
   }
   stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
     const { page, pageSize, ...filters } = query;
-    return this.api.get<Record<string, number>>('workspace/vendors/stats', filters);
+    return this.api.get<Record<string, number>>('vendors/stats', filters);
   }
   get(id: string): Observable<Vendor & { financials: Record<string, ApiRecord> }> {
     return this.api
-      .get<{ data: Vendor; financials: Record<string, ApiRecord> }>('workspace/vendors/' + id)
+      .get<{ data: Vendor; financials: Record<string, ApiRecord> }>('vendors/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
   expenses(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/expenses', {
+    return this.api.get<Page<ApiRecord>>('expenses', {
       ...query,
       vendorId: id,
       page,
@@ -28,7 +28,7 @@ export class VendorsService {
     });
   }
   fuel(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/fuel', {
+    return this.api.get<Page<ApiRecord>>('fuel', {
       ...query,
       vendorId: id,
       page,
@@ -40,7 +40,7 @@ export class VendorsService {
     page = 1,
     query: Record<string, unknown> = {},
   ): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/maintenance', {
+    return this.api.get<Page<ApiRecord>>('maintenance', {
       ...query,
       vendorId: id,
       page,
@@ -52,7 +52,7 @@ export class VendorsService {
     page = 1,
     query: Record<string, unknown> = {},
   ): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/documents', {
+    return this.api.get<Page<ApiRecord>>('documents', {
       ...query,
       vendorId: id,
       page,

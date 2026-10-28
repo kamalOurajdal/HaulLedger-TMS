@@ -1,20 +1,22 @@
 import {
+  ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   UnauthorizedException,
-  ConflictException,
-  ForbiddenException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { hash, verify, argon2id } from 'argon2';
+import { argon2id, hash, verify } from 'argon2';
+import type { CookieOptions, Request, Response } from 'express';
 import { createHash, randomBytes } from 'node:crypto';
-import type { Request, Response, CookieOptions } from 'express';
 import {
   PrismaService,
   type Transaction,
 } from '../../database/prisma.service.js';
+import { ExpenseCategoryKey } from '../expenses/expenses.enums.js';
 import type { Actor } from './actor.js';
-import type { SignupDto, SigninDto } from './password-auth.dto.js';
+import { Role } from './auth.enums.js';
+import type { SigninDto, SignupDto } from './password-auth.dto.js';
 
 export const ACCESS_COOKIE = 'hl_access';
 export const REFRESH_COOKIE = 'hl_refresh';
@@ -142,20 +144,20 @@ export class PasswordAuthService {
           email,
           loginEmail: email,
           passwordHash,
-          role: 'OWNER',
+          role: Role.OWNER,
         },
         select: publicUser,
       });
       await tx.expenseCategory.createMany({
         data: [
-          ['FUEL', 'Diesel'],
-          ['DEF', 'DEF'],
-          ['MAINTENANCE', 'Maintenance'],
-          ['TOLLS', 'Tolls'],
-          ['PARKING', 'Parking'],
-          ['INSURANCE', 'Insurance'],
-          ['FACTORING', 'Factoring fees'],
-          ['OTHER', 'Other expenses'],
+          [ExpenseCategoryKey.FUEL, 'Diesel'],
+          [ExpenseCategoryKey.DEF, 'DEF'],
+          [ExpenseCategoryKey.MAINTENANCE, 'Maintenance'],
+          [ExpenseCategoryKey.TOLLS, 'Tolls'],
+          [ExpenseCategoryKey.PARKING, 'Parking'],
+          [ExpenseCategoryKey.INSURANCE, 'Insurance'],
+          [ExpenseCategoryKey.FACTORING, 'Factoring fees'],
+          [ExpenseCategoryKey.OTHER, 'Other expenses'],
         ].map(([systemKey, name]) => ({
           companyId: company.id,
           systemKey: systemKey!,

@@ -80,9 +80,7 @@ describe('Feature-owned form requests', () => {
     const fixture = TestBed.createComponent(LoadForm);
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(TestBed.inject(ApiClient).get).toHaveBeenCalledExactlyOnceWith(
-      'workspace/loads/HL-1058',
-    );
+    expect(TestBed.inject(ApiClient).get).toHaveBeenCalledExactlyOnceWith('loads/HL-1058');
     expect(fixture.componentInstance.existing?.loadNumber).toBe('HL-1058');
   });
   it('loads a dispatch parent without prefetching asset or trip options', async () => {
@@ -90,9 +88,7 @@ describe('Feature-owned form requests', () => {
     const fixture = TestBed.createComponent(DispatchLoad);
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(TestBed.inject(ApiClient).get).toHaveBeenCalledExactlyOnceWith(
-      'workspace/loads/HL-1058',
-    );
+    expect(TestBed.inject(ApiClient).get).toHaveBeenCalledExactlyOnceWith('loads/HL-1058');
   });
   it('retains explicit expense associations without looking up a record graph', async () => {
     await TestBed.inject(ActionsService).open('Add Expense', 'load-1', {

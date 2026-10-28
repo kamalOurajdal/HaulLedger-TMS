@@ -1,30 +1,31 @@
 import {
-  Module,
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
-  Param,
-  Query,
-  ParseUUIDPipe,
+  Controller,
+  Delete,
+  Get,
   Inject,
+  Module,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
+import { EntityStatus } from '../../common/domain/entity-status.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
 import type { Actor } from '../auth/actor.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
+import { ExpensesModule } from '../expenses/expenses.module.js';
 import {
   CreateMaintenanceDto,
-  UpdateMaintenanceDto,
   CreateScheduleDto,
+  UpdateMaintenanceDto,
   UpdateScheduleDto,
 } from './maintenance.dto.js';
-import { ExpensesModule } from '../expenses/expenses.module.js';
 import { MaintenanceService } from './maintenance.service.js';
 @ApiTags('maintenance')
 @ApiBearerAuth()
@@ -34,14 +35,17 @@ export class MaintenanceController {
   constructor(
     @Inject(MaintenanceService) private readonly service: MaintenanceService,
   ) {}
-  @Get('') list(@CurrentUser() a: Actor, @Query() q: PageQuery) {
+  @Get('') list(@CurrentUser() a: Actor, @Query() q: ListQuery) {
     return this.service.list(a, q);
+  }
+  @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: ListQuery) {
+    return this.service.stats(a, q);
   }
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.get(a, id);
+    return this.service.detail(a, id);
   }
   @Post('') create(@CurrentUser() a: Actor, @Body() d: CreateMaintenanceDto) {
     return this.service.create(a, d);
@@ -68,8 +72,14 @@ class MaintenanceSchedulesController {
   constructor(
     @Inject(MaintenanceService) private readonly service: MaintenanceService,
   ) {}
-  @Get() list(@CurrentUser() a: Actor, @Query() q: PageQuery) {
+  @Get() list(@CurrentUser() a: Actor, @Query() q: ListQuery) {
     return this.service.schedules(a, q);
+  }
+  @Get(':id') get(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.maintenanceScheduleDetail(a, id);
   }
   @Post() create(@CurrentUser() a: Actor, @Body() d: CreateScheduleDto) {
     return this.service.createSchedule(a, d);
@@ -85,7 +95,9 @@ class MaintenanceSchedulesController {
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.updateSchedule(a, id, { status: 'INACTIVE' });
+    return this.service.updateSchedule(a, id, {
+      status: EntityStatus.INACTIVE,
+    });
   }
 }
 @Module({

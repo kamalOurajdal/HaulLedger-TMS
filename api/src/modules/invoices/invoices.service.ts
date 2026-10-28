@@ -1,25 +1,27 @@
-import {
-  effectiveInvoiceStatus,
-  invoiceStatusFilter,
-} from './invoice-status.js';
-import { Injectable, Inject } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { found, invariant } from '../../common/domain/domain-error.js';
+import { isOneOf } from '../../common/domain/enum-values.js';
+import { decimal, money, positive, sum } from '../../common/domain/money.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import { readDetail, readPage } from '../../common/query/read-model.js';
+import { AuditService } from '../../database/audit.service.js';
 import {
   PrismaService,
   type Transaction,
 } from '../../database/prisma.service.js';
-import { SequenceService } from '../../database/sequence.service.js';
-import { AuditService } from '../../database/audit.service.js';
 import { validateReferences } from '../../database/references.js';
-import { found, invariant } from '../../common/domain/domain-error.js';
-import { decimal, money, sum, positive } from '../../common/domain/money.js';
-import { paged, pageArgs, dateRange } from '../../common/dto/query.dto.js';
+import { SequenceService } from '../../database/sequence.service.js';
 import type { Actor } from '../auth/actor.js';
+import { invoiceReadRow } from '../invoices/invoice-status.js';
+import { LoadStatus } from '../loads/loads.enums.js';
+import { effectiveInvoiceStatus } from './invoice-status.js';
 import {
   CreateInvoiceDto,
-  UpdateInvoiceDto,
   InvoiceLineDto,
-  InvoiceQuery,
+  UpdateInvoiceDto,
 } from './invoices.dto.js';
+import { InvoiceStatus } from './invoices.enums.js';
+import { invoiceReadOptions, invoiceWhere } from './invoices.read-model.js';
 @Injectable()
 export class InvoicesService {
   constructor(
@@ -27,34 +29,10 @@ export class InvoicesService {
     @Inject(SequenceService) private readonly numbers: SequenceService,
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
-  async list(a: Actor, q: InvoiceQuery) {
-    const where = {
-      companyId: a.companyId,
-      deletedAt: null,
-      ...invoiceStatusFilter(q.status),
-      customerId: q.customerId,
-      invoiceDate: dateRange(q),
-      invoiceNumber: q.search
-        ? { contains: q.search, mode: 'insensitive' as const }
-        : undefined,
-    };
-    const [rows, total] = await Promise.all([
-      this.db.invoice.findMany({
-        where,
-        ...pageArgs(q),
-        include: {
-          paymentAllocation_invoice: {
-            where: { payment: { deletedAt: null } },
-          },
-        },
-      }),
-      this.db.invoice.count({ where }),
-    ]);
-    return paged(
-      rows.map((row) => this.balance(row)),
-      total,
-      q,
-    );
+  list(a: Actor, q: ListQuery) {
+    return readPage(this.db.invoice, invoiceWhere(a, q), q, {
+      ...invoiceReadOptions,
+    });
   }
   async get(a: Actor, id: string) {
     const row = found(
@@ -77,7 +55,7 @@ export class InvoicesService {
   private balance<
     T extends {
       total: import('../../generated/prisma/client.js').Prisma.Decimal;
-      status: string;
+      status: InvoiceStatus;
       dueDate: Date;
       paymentAllocation_invoice: {
         amount: import('../../generated/prisma/client.js').Prisma.Decimal;
@@ -139,7 +117,7 @@ export class InvoicesService {
         'Invoice',
       );
       invariant(
-        old.status === 'DRAFT',
+        old.status === InvoiceStatus.DRAFT,
         'INVALID_STATE',
         'Only draft invoices can be edited.',
       );
@@ -225,7 +203,7 @@ export class InvoicesService {
           422,
         );
         invariant(
-          load.status === 'DELIVERED',
+          load.status === LoadStatus.DELIVERED,
           'INVALID_STATE',
           'Only delivered loads can be invoiced.',
         );
@@ -235,7 +213,7 @@ export class InvoicesService {
               companyId,
               loadId: line.loadId,
               invoiceId: invoiceId ? { not: invoiceId } : undefined,
-              invoice: { deletedAt: null, status: { not: 'VOID' } },
+              invoice: { deletedAt: null, status: { not: InvoiceStatus.VOID } },
             },
           })),
           'LOAD_ALREADY_INVOICED',
@@ -258,13 +236,13 @@ export class InvoicesService {
         'Invoice',
       );
       invariant(
-        invoice.status === 'DRAFT',
+        invoice.status === InvoiceStatus.DRAFT,
         'INVALID_STATE',
         'Only draft invoices can be sent.',
       );
       const updated = await tx.invoice.update({
         where: { companyId_id: { companyId: a.companyId, id } },
-        data: { status: 'SENT' },
+        data: { status: InvoiceStatus.SENT },
       });
       await tx.load.updateMany({
         where: {
@@ -275,7 +253,7 @@ export class InvoicesService {
             ),
           },
         },
-        data: { status: 'INVOICED' },
+        data: { status: LoadStatus.INVOICED },
       });
       await this.audit.write(tx, a, 'Invoice', id, 'SEND');
       return updated;
@@ -296,7 +274,7 @@ export class InvoicesService {
         'Invoice',
       );
       invariant(
-        invoice.status !== 'VOID',
+        invoice.status !== InvoiceStatus.VOID,
         'INVALID_STATE',
         'Invoice is already void.',
       );
@@ -313,14 +291,14 @@ export class InvoicesService {
               l.loadId ? [l.loadId] : [],
             ),
           },
-          status: 'INVOICED',
+          status: LoadStatus.INVOICED,
         },
-        data: { status: 'DELIVERED' },
+        data: { status: LoadStatus.DELIVERED },
       });
       const result = await tx.invoice.update({
         where: { companyId_id: { companyId: a.companyId, id } },
         data: {
-          status: 'VOID',
+          status: InvoiceStatus.VOID,
           deletedAt: archive ? new Date() : undefined,
           deletedBy: archive ? a.id : undefined,
         },
@@ -330,7 +308,7 @@ export class InvoicesService {
         a,
         'Invoice',
         id,
-        archive ? 'ARCHIVE' : 'VOID',
+        archive ? 'ARCHIVE' : InvoiceStatus.VOID,
       );
       return result;
     });
@@ -341,6 +319,62 @@ export class InvoicesService {
       'VALIDATION_ERROR',
       'Due date must not precede invoice date.',
       422,
+    );
+  }
+
+  detail(a: Actor, id: string) {
+    return readDetail(
+      this.db.invoice,
+      { ...invoiceWhere(a, new ListQuery()), id },
+      { ...invoiceReadOptions },
+    );
+  }
+
+  async stats(a: Actor, q: ListQuery) {
+    const where = invoiceWhere(a, q),
+      delegate = this.db.invoice;
+
+    const rows = await delegate.findMany({
+      where,
+      select: {
+        status: true,
+        dueDate: true,
+        total: true,
+        paymentAllocation_invoice: {
+          where: { payment: { deletedAt: null } },
+          select: {
+            amount: true,
+            payment: { select: { paymentDate: true } },
+          },
+        },
+      },
+    });
+    const month = new Date().toISOString().slice(0, 7);
+    const result = {
+      outstanding: decimal(0),
+      due: decimal(0),
+      overdue: decimal(0),
+      paid: decimal(0),
+    };
+    for (const raw of rows) {
+      const row = invoiceReadRow(raw);
+      if (!isOneOf(row.status, [InvoiceStatus.DRAFT, InvoiceStatus.VOID]))
+        result.outstanding = result.outstanding.plus(row.balance);
+      if (row.status === InvoiceStatus.DUE_SOON)
+        result.due = result.due.plus(row.balance);
+      if (row.status === InvoiceStatus.OVERDUE)
+        result.overdue = result.overdue.plus(row.balance);
+      // Only the portion allocated to matching invoices belongs to this filtered set.
+      for (const allocation of raw.paymentAllocation_invoice)
+        if (
+          new Date(allocation.payment.paymentDate)
+            .toISOString()
+            .startsWith(month)
+        )
+          result.paid = result.paid.plus(allocation.amount);
+    }
+    return Object.fromEntries(
+      Object.entries(result).map(([key, value]) => [key, Number(value)]),
     );
   }
 }

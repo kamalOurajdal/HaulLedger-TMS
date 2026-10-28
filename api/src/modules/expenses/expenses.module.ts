@@ -1,33 +1,33 @@
 import {
-  Module,
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
-  Param,
-  Query,
-  ParseUUIDPipe,
+  Controller,
+  Delete,
+  Get,
   Inject,
+  Module,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
 import type { Actor } from '../auth/actor.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
+import { ExpenseAllocationService } from './expense-allocation.service.js';
 import {
-  CreateExpenseDto,
-  UpdateExpenseDto,
-  ExpenseQuery,
   AllocateExpenseDto,
   CreateCategoryDto,
+  CreateExpenseDto,
+  ExpenseQuery,
   ReorderCategoriesDto,
   UpdateCategoryDto,
+  UpdateExpenseDto,
 } from './expenses.dto.js';
-import { ExpenseAllocationService } from './expense-allocation.service.js';
 import { ExpensesService } from './expenses.service.js';
 @ApiTags('expenses')
 @ApiBearerAuth()
@@ -40,11 +40,14 @@ export class ExpensesController {
   @Get('') list(@CurrentUser() a: Actor, @Query() q: ExpenseQuery) {
     return this.service.list(a, q);
   }
+  @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: ExpenseQuery) {
+    return this.service.stats(a, q);
+  }
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.get(a, id);
+    return this.service.detail(a, id);
   }
   @Post('') create(@CurrentUser() a: Actor, @Body() d: CreateExpenseDto) {
     return this.service.create(a, d);
@@ -85,7 +88,7 @@ class ExpenseCategoriesController {
   constructor(
     @Inject(ExpensesService) private readonly service: ExpensesService,
   ) {}
-  @Get() list(@CurrentUser() a: Actor, @Query() q: PageQuery) {
+  @Get() list(@CurrentUser() a: Actor, @Query() q: ListQuery) {
     return this.service.categories(a, q);
   }
   @Post('reorder') reorder(
@@ -93,6 +96,12 @@ class ExpenseCategoriesController {
     @Body() d: ReorderCategoriesDto,
   ) {
     return this.service.reorderCategories(a, d.categoryIds);
+  }
+  @Get(':id') get(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.expenseCategoryDetail(a, id);
   }
   @Post() create(@CurrentUser() a: Actor, @Body() d: CreateCategoryDto) {
     return this.service.createCategory(a, d);

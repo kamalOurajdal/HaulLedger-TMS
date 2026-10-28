@@ -1,49 +1,55 @@
-import { PerDiemsModule } from '../per-diems/per-diems.module.js';
 import {
-  Module,
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
-  Param,
-  Query,
-  ParseUUIDPipe,
+  Controller,
+  Delete,
+  Get,
   Inject,
+  Module,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
-import type { Actor } from '../auth/actor.js';
 import { PageQuery } from '../../common/dto/query.dto.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import type { Actor } from '../auth/actor.js';
+import { PerDiemsModule } from '../per-diems/per-diems.module.js';
+import { ProfitabilityModule } from '../profitability/profitability.module.js';
+import { DriversService } from './drivers.service.js';
 import {
-  CreateTruckDto,
-  UpdateTruckDto,
-  CreateTrailerDto,
-  UpdateTrailerDto,
   CreateDriverDto,
+  CreateTrailerDto,
+  CreateTruckDto,
   UpdateDriverDto,
-  AssetQuery,
-  DriverQuery,
+  UpdateTrailerDto,
+  UpdateTruckDto,
 } from './fleet.dto.js';
-import { FleetService } from './fleet.service.js';
+import { AssetStatus, DriverStatus } from './fleet.enums.js';
+import { TrailersService } from './trailers.service.js';
+import { TrucksService } from './trucks.service.js';
 @ApiTags('trucks')
 @ApiBearerAuth()
 @AreaAccess('dispatch')
 @Controller('trucks')
 export class TruckController {
-  constructor(@Inject(FleetService) private readonly service: FleetService) {}
-  @Get() list(@CurrentUser() a: Actor, @Query() q: AssetQuery) {
-    return this.service.trucks(a, q);
+  constructor(@Inject(TrucksService) private readonly service: TrucksService) {}
+  @Get() list(@CurrentUser() a: Actor, @Query() q: ListQuery) {
+    return this.service.list(a, q);
+  }
+  @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: ListQuery) {
+    return this.service.stats(a, q);
   }
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.truck(a, id);
+    return this.service.detail(a, id);
   }
   @Post() create(@CurrentUser() a: Actor, @Body() d: CreateTruckDto) {
     return this.service.createTruck(a, d);
@@ -59,7 +65,9 @@ export class TruckController {
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.updateTruck(a, id, { status: 'OUT_OF_SERVICE' });
+    return this.service.updateTruck(a, id, {
+      status: AssetStatus.OUT_OF_SERVICE,
+    });
   }
 }
 @ApiTags('trailers')
@@ -67,15 +75,20 @@ export class TruckController {
 @AreaAccess('dispatch')
 @Controller('trailers')
 export class TrailerController {
-  constructor(@Inject(FleetService) private readonly service: FleetService) {}
-  @Get() list(@CurrentUser() a: Actor, @Query() q: AssetQuery) {
-    return this.service.trailers(a, q);
+  constructor(
+    @Inject(TrailersService) private readonly service: TrailersService,
+  ) {}
+  @Get() list(@CurrentUser() a: Actor, @Query() q: ListQuery) {
+    return this.service.list(a, q);
+  }
+  @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: ListQuery) {
+    return this.service.stats(a, q);
   }
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.trailer(a, id);
+    return this.service.detail(a, id);
   }
   @Post() create(@CurrentUser() a: Actor, @Body() d: CreateTrailerDto) {
     return this.service.createTrailer(a, d);
@@ -91,7 +104,9 @@ export class TrailerController {
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.updateTrailer(a, id, { status: 'OUT_OF_SERVICE' });
+    return this.service.updateTrailer(a, id, {
+      status: AssetStatus.OUT_OF_SERVICE,
+    });
   }
 }
 @ApiTags('drivers')
@@ -99,15 +114,20 @@ export class TrailerController {
 @AreaAccess('dispatch')
 @Controller('drivers')
 export class DriverController {
-  constructor(@Inject(FleetService) private readonly service: FleetService) {}
-  @Get() list(@CurrentUser() a: Actor, @Query() q: DriverQuery) {
-    return this.service.drivers(a, q);
+  constructor(
+    @Inject(DriversService) private readonly service: DriversService,
+  ) {}
+  @Get() list(@CurrentUser() a: Actor, @Query() q: ListQuery) {
+    return this.service.list(a, q);
+  }
+  @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: ListQuery) {
+    return this.service.stats(a, q);
   }
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.driver(a, id);
+    return this.service.detail(a, id);
   }
   @Post() create(@CurrentUser() a: Actor, @Body() d: CreateDriverDto) {
     return this.service.createDriver(a, d);
@@ -123,7 +143,7 @@ export class DriverController {
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.updateDriver(a, id, { status: 'INACTIVE' });
+    return this.service.updateDriver(a, id, { status: DriverStatus.INACTIVE });
   }
   @Get(':id/trips') driverTrips(
     @CurrentUser() a: Actor,
@@ -155,9 +175,9 @@ export class DriverController {
   }
 }
 @Module({
-  imports: [PerDiemsModule],
+  imports: [PerDiemsModule, ProfitabilityModule],
   controllers: [TruckController, TrailerController, DriverController],
-  providers: [FleetService],
-  exports: [FleetService],
+  providers: [TrucksService, TrailersService, DriversService],
+  exports: [TrucksService, TrailersService, DriversService],
 })
 export class FleetModule {}

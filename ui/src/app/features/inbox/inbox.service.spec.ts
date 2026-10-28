@@ -24,10 +24,10 @@ describe('InboxService HTTP ownership', () => {
       pageSize: 25,
     };
     const result = service.list(query);
-    http.expectNone((request) => request.url.endsWith('/workspace/inbox'));
+    http.expectNone((request) => request.url.endsWith('/inbox'));
     const next = vi.fn();
     result.subscribe(next);
-    const request = http.expectOne((request) => request.url.endsWith('/workspace/inbox'));
+    const request = http.expectOne((request) => request.url.endsWith('/inbox'));
     for (const [key, value] of Object.entries(query))
       expect(request.request.params.get(key)).toBe(String(value));
     const page = {
@@ -41,7 +41,7 @@ describe('InboxService HTTP ownership', () => {
     const service = TestBed.inject(InboxService);
     service.stats({ search: 'Acme', page: 3, pageSize: 10 }).subscribe();
     const request = TestBed.inject(HttpTestingController).expectOne((request) =>
-      request.url.endsWith('/workspace/inbox/stats'),
+      request.url.endsWith('/inbox/stats'),
     );
     expect(request.request.params.keys()).toEqual(['search']);
     request.flush({ total: 42 });
@@ -50,7 +50,7 @@ describe('InboxService HTTP ownership', () => {
     const next = vi.fn();
     TestBed.inject(InboxService).get('record-1').subscribe(next);
     const request = TestBed.inject(HttpTestingController).expectOne((request) =>
-      request.url.endsWith('/workspace/inbox/record-1'),
+      request.url.endsWith('/inbox/record-1'),
     );
     request.flush({
       data: { id: 'record-1', notes: null },

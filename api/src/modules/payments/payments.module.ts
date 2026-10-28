@@ -1,23 +1,23 @@
 import {
-  Module,
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
-  Param,
-  Query,
-  ParseUUIDPipe,
+  Controller,
+  Delete,
+  Get,
   Inject,
+  Module,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
 import type { Actor } from '../auth/actor.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
 import { CreatePaymentDto, UpdatePaymentDto } from './payments.dto.js';
 import { PaymentsService } from './payments.service.js';
 @ApiTags('payments')
@@ -28,14 +28,17 @@ export class PaymentsController {
   constructor(
     @Inject(PaymentsService) private readonly service: PaymentsService,
   ) {}
-  @Get('') list(@CurrentUser() a: Actor, @Query() q: PageQuery) {
+  @Get('') list(@CurrentUser() a: Actor, @Query() q: ListQuery) {
     return this.service.list(a, q);
+  }
+  @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: ListQuery) {
+    return this.service.stats(a, q);
   }
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.get(a, id);
+    return this.service.detail(a, id);
   }
   @Post('') create(@CurrentUser() a: Actor, @Body() d: CreatePaymentDto) {
     return this.service.create(a, d);

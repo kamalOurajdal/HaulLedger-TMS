@@ -1,25 +1,23 @@
-import { PartialType, ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  ArrayMinSize,
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   ValidateNested,
 } from 'class-validator';
 import {
-  Text,
   Choice,
-  Id,
-  DecimalInput,
   DateInput,
+  DecimalInput,
+  Id,
   Jurisdiction,
+  Text,
 } from '../../common/dto/fields.js';
-import {
-  EquipmentType,
-  LoadStatus,
-  LoadStopType,
-} from '../../generated/prisma/enums.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import { EquipmentType } from '../fleet/fleet.enums.js';
+import { LoadStatus, LoadStopType } from './loads.enums.js';
+
 export class LoadStopDto {
   @Choice(LoadStopType, true) type: LoadStopType;
   @Text(false) facilityName?: string;
@@ -56,6 +54,6 @@ export class CreateLoadDto {
 export class UpdateLoadDto extends PartialType(CreateLoadDto, {
   skipNullProperties: false,
 }) {}
-export class LoadQuery extends PageQuery {
-  @Choice(LoadStatus) status?: LoadStatus;
+export class LoadQuery extends ListQuery {
+  @Choice(LoadStatus) declare status?: LoadStatus;
 }

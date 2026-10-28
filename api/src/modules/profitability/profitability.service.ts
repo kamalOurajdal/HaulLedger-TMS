@@ -1,21 +1,28 @@
-import { EstimateDto } from './estimate.dto.js';
-import {
-  money as roundedMoney,
-  positive as requirePositive,
-} from '../../common/domain/money.js';
-import { Injectable, Inject } from '@nestjs/common';
-import { PrismaService } from '../../database/prisma.service.js';
+import { Inject, Injectable } from '@nestjs/common';
 import { found } from '../../common/domain/domain-error.js';
-import {
-  money,
-  sum,
-  decimal,
-  ratio,
-  splitMoney,
-} from '../../common/domain/money.js';
 import { driverPay } from '../../common/domain/finance.js';
+import {
+  decimal,
+  money,
+  ratio,
+  positive as requirePositive,
+  money as roundedMoney,
+  splitMoney,
+  sum,
+} from '../../common/domain/money.js';
 import { loadMiles, tripMiles } from '../../common/domain/route.js';
+import { PrismaService } from '../../database/prisma.service.js';
 import type { Actor } from '../auth/actor.js';
+import { AdjustmentType } from '../expenses/expenses.enums.js';
+import { PayMethod } from '../fleet/fleet.enums.js';
+import { LoadStatus } from '../loads/loads.enums.js';
+import { PerDiemStatus } from '../per-diems/per-diems.enums.js';
+import {
+  SettlementLineType,
+  SettlementStatus,
+} from '../settlements/settlements.enums.js';
+import { TripLoadStatus, TripStatus } from '../trips/trips.enums.js';
+import { EstimateDto } from './estimate.dto.js';
 @Injectable()
 export class ProfitabilityService {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
@@ -69,8 +76,8 @@ export class ProfitabilityService {
         company: true,
         tripLoad_trip: {
           where: {
-            status: { not: 'REMOVED' },
-            load: { status: { not: 'CANCELLED' }, deletedAt: null },
+            status: { not: TripLoadStatus.REMOVED },
+            load: { status: { not: LoadStatus.CANCELLED }, deletedAt: null },
           },
           include: { load: true },
         },
@@ -98,15 +105,17 @@ export class ProfitabilityService {
         where: {
           companyId: a.companyId,
           loadId: { in: ids },
-          type: 'LOAD_PAY',
-          settlement: { status: { in: ['APPROVED', 'PAID'] } },
+          type: SettlementLineType.LOAD_PAY,
+          settlement: {
+            status: { in: [SettlementStatus.APPROVED, SettlementStatus.PAID] },
+          },
         },
       }),
       this.db.perDiemEntry.findMany({
         where: {
           companyId: a.companyId,
           tripId: { in: allTripIds },
-          status: { in: ['APPROVED', 'SETTLED'] },
+          status: { in: [PerDiemStatus.APPROVED, PerDiemStatus.SETTLED] },
         },
       }),
     ]);
@@ -130,7 +139,7 @@ export class ProfitabilityService {
       const revenue = sum(loads.map((l) => l.rate));
       const expenseTotal = sum(expenses.map((e) => e.amount));
       const estimate =
-        trip.status === 'CANCELLED'
+        trip.status === TripStatus.CANCELLED
           ? decimal(0)
           : driverPay(
               trip.driver.defaultPayMethod,
@@ -140,7 +149,9 @@ export class ProfitabilityService {
             );
       const weights = loads.map((l) => loadMiles(l.id, segments));
       const driverWeights = loads.map((l, i) =>
-        trip.driver.defaultPayMethod === 'PERCENTAGE' ? l.rate : weights[i]!,
+        trip.driver.defaultPayMethod === PayMethod.PERCENTAGE
+          ? l.rate
+          : weights[i]!,
       );
       const estimatedShares = splitMoney(estimate ?? 0, driverWeights);
       const driverShares = loads.map((load, index) => {
@@ -151,7 +162,7 @@ export class ProfitabilityService {
       });
       const perDiemCost = sum(perDiems.map((p) => p.amount));
       const operatingCost =
-        trip.status === 'CANCELLED'
+        trip.status === TripStatus.CANCELLED
           ? decimal(0)
           : money(mileage.totalMiles.mul(trip.company.operatingCostPerMile));
       const supplementary = splitMoney(
@@ -221,7 +232,7 @@ export class ProfitabilityService {
         driverRecovery: sum(
           expenses.flatMap((e) =>
             e.driverExpenseAdjustment_expense
-              .filter((v) => v.type === 'DEDUCT')
+              .filter((v) => v.type === AdjustmentType.DEDUCT)
               .map((v) => v.amount),
           ),
         ),
@@ -236,7 +247,11 @@ export class ProfitabilityService {
       'Load',
     );
     const assignment = await this.db.tripLoad.findFirst({
-      where: { companyId: a.companyId, loadId: id, status: { not: 'REMOVED' } },
+      where: {
+        companyId: a.companyId,
+        loadId: id,
+        status: { not: TripLoadStatus.REMOVED },
+      },
     });
     if (assignment) {
       const result = await this.trip(a, assignment.tripId);
@@ -252,7 +267,8 @@ export class ProfitabilityService {
       where: { companyId: a.companyId, loadId: id, deletedAt: null },
     });
     const costs = sum(expenses.map((e) => e.amount));
-    const revenue = load.status === 'CANCELLED' ? decimal(0) : load.rate;
+    const revenue =
+      load.status === LoadStatus.CANCELLED ? decimal(0) : load.rate;
     return {
       loadId: id,
       revenue,
@@ -304,7 +320,7 @@ export class ProfitabilityService {
         companyId: a.companyId,
         customerId: id,
         deletedAt: null,
-        status: { not: 'CANCELLED' },
+        status: { not: LoadStatus.CANCELLED },
       },
       select: { id: true },
     });
@@ -335,22 +351,24 @@ export class ProfitabilityService {
         where: {
           companyId: a.companyId,
           deletedAt: null,
-          tripLoad_load: { none: { status: { not: 'REMOVED' } } },
+          tripLoad_load: { none: { status: { not: TripLoadStatus.REMOVED } } },
         },
         select: { id: true, rate: true, status: true },
       }),
       this.db.settlementLineItem.findMany({
         where: {
           companyId: a.companyId,
-          type: { in: ['BONUS', 'OTHER'] },
-          settlement: { status: { in: ['APPROVED', 'PAID'] } },
+          type: { in: [SettlementLineType.BONUS, SettlementLineType.OTHER] },
+          settlement: {
+            status: { in: [SettlementStatus.APPROVED, SettlementStatus.PAID] },
+          },
         },
       }),
       this.db.perDiemEntry.findMany({
         where: {
           companyId: a.companyId,
           tripId: null,
-          status: { in: ['APPROVED', 'SETTLED'] },
+          status: { in: [PerDiemStatus.APPROVED, PerDiemStatus.SETTLED] },
         },
       }),
     ]);
@@ -369,7 +387,8 @@ export class ProfitabilityService {
       _sum: { amount: true },
     });
     const loadResults = unassignedLoads.map((load) => {
-      const revenue = load.status === 'CANCELLED' ? decimal(0) : load.rate,
+      const revenue =
+          load.status === LoadStatus.CANCELLED ? decimal(0) : load.rate,
         costs =
           direct.find((row) => row.loadId === load.id)?._sum.amount ??
           decimal(0);

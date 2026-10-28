@@ -1,30 +1,30 @@
 import {
-  Module,
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
-  Param,
-  Query,
-  ParseUUIDPipe,
+  Controller,
+  Delete,
+  Get,
   Inject,
+  Module,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
 import type { Actor } from '../auth/actor.js';
+import { InvoicePaymentDto } from '../payments/payments.dto.js';
+import { PaymentsModule } from '../payments/payments.module.js';
+import { PaymentsService } from '../payments/payments.service.js';
 import {
   CreateInvoiceDto,
-  UpdateInvoiceDto,
   InvoiceQuery,
+  UpdateInvoiceDto,
 } from './invoices.dto.js';
-import { InvoicePaymentDto } from '../payments/payments.dto.js';
-import { PaymentsService } from '../payments/payments.service.js';
-import { PaymentsModule } from '../payments/payments.module.js';
 import { InvoicesService } from './invoices.service.js';
 @ApiTags('invoices')
 @ApiBearerAuth()
@@ -38,11 +38,14 @@ export class InvoicesController {
   @Get('') list(@CurrentUser() a: Actor, @Query() q: InvoiceQuery) {
     return this.service.list(a, q);
   }
+  @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: InvoiceQuery) {
+    return this.service.stats(a, q);
+  }
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.get(a, id);
+    return this.service.detail(a, id);
   }
   @Post('') create(@CurrentUser() a: Actor, @Body() d: CreateInvoiceDto) {
     return this.service.create(a, d);

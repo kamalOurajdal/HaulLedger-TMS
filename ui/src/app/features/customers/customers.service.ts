@@ -8,19 +8,19 @@ import { CreateCustomerInput, Customer, UpdateCustomerInput } from './customers.
 export class CustomersService {
   private readonly api = inject(ApiClient);
   list(query: Record<string, unknown> = {}): Observable<Page<Customer>> {
-    return this.api.get<Page<Customer>>('workspace/customers', query);
+    return this.api.get<Page<Customer>>('customers', query);
   }
   stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
     const { page, pageSize, ...filters } = query;
-    return this.api.get<Record<string, number>>('workspace/customers/stats', filters);
+    return this.api.get<Record<string, number>>('customers/stats', filters);
   }
   get(id: string): Observable<Customer & { financials: Record<string, ApiRecord> }> {
     return this.api
-      .get<{ data: Customer; financials: Record<string, ApiRecord> }>('workspace/customers/' + id)
+      .get<{ data: Customer; financials: Record<string, ApiRecord> }>('customers/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
   loads(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/loads', {
+    return this.api.get<Page<ApiRecord>>('loads', {
       ...query,
       customerId: id,
       page,
@@ -28,7 +28,7 @@ export class CustomersService {
     });
   }
   invoices(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/invoices', {
+    return this.api.get<Page<ApiRecord>>('invoices', {
       ...query,
       customerId: id,
       page,
@@ -36,7 +36,7 @@ export class CustomersService {
     });
   }
   payments(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/payments', {
+    return this.api.get<Page<ApiRecord>>('payments', {
       ...query,
       customerId: id,
       page,
@@ -48,7 +48,7 @@ export class CustomersService {
     page = 1,
     query: Record<string, unknown> = {},
   ): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('workspace/documents', {
+    return this.api.get<Page<ApiRecord>>('documents', {
       ...query,
       customerId: id,
       page,

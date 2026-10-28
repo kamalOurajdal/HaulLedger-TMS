@@ -1,16 +1,23 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { found, invariant } from '../../common/domain/domain-error.js';
+import { isOneOf } from '../../common/domain/enum-values.js';
+import { AuditService } from '../../database/audit.service.js';
 import {
   PrismaService,
   type Transaction,
 } from '../../database/prisma.service.js';
-import { AuditService } from '../../database/audit.service.js';
-import { TripsService } from './trips.service.js';
-import { TripRouteService } from './trip-route.service.js';
-import { ExpenseAllocationService } from '../expenses/expense-allocation.service.js';
-import { found, invariant } from '../../common/domain/domain-error.js';
 import type { Actor } from '../auth/actor.js';
+import { ExpenseAllocationService } from '../expenses/expense-allocation.service.js';
+import { LoadStatus } from '../loads/loads.enums.js';
+import { TripRouteService } from './trip-route.service.js';
 import { DispatchDto } from './trips.dto.js';
-const activeAssignments = ['ASSIGNED', 'DISPATCHED', 'IN_PROGRESS'] as const;
+import { TripLoadStatus, TripStatus } from './trips.enums.js';
+import { TripsService } from './trips.service.js';
+const activeAssignments = [
+  TripLoadStatus.ASSIGNED,
+  TripLoadStatus.DISPATCHED,
+  TripLoadStatus.IN_PROGRESS,
+] as const;
 @Injectable()
 export class DispatchService {
   constructor(
@@ -36,7 +43,11 @@ export class DispatchService {
         'Load',
       );
       invariant(
-        ['DRAFT', 'AVAILABLE', 'DISPATCHED'].includes(load.status),
+        isOneOf(load.status, [
+          LoadStatus.DRAFT,
+          LoadStatus.AVAILABLE,
+          LoadStatus.DISPATCHED,
+        ]),
         'INVALID_STATE',
         'This load cannot be dispatched in its current state.',
       );
@@ -73,7 +84,7 @@ export class DispatchService {
         'Select a different trip for reassignment.',
       );
       invariant(
-        ['PLANNED', 'DISPATCHED'].includes(trip.status),
+        isOneOf(trip.status, [TripStatus.PLANNED, TripStatus.DISPATCHED]),
         'INVALID_STATE',
         'Loads can be added only before a trip starts.',
       );
@@ -87,16 +98,16 @@ export class DispatchService {
           tripId: trip.id,
           loadId,
           sequence: (last._max.sequence ?? 0) + 1,
-          status: 'DISPATCHED',
+          status: TripLoadStatus.DISPATCHED,
         },
       });
       await tx.load.update({
         where: { companyId_id: { companyId: a.companyId, id: loadId } },
-        data: { status: 'DISPATCHED' },
+        data: { status: LoadStatus.DISPATCHED },
       });
       await tx.trip.update({
         where: { companyId_id: { companyId: a.companyId, id: trip.id } },
-        data: { status: 'DISPATCHED' },
+        data: { status: TripStatus.DISPATCHED },
       });
       await this.routes.sync(tx, a.companyId, trip.id);
       await this.allocations.refreshTrip(tx, a.companyId, trip.id);
@@ -135,7 +146,7 @@ export class DispatchService {
       'Active assignment',
     );
     invariant(
-      ['PLANNED', 'DISPATCHED'].includes(link.trip.status),
+      isOneOf(link.trip.status, [TripStatus.PLANNED, TripStatus.DISPATCHED]),
       'INVALID_STATE',
       'An in-progress load cannot be removed or reassigned.',
     );
@@ -153,17 +164,17 @@ export class DispatchService {
     );
     await tx.tripLoad.update({
       where: { companyId_id: { companyId: a.companyId, id: link.id } },
-      data: { status: 'REMOVED' },
+      data: { status: TripLoadStatus.REMOVED },
     });
     await tx.load.update({
       where: { companyId_id: { companyId: a.companyId, id: loadId } },
-      data: { status: 'AVAILABLE' },
+      data: { status: LoadStatus.AVAILABLE },
     });
     await this.routes.sync(tx, a.companyId, link.tripId);
     await this.allocations.refreshTrip(tx, a.companyId, link.tripId);
     await this.audit.write(tx, a, 'Load', loadId, 'REMOVE_DISPATCH', {
       oldValue: { tripId: link.tripId },
     });
-    return { loadId, tripId: link.tripId, status: 'REMOVED' };
+    return { loadId, tripId: link.tripId, status: TripLoadStatus.REMOVED };
   }
 }

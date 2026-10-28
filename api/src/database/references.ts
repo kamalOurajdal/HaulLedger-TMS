@@ -1,5 +1,7 @@
-import type { Transaction } from './prisma.service.js';
 import { found, invariant } from '../common/domain/domain-error.js';
+import { EntityStatus } from '../common/domain/entity-status.js';
+import { TripLoadStatus } from '../modules/trips/trips.enums.js';
+import type { Transaction } from './prisma.service.js';
 export interface References {
   customerId?: string;
   vendorId?: string;
@@ -22,7 +24,11 @@ export async function validateReferences(
     checks.push(
       tx.customer
         .findFirst({
-          where: { id: refs.customerId, companyId, status: 'ACTIVE' },
+          where: {
+            id: refs.customerId,
+            companyId,
+            status: EntityStatus.ACTIVE,
+          },
         })
         .then((v) => found(v, 'Customer')),
     );
@@ -30,7 +36,7 @@ export async function validateReferences(
     checks.push(
       tx.vendor
         .findFirst({
-          where: { id: refs.vendorId, companyId, status: 'ACTIVE' },
+          where: { id: refs.vendorId, companyId, status: EntityStatus.ACTIVE },
         })
         .then((v) => found(v, 'Vendor')),
     );
@@ -99,7 +105,7 @@ export async function validateReferences(
               companyId,
               tripId: trip.id,
               loadId: refs.loadId,
-              status: { not: 'REMOVED' },
+              status: { not: TripLoadStatus.REMOVED },
             },
           })
           .then((v) => found(v, 'Trip load')),

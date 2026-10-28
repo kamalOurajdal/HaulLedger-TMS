@@ -1,0 +1,159 @@
+import { isOneOf } from '../../common/domain/enum-values.js';
+import { decimal, sum } from '../../common/domain/money.js';
+import type { RecordRow } from '../../common/query/read-model.js';
+import type { PrismaService } from '../../database/prisma.service.js';
+import type { Actor } from '../auth/actor.js';
+import type { ProfitabilityService } from '../profitability/profitability.service.js';
+import { SettlementStatus } from '../settlements/settlements.enums.js';
+import { TripLoadStatus } from '../trips/trips.enums.js';
+export async function fleetFinancials(
+  db: PrismaService,
+  profits: ProfitabilityService,
+  a: Actor,
+  name: 'trucks' | 'trailers' | 'drivers',
+  rows: RecordRow[],
+) {
+  const result: Record<string, unknown> = {};
+  const field =
+    name === 'trucks'
+      ? 'truckId'
+      : name === 'trailers'
+        ? 'trailerId'
+        : 'driverId';
+  const ids = rows.map((r) => r.id);
+  const trips = await db.trip.findMany({
+    where: { companyId: a.companyId, [field]: { in: ids } },
+    select: {
+      id: true,
+      truckId: true,
+      trailerId: true,
+      driverId: true,
+      startDate: true,
+    },
+  });
+  const summaries = await profits.trips(
+    a,
+    trips.map((t) => t.id),
+  );
+  const overhead = await db.expense.findMany({
+    where: {
+      companyId: a.companyId,
+      [field]: { in: ids },
+      deletedAt: null,
+      tripId: null,
+      loadId: null,
+    },
+    select: {
+      amount: true,
+      truckId: true,
+      trailerId: true,
+      driverId: true,
+    },
+  });
+  for (const row of rows) {
+    const tripIds = new Set(
+      trips.filter((t) => t[field] === row.id).map((t) => t.id),
+    );
+    const values = summaries.filter((v) => tripIds.has(v.tripId));
+    const sumKey = (
+      key:
+        | 'revenue'
+        | 'expenses'
+        | 'driverCost'
+        | 'operatingCost'
+        | 'loadedMiles'
+        | 'deadheadMiles'
+        | 'totalMiles'
+        | 'profit',
+    ) => sum(values.map((v) => v[key]));
+    const extra = sum(
+      overhead.filter((e) => e[field] === row.id).map((e) => e.amount),
+    );
+    result[name.slice(0, -1) + ':' + row.id] = {
+      trips: tripIds.size,
+      revenue: sumKey('revenue'),
+      expenses: sumKey('expenses').plus(extra),
+      driverCost: sumKey('driverCost'),
+      operatingCost: sumKey('operatingCost'),
+      profit: sumKey('profit').minus(extra),
+      loadedMiles: sumKey('loadedMiles'),
+      deadheadMiles: sumKey('deadheadMiles'),
+      totalMiles: sumKey('totalMiles'),
+    };
+  }
+  if (name === 'drivers') {
+    const now = new Date(),
+      month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const [settlements, tripCounts, loadCounts] = await Promise.all([
+      db.driverSettlement.findMany({
+        where: {
+          companyId: a.companyId,
+          driverId: { in: ids },
+          status: { not: SettlementStatus.VOID },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      db.trip.groupBy({
+        by: ['driverId'],
+        where: {
+          companyId: a.companyId,
+          driverId: { in: ids },
+          startDate: { gte: month },
+        },
+        _count: true,
+      }),
+      db.tripLoad.findMany({
+        where: {
+          companyId: a.companyId,
+          status: { not: TripLoadStatus.REMOVED },
+          trip: { driverId: { in: ids }, startDate: { gte: month } },
+        },
+        select: { trip: { select: { driverId: true } } },
+      }),
+    ]);
+    for (const row of rows) {
+      const monthPay = settlements.filter(
+          (s) => s.driverId === row.id && s.periodStart >= month,
+        ),
+        open = settlements.find(
+          (s) =>
+            s.driverId === row.id &&
+            isOneOf(s.status, [
+              SettlementStatus.DRAFT,
+              SettlementStatus.APPROVED,
+            ]),
+        );
+      result['driver-stats:' + row.id] = {
+        trips: tripCounts.find((t) => t.driverId === row.id)?._count ?? 0,
+        loads: loadCounts.filter((l) => l.trip.driverId === row.id).length,
+        miles: sum(
+          summaries
+            .filter((summary) =>
+              trips.some(
+                (t) =>
+                  t.id === summary.tripId &&
+                  t.driverId === row.id &&
+                  t.startDate &&
+                  t.startDate >= month,
+              ),
+            )
+            .map((summary) => summary.totalMiles),
+        ),
+        grossPay: sum(monthPay.map((s) => s.grossPay)),
+        reimbursements: sum(monthPay.map((s) => s.reimbursements)),
+        deductions: sum(monthPay.map((s) => s.deductions)),
+        perDiem: sum(monthPay.map((s) => s.perDiem)),
+      };
+      result['driver-period:' + row.id] = {
+        loadPay: open?.grossPay ?? decimal(0),
+        reimbursements: open?.reimbursements ?? decimal(0),
+        deductions: open?.deductions ?? decimal(0),
+        perDiem: open?.perDiem ?? decimal(0),
+        bonuses: open?.bonuses ?? decimal(0),
+        estimatedNet: open?.netPay ?? decimal(0),
+      };
+    }
+  }
+
+  return result;
+}

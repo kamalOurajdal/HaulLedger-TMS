@@ -8,10 +8,13 @@
     [subtitle]="e.category + ' · ' + e.description"
     eyebrow="EXPENSE LEDGER"
   >
-  <app-status
-  [value]="e.status"
-/>
-    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button pButton severity="danger" variant="text" (click)="removeExpense()">
+    <app-status [value]="e.status" />
+    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
+      pButton
+      severity="danger"
+      variant="text"
+      (click)="removeExpense()"
+    >
       Delete
     </button> </app-page-header
   ><app-relationships

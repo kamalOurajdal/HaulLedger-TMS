@@ -69,60 +69,6 @@
 <section
   class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
 >
-  <div
-    class="table-toolbar flex items-center gap-2.5 pt-4.5 pr-5 pb-4.5 pl-5 flex-wrap max-[480.01px]:p-3.75 max-[480.01px]:gap-2.5 max-[480.01px]:[&_>_.search-input]:max-w-none max-[480.01px]:[&_>_.search-input]:basis-full max-[480.01px]:[&_>_.p-select]:flex-1 max-[480.01px]:[&_>_.p-select]:min-w-30"
-  >
-    <p-select
-      [options]="statuses"
-      optionLabel="label"
-      optionValue="value"
-      [ngModel]="status()"
-      (ngModelChange)="status.set($event)"
-      placeholder="All statuses"
-      ariaLabel="Trip status"
-      [showClear]="true"
-    /><p-select
-      [remoteOptions]="trucksOptionsRequest"
-      [filter]="true"
-      [options]="readTrucks()"
-      optionLabel="name"
-      optionValue="id"
-      [ngModel]="truck()"
-      (ngModelChange)="truck.set($event)"
-      placeholder="All trucks"
-      ariaLabel="Trip truck"
-      [showClear]="true"
-    /><p-select
-      [remoteOptions]="trailersOptionsRequest"
-      [filter]="true"
-      [options]="readTrailers()"
-      optionLabel="unitNumber"
-      optionValue="id"
-      [ngModel]="trailer()"
-      (ngModelChange)="trailer.set($event)"
-      placeholder="All trailers"
-      ariaLabel="Trip trailer"
-      [showClear]="true"
-    /><p-select
-      [remoteOptions]="driversOptionsRequest"
-      [filter]="true"
-      [options]="readDrivers()"
-      optionLabel="name"
-      optionValue="id"
-      [ngModel]="driver()"
-      (ngModelChange)="driver.set($event)"
-      placeholder="All drivers"
-      ariaLabel="Trip driver"
-      [showClear]="true"
-    /><p-button
-      label="More filters"
-      ariaLabel="More trip filters"
-      severity="secondary"
-      [outlined]="true"
-      icon="pi pi-sliders-h"
-      (onClick)="more = !more"
-    />
-  </div>
   @if (more) {
     <div
       class="advanced-filters flex flex-wrap gap-2.5 pt-3.75 pr-5 pb-3.75 pl-5 [border-top-width:1px] [border-top-style:solid] border-t-(--border) bg-(--surface-alt) [&_>_input]:max-w-45 max-[480.01px]:p-3.75 max-[480.01px]:*:max-w-full! max-[480.01px]:*:flex-1 max-[480.01px]:*:min-w-32.5"

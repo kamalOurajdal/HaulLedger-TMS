@@ -1,29 +1,27 @@
-import { ApiProperty, PartialType, OmitType } from '@nestjs/swagger';
+import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  IsArray,
-  ArrayMinSize,
   ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   ValidateNested,
 } from 'class-validator';
 import {
-  Id,
+  Choice,
   DateInput,
   DecimalInput,
+  Id,
   Text,
-  Choice,
 } from '../../common/dto/fields.js';
-import {
-  SettlementLineType,
-  SettlementStatus,
-} from '../../generated/prisma/enums.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import { SettlementLineType, SettlementStatus } from './settlements.enums.js';
+
 export class SettlementLineDto {
   @Choice(SettlementLineType, true) type: SettlementLineType;
   @Id() loadId?: string;
   @Id() expenseAdjustmentId?: string;
   @Id() perDiemId?: string;
-  @Text() description: string;
+  @Text(false) description: string;
   @DecimalInput(false) amount?: string;
 }
 export class CreateSettlementDto {
@@ -45,8 +43,8 @@ export class UpdateSettlementDto extends PartialType(
 export class PaySettlementDto {
   @DateInput() paidDate: Date;
 }
-export class SettlementQuery extends PageQuery {
-  @Choice(SettlementStatus) status?: SettlementStatus;
+export class SettlementQuery extends ListQuery {
+  @Choice(SettlementStatus) declare status?: SettlementStatus;
 }
 
 export class SettlementPreviewQuery extends SettlementQuery {

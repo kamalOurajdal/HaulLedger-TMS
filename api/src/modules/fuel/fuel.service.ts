@@ -1,14 +1,22 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { PrismaService } from '../../database/prisma.service.js';
-import { ExpensesService } from '../expenses/expenses.service.js';
-import { ExpenseAllocationService } from '../expenses/expense-allocation.service.js';
-import { AuditService } from '../../database/audit.service.js';
-import { validateReferences } from '../../database/references.js';
+import { Inject, Injectable } from '@nestjs/common';
 import { found } from '../../common/domain/domain-error.js';
 import { money, positive } from '../../common/domain/money.js';
-import { paged, pageArgs, dateRange } from '../../common/dto/query.dto.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import {
+  aggregateMetrics,
+  readDetail,
+  readPage,
+} from '../../common/query/read-model.js';
+import { AuditService } from '../../database/audit.service.js';
+import { PrismaService } from '../../database/prisma.service.js';
+import { validateReferences } from '../../database/references.js';
 import type { Actor } from '../auth/actor.js';
-import { CreateFuelDto, UpdateFuelDto, FuelQuery } from './fuel.dto.js';
+import { ExpenseAllocationService } from '../expenses/expense-allocation.service.js';
+import { ExpenseCategoryKey } from '../expenses/expenses.enums.js';
+import { ExpensesService } from '../expenses/expenses.service.js';
+import { CreateFuelDto, UpdateFuelDto } from './fuel.dto.js';
+import { FuelType } from './fuel.enums.js';
+import { fuelReadOptions, fuelWhere } from './fuel.read-model.js';
 @Injectable()
 export class FuelService {
   constructor(
@@ -18,22 +26,10 @@ export class FuelService {
     private readonly allocations: ExpenseAllocationService,
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
-  async list(a: Actor, q: FuelQuery) {
-    const where = {
-      companyId: a.companyId,
-      deletedAt: null,
-      truckId: q.truckId,
-      driverId: q.driverId,
-      tripId: q.tripId,
-      fuelType: q.fuelType,
-      state: q.state,
-      date: dateRange(q),
-    };
-    const [rows, total] = await Promise.all([
-      this.db.fuelTransaction.findMany({ where, ...pageArgs(q) }),
-      this.db.fuelTransaction.count({ where }),
-    ]);
-    return paged(rows, total, q);
+  list(a: Actor, q: ListQuery) {
+    return readPage(this.db.fuelTransaction, fuelWhere(a, q), q, {
+      ...fuelReadOptions,
+    });
   }
   async get(a: Actor, id: string) {
     return found(
@@ -56,7 +52,10 @@ export class FuelService {
         await tx.expenseCategory.findFirst({
           where: {
             companyId: a.companyId,
-            systemKey: d.fuelType === 'DEF' ? 'DEF' : 'FUEL',
+            systemKey:
+              d.fuelType === FuelType.DEF
+                ? ExpenseCategoryKey.DEF
+                : ExpenseCategoryKey.FUEL,
             active: true,
           },
         }),
@@ -74,7 +73,7 @@ export class FuelService {
         paidBy: d.paidBy,
         driverAdjustmentType: d.driverAdjustmentType,
         driverAdjustmentPercent: d.driverAdjustmentPercent,
-        description: `${d.fuelType ?? 'DIESEL'} purchase`,
+        description: `${d.fuelType ?? FuelType.DIESEL} purchase`,
       });
       const {
         paidBy: _,
@@ -132,7 +131,10 @@ export class FuelService {
         await tx.expenseCategory.findFirst({
           where: {
             companyId: a.companyId,
-            systemKey: next.fuelType === 'DEF' ? 'DEF' : 'FUEL',
+            systemKey:
+              next.fuelType === FuelType.DEF
+                ? ExpenseCategoryKey.DEF
+                : ExpenseCategoryKey.FUEL,
           },
         }),
         'Fuel category',
@@ -202,5 +204,26 @@ export class FuelService {
         data: { deletedAt: new Date(), deletedBy: a.id },
       });
     });
+  }
+
+  detail(a: Actor, id: string) {
+    return readDetail(
+      this.db.fuelTransaction,
+      { ...fuelWhere(a, new ListQuery()), id },
+      { ...fuelReadOptions },
+    );
+  }
+
+  async stats(a: Actor, q: ListQuery) {
+    const where = fuelWhere(a, q),
+      delegate = this.db.fuelTransaction;
+    const { totals } = aggregateMetrics(delegate, where);
+
+    const values = await totals(['totalAmount', 'gallons']);
+    return {
+      spend: values.totalAmount,
+      gallons: values.gallons,
+      pricePerGallon: values.totalAmount / (values.gallons || 1),
+    };
   }
 }

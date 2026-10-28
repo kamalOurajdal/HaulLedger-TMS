@@ -24,10 +24,10 @@ describe('PaymentsService HTTP ownership', () => {
       pageSize: 25,
     };
     const result = service.list(query);
-    http.expectNone((request) => request.url.endsWith('/workspace/payments'));
+    http.expectNone((request) => request.url.endsWith('/payments'));
     const next = vi.fn();
     result.subscribe(next);
-    const request = http.expectOne((request) => request.url.endsWith('/workspace/payments'));
+    const request = http.expectOne((request) => request.url.endsWith('/payments'));
     for (const [key, value] of Object.entries(query))
       expect(request.request.params.get(key)).toBe(String(value));
     const page = {
@@ -41,7 +41,7 @@ describe('PaymentsService HTTP ownership', () => {
     const service = TestBed.inject(PaymentsService);
     service.stats({ search: 'Acme', page: 3, pageSize: 10 }).subscribe();
     const request = TestBed.inject(HttpTestingController).expectOne((request) =>
-      request.url.endsWith('/workspace/payments/stats'),
+      request.url.endsWith('/payments/stats'),
     );
     expect(request.request.params.keys()).toEqual(['search']);
     request.flush({ total: 42 });
@@ -50,7 +50,7 @@ describe('PaymentsService HTTP ownership', () => {
     const next = vi.fn();
     TestBed.inject(PaymentsService).get('record-1').subscribe(next);
     const request = TestBed.inject(HttpTestingController).expectOne((request) =>
-      request.url.endsWith('/workspace/payments/record-1'),
+      request.url.endsWith('/payments/record-1'),
     );
     request.flush({
       data: { id: 'record-1', notes: null },

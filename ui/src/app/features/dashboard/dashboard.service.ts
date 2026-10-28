@@ -7,6 +7,6 @@ export class DashboardService {
   private readonly api = inject(ApiClient);
 
   overview() {
-    return this.api.get<ApiRecord>('workspace/dashboard');
+    return this.api.get<ApiRecord>('dashboard');
   }
 }

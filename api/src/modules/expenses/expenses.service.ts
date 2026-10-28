@@ -1,28 +1,34 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { found, invariant } from '../../common/domain/domain-error.js';
+import { money, percentOf, positive, sum } from '../../common/domain/money.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import {
+  aggregateMetrics,
+  readDetail,
+  readPage,
+} from '../../common/query/read-model.js';
+import { AuditService } from '../../database/audit.service.js';
 import {
   PrismaService,
   type Transaction,
 } from '../../database/prisma.service.js';
-import { AuditService } from '../../database/audit.service.js';
 import { validateReferences } from '../../database/references.js';
-import { ExpenseAllocationService } from './expense-allocation.service.js';
-import { found, invariant } from '../../common/domain/domain-error.js';
-import { positive, money, percentOf, sum } from '../../common/domain/money.js';
-import {
-  pageArgs,
-  paged,
-  dateRange,
-  PageQuery,
-} from '../../common/dto/query.dto.js';
 import type { Actor } from '../auth/actor.js';
+import { SettlementStatus } from '../settlements/settlements.enums.js';
+import { ExpenseAllocationService } from './expense-allocation.service.js';
 import {
-  CreateExpenseDto,
-  UpdateExpenseDto,
+  expenseCategoryReadOptions,
+  expenseCategoryWhere,
+} from './expense-categories.read-model.js';
+import {
   AllocateExpenseDto,
-  ExpenseQuery,
   CreateCategoryDto,
+  CreateExpenseDto,
   UpdateCategoryDto,
+  UpdateExpenseDto,
 } from './expenses.dto.js';
+import { AdjustmentStatus, AdjustmentType, PaidBy } from './expenses.enums.js';
+import { expenseReadOptions, expenseWhere } from './expenses.read-model.js';
 @Injectable()
 export class ExpensesService {
   constructor(
@@ -31,30 +37,10 @@ export class ExpensesService {
     @Inject(ExpenseAllocationService)
     private readonly allocations: ExpenseAllocationService,
   ) {}
-  async list(a: Actor, q: ExpenseQuery) {
-    const where = {
-      companyId: a.companyId,
-      deletedAt: null,
-      categoryId: q.categoryId,
-      loadId: q.loadId,
-      tripId: q.tripId,
-      driverId: q.driverId,
-      truckId: q.truckId,
-      paidBy: q.paidBy,
-      date: dateRange(q),
-      description: q.search
-        ? { contains: q.search, mode: 'insensitive' as const }
-        : undefined,
-    };
-    const [rows, total] = await Promise.all([
-      this.db.expense.findMany({
-        where,
-        ...pageArgs(q),
-        include: { category: true, vendor: true },
-      }),
-      this.db.expense.count({ where }),
-    ]);
-    return paged(rows, total, q);
+  list(a: Actor, q: ListQuery) {
+    return readPage(this.db.expense, expenseWhere(a, q), q, {
+      ...expenseReadOptions,
+    });
   }
   async get(a: Actor, id: string) {
     const expense = found(
@@ -107,7 +93,10 @@ export class ExpensesService {
     await this.adjustment(tx, a, expense.id, {
       ...d,
       driverAdjustmentType:
-        driverAdjustmentType ?? (d.paidBy === 'DRIVER' ? 'REIMBURSE' : 'NONE'),
+        driverAdjustmentType ??
+        (d.paidBy === PaidBy.DRIVER
+          ? AdjustmentType.REIMBURSE
+          : AdjustmentType.NONE),
       driverAdjustmentPercent,
     });
     if (expense.tripId && !expense.loadId)
@@ -216,7 +205,7 @@ export class ExpensesService {
       where: {
         companyId,
         expenseAdjustment: { expenseId, companyId },
-        settlement: { status: { not: 'VOID' } },
+        settlement: { status: { not: SettlementStatus.VOID } },
       },
     });
     invariant(
@@ -237,11 +226,11 @@ export class ExpensesService {
       driverAdjustmentPercent?: string;
     },
   ) {
-    const type = d.driverAdjustmentType ?? 'NONE';
-    if (type === 'NONE') {
+    const type = d.driverAdjustmentType ?? AdjustmentType.NONE;
+    if (type === AdjustmentType.NONE) {
       await tx.driverExpenseAdjustment.updateMany({
         where: { companyId: a.companyId, expenseId },
-        data: { type: 'NONE', amount: 0, percentage: 0 },
+        data: { type: AdjustmentType.NONE, amount: 0, percentage: 0 },
       });
       return;
     }
@@ -252,8 +241,8 @@ export class ExpensesService {
       422,
     );
     invariant(
-      (type === 'REIMBURSE' && d.paidBy === 'DRIVER') ||
-        (type === 'DEDUCT' && d.paidBy === 'COMPANY'),
+      (type === AdjustmentType.REIMBURSE && d.paidBy === PaidBy.DRIVER) ||
+        (type === AdjustmentType.DEDUCT && d.paidBy === PaidBy.COMPANY),
       'INVALID_ADJUSTMENT',
       'Driver-paid expenses may be reimbursed; company-paid expenses may be deducted.',
       422,
@@ -266,13 +255,16 @@ export class ExpensesService {
     );
     const percentage =
       d.driverAdjustmentPercent ??
-      (type === 'REIMBURSE'
+      (type === AdjustmentType.REIMBURSE
         ? driver.defaultReimbursementPercent
         : driver.defaultDeductionPercent
       ).toString();
     const values = {
       driverId: d.driverId,
-      type: type === 'REIMBURSE' ? ('REIMBURSE' as const) : ('DEDUCT' as const),
+      type:
+        type === AdjustmentType.REIMBURSE
+          ? AdjustmentType.REIMBURSE
+          : AdjustmentType.DEDUCT,
       percentage,
       amount: percentOf(d.amount, percentage),
     };
@@ -342,13 +334,13 @@ export class ExpensesService {
       return { updated: ids.length };
     });
   }
-  async categories(a: Actor, q: PageQuery) {
-    const where = { companyId: a.companyId };
-    const [rows, total] = await Promise.all([
-      this.db.expenseCategory.findMany({ where, ...pageArgs(q) }),
-      this.db.expenseCategory.count({ where }),
-    ]);
-    return paged(rows, total, q);
+  categories(a: Actor, q: ListQuery) {
+    return readPage(
+      this.db.expenseCategory,
+      expenseCategoryWhere(a, q),
+      q,
+      expenseCategoryReadOptions,
+    );
   }
   createCategory(a: Actor, d: CreateCategoryDto) {
     return this.db.transaction(async (tx) => {
@@ -395,5 +387,45 @@ export class ExpensesService {
         data: d,
       });
     });
+  }
+
+  detail(a: Actor, id: string) {
+    return readDetail(
+      this.db.expense,
+      { ...expenseWhere(a, new ListQuery()), id },
+      { ...expenseReadOptions },
+    );
+  }
+
+  async stats(a: Actor, q: ListQuery) {
+    const where = expenseWhere(a, q),
+      delegate = this.db.expense;
+    const { count, totals } = aggregateMetrics(delegate, where);
+
+    const [values, adjustments, missing] = await Promise.all([
+      totals(['amount']),
+      this.db.driverExpenseAdjustment.aggregate({
+        where: {
+          companyId: a.companyId,
+          status: { not: AdjustmentStatus.SETTLED },
+          type: { not: AdjustmentType.NONE },
+          expense: where,
+        },
+        _sum: { amount: true },
+      }),
+      count({ document_expense: { none: {} } }),
+    ]);
+    return {
+      total: values.amount,
+      adjustments: Number(adjustments._sum.amount ?? 0),
+      missing,
+    };
+  }
+  expenseCategoryDetail(a: Actor, id: string) {
+    return readDetail(
+      this.db.expenseCategory,
+      { ...expenseCategoryWhere(a, new ListQuery()), id },
+      expenseCategoryReadOptions,
+    );
   }
 }

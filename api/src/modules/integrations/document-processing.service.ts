@@ -1,12 +1,14 @@
 import {
-  Injectable,
   Inject,
+  Injectable,
   Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { PrismaService } from '../../database/prisma.service.js';
 import { found, invariant } from '../../common/domain/domain-error.js';
+import { isOneOf } from '../../common/domain/enum-values.js';
 import { decimal } from '../../common/domain/money.js';
+import { PrismaService } from '../../database/prisma.service.js';
+import { InboxStatus } from '../inbox/inbox.enums.js';
 import {
   DocumentExtractionProvider,
   type IntegrationContext,
@@ -32,7 +34,8 @@ export class DocumentProcessingService {
       'Inbox item',
     );
     invariant(
-      item.documentId && ['NEW', 'NEEDS_REVIEW'].includes(item.status),
+      item.documentId &&
+        isOneOf(item.status, [InboxStatus.NEW, InboxStatus.NEEDS_REVIEW]),
       'INVALID_STATE',
       'This inbox item cannot be extracted.',
     );
@@ -90,7 +93,7 @@ export class DocumentProcessingService {
       }
       return tx.inboxItem.update({
         where: { companyId_id: { companyId: context.companyId, id: inboxId } },
-        data: { status: 'NEEDS_REVIEW' },
+        data: { status: InboxStatus.NEEDS_REVIEW },
       });
     });
   }

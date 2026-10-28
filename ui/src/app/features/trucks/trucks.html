@@ -79,86 +79,85 @@
     @for (t of filtered(); track t.id) {
       <app-loading-content [loading]="loading()">
         <article
-        class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.75 [transition:border-color_0.2s,box-shadow_0.2s] [&:hover]:border-[#a8c2ac] [&:hover]:[box-shadow:0_6px_20px_#294f2d09] [&_>_p]:text-sm [&_>_p]:mt-1.25 [&_>_p]:mr-0 [&_>_p]:mb-5 [&_>_p]:ml-0 max-[480.01px]:p-5"
-      >
-        <div class="flex items-start justify-between mb-5">
-          <span
-            class="truck-icon large inline-flex items-center justify-center bg-[#f2f5f0] text-(--muted) [border-width:1px] border-solid border-[#e8ede5] rounded-[7px] w-8.25 h-8.75 shrink-0 [&_.pi]:text-sm [&.large]:size-11.5 [&.large_.pi]:text-[22px] in-[.app-dark]:bg-[#2b392a] in-[.app-dark]:text-[#a5bba1] in-[.app-dark]:border-[#394b35]"
-          >
-            <i aria-hidden="true" class="pi pi-truck"> </i>
-          </span>
-          <div
-            class="inline-flex flex-nowrap items-center gap-2 shrink-0 [&_app-status]:inline-flex"
-          >
-            <app-status [value]="t.status" />
-            <button
-              pButton
-              size="small"
-              severity="secondary"
-              variant="text"
-              [attr.aria-label]="'Edit ' + t.unitNumber"
-              (click)="a.open('Edit Truck', t.id)"
+          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.75 [transition:border-color_0.2s,box-shadow_0.2s] [&:hover]:border-[#a8c2ac] [&:hover]:[box-shadow:0_6px_20px_#294f2d09] [&_>_p]:text-sm [&_>_p]:mt-1.25 [&_>_p]:mr-0 [&_>_p]:mb-5 [&_>_p]:ml-0 max-[480.01px]:p-5"
+        >
+          <div class="flex items-start justify-between mb-5">
+            <span
+              class="truck-icon large inline-flex items-center justify-center bg-[#f2f5f0] text-(--muted) [border-width:1px] border-solid border-[#e8ede5] rounded-[7px] w-8.25 h-8.75 shrink-0 [&_.pi]:text-sm [&.large]:size-11.5 [&.large_.pi]:text-[22px] in-[.app-dark]:bg-[#2b392a] in-[.app-dark]:text-[#a5bba1] in-[.app-dark]:border-[#394b35]"
             >
-              <i class="pi pi-pencil" aria-hidden="true"></i>
-            </button>
-          </div>
-        </div>
-        <a class="block" [routerLink]="'/trucks/' + t.id">
-          <div
-            class="flex items-center justify-between [&_h2]:text-[20px] [&_>_.pi]:text-(--muted) [&_>_.pi]:text-sm"
-          >
-            <h2>{{ t.unitNumber }}</h2>
-            <i aria-hidden="true" class="pi pi-arrow-up-right"> </i>
-          </div>
-          <p class="muted">{{ t.model }}</p>
-          <div
-            class="flex flex-wrap gap-3.75 text-xs text-(--muted) py-4 [&_span]:flex [&_span]:gap-1.5 [&_span]:items-center [&_.pi]:text-xs"
-          >
-            <span> <i aria-hidden="true" class="pi pi-user"> </i>{{ t.driver }}</span>
-            <span>
-              <i aria-hidden="true" class="pi pi-map-marker"> </i>{{ t.currentLocation }}</span
+              <i aria-hidden="true" class="pi pi-truck"> </i>
+            </span>
+            <div
+              class="inline-flex flex-nowrap items-center gap-2 shrink-0 [&_app-status]:inline-flex"
             >
-          </div>
-          <div
-            class="truck-metrics grid grid-cols-3 gap-[22px_10px] pt-5 pr-0 pb-5 pl-0 [border-top-width:1px] [border-top-style:solid] border-t-(--border) [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mb-1.25 [&_strong]:text-[18px] [&_strong]:[letter-spacing:-0.4px] [&_strong]:font-[550] max-[760.01px]:[&_strong]:text-[20px] max-[480.01px]:gap-[20px_9px] max-[480.01px]:[&_strong]:text-[17px] max-[480.01px]:[&_small]:text-xs"
-          >
-            <div>
-              <small>Revenue</small>
-              <strong>{{ t.revenue | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
-            </div>
-            <div>
-              <small>Expenses</small>
-              <strong>{{ t.expenses | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
-            </div>
-            <div>
-              <small>Profit this month</small>
-              <strong class="positive">{{
-                t.profit | currency: 'USD' : 'symbol' : '1.0-0'
-              }}</strong>
-            </div>
-            <div>
-              <small>Miles</small>
-              <strong>{{ t.miles | number }}</strong>
-            </div>
-            <div>
-              <small>Fuel economy</small>
-              <strong>{{ t.averageMpg }} MPG</strong>
-            </div>
-            <div>
-              <small>Cost / mile</small>
-              <strong>{{ (t.miles ? t.expenses / t.miles : 0) | currency }}</strong>
+              <app-status [value]="t.status" />
+              <button
+                pButton
+                size="small"
+                severity="secondary"
+                variant="text"
+                [attr.aria-label]="'Edit ' + t.unitNumber"
+                (click)="a.open('Edit Truck', t.id)"
+              >
+                <i class="pi pi-pencil" aria-hidden="true"></i>
+              </button>
             </div>
           </div>
-          <div
-            class="truck-maintenance [border-top-width:1px] [border-top-style:solid] border-t-(--border) pt-4.5 flex items-center gap-1.75 text-xs text-(--muted) [&_strong]:ml-auto [&_strong]:text-(--text)"
-          >
-            <i aria-hidden="true" class="pi pi-gauge"> </i> Odometer
-            <strong>{{ t.odometer | number }} mi</strong>
-          </div>
-        </a>
-      </article>
+          <a class="block" [routerLink]="'/trucks/' + t.id">
+            <div
+              class="flex items-center justify-between [&_h2]:text-[20px] [&_>_.pi]:text-(--muted) [&_>_.pi]:text-sm"
+            >
+              <h2>{{ t.unitNumber }}</h2>
+              <i aria-hidden="true" class="pi pi-arrow-up-right"> </i>
+            </div>
+            <p class="muted">{{ t.model }}</p>
+            <div
+              class="flex flex-wrap gap-3.75 text-xs text-(--muted) py-4 [&_span]:flex [&_span]:gap-1.5 [&_span]:items-center [&_.pi]:text-xs"
+            >
+              <span> <i aria-hidden="true" class="pi pi-user"> </i>{{ t.driver }}</span>
+              <span>
+                <i aria-hidden="true" class="pi pi-map-marker"> </i>{{ t.currentLocation }}</span
+              >
+            </div>
+            <div
+              class="truck-metrics grid grid-cols-3 gap-[22px_10px] pt-5 pr-0 pb-5 pl-0 [border-top-width:1px] [border-top-style:solid] border-t-(--border) [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mb-1.25 [&_strong]:text-[18px] [&_strong]:[letter-spacing:-0.4px] [&_strong]:font-[550] max-[760.01px]:[&_strong]:text-[20px] max-[480.01px]:gap-[20px_9px] max-[480.01px]:[&_strong]:text-[17px] max-[480.01px]:[&_small]:text-xs"
+            >
+              <div>
+                <small>Revenue</small>
+                <strong>{{ t.revenue | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
+              </div>
+              <div>
+                <small>Expenses</small>
+                <strong>{{ t.expenses | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
+              </div>
+              <div>
+                <small>Profit this month</small>
+                <strong class="positive">{{
+                  t.profit | currency: 'USD' : 'symbol' : '1.0-0'
+                }}</strong>
+              </div>
+              <div>
+                <small>Miles</small>
+                <strong>{{ t.miles | number }}</strong>
+              </div>
+              <div>
+                <small>Fuel economy</small>
+                <strong>{{ t.averageMpg }} MPG</strong>
+              </div>
+              <div>
+                <small>Cost / mile</small>
+                <strong>{{ (t.miles ? t.expenses / t.miles : 0) | currency }}</strong>
+              </div>
+            </div>
+            <div
+              class="truck-maintenance [border-top-width:1px] [border-top-style:solid] border-t-(--border) pt-4.5 flex items-center gap-1.75 text-xs text-(--muted) [&_strong]:ml-auto [&_strong]:text-(--text)"
+            >
+              <i aria-hidden="true" class="pi pi-gauge"> </i> Odometer
+              <strong>{{ t.odometer | number }} mi</strong>
+            </div>
+          </a>
+        </article>
       </app-loading-content>
-     
     } @empty {
       <app-empty title="No trucks found" />
     }

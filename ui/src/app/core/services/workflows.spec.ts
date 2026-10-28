@@ -1,3 +1,4 @@
+import { EquipmentType } from '../../features/trailers/trailers.models';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { defer, firstValueFrom, of } from 'rxjs';
@@ -56,7 +57,7 @@ describe('connected frontend workflows', () => {
       loads.createLoad({
         customerId: 'customer-1',
         rate: '2500.00',
-        equipmentRequired: 'DRY_VAN',
+        equipmentRequired: EquipmentType.DRY_VAN,
         stops: [
           { type: LoadStopType.PICKUP, city: 'Chicago', state: 'IL' },
           { type: LoadStopType.DELIVERY, city: 'Detroit', state: 'MI' },

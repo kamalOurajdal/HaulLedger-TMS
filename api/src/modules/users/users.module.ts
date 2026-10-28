@@ -1,28 +1,29 @@
 import {
-  Module,
-  Injectable,
-  Inject,
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
+  Controller,
+  Delete,
+  Get,
+  Inject,
+  Injectable,
+  Module,
   Param,
   ParseUUIDPipe,
+  Patch,
+  Post,
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags, PartialType } from '@nestjs/swagger';
-import { Text, Email, Bool, Choice } from '../../common/dto/fields.js';
-import { Role } from '../../generated/prisma/enums.js';
-import { PrismaService } from '../../database/prisma.service.js';
 import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
-import type { Actor } from '../auth/actor.js';
 import { found, invariant } from '../../common/domain/domain-error.js';
+import { Bool, Choice, Email, Text } from '../../common/dto/fields.js';
 import { PageQuery, pageArgs, paged } from '../../common/dto/query.dto.js';
+import { PrismaService } from '../../database/prisma.service.js';
+import { Role } from '../auth/auth.enums.js';
+
+import type { Actor } from '../auth/actor.js';
 export class CreateUserDto {
   @Text() firstName: string;
   @Text() lastName: string;
@@ -67,7 +68,7 @@ class UsersService {
   }
   create(a: Actor, d: CreateUserDto) {
     invariant(
-      a.role === 'OWNER' || d.role !== 'OWNER',
+      a.role === Role.OWNER || d.role !== Role.OWNER,
       'FORBIDDEN',
       'Only an owner can create another owner.',
       403,
@@ -84,19 +85,20 @@ class UsersService {
         'User',
       );
       invariant(
-        a.role === 'OWNER' || (old.role !== 'OWNER' && d.role !== 'OWNER'),
+        a.role === Role.OWNER ||
+          (old.role !== Role.OWNER && d.role !== Role.OWNER),
         'FORBIDDEN',
         'Only owners may change an owner.',
         403,
       );
       if (
-        old.role === 'OWNER' &&
+        old.role === Role.OWNER &&
         old.active &&
-        (d.active === false || (d.role && d.role !== 'OWNER'))
+        (d.active === false || (d.role && d.role !== Role.OWNER))
       )
         invariant(
           (await tx.user.count({
-            where: { companyId: a.companyId, role: 'OWNER', active: true },
+            where: { companyId: a.companyId, role: Role.OWNER, active: true },
           })) > 1,
           'LAST_OWNER',
           'A company must retain an active owner.',

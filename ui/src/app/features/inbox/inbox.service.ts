@@ -8,15 +8,15 @@ import { InboxItem } from './inbox.models';
 export class InboxService {
   private readonly api = inject(ApiClient);
   list(query: Record<string, unknown> = {}): Observable<Page<InboxItem>> {
-    return this.api.get<Page<InboxItem>>('workspace/inbox', query);
+    return this.api.get<Page<InboxItem>>('inbox', query);
   }
   stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
     const { page, pageSize, ...filters } = query;
-    return this.api.get<Record<string, number>>('workspace/inbox/stats', filters);
+    return this.api.get<Record<string, number>>('inbox/stats', filters);
   }
   get(id: string): Observable<InboxItem & { financials: Record<string, ApiRecord> }> {
     return this.api
-      .get<{ data: InboxItem; financials: Record<string, ApiRecord> }>('workspace/inbox/' + id)
+      .get<{ data: InboxItem; financials: Record<string, ApiRecord> }>('inbox/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
 

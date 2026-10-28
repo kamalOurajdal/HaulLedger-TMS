@@ -8,15 +8,15 @@ import { CreateFuelInput, FuelTransaction, UpdateFuelInput } from './fuel.models
 export class FuelService {
   private readonly api = inject(ApiClient);
   list(query: Record<string, unknown> = {}): Observable<Page<FuelTransaction>> {
-    return this.api.get<Page<FuelTransaction>>('workspace/fuel', query);
+    return this.api.get<Page<FuelTransaction>>('fuel', query);
   }
   stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
     const { page, pageSize, ...filters } = query;
-    return this.api.get<Record<string, number>>('workspace/fuel/stats', filters);
+    return this.api.get<Record<string, number>>('fuel/stats', filters);
   }
   get(id: string): Observable<FuelTransaction & { financials: Record<string, ApiRecord> }> {
     return this.api
-      .get<{ data: FuelTransaction; financials: Record<string, ApiRecord> }>('workspace/fuel/' + id)
+      .get<{ data: FuelTransaction; financials: Record<string, ApiRecord> }>('fuel/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
 

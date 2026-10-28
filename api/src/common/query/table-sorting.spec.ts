@@ -1,25 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
-import { WorkspaceQuery, WorkspaceReadService } from './workspace.module.js';
-import { workspaceSort } from './table-sorting.js';
-import { ApiValidationPipe } from '../../common/dto/validation.pipe.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
-import type { Actor } from '../auth/actor.js';
-import type { PrismaService } from '../../database/prisma.service.js';
-import type { ProfitabilityService } from '../profitability/profitability.service.js';
+import {
+  featureService,
+  featureSort,
+} from '../../../test/feature-read-fixtures.js';
+import type { Actor } from '../../modules/auth/actor.js';
+import { PageQuery } from '../dto/query.dto.js';
+import { ApiValidationPipe } from '../dto/validation.pipe.js';
+import { ListQuery } from './list-query.dto.js';
 
 const actor = { companyId: 'company-1' } as Actor;
-const query = (value: Partial<WorkspaceQuery>) =>
-  Object.assign(new WorkspaceQuery(), value);
-const createService = (delegates: Record<string, unknown>) => {
-  const service = new WorkspaceReadService(
-    delegates as unknown as PrismaService,
-    {} as ProfitabilityService,
-  );
-  vi.spyOn(service as any, 'financials').mockResolvedValue({});
+const query = (value: Partial<ListQuery>) =>
+  Object.assign(new ListQuery(), value);
+const createService = (name: string, delegates: Record<string, unknown>) => {
+  const service = featureService(name, delegates);
+  if ('financials' in service)
+    vi.spyOn(service, 'financials').mockResolvedValue({});
   return service;
 };
 
-describe('workspace sorting', () => {
+describe('feature sorting', () => {
   it('validates column sorting without loosening other API query validation', async () => {
     const pipe = new ApiValidationPipe();
     const result = await pipe.transform(
@@ -30,7 +29,7 @@ describe('workspace sorting', () => {
         pageSize: '20',
         columnFilters: '[]',
       },
-      { type: 'query', metatype: WorkspaceQuery },
+      { type: 'query', metatype: ListQuery },
     );
     expect(result).toMatchObject({
       sortBy: 'amount',
@@ -47,7 +46,7 @@ describe('workspace sorting', () => {
     await expect(
       pipe.transform(
         { sortOrder: 'drop table' },
-        { type: 'query', metatype: WorkspaceQuery },
+        { type: 'query', metatype: ListQuery },
       ),
     ).rejects.toThrow();
     for (const column of [
@@ -56,9 +55,7 @@ describe('workspace sorting', () => {
       'company.password',
       'vendor.password',
     ])
-      expect(() => workspaceSort('expenses', column)).toThrow(
-        'Unsupported sort',
-      );
+      expect(() => featureSort('expenses', column)).toThrow('Unsupported sort');
   });
 
   it('sorts numeric amounts across multiple pages, preserves filters, and breaks ties by id', async () => {
@@ -83,21 +80,20 @@ describe('workspace sorting', () => {
       }),
       count: vi.fn().mockResolvedValue(25),
     };
-    const service = createService({ expense });
+    const service = createService('expenses', { expense });
     const pages = await Promise.all(
       [1, 2, 3].map((page) =>
-        service.page(
+        service.list(
           actor,
-          'expenses',
           query({ page, sortBy: 'amount', sortOrder: 'asc', loadId: 'load-1' }),
         ),
       ),
     );
-    const result = pages.flatMap((page) => page.data);
-    expect(result.map((r) => Number(r.amount))).toEqual(
-      [...records.map((r) => Number(r.amount))].sort((a, b) => a - b),
+    const result = pages.flatMap((page: any) => page.data);
+    expect(result.map((r: any) => Number(r.amount))).toEqual(
+      [...records.map((r: any) => Number(r.amount))].sort((a, b) => a - b),
     );
-    expect(new Set(result.map((r) => r.id)).size).toBe(25);
+    expect(new Set(result.map((r: any) => r.id)).size).toBe(25);
     expect(pages[2].meta).toMatchObject({ total: 25, totalPages: 3 });
   });
 
@@ -106,9 +102,8 @@ describe('workspace sorting', () => {
       findMany: vi.fn().mockResolvedValue([]),
       count: vi.fn().mockResolvedValue(0),
     };
-    await createService({ expense }).page(
+    await createService('expenses', { expense }).list(
       actor,
-      'expenses',
       query({ sortBy: 'vendor', sortOrder: 'desc' }),
     );
     expect(expense.findMany).toHaveBeenCalledWith(
@@ -141,12 +136,11 @@ describe('workspace sorting', () => {
         },
       ]),
     };
-    const result = await createService({ invoice }).page(
+    const result = await createService('invoices', { invoice }).list(
       actor,
-      'invoices',
       query({ page: 2, pageSize: 1, sortBy: 'balance', sortOrder: 'asc' }),
     );
-    expect(result.data.map((r) => r.id)).toEqual(['b']);
+    expect(result.data.map((r: any) => r.id)).toEqual(['b']);
     expect(result.meta.total).toBe(3);
     expect(invoice.findMany.mock.calls[0][0]).not.toHaveProperty('take');
   });
@@ -167,10 +161,14 @@ describe('workspace sorting', () => {
       },
     ];
     expect(
-      workspaceSort('loads', 'origin', 'asc').sort!(records).map((r) => r.id),
+      featureSort('loads', 'origin', 'asc').sort!(records).map(
+        (r: any) => r.id,
+      ),
     ).toEqual(['b', 'a', 'z']);
     expect(
-      workspaceSort('loads', 'origin', 'desc').sort!(records).map((r) => r.id),
+      featureSort('loads', 'origin', 'desc').sort!(records).map(
+        (r: any) => r.id,
+      ),
     ).toEqual(['a', 'b', 'z']);
   });
 
@@ -179,9 +177,8 @@ describe('workspace sorting', () => {
       findMany: vi.fn().mockResolvedValue([]),
       count: vi.fn().mockResolvedValue(0),
     };
-    await createService({ payment }).page(
+    await createService('payments', { payment }).list(
       actor,
-      'payments',
       query({ invoiceId: 'invoice-1', sortBy: 'paymentDate' }),
     );
     expect(payment.findMany).toHaveBeenCalledWith(
@@ -201,9 +198,8 @@ describe('workspace sorting', () => {
       findMany: vi.fn().mockResolvedValue([]),
       count: vi.fn().mockResolvedValue(0),
     };
-    await createService({ expense }).page(
+    await createService('expenses', { expense }).list(
       actor,
-      'expenses',
       query({
         sortBy: 'amount',
         columnFilters: JSON.stringify([
@@ -225,9 +221,9 @@ describe('workspace sorting', () => {
           { id: 'third' },
         ]),
     };
-    const service = createService({ trip });
+    const service = createService('trips', { trip });
     vi.mocked((service as any).financials).mockImplementation(
-      async (_actor: unknown, _name: unknown, rows: any[]) =>
+      async (_actor: unknown, rows: any[]) =>
         Object.fromEntries(
           rows.map((row) => [
             'trip:' + row.id,
@@ -243,12 +239,11 @@ describe('workspace sorting', () => {
           ]),
         ),
     );
-    const result = await service.page(
+    const result = await service.list(
       actor,
-      'trips',
       query({ sortBy: 'report.costs', sortOrder: 'asc', pageSize: 1, page: 2 }),
     );
-    expect(result.data.map((r) => r.id)).toEqual(['third']);
+    expect(result.data.map((r: any) => r.id)).toEqual(['third']);
     expect(result.meta.total).toBe(3);
   });
 });

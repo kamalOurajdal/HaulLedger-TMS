@@ -1,35 +1,37 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { ValidateNested, IsOptional } from 'class-validator';
-import { CreateTruckDto, CreateDriverDto } from '../fleet/fleet.dto.js';
 import {
-  Module,
-  Injectable,
-  Inject,
+  Body,
   Controller,
   Get,
+  Inject,
+  Injectable,
+  Module,
   Patch,
   Post,
-  Body,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsOptional, ValidateNested } from 'class-validator';
 import {
-  Text,
-  Email,
-  DecimalInput,
-  Choice,
-  Integer,
-  DateInput,
-  Bool,
-} from '../../common/dto/fields.js';
-import { AllocationMethod } from '../../generated/prisma/enums.js';
-import { PrismaService } from '../../database/prisma.service.js';
-import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
-import type { Actor } from '../auth/actor.js';
 import { found, invariant } from '../../common/domain/domain-error.js';
+import { isOneOf } from '../../common/domain/enum-values.js';
+import {
+  Bool,
+  Choice,
+  DateInput,
+  DecimalInput,
+  Email,
+  Integer,
+  Text,
+} from '../../common/dto/fields.js';
+import { PrismaService } from '../../database/prisma.service.js';
+import { AllocationMethod } from '../expenses/expenses.enums.js';
+import { PayMethod } from '../fleet/fleet.enums.js';
+
+import type { Actor } from '../auth/actor.js';
+import { CreateDriverDto, CreateTruckDto } from '../fleet/fleet.dto.js';
 export class UpdateCompanyDto {
   @Text(false) name?: string;
   @Text(false) address?: string;
@@ -111,7 +113,7 @@ class CompaniesService {
         for (const value of [
           d.driver.defaultDeductionPercent,
           d.driver.defaultReimbursementPercent,
-          d.driver.defaultPayMethod === 'PERCENTAGE'
+          d.driver.defaultPayMethod === PayMethod.PERCENTAGE
             ? d.driver.defaultPayRate
             : undefined,
         ])
@@ -134,9 +136,16 @@ class CompaniesService {
           'User linking is available in driver settings.',
           422,
         );
-        invariant(!d.driver!.perDiemConfig, "VALIDATION_ERROR", "Configure per diem in Driver settings after onboarding.", 422);
+        invariant(
+          !d.driver!.perDiemConfig,
+          'VALIDATION_ERROR',
+          'Configure per diem in Driver settings after onboarding.',
+          422,
+        );
         const { perDiemConfig, ...driverData } = d.driver!;
-        await tx.driver.create({ data: { ...driverData, companyId: a.companyId } });
+        await tx.driver.create({
+          data: { ...driverData, companyId: a.companyId },
+        });
       }
       const settings = [0, 3].includes(d.step) ? (d.company ?? {}) : {};
       for (const value of [
@@ -179,7 +188,10 @@ class CompaniesService {
     }
     invariant(
       !d.defaultAllocationMethod ||
-        !['MANUAL', 'NONE'].includes(d.defaultAllocationMethod),
+        !isOneOf(d.defaultAllocationMethod, [
+          AllocationMethod.MANUAL,
+          AllocationMethod.NONE,
+        ]),
       'VALIDATION_ERROR',
       'The company default must be an automatic allocation method.',
       422,

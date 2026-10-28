@@ -1,53 +1,38 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { PrismaService } from '../../database/prisma.service.js';
-import { SequenceService } from '../../database/sequence.service.js';
-import { AuditService } from '../../database/audit.service.js';
-import { validateReferences } from '../../database/references.js';
+import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
-import { positive } from '../../common/domain/money.js';
+import { isOneOf } from '../../common/domain/enum-values.js';
+import { decimal, positive } from '../../common/domain/money.js';
 import { validateCommercialStops } from '../../common/domain/route.js';
-import { pageArgs, paged, dateRange } from '../../common/dto/query.dto.js';
-import type { Actor } from '../auth/actor.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
 import {
-  CreateLoadDto,
-  UpdateLoadDto,
-  LoadQuery,
-  LoadStopDto,
-} from './loads.dto.js';
+  aggregateMetrics,
+  readDetail,
+  readPage,
+  type RecordRow,
+} from '../../common/query/read-model.js';
+import { AuditService } from '../../database/audit.service.js';
+import { PrismaService } from '../../database/prisma.service.js';
+import { validateReferences } from '../../database/references.js';
+import { SequenceService } from '../../database/sequence.service.js';
+import type { Actor } from '../auth/actor.js';
+import { ProfitabilityService } from '../profitability/profitability.service.js';
+import { CreateLoadDto, LoadStopDto, UpdateLoadDto } from './loads.dto.js';
+import { LoadStatus } from './loads.enums.js';
+import { loadReadOptions, loadWhere } from './loads.read-model.js';
 @Injectable()
 export class LoadsService {
   constructor(
     @Inject(PrismaService) private readonly db: PrismaService,
     @Inject(SequenceService) private readonly numbers: SequenceService,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(ProfitabilityService)
+    private readonly profits: ProfitabilityService,
   ) {}
-  async list(a: Actor, q: LoadQuery) {
-    const where = {
-      companyId: a.companyId,
-      deletedAt: null,
-      status: q.status,
-      customerId: q.customerId,
-      createdAt: dateRange(q),
-      loadNumber: q.search
-        ? { contains: q.search, mode: 'insensitive' as const }
-        : undefined,
-    };
-    const [rows, total] = await Promise.all([
-      this.db.load.findMany({
-        where,
-        ...pageArgs(q),
-        include: {
-          customer: true,
-          loadStop_load: { orderBy: { sequence: 'asc' } },
-        },
-      }),
-      this.db.load.count({ where }),
-    ]);
-    return paged(
-      rows.map((row) => this.map(row)),
-      total,
-      q,
-    );
+  list(a: Actor, q: ListQuery) {
+    return readPage(this.db.load, loadWhere(a, q), q, {
+      ...loadReadOptions,
+      financials: (rows: RecordRow[]) => this.financials(a, rows),
+    });
   }
 
   async get(a: Actor, id: string) {
@@ -79,7 +64,7 @@ export class LoadsService {
       const load = await tx.load.create({
         data: {
           ...values,
-          status: input.status ?? 'DRAFT',
+          status: input.status ?? LoadStatus.DRAFT,
           companyId: a.companyId,
           loadNumber: await this.numbers.next(tx, a.companyId, 'load'),
         },
@@ -109,7 +94,7 @@ export class LoadsService {
         'Load',
       );
       invariant(
-        ['DRAFT', 'AVAILABLE'].includes(old.status),
+        isOneOf(old.status, [LoadStatus.DRAFT, LoadStatus.AVAILABLE]),
         'INVALID_STATE',
         'Only undispatched draft or available loads can be edited.',
       );
@@ -124,7 +109,11 @@ export class LoadsService {
       if (input.stops) validateCommercialStops(input.stops);
       invariant(
         !input.status ||
-          ['DRAFT', 'AVAILABLE', 'CANCELLED'].includes(input.status),
+          isOneOf(input.status, [
+            LoadStatus.DRAFT,
+            LoadStatus.AVAILABLE,
+            LoadStatus.CANCELLED,
+          ]),
         'INVALID_STATE',
         'Use dispatch and billing workflows to advance load status.',
       );
@@ -159,7 +148,11 @@ export class LoadsService {
         'Load',
       );
       invariant(
-        ['DRAFT', 'AVAILABLE', 'CANCELLED'].includes(load.status),
+        isOneOf(load.status, [
+          LoadStatus.DRAFT,
+          LoadStatus.AVAILABLE,
+          LoadStatus.CANCELLED,
+        ]),
         'INVALID_STATE',
         'Only unused loads can be archived.',
       );
@@ -183,12 +176,13 @@ export class LoadsService {
     positive(input.rate, 'Rate');
     validateCommercialStops(input.stops);
     invariant(
-      !input.status || ['DRAFT', 'AVAILABLE'].includes(input.status),
+      !input.status ||
+        isOneOf(input.status, [LoadStatus.DRAFT, LoadStatus.AVAILABLE]),
       'INVALID_STATE',
       'New loads must be draft or available.',
     );
   }
-  
+
   private stopRows(companyId: string, loadId: string, stops: LoadStopDto[]) {
     return stops.map((stop, index) => ({
       ...stop,
@@ -197,5 +191,80 @@ export class LoadsService {
       sequence: index + 1,
       state: stop.state.toUpperCase(),
     }));
+  }
+
+  private async financials(a: Actor, rows: RecordRow[]) {
+    const result: Record<string, unknown> = {};
+
+    const tripIds: string[] = rows.flatMap((r) =>
+      (r.tripLoad_load ?? []).map((link: RecordRow) => link.tripId),
+    );
+    for (const summary of await this.profits.trips(a, [...new Set(tripIds)])) {
+      result['trip:' + summary.tripId] = summary;
+      for (const load of summary.loadProfits)
+        result['load:' + load.loadId] = load;
+    }
+
+    const unassigned = rows.filter((r) => !result['load:' + r.id]);
+    const expenses = await this.db.expense.groupBy({
+      by: ['loadId'],
+      where: {
+        companyId: a.companyId,
+        deletedAt: null,
+        loadId: { in: unassigned.map((r) => r.id) },
+      },
+      _sum: { amount: true },
+    });
+    for (const row of unassigned) {
+      const costs =
+          expenses.find((e) => e.loadId === row.id)?._sum.amount ?? decimal(0),
+        revenue =
+          row.status === LoadStatus.CANCELLED ? decimal(0) : decimal(row.rate);
+      result['load:' + row.id] = {
+        revenue,
+        expenses: costs,
+        costs,
+        profit: revenue.minus(costs),
+      };
+    }
+
+    return result;
+  }
+
+  detail(a: Actor, id: string) {
+    return readDetail(
+      this.db.load,
+      { ...loadWhere(a, new ListQuery()), id },
+      {
+        ...loadReadOptions,
+        financials: (rows: RecordRow[]) => this.financials(a, rows),
+      },
+    );
+  }
+
+  async stats(a: Actor, q: ListQuery) {
+    const where = loadWhere(a, q),
+      delegate = this.db.load;
+    const { count, totals } = aggregateMetrics(delegate, where);
+
+    const [values, active, delivered] = await Promise.all([
+      totals(['rate', 'estimatedRouteMiles']),
+      count({
+        status: {
+          in: [
+            LoadStatus.DISPATCHED,
+            LoadStatus.PICKED_UP,
+            LoadStatus.IN_TRANSIT,
+          ],
+        },
+      }),
+      count({ status: LoadStatus.DELIVERED }),
+    ]);
+    return {
+      active,
+      delivered,
+      revenue: values.rate,
+      rpm: values.rate / (values.estimatedRouteMiles || 1),
+    };
   }
 }

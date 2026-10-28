@@ -13,20 +13,18 @@ import {
 export class MaintenanceService {
   private readonly api = inject(ApiClient);
   list(query: Record<string, unknown> = {}): Observable<Page<MaintenanceRecord>> {
-    return this.api.get<Page<MaintenanceRecord>>('workspace/maintenance', query);
+    return this.api.get<Page<MaintenanceRecord>>('maintenance', query);
   }
   schedules(query: Record<string, unknown> = {}): Observable<Page<MaintenanceSchedule>> {
-    return this.api.get<Page<MaintenanceSchedule>>('workspace/maintenance-schedules', query);
+    return this.api.get<Page<MaintenanceSchedule>>('maintenance-schedules', query);
   }
   stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
     const { page, pageSize, ...filters } = query;
-    return this.api.get<Record<string, number>>('workspace/maintenance/stats', filters);
+    return this.api.get<Record<string, number>>('maintenance/stats', filters);
   }
   get(id: string): Observable<MaintenanceRecord & { financials: Record<string, ApiRecord> }> {
     return this.api
-      .get<{ data: MaintenanceRecord; financials: Record<string, ApiRecord> }>(
-        'workspace/maintenance/' + id,
-      )
+      .get<{ data: MaintenanceRecord; financials: Record<string, ApiRecord> }>('maintenance/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
 

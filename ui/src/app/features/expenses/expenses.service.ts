@@ -13,15 +13,15 @@ import {
 export class ExpensesService {
   private readonly api = inject(ApiClient);
   list(query: Record<string, unknown> = {}): Observable<Page<Expense>> {
-    return this.api.get<Page<Expense>>('workspace/expenses', query);
+    return this.api.get<Page<Expense>>('expenses', query);
   }
   stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
     const { page, pageSize, ...filters } = query;
-    return this.api.get<Record<string, number>>('workspace/expenses/stats', filters);
+    return this.api.get<Record<string, number>>('expenses/stats', filters);
   }
   get(id: string): Observable<Expense & { financials: Record<string, ApiRecord> }> {
     return this.api
-      .get<{ data: Expense; financials: Record<string, ApiRecord> }>('workspace/expenses/' + id)
+      .get<{ data: Expense; financials: Record<string, ApiRecord> }>('expenses/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
 

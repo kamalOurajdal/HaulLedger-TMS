@@ -1,23 +1,33 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { PrismaService } from '../../database/prisma.service.js';
-import { ExpensesService } from '../expenses/expenses.service.js';
-import { AuditService } from '../../database/audit.service.js';
-import { validateReferences } from '../../database/references.js';
+import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
+import { EntityStatus } from '../../common/domain/entity-status.js';
 import { positive } from '../../common/domain/money.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
 import {
-  PageQuery,
-  paged,
-  pageArgs,
-  dateRange,
-} from '../../common/dto/query.dto.js';
+  aggregateMetrics,
+  readDetail,
+  readPage,
+} from '../../common/query/read-model.js';
+import { AuditService } from '../../database/audit.service.js';
+import { PrismaService } from '../../database/prisma.service.js';
+import { validateReferences } from '../../database/references.js';
 import type { Actor } from '../auth/actor.js';
+import { ExpenseCategoryKey } from '../expenses/expenses.enums.js';
+import { ExpensesService } from '../expenses/expenses.service.js';
+import {
+  maintenanceScheduleReadOptions,
+  maintenanceScheduleWhere,
+} from './maintenance-schedules.read-model.js';
 import {
   CreateMaintenanceDto,
-  UpdateMaintenanceDto,
   CreateScheduleDto,
+  UpdateMaintenanceDto,
   UpdateScheduleDto,
 } from './maintenance.dto.js';
+import {
+  maintenanceReadOptions,
+  maintenanceWhere,
+} from './maintenance.read-model.js';
 @Injectable()
 export class MaintenanceService {
   constructor(
@@ -25,18 +35,10 @@ export class MaintenanceService {
     @Inject(ExpensesService) private readonly expenses: ExpensesService,
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
-  async list(a: Actor, q: PageQuery) {
-    const where = {
-      companyId: a.companyId,
-      deletedAt: null,
-      truckId: q.truckId,
-      serviceDate: dateRange(q),
-    };
-    const [rows, total] = await Promise.all([
-      this.db.maintenanceRecord.findMany({ where, ...pageArgs(q) }),
-      this.db.maintenanceRecord.count({ where }),
-    ]);
-    return paged(rows, total, q);
+  list(a: Actor, q: ListQuery) {
+    return readPage(this.db.maintenanceRecord, maintenanceWhere(a, q), q, {
+      ...maintenanceReadOptions,
+    });
   }
   async get(a: Actor, id: string) {
     return found(
@@ -56,7 +58,7 @@ export class MaintenanceService {
         await tx.expenseCategory.findFirst({
           where: {
             companyId: a.companyId,
-            systemKey: 'MAINTENANCE',
+            systemKey: ExpenseCategoryKey.MAINTENANCE,
             active: true,
           },
         }),
@@ -171,13 +173,13 @@ export class MaintenanceService {
       });
     });
   }
-  async schedules(a: Actor, q: PageQuery) {
-    const where = { companyId: a.companyId, truckId: q.truckId };
-    const [rows, total] = await Promise.all([
-      this.db.maintenanceSchedule.findMany({ where, ...pageArgs(q) }),
-      this.db.maintenanceSchedule.count({ where }),
-    ]);
-    return paged(rows, total, q);
+  schedules(a: Actor, q: ListQuery) {
+    return readPage(
+      this.db.maintenanceSchedule,
+      maintenanceScheduleWhere(a, q),
+      q,
+      maintenanceScheduleReadOptions,
+    );
   }
   createSchedule(a: Actor, d: CreateScheduleDto) {
     return this.db.transaction(async (tx) => {
@@ -216,6 +218,64 @@ export class MaintenanceService {
       'VALIDATION_ERROR',
       'Maintenance service requires exactly one truck or trailer.',
       422,
+    );
+  }
+
+  detail(a: Actor, id: string) {
+    return readDetail(
+      this.db.maintenanceRecord,
+      { ...maintenanceWhere(a, new ListQuery()), id },
+      { ...maintenanceReadOptions },
+    );
+  }
+
+  async stats(a: Actor, q: ListQuery) {
+    const where = maintenanceWhere(a, q),
+      delegate = this.db.maintenanceRecord;
+    const { count, totals } = aggregateMetrics(delegate, where);
+
+    const filtered = Object.keys(where).some(
+      (key) => !['companyId', 'deletedAt'].includes(key),
+    );
+    const [values, total, schedules] = await Promise.all([
+      totals(['cost']),
+      count(),
+      this.db.maintenanceSchedule.findMany({
+        where: {
+          companyId: a.companyId,
+          status: EntityStatus.ACTIVE,
+          ...(filtered
+            ? {
+                OR: [
+                  { truck: { maintenanceRecord_truck: { some: where } } },
+                  { trailer: { maintenanceRecord_trailer: { some: where } } },
+                ],
+              }
+            : {}),
+        },
+        select: {
+          nextDueDate: true,
+          nextDueMileage: true,
+          truck: { select: { odometer: true } },
+        },
+      }),
+    ]);
+    return {
+      cost: values.cost,
+      total,
+      due: schedules.filter(
+        (s) =>
+          (s.nextDueDate && s.nextDueDate.getTime() <= Date.now()) ||
+          (s.nextDueMileage &&
+            Number(s.truck?.odometer ?? 0) >= Number(s.nextDueMileage)),
+      ).length,
+    };
+  }
+  maintenanceScheduleDetail(a: Actor, id: string) {
+    return readDetail(
+      this.db.maintenanceSchedule,
+      { ...maintenanceScheduleWhere(a, new ListQuery()), id },
+      maintenanceScheduleReadOptions,
     );
   }
 }

@@ -1,13 +1,15 @@
 import { PartialType } from '@nestjs/swagger';
+import { EntityStatus } from '../../common/domain/entity-status.js';
 import {
-  Text,
   Choice,
+  DecimalInput,
   Email,
   Integer,
-  DecimalInput,
+  Text,
 } from '../../common/dto/fields.js';
-import { EntityStatus, CustomerType } from '../../generated/prisma/enums.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import { CustomerType } from './customers.enums.js';
+
 export class CreateCustomerDto {
   @Text() name: string;
   @Choice(CustomerType) type?: CustomerType;
@@ -29,6 +31,6 @@ export class CreateCustomerDto {
 export class UpdateCustomerDto extends PartialType(CreateCustomerDto, {
   skipNullProperties: false,
 }) {}
-export class CustomerQuery extends PageQuery {
-  @Choice(EntityStatus) status?: EntityStatus;
+export class CustomerQuery extends ListQuery {
+  @Choice(EntityStatus) declare status?: EntityStatus;
 }

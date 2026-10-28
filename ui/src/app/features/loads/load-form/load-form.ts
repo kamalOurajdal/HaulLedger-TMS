@@ -127,7 +127,9 @@ export class LoadForm {
           key: 'equipmentRequired',
           label: 'Equipment',
           type: 'select',
-          options: options(EQUIPMENT_TYPES.map((type) => ({ value: type.value, label: type.label }))),
+          options: options(
+            EQUIPMENT_TYPES.map((type) => ({ value: type.value, label: type.label })),
+          ),
         },
         { key: 'notes', label: 'Notes', type: 'textarea' },
       ],

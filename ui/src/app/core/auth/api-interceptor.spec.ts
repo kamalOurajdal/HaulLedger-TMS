@@ -16,8 +16,8 @@ describe('ApiClient authenticated requests', () => {
     });
     const http = TestBed.inject(HttpTestingController);
     const received = vi.fn();
-    TestBed.inject(ApiClient).get('workspace/loads', { page: 2 }).subscribe(received);
-    const initial = http.expectOne((req) => req.url.endsWith('/workspace/loads'));
+    TestBed.inject(ApiClient).get('loads', { page: 2 }).subscribe(received);
+    const initial = http.expectOne((req) => req.url.endsWith('/loads'));
     expect(initial.request.withCredentials).toBe(true);
     expect(initial.request.headers.get('X-HaulLedger-Request')).toBe('web');
     initial.flush({}, { status: 401, statusText: 'Unauthorized' });
@@ -25,7 +25,7 @@ describe('ApiClient authenticated requests', () => {
     expect(refresh.request.method).toBe('POST');
     expect(refresh.request.withCredentials).toBe(true);
     refresh.flush({});
-    const retry = http.expectOne((req) => req.url.endsWith('/workspace/loads'));
+    const retry = http.expectOne((req) => req.url.endsWith('/loads'));
     expect(retry.request.params.get('page')).toBe('2');
     retry.flush({ data: [], meta: { page: 2, pageSize: 10, total: 0, totalPages: 0 } });
     expect(received).toHaveBeenCalledOnce();

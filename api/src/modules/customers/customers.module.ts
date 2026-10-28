@@ -1,26 +1,27 @@
 import {
-  Module,
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
-  Param,
-  Query,
-  ParseUUIDPipe,
+  Controller,
+  Delete,
+  Get,
   Inject,
+  Module,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
 import type { Actor } from '../auth/actor.js';
+import { ProfitabilityModule } from '../profitability/profitability.module.js';
 import {
   CreateCustomerDto,
-  UpdateCustomerDto,
   CustomerQuery,
+  UpdateCustomerDto,
 } from './customers.dto.js';
 import { CustomerService } from './customers.service.js';
 @ApiTags('customers')
@@ -38,7 +39,7 @@ export class CustomerController {
     @CurrentUser() actor: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.get(actor, id);
+    return this.service.detail(actor, id);
   }
   @Post() create(
     @CurrentUser() actor: Actor,
@@ -61,6 +62,7 @@ export class CustomerController {
   }
 }
 @Module({
+  imports: [ProfitabilityModule],
   controllers: [CustomerController],
   providers: [CustomerService],
   exports: [CustomerService],

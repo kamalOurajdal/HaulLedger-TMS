@@ -1,39 +1,39 @@
-import { PerDiemsModule } from '../per-diems/per-diems.module.js';
-import { TripActualDatesDto } from './trips.dto.js';
 import {
-  Module,
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
-  Param,
-  Query,
-  ParseUUIDPipe,
+  Controller,
+  Delete,
+  Get,
   Inject,
+  Module,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
 import type { Actor } from '../auth/actor.js';
-import {
-  CreateTripDto,
-  UpdateTripDto,
-  TripQuery,
-  AddTripLoadDto,
-  ReorderStopsDto,
-  UpdateSegmentDto,
-  CreateTripStopDto,
-  UpdateTripStopDto,
-} from './trips.dto.js';
-import { DispatchService } from './dispatch.service.js';
-import { TripRouteService } from './trip-route.service.js';
 import { ExpensesModule } from '../expenses/expenses.module.js';
+import { PerDiemsModule } from '../per-diems/per-diems.module.js';
 import { ProfitabilityModule } from '../profitability/profitability.module.js';
 import { ProfitabilityService } from '../profitability/profitability.service.js';
+import { DispatchService } from './dispatch.service.js';
+import { TripRouteService } from './trip-route.service.js';
+import {
+  AddTripLoadDto,
+  CreateTripDto,
+  CreateTripStopDto,
+  ReorderStopsDto,
+  TripActualDatesDto,
+  TripQuery,
+  UpdateSegmentDto,
+  UpdateTripDto,
+  UpdateTripStopDto,
+} from './trips.dto.js';
 import { TripsService } from './trips.service.js';
 @ApiTags('trips')
 @ApiBearerAuth()
@@ -49,11 +49,14 @@ export class TripsController {
   @Get('') list(@CurrentUser() a: Actor, @Query() q: TripQuery) {
     return this.service.list(a, q);
   }
+  @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: TripQuery) {
+    return this.service.stats(a, q);
+  }
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.get(a, id);
+    return this.service.detail(a, id);
   }
   @Post('') create(@CurrentUser() a: Actor, @Body() d: CreateTripDto) {
     return this.service.create(a, d);
@@ -65,7 +68,13 @@ export class TripsController {
   ) {
     return this.service.update(a, id, d);
   }
-  @Patch(':id/actual-dates') actualDates(@CurrentUser() a: Actor, @Param('id', ParseUUIDPipe) id: string, @Body() d: TripActualDatesDto) { return this.service.updateActualDates(a, id, d); }
+  @Patch(':id/actual-dates') actualDates(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() d: TripActualDatesDto,
+  ) {
+    return this.service.updateActualDates(a, id, d);
+  }
   @Post(':id/loads') addLoad(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,

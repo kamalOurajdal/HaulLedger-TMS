@@ -1,23 +1,24 @@
-import { PartialType, ApiProperty } from '@nestjs/swagger';
-import {
-  IsArray,
-  ArrayMinSize,
-  ArrayMaxSize,
-  ValidateNested,
-  IsOptional,
-  Matches,
-  IsString,
-} from 'class-validator';
+import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  Id,
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsOptional,
+  IsString,
+  Matches,
+  ValidateNested,
+} from 'class-validator';
+import {
+  Choice,
   DateInput,
   DecimalInput,
+  Id,
   Text,
-  Choice,
 } from '../../common/dto/fields.js';
-import { InvoiceStatus } from '../../generated/prisma/enums.js';
-import { PageQuery } from '../../common/dto/query.dto.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
+import { InvoiceStatus } from './invoices.enums.js';
+
 export class InvoiceLineDto {
   @Id() loadId?: string;
   @Text() description: string;
@@ -45,6 +46,6 @@ export class CreateInvoiceDto {
 export class UpdateInvoiceDto extends PartialType(CreateInvoiceDto, {
   skipNullProperties: false,
 }) {}
-export class InvoiceQuery extends PageQuery {
-  @Choice(InvoiceStatus) status?: InvoiceStatus;
+export class InvoiceQuery extends ListQuery {
+  @Choice(InvoiceStatus) declare status?: InvoiceStatus;
 }

@@ -1,15 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import type { Transaction } from '../../database/prisma.service.js';
+import { invariant } from '../../common/domain/domain-error.js';
 import {
   buildSegments,
   validateStopSequence,
 } from '../../common/domain/route.js';
-import { invariant } from '../../common/domain/domain-error.js';
+import type { Transaction } from '../../database/prisma.service.js';
+import { MileageSource, TripLoadStatus, TripStopType } from './trips.enums.js';
 @Injectable()
 export class TripRouteService {
   async requirements(tx: Transaction, companyId: string, tripId: string) {
     const links = await tx.tripLoad.findMany({
-      where: { companyId, tripId, status: { not: 'REMOVED' } },
+      where: { companyId, tripId, status: { not: TripLoadStatus.REMOVED } },
       orderBy: { sequence: 'asc' },
       include: {
         load: { include: { loadStop_load: { orderBy: { sequence: 'asc' } } } },
@@ -26,8 +27,8 @@ export class TripRouteService {
     const retained = existing.filter(
       (s) => !s.loadStopId || requirements.some((r) => r.id === s.loadStopId),
     );
-    const end = retained.find((s) => s.type === 'TRIP_END');
-    const order = retained.filter((s) => s.type !== 'TRIP_END');
+    const end = retained.find((s) => s.type === TripStopType.TRIP_END);
+    const order = retained.filter((s) => s.type !== TripStopType.TRIP_END);
     for (const stop of requirements) {
       if (!retained.some((s) => s.loadStopId === stop.id))
         order.push(
@@ -36,7 +37,7 @@ export class TripRouteService {
               companyId,
               tripId,
               loadStopId: stop.id,
-              type: 'LOAD_STOP',
+              type: TripStopType.LOAD_STOP,
               plannedSequence: 0,
               location: `${stop.city}, ${stop.state}`,
               plannedArrival: stop.appointmentStart,
@@ -80,9 +81,9 @@ export class TripRouteService {
     );
     const ordered = ids.map((id) => stops.find((s) => s.id === id)!);
     invariant(
-      ordered[0]?.type === 'TRIP_START' &&
-        (!stops.some((s) => s.type === 'TRIP_END') ||
-          ordered.at(-1)?.type === 'TRIP_END'),
+      ordered[0]?.type === TripStopType.TRIP_START &&
+        (!stops.some((s) => s.type === TripStopType.TRIP_END) ||
+          ordered.at(-1)?.type === TripStopType.TRIP_END),
       'INVALID_STOP_SEQUENCE',
       'Trip start and end must stay at the route boundaries.',
       422,
@@ -125,7 +126,8 @@ export class TripRouteService {
           tripId,
           plannedMiles: old?.plannedMiles ?? 0,
           actualMiles: old?.actualMiles,
-          plannedMilesSource: old?.plannedMilesSource ?? 'ROUTE_ESTIMATE',
+          plannedMilesSource:
+            old?.plannedMilesSource ?? MileageSource.ROUTE_ESTIMATE,
           actualMilesSource: old?.actualMilesSource,
         },
       });
