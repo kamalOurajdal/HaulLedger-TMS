@@ -14,11 +14,6 @@ const featureRoutes: Routes = [
     loadComponent: () => import('./features/loads/loads').then((m) => m.Loads),
   },
   {
-    path: 'loads/analyze',
-    title: 'Analyzer · HaulLedger',
-    loadComponent: () => import('./features/loads/analyze/analyze').then((m) => m.Analyzer),
-  },
-  {
     path: 'loads/:id',
     title: 'Load details · HaulLedger',
     loadComponent: () =>

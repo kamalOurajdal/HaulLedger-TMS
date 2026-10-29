@@ -1,5 +1,3 @@
-import { DetailLoading } from '../../detail-loading';
-import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -23,9 +21,11 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { Column, DataTable } from '../../../shared/components/data-table';
 import { documentColumns, invoiceColumns } from '../../../shared/components/domain-columns';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
+import { TableSort } from '../../../shared/components/table-sorting';
 import { SHARED } from '../../../shared/components/ui';
 import { requestState } from '../../../shared/utils/request-state';
 import { invoiceRow } from '../../../shared/utils/view-rows';
+import { DetailLoading } from '../../detail-loading';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Invoice } from '../../invoices/invoices.models';
 import { LoadTable } from '../../loads/load-table/load-table';
@@ -219,9 +219,9 @@ export class CustomerDetail {
       .map((p) => ({ ...p, status: p.deletedAt ? 'REVERSED' : 'COMPLETED' })),
   );
   documents = computed(() => this.readDocuments());
+  averageRate = computed(() => Number(this.finance()['averageRate'] ?? 0));
   revenue = computed(() => Number(this.finance()['revenue'] ?? 0));
   spend = computed(() => Number(this.finance()['spend'] ?? 0));
-  profit = computed(() => Number(this.finance()['profit'] ?? 0));
   outstanding = computed(() => Number(this.finance()['outstanding'] ?? 0));
   details() {
     const e = this.entity();

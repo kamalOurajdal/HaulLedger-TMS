@@ -1,19 +1,18 @@
-import type { AllocationMethod } from '../expenses/expenses.models';
-
 export interface FinancialSummary {
   revenue: number;
   expenses: number;
-  operatingCost: number;
+  fuel: number;
   driverCost: number;
-  profit: number;
+  costs: number;
+  margin: number;
+  operatingResult: number;
   loadedMiles: number;
   deadheadMiles: number;
   totalMiles: number;
-  unallocatedCost?: number;
-}
-
-export interface ProfitabilitySettings {
-  defaultAllocationMethod: AllocationMethod;
-  targetProfitPerMile: string;
-  operatingCostPerMile: string;
+  revenuePerMile: number;
+  costPerMile: number;
+  marginPerMile: number;
+  directTripCosts: number;
+  fleetAssetCosts: number;
+  businessOverheadCosts: number;
 }

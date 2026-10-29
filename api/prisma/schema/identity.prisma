@@ -16,9 +16,6 @@ model Company {
   defaultReimbursementPercent Decimal                   @default(100) @db.Decimal(5, 2)
   defaultDeductionPercent     Decimal                   @default(100) @db.Decimal(5, 2)
   complianceWarningDays       Int                       @default(60)
-  targetProfitPerMile         Decimal                   @default(1) @db.Decimal(12, 4)
-  operatingCostPerMile        Decimal                   @default(0) @db.Decimal(12, 4)
-  defaultAllocationMethod     AllocationMethod          @default(ATTRIBUTABLE_MILES)
   createdAt                   DateTime                  @default(now())
   updatedAt                   DateTime                  @updatedAt
   users                       User[]
@@ -40,7 +37,6 @@ model Company {
   expenseCategorys            ExpenseCategory[]
   expenses                    Expense[]
   driverExpenseAdjustments    DriverExpenseAdjustment[]
-  expenseAllocations          ExpenseAllocation[]
   fuelTransactions            FuelTransaction[]
   maintenanceRecords          MaintenanceRecord[]
   maintenanceSchedules        MaintenanceSchedule[]

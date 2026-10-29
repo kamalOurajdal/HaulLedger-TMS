@@ -1,49 +1,13 @@
 import { Driver } from '../../features/drivers/drivers.models';
-import { AllocationMethod } from '../../features/expenses/expenses.models';
 import { Load } from '../../features/loads/loads.models';
 import { SettlementLineItem } from '../../features/settlements/settlements.models';
 import { TripSegment } from '../../features/trips/trips.models';
-import { money, splitMoney, sumMoney } from './money';
-import { calculateTripMiles, loadMileageWeights } from './route';
+import { money, sumMoney } from './money';
+import { calculateTripMiles } from './route';
 export const calculateTripRevenue = (loads: Load[]) =>
   sumMoney(loads.filter((l) => l.status !== 'CANCELLED').map((l) => Number(l.rate)));
-export const calculateTripProfit = (revenue: number, costs: number[]) =>
+export const calculateTripMargin = (revenue: number, costs: number[]) =>
   money(revenue - sumMoney(costs));
-export const calculateLoadProfit = calculateTripProfit;
-export function allocateExpense(
-  amount: number,
-  loads: Load[],
-  segments: TripSegment[],
-  method: AllocationMethod,
-  manual: { loadId: string; amount: number }[] = [],
-) {
-  if (method === 'NONE') return [];
-  if (method === 'MANUAL') {
-    if (
-      new Set(manual.map((r) => r.loadId)).size !== manual.length ||
-      manual.some(
-        (r) => !loads.some((l) => l.id === r.loadId) || !Number.isFinite(r.amount) || r.amount < 0,
-      ) ||
-      sumMoney(manual.map((r) => r.amount)) > money(amount)
-    )
-      throw Error(
-        'Allocations must be nonnegative, belong to this trip, and not exceed the expense.',
-      );
-    return manual.map((r) => ({ ...r, amount: money(r.amount) }));
-  }
-  const weights =
-    method === 'REVENUE'
-      ? loads.map((l) => Number(l.rate))
-      : method === 'EQUAL'
-        ? loads.map(() => 1)
-        : loadMileageWeights(
-            loads.map((l) => l.id),
-            segments,
-            method === 'ATTRIBUTABLE_MILES',
-          );
-  const amounts = splitMoney(amount, weights);
-  return loads.map((l, i) => ({ loadId: l.id, amount: amounts[i] }));
-}
 export function estimatedDriverPay(
   driver: Driver | undefined,
   loads: Load[],
@@ -56,7 +20,7 @@ export function estimatedDriverPay(
     case 'PERCENTAGE':
       return money((calculateTripRevenue(loads) * rate) / 100);
     case 'FLAT_RATE':
-      return money(loads.length * rate);
+      return money(rate);
     // Hourly/salary/custom need a confirmed period line; no invented hours or repeated salary per trip.
     default:
       return 0;

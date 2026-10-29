@@ -73,14 +73,14 @@
   <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
     <app-stat label="Trip revenue" [value]="financial().revenue | currency" /><app-stat
       label="Total cost"
-      [value]="financial().expenses + financial().operatingCost + financial().driverCost | currency"
+      [value]="financial().costs | currency"
     /><app-stat
-      label="Estimated profit"
-      [value]="financial().profit | currency"
+      label="Trip Margin"
+      [value]="financial().margin | currency"
       [featured]="true"
     /><app-stat
-      label="Profit / mile"
-      [value]="financial().profit / (financial().totalMiles || 1) | currency"
+      label="Margin / mile"
+      [value]="financial().margin / (financial().totalMiles || 1) | currency"
     />
   </div>
   <div
@@ -94,10 +94,6 @@
     </div>
     <div>
       <span>Total miles</span><strong>{{ financial().totalMiles | number }}</strong>
-    </div>
-    <div>
-      <span>Unallocated trip cost</span
-      ><strong>{{ financial().unallocatedCost | currency }}</strong>
     </div>
   </div>
   @if (trip.status === 'COMPLETED') {
@@ -145,8 +141,12 @@
                   <dd>{{ financial().driverCost | currency }}</dd>
                 </div>
                 <div>
-                  <dt>Operating cost allowance</dt>
-                  <dd>{{ financial().operatingCost | currency }}</dd>
+                  <dt>Fuel (included in expenses)</dt>
+                  <dd>{{ financial().fuel | currency }}</dd>
+                </div>
+                <div>
+                  <dt>Direct expenses</dt>
+                  <dd>{{ financial().expenses | currency }}</dd>
                 </div>
                 <div>
                   <dt>Notes</dt>
@@ -157,16 +157,20 @@
             <section
               class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
             >
-              <h2>Profit reconciliation</h2>
-              <p>Allocated load profit: {{ readReconciliation(trip.id).loadProfit | currency }}</p>
-              <p>
-                Unallocated trip cost: {{ readReconciliation(trip.id).unallocatedCost | currency }}
-              </p>
-              <p>Trip profit: {{ financial().profit | currency }}</p>
+              <h2>Trip Margin</h2>
+              <p>{{ financial().margin | currency }}</p>
+              <p>Revenue / mile: {{ financial().revenuePerMile | currency }}</p>
+              <p>Cost / mile: {{ financial().costPerMile | currency }}</p>
               <p class="muted">
-                Reimbursements and deductions settle the original expenses. Fuel and maintenance
-                costs are counted through their linked expenses.
+                Trip Margin includes direct trip costs and does not necessarily include all company
+                overhead.
               </p>
+              @if (financial()['driverPayEstimated']) {
+                <p>Driver pay is estimated from the driver’s pay settings.</p>
+              }
+              @if (financial()['driverPayNeedsConfirmation']) {
+                <p>Driver pay needs confirmation; the margin may change.</p>
+              }
             </section>
           </div>
         }

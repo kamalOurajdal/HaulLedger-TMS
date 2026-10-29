@@ -18,9 +18,7 @@ import {
 } from '../../common/decorators/current-user.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import type { Actor } from '../auth/actor.js';
-import { ExpenseAllocationService } from './expense-allocation.service.js';
 import {
-  AllocateExpenseDto,
   CreateCategoryDto,
   CreateExpenseDto,
   ExpenseQuery,
@@ -64,20 +62,6 @@ export class ExpensesController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.service.remove(a, id);
-  }
-  @Post(':id/allocations') allocate(
-    @CurrentUser() a: Actor,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() d: AllocateExpenseDto,
-  ) {
-    return this.service.allocate(a, id, d);
-  }
-  @Patch(':id/allocations') reallocate(
-    @CurrentUser() a: Actor,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() d: AllocateExpenseDto,
-  ) {
-    return this.service.allocate(a, id, d);
   }
 }
 @ApiTags('expense-categories')
@@ -123,7 +107,7 @@ class ExpenseCategoriesController {
 @Module({
   imports: [],
   controllers: [ExpensesController, ExpenseCategoriesController],
-  providers: [ExpensesService, ExpenseAllocationService],
-  exports: [ExpensesService, ExpenseAllocationService],
+  providers: [ExpensesService],
+  exports: [ExpensesService],
 })
 export class ExpensesModule {}

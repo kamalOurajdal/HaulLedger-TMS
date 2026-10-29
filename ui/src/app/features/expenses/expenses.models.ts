@@ -2,7 +2,6 @@ import type { DocumentRecord } from '../documents/documents.models';
 import type { Driver } from '../drivers/drivers.models';
 import type { ExpenseCategory } from '../expense-categories/expense-categories.models';
 import type { FuelTransaction } from '../fuel/fuel.models';
-import type { Load } from '../loads/loads.models';
 import type { MaintenanceRecord } from '../maintenance/maintenance.models';
 import type { SettlementLineItem } from '../settlements/settlements.models';
 import type { Trailer } from '../trailers/trailers.models';
@@ -12,24 +11,6 @@ import type { Vendor } from '../vendors/vendors.models';
 export type DriverAdjustmentType = 'NONE' | 'REIMBURSE' | 'DEDUCT';
 
 export type DriverAdjustmentStatus = 'PENDING' | 'PARTIALLY_SETTLED' | 'SETTLED';
-
-export type AllocationMethod =
-  'ATTRIBUTABLE_MILES' | 'LOADED_MILES' | 'REVENUE' | 'EQUAL' | 'MANUAL' | 'NONE';
-
-/** JSON record returned by the API. Decimal and date values remain strings. */
-export interface ExpenseAllocation {
-  id: string;
-  companyId: string;
-  method: 'ATTRIBUTABLE_MILES' | 'LOADED_MILES' | 'REVENUE' | 'EQUAL' | 'MANUAL' | 'NONE';
-  percentage: string;
-  amount: string;
-  expenseId: string;
-  expense?: Expense;
-  loadId: string;
-  load?: Load;
-  createdAt: string;
-  updatedAt: string;
-}
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
 export interface DriverExpenseAdjustment {
@@ -56,7 +37,6 @@ export interface Expense {
   amount: string;
   description?: string | null;
   paidBy: 'COMPANY' | 'DRIVER' | 'OTHER';
-  allocationMethod: 'ATTRIBUTABLE_MILES' | 'LOADED_MILES' | 'REVENUE' | 'EQUAL' | 'MANUAL' | 'NONE';
   deletedAt?: string | null;
   deletedBy?: string | null;
   categoryId: string;
@@ -69,25 +49,21 @@ export interface Expense {
   trailer?: Trailer | null;
   tripId?: string | null;
   trip?: Trip | null;
-  loadId?: string | null;
-  load?: Load | null;
   driverId?: string | null;
   driver?: Driver | null;
   createdAt: string;
   updatedAt: string;
   driverExpenseAdjustment_expense?: DriverExpenseAdjustment[];
-  expenseAllocation_expense?: ExpenseAllocation[];
   fuelTransaction_expense?: FuelTransaction[];
   maintenanceRecord_expense?: MaintenanceRecord[];
   document_expense?: DocumentRecord[];
 }
 
-export interface ExpenseView extends Omit<Expense, 'category' | 'vendor' | 'truck' | 'load'> {
+export interface ExpenseView extends Omit<Expense, 'category' | 'vendor' | 'truck'> {
   /** Presentation fields resolved from category/vendor/entity IDs by the store. */
   category: string;
   vendor: string;
   truck: string;
-  load: string;
   receipt: string;
 }
 
@@ -98,14 +74,11 @@ export interface CreateExpenseInput {
   truckId?: string | null;
   trailerId?: string | null;
   tripId?: string | null;
-  loadId?: string | null;
   driverId?: string | null;
   date: string;
   amount: string;
   description?: string | null;
   paidBy?: ('COMPANY' | 'DRIVER' | 'OTHER') | null;
-  allocationMethod?:
-    ('ATTRIBUTABLE_MILES' | 'LOADED_MILES' | 'REVENUE' | 'EQUAL' | 'MANUAL' | 'NONE') | null;
   driverAdjustmentType?: ('NONE' | 'REIMBURSE' | 'DEDUCT') | null;
   driverAdjustmentPercent?: string | null;
 }
@@ -117,14 +90,11 @@ export interface UpdateExpenseInput {
   truckId?: string | null;
   trailerId?: string | null;
   tripId?: string | null;
-  loadId?: string | null;
   driverId?: string | null;
   date?: string | null;
   amount?: string | null;
   description?: string | null;
   paidBy?: ('COMPANY' | 'DRIVER' | 'OTHER') | null;
-  allocationMethod?:
-    ('ATTRIBUTABLE_MILES' | 'LOADED_MILES' | 'REVENUE' | 'EQUAL' | 'MANUAL' | 'NONE') | null;
   driverAdjustmentType?: ('NONE' | 'REIMBURSE' | 'DEDUCT') | null;
   driverAdjustmentPercent?: string | null;
 }

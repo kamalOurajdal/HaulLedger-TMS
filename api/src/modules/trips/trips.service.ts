@@ -17,7 +17,6 @@ import {
 import { validateReferences } from '../../database/references.js';
 import { SequenceService } from '../../database/sequence.service.js';
 import type { Actor } from '../auth/actor.js';
-import { ExpenseAllocationService } from '../expenses/expense-allocation.service.js';
 import { AssetStatus, DriverStatus } from '../fleet/fleet.enums.js';
 import { LoadStatus, LoadStopType } from '../loads/loads.enums.js';
 import { PerDiemSuggestionService } from '../per-diems/per-diem-suggestion.service.js';
@@ -47,8 +46,6 @@ export class TripsService {
     @Inject(SequenceService) private readonly numbers: SequenceService,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(TripRouteService) private readonly routes: TripRouteService,
-    @Inject(ExpenseAllocationService)
-    private readonly allocations: ExpenseAllocationService,
     @Inject(PerDiemSuggestionService)
     private readonly perDiems: PerDiemSuggestionService,
     @Inject(ProfitabilityService)
@@ -429,7 +426,7 @@ export class TripsService {
         'Only unstarted trips can be reordered.',
       );
       await this.routes.reorder(tx, a.companyId, id, stopIds);
-      await this.allocations.refreshTrip(tx, a.companyId, id);
+
       await this.audit.write(tx, a, 'Trip', id, 'REORDER_STOPS');
       return { id, stopIds };
     });
@@ -465,7 +462,7 @@ export class TripsService {
               : input.actualMilesSource,
         },
       });
-      await this.allocations.refreshTrip(tx, a.companyId, tripId);
+
       await this.audit.write(tx, a, 'TripSegment', id, 'UPDATE_MILEAGE');
       return row;
     });
@@ -501,7 +498,7 @@ export class TripsService {
         },
       });
       await this.routes.sync(tx, a.companyId, tripId);
-      await this.allocations.refreshTrip(tx, a.companyId, tripId);
+
       await this.audit.write(tx, a, 'Trip', tripId, 'ADD_STOP', {
         newValue: { stopId: stop.id },
       });
@@ -610,8 +607,6 @@ export class TripsService {
     const tripIds: string[] = rows.map((r) => r.id);
     for (const summary of await this.profits.trips(a, [...new Set(tripIds)])) {
       result['trip:' + summary.tripId] = summary;
-      for (const load of summary.loadProfits)
-        result['load:' + load.loadId] = load;
     }
 
     return result;
@@ -647,7 +642,7 @@ export class TripsService {
       ).length,
       miles: Number(sum(summaries.map((r) => r.totalMiles))),
       deadhead: Number(sum(summaries.map((r) => r.deadheadMiles))),
-      profit: Number(sum(summaries.map((r) => r.profit))),
+      margin: Number(sum(summaries.map((r) => r.margin))),
     };
   }
 }

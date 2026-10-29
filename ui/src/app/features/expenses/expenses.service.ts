@@ -2,12 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
 import { ApiRecord } from '../../data-access/http/api-types';
-import {
-  AllocationMethod,
-  CreateExpenseInput,
-  Expense,
-  UpdateExpenseInput,
-} from './expenses.models';
+import { CreateExpenseInput, Expense, UpdateExpenseInput } from './expenses.models';
 
 @Injectable({ providedIn: 'root' })
 export class ExpensesService {
@@ -33,13 +28,6 @@ export class ExpensesService {
   }
   addExpense(input: CreateExpenseInput) {
     return this.create(input);
-  }
-  allocateExpense(
-    id: string,
-    method: AllocationMethod,
-    allocations?: { loadId: string; amount: string }[],
-  ) {
-    return this.api.post<Expense>('expenses/' + id + '/allocations', { method, allocations });
   }
   deleteExpense(id: string) {
     return this.api.delete<Expense>('expenses/' + id);

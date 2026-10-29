@@ -23,7 +23,7 @@ npm test -- --watch=false
 
 ## Explore the prototype
 
-- **Overview:** revenue, estimated profit, mileage economics, load performance, fleet status, and attention items.
+- **Overview:** revenue, operating result, mileage economics, trip margins, fleet status, and attention items.
 - **Loads:** searchable and sortable table, saved status views, advanced filters, pagination, load detail tabs, and a sample offer analyzer.
 - **Inbox:** messages, documents, and receipts with simulated extraction, review, and matching.
 - **Expenses and documents:** connected load expenses, receipt review, upload dialogs, and editable extraction fields.
@@ -35,7 +35,7 @@ Global search, quick add, notifications, collapsible desktop navigation, mobile 
 
 ## Demo behavior
 
-The mock store starts with 12 loads, 4 trucks, 4 drivers, 25 expenses, 15 documents, 8 service records, 8 payments, and 5 inbox items. New loads, expenses, trucks, drivers, documents, and service records update in-memory data. A new expense linked to a load reduces that load's estimated profit. Invoice and delivery actions use confirmation dialogs.
+The mock store starts with 12 loads, 4 trucks, 4 drivers, 25 expenses, 15 documents, 8 service records, 8 payments, and 5 inbox items. New loads, expenses, trucks, drivers, documents, and service records update in-memory data. Expenses belong to trips, assets, drivers, or the company. Invoice and delivery actions use confirmation dialogs.
 
 Reloading the application resets operational data. Theme preference is kept locally. Settings and onboarding simulate saves/completion; they do not provision a company or change the analyzer's sample cost model.
 
@@ -55,4 +55,4 @@ No authentication provider, backend, external APIs, Telegram connection, OCR/AI,
 
 The charts are responsive SVG components: Chart.js was not installed, so no chart dependency was added. Angular client rendering is used for the mock workspace, with the existing build/server scaffold retained. Primary add dialogs load on demand. The initial bundle warning threshold is 950 kB, with the existing 1 MB hard limit retained.
 
-Automated tests cover every route, root redirect, invalid detail URLs, duplicate/new load validation, and the expense-to-load profit update.
+Automated tests cover every route, root redirect, invalid detail URLs, duplicate/new load validation, and expense workflows.

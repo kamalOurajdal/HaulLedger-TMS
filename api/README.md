@@ -43,15 +43,15 @@ Send `Authorization: Bearer <your local token>`, including through Swagger's **A
 | Customers, vendors, fleet    | Commercial parties and independently managed trucks, trailers, drivers                                        |
 | Loads                        | Customer revenue and ordered commercial stop requirements                                                     |
 | Trips and dispatch           | Asset assignments, retained load assignment history, physical stops and segments                              |
-| Expenses                     | Operating-cost ledger, categories, allocation, driver adjustments                                             |
+| Expenses                     | Operating-cost ledger, categories, trip/asset associations, driver adjustments                                             |
 | Fuel, maintenance            | Operational detail with exactly one linked ledger expense                                                     |
 | Invoices, payments           | Multiple-load invoices, partial payments, payment allocations and reversal                                    |
 | Settlements, per diems       | Source-linked earnings, reimbursement, recovery, allowances and payment                                       |
 | Documents, inbox             | Metadata, extraction review, and confirmed fields; no binary database storage                                 |
-| Profitability, reports       | Calculated reporting with explicit unallocated costs                                                        |
+| Profitability, reports       | Trip/truck margins, customer revenue, and company operating results                                                        |
 | Integrations                 | Typed boundaries for routing, telematics, fuel cards, object storage, extraction, notification and accounting |
 
-Feature controllers own their read and write endpoints. Use `/loads`, `/loads/:id`, and `/loads/stats` (and the equivalent routes for other features); dashboard and global search are `/dashboard` and `/search`. The former `/workspace/*` routes have been removed. Lists include `data`, `meta`, and optional `financials`; feature details include `data` and `financials`. Per-diem endpoints retain their review summaries and direct detail response.
+Feature controllers own their read and write endpoints. Use `/loads`, and `/loads/stats` (and the equivalent routes for other features); dashboard and global search are `/dashboard` and `/search`. The former `/workspace/*` routes have been removed. Lists include `data`, `meta`, and optional `financials`; feature details include `data` and `financials`. Per-diem endpoints retain their review summaries and direct detail response.
 
 Each feature keeps its filters, sort columns, relation selections, and enum exports in its folder. Database enum values come from Prisma through `*.enums.ts`; feature-only choices use TypeScript enums there. Shared query helpers in `common/query` handle pagination and filter/sort mechanics without choosing a model or exposing generic resource endpoints.
 
@@ -59,9 +59,9 @@ A **Load** is commercial. Its customer and stops define the freight obligation; 
 
 `LoadStop` preserves customer order. `TripStop` defines physical visit order; commercial stop order must remain valid when multiple loads are interleaved. `TripSegmentLoad` represents overlapping freight. Physical miles are counted once, overlap is apportioned for attribution, and positioning miles are tracked separately. Actual zero mileage overrides estimates. No routing provider is installed: new legs start with unknown mileage represented by zero plus `missingMileageSegments`, and the API accepts manual planned or actual miles.
 
-**Expense is the cost ledger.** Fuel and maintenance costs are never added again to profitability. Allocations use whole-cent largest-remainder distribution and support attributable miles, loaded miles, revenue, equal shares, partial manual allocation, or none. Direct-load expenses are not allocated again. PostgreSQL deferred constraints prevent allocations exceeding their source amounts. Unallocated cost is returned explicitly.
+**Expense is the cost ledger.** Fuel and maintenance costs are included once through their linked expense. Trip Margin subtracts direct trip expenses and driver costs from assigned load revenue. Company Operating Result includes all ledger expenses and driver costs. Customer reporting covers revenue and billing. See [financial reporting and migration notes](docs/financial-simplification.md).
 
-Driver reimbursements repay an expense already counted in the ledger. Deductions are recoveries, exposed separately from trip profit. Settlement totals come from line items; expense adjustment and per-diem amounts come from the source record, not a submitted replacement amount. Drafts reserve sources, payment settles them, and voiding releases reservations while retaining history. Hourly, salary, and custom pay require confirmed input. Approved/paid load-pay lines replace estimates in profitability; approved unassigned bonuses and allowances remain visible in overview costs.
+Driver reimbursements repay an expense already counted in the ledger. Deductions remain settlement adjustments. Settlement totals come from line items; expense adjustment and per-diem amounts come from the source record, not a submitted replacement amount. Drafts reserve sources, payment settles them, and voiding releases reservations while retaining history. Hourly, salary, and custom pay require confirmed input. Approved/paid load-pay lines replace estimates in profitability; approved unassigned bonuses and allowances remain visible in overview costs.
 
 ## Security and tenancy
 
@@ -130,13 +130,12 @@ Key workflow routes:
 | Reorder planned physical stops                  | `PATCH /trips/:id/stops/reorder` with ordered `stopIds`                                    |
 | Add operational stop / record actual timestamps | `POST /trips/:id/stops`, `PATCH /trips/:id/stops/:stopId`                                  |
 | Enter segment mileage                           | `PATCH /trips/:id/segments/:segmentId`                                                     |
-| Allocate an expense                             | `POST/PATCH /expenses/:id/allocations`                                                     |
 | Record linked operational cost                  | `POST /fuel`, `POST /maintenance` (`partsOnly` creates only an expense)                    |
 | Issue or void draft/issued invoice              | `POST /invoices/:id/send`, `POST /invoices/:id/void`                                       |
 | Receive money                                   | `POST /payments` or `POST /invoices/:id/payments`                                          |
 | Reverse payment while retaining allocations     | `DELETE /payments/:id`                                                                     |
 | Draft/approve/pay/void settlement               | `POST /settlements`, `POST /settlements/:id/approve`, `/pay`, `/void`                      |
-| Calculate profitability                         | `GET /profitability/overview`, `/trips/:id`, `/loads/:id`, `/trucks/:id`, `/customers/:id` |
+| Calculate profitability                         | `GET /profitability/overview`, `/trips/:id`, `/trucks/:id`, `/customers/:id` |
 
 Customer/vendor/asset deletion disables the record. Invoice deletion voids and archives only when no live payment remains. Paid settlements cannot be voided. Per-diem edits are locked once reserved or paid. Document deletion archives metadata and does not delete an object from storage.
 
@@ -157,7 +156,7 @@ npm run build
 npm run start:prod
 ```
 
-The initial migration includes hand-written active-assignment indexes, financial check constraints and deferred allocation-budget triggers. Preserve these when editing migrations; Prisma's schema does not express all of them.
+The initial migration includes hand-written active-assignment indexes, financial check constraints and deferred payment-budget triggers. Preserve applicable constraints when adding migrations; Prisma's schema does not express all of them.
 
 Integration and HTTP tests use real PostgreSQL and refuse a database name that does not end in `_test`. Tests create independent tenants; they do not truncate the development database.
 
@@ -169,7 +168,7 @@ npm run test:integration
 npm run test:e2e
 ```
 
-Unit tests cover stop order, overlapping freight, actual-zero mileage, allocation rounding, reimbursement/recovery, settlement signs, payment bounds, JWT verification, invoice aging. Database tests cover transaction rollback, tenant FKs, concurrent number generation/dispatch, source reservations, billing, ledger linkage, and profitability reconciliation. HTTP tests cover Swagger boot, validation, role enforcement, CORS, authentication, safe errors and rate limiting.
+Unit tests cover stop order, overlapping freight, actual-zero mileage, money rounding, reimbursement/recovery, settlement signs, payment bounds, JWT verification, invoice aging. Database tests cover transaction rollback, tenant FKs, concurrent number generation/dispatch, source reservations, billing, ledger linkage, and financial reporting. HTTP tests cover Swagger boot, validation, role enforcement, CORS, authentication, safe errors and rate limiting.
 
 Before deploying, configure the identity provider, provision the tenant/subjects, use managed database credentials and backups, apply migrations, and intentionally choose whether Swagger is enabled. This repository does not provision external services or claim jurisdictional tax or payroll compliance.
 

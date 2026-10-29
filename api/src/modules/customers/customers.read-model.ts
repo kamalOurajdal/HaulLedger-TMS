@@ -10,11 +10,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import {
-  field,
-  financialReportFields,
-  metric,
-} from '../../common/query/table-sorting.js';
+import { field, metric } from '../../common/query/table-sorting.js';
 import type { Actor } from '../auth/actor.js';
 
 const config: ReadConfig = {
@@ -38,10 +34,22 @@ export const customerReadOptions: ReadOptions = {
     outstanding: metric('customer', 'outstanding'),
     status: field('status'),
   },
-  reports: financialReportFields('customer'),
+  reports: {
+    name: field('name'),
+    revenue: metric('customer', 'revenue'),
+    loads: metric('customer', 'loads'),
+    averageRate: metric('customer', 'averageRate'),
+    revenuePerMile: metric('customer', 'revenuePerMile'),
+    outstanding: metric('customer', 'outstanding'),
+    miles: metric('customer', 'totalMiles'),
+  },
 };
 export function customerWhere(a: Actor, q: ListQuery): RecordRow {
-  const where = readWhere(a, q, config);
+  const where = readWhere(
+    a,
+    { ...q, dateFrom: undefined, dateTo: undefined },
+    config,
+  );
 
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)

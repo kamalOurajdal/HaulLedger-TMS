@@ -17,7 +17,6 @@ import {
   CurrentUser,
 } from '../../common/decorators/current-user.js';
 import type { Actor } from '../auth/actor.js';
-import { ExpensesModule } from '../expenses/expenses.module.js';
 import { PerDiemsModule } from '../per-diems/per-diems.module.js';
 import { ProfitabilityModule } from '../profitability/profitability.module.js';
 import { ProfitabilityService } from '../profitability/profitability.service.js';
@@ -135,7 +134,7 @@ export class TripsController {
   }
 }
 @Module({
-  imports: [ExpensesModule, ProfitabilityModule, PerDiemsModule],
+  imports: [ProfitabilityModule, PerDiemsModule],
   controllers: [TripsController],
   providers: [TripsService, TripRouteService, DispatchService],
   exports: [TripsService, TripRouteService, DispatchService],

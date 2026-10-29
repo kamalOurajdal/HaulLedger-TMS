@@ -21,7 +21,7 @@ export class Onboarding {
     'Your company',
     'Your first truck',
     'Your first driver',
-    'Operating assumptions',
+    'Recording costs',
     'Ready for the road',
   ];
   step = this.service.auth.company()?.onboardingStep ?? 0;
@@ -38,8 +38,6 @@ export class Onboarding {
   email = '';
   phone = '';
   payRate = 0.65;
-  operatingCost = Number(this.service.auth.company()?.operatingCostPerMile ?? 0);
-  target = Number(this.service.auth.company()?.targetProfitPerMile ?? 1);
   busy = signal(false);
   error = signal('');
   async next(skip = false) {
@@ -85,13 +83,6 @@ export class Onboarding {
               }),
             };
       }
-      if (this.step === 3)
-        value = {
-          company: {
-            operatingCostPerMile: decimalString(this.operatingCost, 4),
-            targetProfitPerMile: decimalString(this.target, 4),
-          },
-        };
       await firstValueFrom(
         this.service.save(this.step, value).pipe(takeUntilDestroyed(this.commandDestroy)),
       );

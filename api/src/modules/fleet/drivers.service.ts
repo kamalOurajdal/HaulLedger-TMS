@@ -151,7 +151,7 @@ export class DriversService {
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.driver, driverWhere(a, q), q, {
       ...driverReadOptions,
-      financials: (rows: RecordRow[]) => this.financials(a, rows),
+      financials: (rows: RecordRow[]) => this.financials(a, rows, q),
       warningDays: async () =>
         (
           await this.db.company.findUniqueOrThrow({
@@ -178,8 +178,8 @@ export class DriversService {
       },
     );
   }
-  private financials(a: Actor, rows: RecordRow[]) {
-    return fleetFinancials(this.db, this.profits, a, 'drivers', rows);
+  private financials(a: Actor, rows: RecordRow[], q = new ListQuery()) {
+    return fleetFinancials(this.db, this.profits, a, 'drivers', rows, q);
   }
   async stats(a: Actor, q: ListQuery) {
     const where = driverWhere(a, q),

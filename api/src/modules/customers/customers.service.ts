@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { found } from '../../common/domain/domain-error.js';
 import { EntityStatus } from '../../common/domain/entity-status.js';
-import { sum } from '../../common/domain/money.js';
+import { ratio, sum } from '../../common/domain/money.js';
+import { dateRange } from '../../common/dto/query.dto.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import {
   readDetail,
@@ -13,21 +14,15 @@ import type { Actor } from '../auth/actor.js';
 import { invoiceReadRow } from '../invoices/invoice-status.js';
 import { InvoiceStatus } from '../invoices/invoices.enums.js';
 import { LoadStatus } from '../loads/loads.enums.js';
-import { ProfitabilityService } from '../profitability/profitability.service.js';
-import { TripLoadStatus } from '../trips/trips.enums.js';
 import { CreateCustomerDto, UpdateCustomerDto } from './customers.dto.js';
 import { customerReadOptions, customerWhere } from './customers.read-model.js';
 @Injectable()
 export class CustomerService {
-  constructor(
-    @Inject(PrismaService) private readonly db: PrismaService,
-    @Inject(ProfitabilityService)
-    private readonly profits: ProfitabilityService,
-  ) {}
+  constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.customer, customerWhere(a, q), q, {
       ...customerReadOptions,
-      financials: (rows: RecordRow[]) => this.financials(a, rows),
+      financials: (rows: RecordRow[]) => this.financials(a, rows, q),
     });
   }
   async get(actor: Actor, id: string) {
@@ -54,7 +49,7 @@ export class CustomerService {
     return this.update(actor, id, { status: EntityStatus.INACTIVE });
   }
 
-  private async financials(a: Actor, rows: RecordRow[]) {
+  private async financials(a: Actor, rows: RecordRow[], q = new ListQuery()) {
     const result: Record<string, unknown> = {};
 
     const ids = rows.map((r) => r.id);
@@ -63,16 +58,11 @@ export class CustomerService {
       where: {
         companyId: a.companyId,
         customerId: { in: ids },
+        createdAt: dateRange(q),
         deletedAt: null,
         status: { not: LoadStatus.CANCELLED },
       },
-      include: {
-        tripLoad_load: { where: { status: { not: TripLoadStatus.REMOVED } } },
-      },
     });
-    const reports = await this.profits.trips(a, [
-      ...new Set(loads.flatMap((l) => l.tripLoad_load.map((t) => t.tripId))),
-    ]);
     const invoices = await this.db.invoice.findMany({
       where: {
         companyId: a.companyId,
@@ -86,43 +76,21 @@ export class CustomerService {
         },
       },
     });
-    const direct = await this.db.expense.groupBy({
-      by: ['loadId'],
-      where: {
-        companyId: a.companyId,
-        deletedAt: null,
-        loadId: {
-          in: loads.filter((l) => !l.tripLoad_load.length).map((l) => l.id),
-        },
-      },
-      _sum: { amount: true },
-    });
     for (const row of rows) {
       const customerLoads = loads.filter((l) => l.customerId === row.id),
         bills = invoices.filter((i) => i.customerId === row.id),
         revenue = sum(customerLoads.map((l) => l.rate));
-      const profit = sum(
-        customerLoads.map(
-          (l) =>
-            reports.flatMap((r) => r.loadProfits).find((p) => p.loadId === l.id)
-              ?.profit ??
-            l.rate.minus(
-              direct.find((e) => e.loadId === l.id)?._sum.amount ?? 0,
-            ),
-        ),
-      );
       result['customer:' + row.id] = {
-        totalMiles: sum(
-          customerLoads.map(
-            (l) =>
-              reports
-                .flatMap((r) => r.loadProfits)
-                .find((p) => p.loadId === l.id)?.attributableMiles ?? 0,
-          ),
+        totalMiles: sum(customerLoads.map((l) => l.estimatedRouteMiles ?? 0)),
+        revenuePerMile: ratio(
+          revenue,
+          sum(customerLoads.map((l) => l.estimatedRouteMiles ?? 0)),
         ),
+        averageRate: customerLoads.length
+          ? revenue.div(customerLoads.length)
+          : 0,
         loads: customerLoads.length,
         revenue,
-        profit,
         outstanding: sum(
           bills
             .filter((i) => i.status !== InvoiceStatus.DRAFT)

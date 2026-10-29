@@ -49,7 +49,7 @@ export class TrailersService {
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.trailer, trailerWhere(a, q), q, {
       ...trailerReadOptions,
-      financials: (rows: RecordRow[]) => this.financials(a, rows),
+      financials: (rows: RecordRow[]) => this.financials(a, rows, q),
     });
   }
   detail(a: Actor, id: string) {
@@ -62,8 +62,8 @@ export class TrailersService {
       },
     );
   }
-  private financials(a: Actor, rows: RecordRow[]) {
-    return fleetFinancials(this.db, this.profits, a, 'trailers', rows);
+  private financials(a: Actor, rows: RecordRow[], q = new ListQuery()) {
+    return fleetFinancials(this.db, this.profits, a, 'trailers', rows, q);
   }
   async stats(a: Actor, q: ListQuery) {
     const where = trailerWhere(a, q),
@@ -77,18 +77,18 @@ export class TrailersService {
         inspectionExpiration: true,
       },
     });
-    const financials = await this.financials(a, rows);
-    const profit = Number(
+    const financials = await this.financials(a, rows, q);
+    const margin = Number(
       sum(
         rows.map(
           (row) =>
-            (financials['trailer' + ':' + row.id] as RecordRow)?.profit ?? 0,
+            (financials['trailer' + ':' + row.id] as RecordRow)?.margin ?? 0,
         ),
       ),
     );
     return {
       total: rows.length,
-      profit,
+      margin,
       assigned: rows.filter((r) => r.status === AssetStatus.IN_TRANSIT).length,
       inspectionsDue: rows.filter(
         (r) =>

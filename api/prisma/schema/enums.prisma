@@ -157,15 +157,6 @@ enum AdjustmentStatus {
   SETTLED
 }
 
-enum AllocationMethod {
-  ATTRIBUTABLE_MILES
-  LOADED_MILES
-  REVENUE
-  EQUAL
-  MANUAL
-  NONE
-}
-
 enum FuelType {
   DIESEL
   DEF

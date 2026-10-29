@@ -47,8 +47,8 @@
     />
     <app-stat
       [loading]="statsLoading()"
-      label="Trip profit"
-      [value]="statistics()?.['profit'] ?? 0 | currency: 'USD' : 'symbol' : '1.0-0'"
+      label="Trip margin"
+      [value]="statistics()?.['margin'] ?? 0 | currency: 'USD' : 'symbol' : '1.0-0'"
       [featured]="true"
       note="Selected trips, all costs included"
     />

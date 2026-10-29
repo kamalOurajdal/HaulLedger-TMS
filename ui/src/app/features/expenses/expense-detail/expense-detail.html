@@ -21,12 +21,11 @@
     [trip]="e.tripId"
     [labels]="{
       trip: e.trip,
-      load: e.load,
       truck: e.truck,
+      trailer: e.trailer?.unitNumber || '',
       vendor: e.vendor,
       driver: (e.driver?.firstName || '') + ' ' + (e.driver?.lastName || ''),
     }"
-    [load]="e.loadId"
     [truck]="e.truckId"
     [trailer]="e.trailerId"
     [driver]="e.driverId"
@@ -59,10 +58,12 @@
           <dt>Date</dt>
           <dd>{{ e.date | date }}</dd>
         </div>
-        <div>
-          <dt>Vendor</dt>
-          <dd>{{ recordLabel(e.vendor) }}</dd>
-        </div>
+        @if (e.vendorId) {
+          <div>
+            <dt>Vendor</dt>
+            <dd>{{ recordLabel(e.vendor) }}</dd>
+          </div>
+        }
         <div>
           <dt>Category</dt>
           <dd>{{ e.category }}</dd>
@@ -100,73 +101,6 @@
       <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
         Operational records describe this transaction; they do not add another expense.
       </p>
-    </section>
-    <section
-      class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-    >
-      <h2>Expense allocation</h2>
-      <p>
-        Allocated: <strong>{{ allocated() | currency }}</strong> · Unallocated:
-        <strong>{{ number(e.amount) - allocated() | currency }}</strong>
-      </p>
-      <p class="muted">Distribute a trip expense across its loads for load profitability.</p>
-      @if (e.loadId) {
-        <p>
-          Directly assigned to
-          <a [routerLink]="'/loads/' + e.loadId">{{ recordLabel(e.load) }}</a
-          >. Its full amount is included once.
-        </p>
-      } @else if (loads().length) {
-        <div
-          class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
-        >
-          <label for="allocation-method">Allocation method</label
-          ><p-select
-            inputId="allocation-method"
-            [options]="methods"
-            optionLabel="label"
-            optionValue="value"
-            [(ngModel)]="method"
-          />
-        </div>
-        @if (method === 'MANUAL') {
-          @for (l of loads(); track l.id) {
-            <div
-              class="preference-row flex justify-between items-center pt-5.75 pr-0 pb-5.75 pl-0 gap-6.25 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 max-[480.01px]:gap-3.75 max-[480.01px]:[&_h3]:text-base max-[480.01px]:[&_p]:text-sm max-[480.01px]:[&_.p-select]:min-w-25"
-            >
-              <label [for]="'allocation-' + l.id">{{ l.loadNumber }}</label
-              ><input
-                pInputText
-                type="number"
-                min="0"
-                step=".01"
-                [id]="'allocation-' + l.id"
-                [(ngModel)]="manual[l.id]"
-              />
-            </div>
-          }
-          <p>Allocated {{ total() | currency }} of {{ e.amount | currency }}</p>
-        }
-        <dl
-          class="financial-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-3.25 [&_>_div]:pr-0 [&_>_div]:pb-3.25 [&_>_div]:pl-0 [&_>_div]:text-sm [&_>_div]:[border-bottom-width:1px] [&_>_div]:[border-bottom-style:solid] [&_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&_>_div:last-child]:[border-width:0px] max-[480.01px]:[&_>_div]:text-sm"
-        >
-          @for (a of allocations(); track a.id) {
-            <div>
-              <dt>
-                <a [routerLink]="'/loads/' + a.loadId">{{ recordLabel(a.load) }}</a> ·
-                {{ a.percentage | number: '1.1-1' }}%
-              </dt>
-              <dd>{{ a.amount | currency }}</dd>
-            </div>
-          }
-        </dl>
-        <button pButton (click)="save()">Save allocation</button>
-      } @else {
-        <app-empty
-          title="No loads to allocate"
-          description="Assign loads to the related trip to distribute this expense."
-        />
-      }
     </section>
   </div>
 } @else if (!loading() && !error()) {

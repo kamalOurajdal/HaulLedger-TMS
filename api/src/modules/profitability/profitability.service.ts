@@ -1,20 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { found } from '../../common/domain/domain-error.js';
 import { driverPay } from '../../common/domain/finance.js';
-import {
-  decimal,
-  money,
-  ratio,
-  positive as requirePositive,
-  money as roundedMoney,
-  splitMoney,
-  sum,
-} from '../../common/domain/money.js';
-import { loadMiles, tripMiles } from '../../common/domain/route.js';
+import { decimal, ratio, sum } from '../../common/domain/money.js';
+import { tripMiles } from '../../common/domain/route.js';
+import { dateRange } from '../../common/dto/query.dto.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import type { Actor } from '../auth/actor.js';
-import { AdjustmentType } from '../expenses/expenses.enums.js';
-import { PayMethod } from '../fleet/fleet.enums.js';
+import { ExpenseCategoryKey } from '../expenses/expenses.enums.js';
 import { LoadStatus } from '../loads/loads.enums.js';
 import { PerDiemStatus } from '../per-diems/per-diems.enums.js';
 import {
@@ -22,58 +15,24 @@ import {
   SettlementStatus,
 } from '../settlements/settlements.enums.js';
 import { TripLoadStatus, TripStatus } from '../trips/trips.enums.js';
-import { EstimateDto } from './estimate.dto.js';
+
 @Injectable()
 export class ProfitabilityService {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
-  async estimate(a: Actor, d: EstimateDto) {
-    const company = await this.db.company.findUniqueOrThrow({
-      where: { id: a.companyId },
-    });
-    const totalMiles = requirePositive(
-      decimal(d.loadedMiles).plus(d.deadheadMiles),
-      'Total miles',
-    );
-    const rate = requirePositive(d.rate, 'Offered rate');
-    const fuel = roundedMoney(totalMiles.mul(d.fuelCostPerMile));
-    const driver = roundedMoney(totalMiles.mul(d.driverCostPerMile));
-    const other = roundedMoney(totalMiles.mul(d.otherCostPerMile));
-    const operating = roundedMoney(
-      totalMiles.mul(company.operatingCostPerMile),
-    );
-    const costs = fuel.plus(driver).plus(other).plus(operating);
-    const profit = rate.minus(costs);
-    return {
-      rate,
-      loadedMiles: decimal(d.loadedMiles),
-      deadheadMiles: decimal(d.deadheadMiles),
-      totalMiles,
-      fuel,
-      driver,
-      other,
-      operating,
-      costs,
-      profit,
-      profitPerMile: profit.div(totalMiles).toDecimalPlaces(4),
-      revenuePerMile: rate.div(totalMiles).toDecimalPlaces(4),
-      targetProfitPerMile: company.targetProfitPerMile,
-      minimumRate: roundedMoney(
-        costs.plus(totalMiles.mul(company.targetProfitPerMile)),
-      ),
-    };
-  }
+
   async trip(a: Actor, id: string) {
     return found((await this.trips(a, [id]))[0], 'Trip');
   }
-  async trips(a: Actor, tripIds?: string[]) {
+
+  async trips(a: Actor, tripIds?: string[], period = new ListQuery()) {
     const trips = await this.db.trip.findMany({
       where: {
         companyId: a.companyId,
         ...(tripIds ? { id: { in: tripIds } } : {}),
+        startDate: dateRange(period),
       },
       include: {
         driver: true,
-        company: true,
         tripLoad_trip: {
           where: {
             status: { not: TripLoadStatus.REMOVED },
@@ -84,27 +43,20 @@ export class ProfitabilityService {
         tripSegment_trip: { include: { tripSegmentLoad_tripSegment: true } },
       },
     });
-    const ids = trips.flatMap((t) => t.tripLoad_trip.map((l) => l.loadId));
-    const allTripIds = trips.map((t) => t.id);
-    const [allExpenses, allSettlementLines, allPerDiems] = await Promise.all([
+    const ids = trips.map((t) => t.id);
+    const loadIds = trips.flatMap((t) => t.tripLoad_trip.map((l) => l.loadId));
+    const [expenses, pay, perDiems] = await Promise.all([
       this.db.expense.findMany({
-        where: {
-          companyId: a.companyId,
-          deletedAt: null,
-          OR: [
-            { tripId: { in: allTripIds } },
-            { loadId: { in: ids }, tripId: null },
-          ],
-        },
+        where: { companyId: a.companyId, deletedAt: null, tripId: { in: ids } },
         include: {
-          expenseAllocation_expense: true,
-          driverExpenseAdjustment_expense: true,
+          category: true,
+          fuelTransaction_expense: { select: { id: true } },
         },
       }),
       this.db.settlementLineItem.findMany({
         where: {
           companyId: a.companyId,
-          loadId: { in: ids },
+          loadId: { in: loadIds },
           type: SettlementLineType.LOAD_PAY,
           settlement: {
             status: { in: [SettlementStatus.APPROVED, SettlementStatus.PAID] },
@@ -114,30 +66,30 @@ export class ProfitabilityService {
       this.db.perDiemEntry.findMany({
         where: {
           companyId: a.companyId,
-          tripId: { in: allTripIds },
+          tripId: { in: ids },
           status: { in: [PerDiemStatus.APPROVED, PerDiemStatus.SETTLED] },
         },
       }),
     ]);
     return trips.map((trip) => {
-      const id = trip.id;
       const loads = trip.tripLoad_trip.map((l) => l.load);
-      const loadIds = new Set(loads.map((l) => l.id));
-      const expenses = allExpenses.filter(
-        (e) =>
-          e.tripId === id || (!e.tripId && e.loadId && loadIds.has(e.loadId)),
+      const tripExpenses = expenses.filter((e) => e.tripId === trip.id);
+      const confirmedPay = pay.filter((p) =>
+        loads.some((l) => l.id === p.loadId),
       );
-      const settlementLines = allSettlementLines.filter(
-        (l) => l.loadId && loadIds.has(l.loadId),
-      );
-      const perDiems = allPerDiems.filter((p) => p.tripId === id);
       const segments = trip.tripSegment_trip.map((s) => ({
         ...s,
         loadIds: s.tripSegmentLoad_tripSegment.map((l) => l.loadId),
       }));
       const mileage = tripMiles(segments);
-      const revenue = sum(loads.map((l) => l.rate));
-      const expenseTotal = sum(expenses.map((e) => e.amount));
+      const revenue =
+        trip.status === TripStatus.CANCELLED
+          ? decimal(0)
+          : sum(loads.map((l) => l.rate));
+      const expenseTotal = sum(tripExpenses.map((e) => e.amount));
+      const fuel = sum(
+        tripExpenses.filter((e) => this.isFuel(e)).map((e) => e.amount),
+      );
       const estimate =
         trip.status === TripStatus.CANCELLED
           ? decimal(0)
@@ -147,137 +99,46 @@ export class ProfitabilityService {
               mileage.totalMiles,
               revenue,
             );
-      const weights = loads.map((l) => loadMiles(l.id, segments));
-      const driverWeights = loads.map((l, i) =>
-        trip.driver.defaultPayMethod === PayMethod.PERCENTAGE
-          ? l.rate
-          : weights[i]!,
+      // Existing settlement lines are summed at trip level. Never distribute costs to loads.
+      // A partial settlement is reported as confirmed pay with a warning, without inventing the remainder.
+      const basePay = confirmedPay.length
+        ? sum(confirmedPay.map((p) => p.amount))
+        : (estimate ?? decimal(0));
+      const perDiemCost = sum(
+        perDiems.filter((p) => p.tripId === trip.id).map((p) => p.amount),
       );
-      const estimatedShares = splitMoney(estimate ?? 0, driverWeights);
-      const driverShares = loads.map((load, index) => {
-        const lines = settlementLines.filter((l) => l.loadId === load.id);
-        return lines.length
-          ? sum(lines.map((l) => l.amount))
-          : estimatedShares[index]!;
-      });
-      const perDiemCost = sum(perDiems.map((p) => p.amount));
-      const operatingCost =
-        trip.status === TripStatus.CANCELLED
-          ? decimal(0)
-          : money(mileage.totalMiles.mul(trip.company.operatingCostPerMile));
-      const supplementary = splitMoney(
-        perDiemCost.plus(operatingCost),
-        weights,
-      );
-      const driverCost = loads.length
-        ? sum(driverShares).plus(perDiemCost)
-        : (estimate ?? decimal(0)).plus(perDiemCost);
-      const loadResults = loads.map((load, index) => {
-        const direct = sum(
-          expenses.filter((e) => e.loadId === load.id).map((e) => e.amount),
-        );
-        const allocated = sum(
-          expenses
-            .filter((e) => !e.loadId)
-            .flatMap((e) =>
-              e.expenseAllocation_expense
-                .filter((v) => v.loadId === load.id)
-                .map((v) => v.amount),
-            ),
-        );
-        const costs = direct
-          .plus(allocated)
-          .plus(driverShares[index]!)
-          .plus(supplementary[index]!);
-        return {
-          loadId: load.id,
-          loadNumber: load.loadNumber,
-          revenue: load.rate,
-          directExpenses: direct,
-          allocatedExpenses: allocated,
-          driverCost: driverShares[index]!,
-          operatingAndPerDiemCost: supplementary[index]!,
-          costs,
-          profit: load.rate.minus(costs),
-          attributableMiles: weights[index]!,
-        };
-      });
-      const costs = expenseTotal.plus(driverCost).plus(operatingCost);
-      const profit = revenue.minus(costs);
-      const allocatedCosts = sum(loadResults.map((l) => l.costs));
-      const unallocatedAmount = costs.minus(allocatedCosts);
+      const driverCost = basePay.plus(perDiemCost);
+      const costs = expenseTotal.plus(driverCost);
+      const margin = revenue.minus(costs);
       return {
-        tripId: id,
+        tripId: trip.id,
         revenue,
         expenses: expenseTotal,
+        fuel,
+        otherDirectCosts: expenseTotal.minus(fuel),
         driverCost,
-        operatingCost,
+        perDiemCost,
         costs,
-        profit,
+        margin,
         ...mileage,
         revenuePerMile: ratio(revenue, mileage.totalMiles),
         costPerMile: ratio(costs, mileage.totalMiles),
-        profitPerMile: ratio(profit, mileage.totalMiles),
-        unallocatedAmount,
-        loadProfits: loadResults,
-        reconciliationDifference: sum(loadResults.map((l) => l.profit))
-          .minus(unallocatedAmount)
-          .minus(profit),
-        driverPayNeedsConfirmation:
-          estimate === null &&
-          loads.some((l) => !settlementLines.some((s) => s.loadId === l.id)),
+        marginPerMile: ratio(margin, mileage.totalMiles),
+        driverPayEstimated:
+          !confirmedPay.length &&
+          estimate !== null &&
+          trip.status !== TripStatus.CANCELLED,
+        driverPayNeedsConfirmation: confirmedPay.length
+          ? loads.some((l) => !confirmedPay.some((p) => p.loadId === l.id))
+          : estimate === null,
         missingMileageSegments: segments.filter(
           (s) => s.actualMiles === null && s.plannedMiles.eq(0),
         ).length,
-        driverRecovery: sum(
-          expenses.flatMap((e) =>
-            e.driverExpenseAdjustment_expense
-              .filter((v) => v.type === AdjustmentType.DEDUCT)
-              .map((v) => v.amount),
-          ),
-        ),
       };
     });
   }
-  async load(a: Actor, id: string) {
-    const load = found(
-      await this.db.load.findFirst({
-        where: { companyId: a.companyId, id, deletedAt: null },
-      }),
-      'Load',
-    );
-    const assignment = await this.db.tripLoad.findFirst({
-      where: {
-        companyId: a.companyId,
-        loadId: id,
-        status: { not: TripLoadStatus.REMOVED },
-      },
-    });
-    if (assignment) {
-      const result = await this.trip(a, assignment.tripId);
-      return {
-        ...found(
-          result.loadProfits.find((l) => l.loadId === id),
-          'Active trip load',
-        ),
-        tripId: assignment.tripId,
-      };
-    }
-    const expenses = await this.db.expense.findMany({
-      where: { companyId: a.companyId, loadId: id, deletedAt: null },
-    });
-    const costs = sum(expenses.map((e) => e.amount));
-    const revenue =
-      load.status === LoadStatus.CANCELLED ? decimal(0) : load.rate;
-    return {
-      loadId: id,
-      revenue,
-      costs,
-      profit: revenue.minus(costs),
-      unallocatedAmount: decimal(0),
-    };
-  }
-  async truck(a: Actor, id: string) {
+
+  async truck(a: Actor, id: string, period = new ListQuery()) {
     found(
       await this.db.truck.findFirst({ where: { companyId: a.companyId, id } }),
       'Truck',
@@ -286,29 +147,44 @@ export class ProfitabilityService {
       where: { companyId: a.companyId, truckId: id },
       select: { id: true },
     });
-    const results = await this.trips(
-      a,
-      trips.map((t) => t.id),
-    );
-    const unassigned = await this.db.expense.findMany({
-      where: {
-        companyId: a.companyId,
-        truckId: id,
-        tripId: null,
-        loadId: null,
-        deletedAt: null,
-      },
-    });
-    const overhead = sum(unassigned.map((e) => e.amount));
+    const [results, assetExpenses] = await Promise.all([
+      this.trips(
+        a,
+        trips.map((t) => t.id),
+        period,
+      ),
+      this.db.expense.findMany({
+        where: {
+          companyId: a.companyId,
+          truckId: id,
+          tripId: null,
+          deletedAt: null,
+          date: dateRange(period),
+        },
+      }),
+    ]);
+    const revenue = sum(results.map((r) => r.revenue));
+    const assetCosts = sum(assetExpenses.map((e) => e.amount));
+    const costs = sum(results.map((r) => r.costs)).plus(assetCosts);
+    const totalMiles = sum(results.map((r) => r.totalMiles));
     return {
       truckId: id,
-      ...this.summarize(results),
-      unassignedExpenses: overhead,
-      costs: sum(results.map((r) => r.costs)).plus(overhead),
-      profit: sum(results.map((r) => r.profit)).minus(overhead),
+      trips: results.length,
+      revenue,
+      expenses: sum(results.map((r) => r.expenses)).plus(assetCosts),
+      driverCost: sum(results.map((r) => r.driverCost)),
+      assetCosts,
+      costs,
+      margin: revenue.minus(costs),
+      totalMiles,
+      loadedMiles: sum(results.map((r) => r.loadedMiles)),
+      deadheadMiles: sum(results.map((r) => r.deadheadMiles)),
+      costPerMile: ratio(costs, totalMiles),
+      marginPerMile: ratio(revenue.minus(costs), totalMiles),
     };
   }
-  async customer(a: Actor, id: string) {
+
+  async customer(a: Actor, id: string, period = new ListQuery()) {
     found(
       await this.db.customer.findFirst({
         where: { companyId: a.companyId, id },
@@ -321,117 +197,146 @@ export class ProfitabilityService {
         customerId: id,
         deletedAt: null,
         status: { not: LoadStatus.CANCELLED },
+        createdAt: dateRange(period),
       },
-      select: { id: true },
     });
-    const results = await Promise.all(loads.map((l) => this.load(a, l.id)));
-    return { customerId: id, ...this.summarize(results) };
+    const revenue = sum(loads.map((l) => l.rate));
+    const totalMiles = sum(loads.map((l) => l.estimatedRouteMiles ?? 0));
+    return {
+      customerId: id,
+      revenue,
+      loads: loads.length,
+      averageRate: loads.length ? revenue.div(loads.length) : decimal(0),
+      totalMiles,
+      revenuePerMile: ratio(revenue, totalMiles),
+    };
   }
-  async overview(a: Actor) {
-    const [
-      trips,
-      unassignedExpenses,
-      unassignedLoads,
-      unassignedPay,
-      unassignedPerDiems,
-    ] = await Promise.all([
-      this.db.trip.findMany({
-        where: { companyId: a.companyId },
-        select: { id: true },
-      }),
-      this.db.expense.findMany({
-        where: {
-          companyId: a.companyId,
-          tripId: null,
-          loadId: null,
-          deletedAt: null,
-        },
-      }),
-      this.db.load.findMany({
-        where: {
-          companyId: a.companyId,
-          deletedAt: null,
-          tripLoad_load: { none: { status: { not: TripLoadStatus.REMOVED } } },
-        },
-        select: { id: true, rate: true, status: true },
-      }),
-      this.db.settlementLineItem.findMany({
-        where: {
-          companyId: a.companyId,
-          type: { in: [SettlementLineType.BONUS, SettlementLineType.OTHER] },
-          settlement: {
-            status: { in: [SettlementStatus.APPROVED, SettlementStatus.PAID] },
+
+  async overview(a: Actor, period = new ListQuery()) {
+    const [loads, expenses, trips, extraPay, perDiems, activeAssignments] =
+      await Promise.all([
+        this.db.load.findMany({
+          where: {
+            companyId: a.companyId,
+            deletedAt: null,
+            status: { not: LoadStatus.CANCELLED },
+            createdAt: dateRange(period),
           },
-        },
-      }),
-      this.db.perDiemEntry.findMany({
-        where: {
-          companyId: a.companyId,
-          tripId: null,
-          status: { in: [PerDiemStatus.APPROVED, PerDiemStatus.SETTLED] },
-        },
-      }),
-    ]);
-    // Bound report concurrency to avoid exhausting the PostgreSQL connection pool.
-    const tripResults = await this.trips(
-      a,
-      trips.map((t) => t.id),
+        }),
+        this.db.expense.findMany({
+          where: {
+            companyId: a.companyId,
+            deletedAt: null,
+            date: dateRange(period),
+          },
+          include: {
+            category: true,
+            fuelTransaction_expense: { select: { id: true } },
+          },
+        }),
+        this.trips(a, undefined, period),
+        this.db.settlementLineItem.findMany({
+          where: {
+            companyId: a.companyId,
+            type: {
+              in: [
+                SettlementLineType.LOAD_PAY,
+                SettlementLineType.BONUS,
+                SettlementLineType.OTHER,
+              ],
+            },
+            settlement: {
+              status: {
+                in: [SettlementStatus.APPROVED, SettlementStatus.PAID],
+              },
+              periodEnd: dateRange(period),
+            },
+          },
+        }),
+        this.db.perDiemEntry.findMany({
+          where: {
+            companyId: a.companyId,
+            status: { in: [PerDiemStatus.APPROVED, PerDiemStatus.SETTLED] },
+            date: dateRange(period),
+          },
+        }),
+        this.db.tripLoad.findMany({
+          where: {
+            companyId: a.companyId,
+            status: { not: TripLoadStatus.REMOVED },
+            load: { status: { not: LoadStatus.CANCELLED }, deletedAt: null },
+          },
+          select: { loadId: true, tripId: true },
+        }),
+      ]);
+    const includedTrips = new Set(trips.map((t) => t.tripId));
+    const includedLoads = new Set(
+      activeAssignments
+        .filter((l) => includedTrips.has(l.tripId))
+        .map((l) => l.loadId),
     );
-    const direct = await this.db.expense.groupBy({
-      by: ['loadId'],
-      where: {
-        companyId: a.companyId,
-        deletedAt: null,
-        loadId: { in: unassignedLoads.map((load) => load.id) },
-      },
-      _sum: { amount: true },
-    });
-    const loadResults = unassignedLoads.map((load) => {
-      const revenue =
-          load.status === LoadStatus.CANCELLED ? decimal(0) : load.rate,
-        costs =
-          direct.find((row) => row.loadId === load.id)?._sum.amount ??
-          decimal(0);
-      return { revenue, costs, profit: revenue.minus(costs) };
-    });
-    const ledgerOverhead = sum(unassignedExpenses.map((e) => e.amount));
-    const unassignedDriverCost = sum(unassignedPay.map((l) => l.amount)).plus(
-      sum(unassignedPerDiems.map((p) => p.amount)),
+    const additionalPay = sum(
+      extraPay
+        .filter(
+          (p) =>
+            p.type !== SettlementLineType.LOAD_PAY ||
+            !p.loadId ||
+            !includedLoads.has(p.loadId),
+        )
+        .map((p) => p.amount),
     );
-    const totals = this.summarize([...tripResults, ...loadResults]);
-    const costs = totals.costs.plus(ledgerOverhead).plus(unassignedDriverCost);
+    // Reimbursement/deduction settlement lines are adjustments to expenses, not new costs.
+    // Per diem entries supply the cost; their settlement lines are deliberately excluded.
+    const driverCost = sum(trips.map((t) => t.driverCost.minus(t.perDiemCost)))
+      .plus(additionalPay)
+      .plus(sum(perDiems.map((p) => p.amount)));
+    const revenue = sum(loads.map((l) => l.rate));
+    const expenseTotal = sum(expenses.map((e) => e.amount));
+    const costs = expenseTotal.plus(driverCost);
+    const totalMiles = sum(trips.map((t) => t.totalMiles));
+    const operatingResult = revenue.minus(costs);
     return {
-      ...totals,
-      expenses: sum(tripResults.map((t) => t.expenses))
-        .plus(ledgerOverhead)
-        .plus(sum(loadResults.map((l) => l.costs))),
-      driverCost: sum(tripResults.map((t) => t.driverCost)).plus(
-        unassignedDriverCost,
-      ),
-      operatingCost: sum(tripResults.map((t) => t.operatingCost)),
-      loadedMiles: sum(tripResults.map((t) => t.loadedMiles)),
-      deadheadMiles: sum(tripResults.map((t) => t.deadheadMiles)),
-      totalMiles: sum(tripResults.map((t) => t.totalMiles)),
+      revenue,
+      expenses: expenseTotal,
+      driverCost,
       costs,
-      profit: totals.revenue.minus(costs),
-      unallocatedAmount: sum(tripResults.map((r) => r.unallocatedAmount)),
-      unassignedExpenses: ledgerOverhead,
-      unassignedDriverCost,
+      operatingResult,
+      directTripCosts: sum(
+        expenses.filter((e) => e.tripId).map((e) => e.amount),
+      ),
+      fuel: sum(expenses.filter((e) => this.isFuel(e)).map((e) => e.amount)),
+      fleetAssetCosts: sum(
+        expenses
+          .filter((e) => !e.tripId && (e.truckId || e.trailerId))
+          .map((e) => e.amount),
+      ),
+      businessOverheadCosts: sum(
+        expenses
+          .filter((e) => !e.tripId && !e.truckId && !e.trailerId)
+          .map((e) => e.amount),
+      ),
+      totalMiles,
+      loadedMiles: sum(trips.map((t) => t.loadedMiles)),
+      deadheadMiles: sum(trips.map((t) => t.deadheadMiles)),
+      costPerMile: ratio(costs, totalMiles),
+      marginPerMile: ratio(operatingResult, totalMiles),
+      driverPayEstimated: trips.some((t) => t.driverPayEstimated),
+      driverPayNeedsConfirmation: trips.some(
+        (t) => t.driverPayNeedsConfirmation,
+      ),
       scope:
-        'Commercial load revenue, operating ledger expenses, estimated or confirmed trip pay, and approved unassigned driver earnings',
+        'Load revenue by creation date, ledger expenses and per diem by expense date, trip pay and mileage by trip start date. Fuel is included in ledger expenses.',
     };
   }
-  private summarize(
-    rows: {
-      revenue: import('../../generated/prisma/client.js').Prisma.Decimal;
-      costs: import('../../generated/prisma/client.js').Prisma.Decimal;
-      profit: import('../../generated/prisma/client.js').Prisma.Decimal;
-    }[],
-  ) {
-    return {
-      revenue: sum(rows.map((r) => r.revenue)),
-      costs: sum(rows.map((r) => r.costs)),
-      profit: sum(rows.map((r) => r.profit)),
-    };
+
+  private isFuel(expense: {
+    category: { systemKey: string | null };
+    fuelTransaction_expense: unknown[];
+  }) {
+    return (
+      expense.fuelTransaction_expense.length > 0 ||
+      expense.category.systemKey === ExpenseCategoryKey.FUEL ||
+      expense.category.systemKey === ExpenseCategoryKey.DEF
+    );
   }
 }

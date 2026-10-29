@@ -56,7 +56,6 @@ describe('HaulLedger route templates', () => {
   const pages: [string, string][] = [
     ['/dashboard', 'Welcome, Alex'],
     ['/loads', 'Loads'],
-    ['/loads/analyze', 'Should I take this load?'],
     ['/loads/HL-1058', 'Load HL-1058'],
     ['/inbox', 'Your inbox, organized'],
     ['/expenses', 'Expenses'],

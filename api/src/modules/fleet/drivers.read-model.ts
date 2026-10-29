@@ -71,7 +71,11 @@ export const driverReadOptions: ReadOptions = {
   reports: financialReportFields('driver'),
 };
 export function driverWhere(a: Actor, q: ListQuery): RecordRow {
-  const where = readWhere(a, q, config);
+  const where = readWhere(
+    a,
+    { ...q, dateFrom: undefined, dateTo: undefined },
+    config,
+  );
 
   if (q.purpose === 'available') {
     where.status = DriverStatus.ACTIVE;

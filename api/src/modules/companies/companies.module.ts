@@ -16,10 +16,8 @@ import {
   CurrentUser,
 } from '../../common/decorators/current-user.js';
 import { found, invariant } from '../../common/domain/domain-error.js';
-import { isOneOf } from '../../common/domain/enum-values.js';
 import {
   Bool,
-  Choice,
   DateInput,
   DecimalInput,
   Email,
@@ -27,7 +25,6 @@ import {
   Text,
 } from '../../common/dto/fields.js';
 import { PrismaService } from '../../database/prisma.service.js';
-import { AllocationMethod } from '../expenses/expenses.enums.js';
 import { PayMethod } from '../fleet/fleet.enums.js';
 
 import type { Actor } from '../auth/actor.js';
@@ -42,15 +39,12 @@ export class UpdateCompanyDto {
   @DateInput(false) onboardingCompletedAt?: Date;
   @DecimalInput(false) defaultReimbursementPercent?: string;
   @DecimalInput(false) defaultDeductionPercent?: string;
-  @DecimalInput(false, 4) targetProfitPerMile?: string;
   @Integer(false, 1, 365) complianceWarningDays?: number;
   @Text(false) dotNumber?: string;
   @Text(false) mcNumber?: string;
   @Text(false) phone?: string;
   @Email() email?: string;
   @Text(false, 100) timezone?: string;
-  @DecimalInput(false, 4) operatingCostPerMile?: string;
-  @Choice(AllocationMethod) defaultAllocationMethod?: AllocationMethod;
 }
 export class OnboardingDto {
   @Integer(true, 0, 4) step: number;
@@ -142,7 +136,7 @@ class CompaniesService {
           'Configure per diem in Driver settings after onboarding.',
           422,
         );
-        const { perDiemConfig, ...driverData } = d.driver!;
+        const { perDiemConfig: _perDiemConfig, ...driverData } = d.driver!;
         await tx.driver.create({
           data: { ...driverData, companyId: a.companyId },
         });
@@ -186,16 +180,6 @@ class CompaniesService {
         invariant(false, 'VALIDATION_ERROR', 'Invalid IANA timezone.', 422);
       }
     }
-    invariant(
-      !d.defaultAllocationMethod ||
-        !isOneOf(d.defaultAllocationMethod, [
-          AllocationMethod.MANUAL,
-          AllocationMethod.NONE,
-        ]),
-      'VALIDATION_ERROR',
-      'The company default must be an automatic allocation method.',
-      422,
-    );
   }
   update(a: Actor, d: UpdateCompanyDto) {
     this.validate(d);

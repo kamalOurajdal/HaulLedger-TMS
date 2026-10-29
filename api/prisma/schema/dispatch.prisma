@@ -22,9 +22,6 @@ model Load {
   tripLoad_load                  TripLoad[]           @relation("TripLoad_load")
   tripSegment_positioningForLoad TripSegment[]        @relation("TripSegment_positioningForLoad")
   tripSegmentLoad_load           TripSegmentLoad[]    @relation("TripSegmentLoad_load")
-  expense_load                   Expense[]            @relation("Expense_load")
-  expenseAllocation_load         ExpenseAllocation[]  @relation("ExpenseAllocation_load")
-  fuelTransaction_load           FuelTransaction[]    @relation("FuelTransaction_load")
   invoiceLineItem_load           InvoiceLineItem[]    @relation("InvoiceLineItem_load")
   settlementLineItem_load        SettlementLineItem[] @relation("SettlementLineItem_load")
   document_load                  Document[]           @relation("Document_load")
@@ -177,16 +174,15 @@ model TripSegment {
 }
 
 model TripSegmentLoad {
-  id                String      @id @default(uuid()) @db.Uuid
-  companyId         String      @db.Uuid
-  company           Company     @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  allocationPercent Decimal?    @db.Decimal(5, 2)
-  tripSegmentId     String      @db.Uuid
-  tripSegment       TripSegment @relation("TripSegmentLoad_tripSegment", fields: [companyId, tripSegmentId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  loadId            String      @db.Uuid
-  load              Load        @relation("TripSegmentLoad_load", fields: [companyId, loadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
+  id            String      @id @default(uuid()) @db.Uuid
+  companyId     String      @db.Uuid
+  company       Company     @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  tripSegmentId String      @db.Uuid
+  tripSegment   TripSegment @relation("TripSegmentLoad_tripSegment", fields: [companyId, tripSegmentId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  loadId        String      @db.Uuid
+  load          Load        @relation("TripSegmentLoad_load", fields: [companyId, loadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 
   @@unique([companyId, id])
   @@unique([companyId, tripSegmentId, loadId])

@@ -1,13 +1,5 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-  ArrayMaxSize,
-  ArrayUnique,
-  IsArray,
-  IsOptional,
-  IsUUID,
-  ValidateNested,
-} from 'class-validator';
+import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsUUID } from 'class-validator';
 import {
   Bool,
   Choice,
@@ -18,7 +10,7 @@ import {
   Text,
 } from '../../common/dto/fields.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
-import { AdjustmentType, AllocationMethod, PaidBy } from './expenses.enums.js';
+import { AdjustmentType, PaidBy } from './expenses.enums.js';
 
 export class CreateExpenseDto {
   @Id(true) categoryId: string;
@@ -26,36 +18,19 @@ export class CreateExpenseDto {
   @Id() truckId?: string;
   @Id() trailerId?: string;
   @Id() tripId?: string;
-  @Id() loadId?: string;
   @Id() driverId?: string;
   @DateInput() date: Date;
   @DecimalInput() amount: string;
   @Text(false, 5000) description?: string;
   @Choice(PaidBy) paidBy?: PaidBy;
-  @Choice(AllocationMethod) allocationMethod?: AllocationMethod;
   @Choice(AdjustmentType) driverAdjustmentType?: AdjustmentType;
   @DecimalInput(false) driverAdjustmentPercent?: string;
 }
 export class UpdateExpenseDto extends PartialType(CreateExpenseDto, {
   skipNullProperties: false,
 }) {}
-export class ManualAllocationDto {
-  @Id(true) loadId: string;
-  @DecimalInput() amount: string;
-}
-export class AllocateExpenseDto {
-  @Choice(AllocationMethod, true) method: AllocationMethod;
-  @ApiProperty({ required: false, type: [ManualAllocationDto] })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(100)
-  @ValidateNested({ each: true })
-  @Type(() => ManualAllocationDto)
-  allocations?: ManualAllocationDto[];
-}
-export class ExpenseQuery extends ListQuery {
+export class ExpenseQuery extends OmitType(ListQuery, ['loadId'] as const) {
   @Id() declare categoryId?: string;
-  @Id() declare loadId?: string;
   @Choice(PaidBy) paidBy?: PaidBy;
 }
 export class CreateCategoryDto {

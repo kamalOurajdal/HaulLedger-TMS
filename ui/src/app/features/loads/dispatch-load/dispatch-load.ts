@@ -116,7 +116,7 @@ export class DispatchLoad {
     );
   }
   readLoadView(load: Load) {
-    return loadView(load, this.financials());
+    return loadView(load);
   }
   readLocationLabel = locationLabel;
   readTripLoads(id: string) {

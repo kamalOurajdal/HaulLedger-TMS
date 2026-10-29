@@ -53,8 +53,8 @@
         label="Outstanding invoices"
         [value]="outstanding() | currency: 'USD' : 'symbol' : '1.0-0'"
       /><app-stat
-        label="Attributed load profit"
-        [value]="profit() | currency: 'USD' : 'symbol' : '1.0-0'"
+        label="Average load rate"
+        [value]="averageRate() | currency: 'USD' : 'symbol' : '1.0-0'"
         [featured]="true"
       />
     }

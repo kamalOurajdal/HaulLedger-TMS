@@ -1,20 +1,19 @@
 import {
-  Module,
-  Post,
-  Body,
   Controller,
   Get,
+  Inject,
+  Module,
   Param,
   ParseUUIDPipe,
-  Inject,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
-  CurrentUser,
   AreaAccess,
+  CurrentUser,
 } from '../../common/decorators/current-user.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
 import type { Actor } from '../auth/actor.js';
-import { EstimateDto } from './estimate.dto.js';
 import { ProfitabilityService } from './profitability.service.js';
 @ApiTags('profitability')
 @ApiBearerAuth()
@@ -25,11 +24,8 @@ class ProfitabilityController {
     @Inject(ProfitabilityService)
     private readonly service: ProfitabilityService,
   ) {}
-  @Post('estimate') estimate(@CurrentUser() a: Actor, @Body() d: EstimateDto) {
-    return this.service.estimate(a, d);
-  }
-  @Get('overview') overview(@CurrentUser() a: Actor) {
-    return this.service.overview(a);
+  @Get('overview') overview(@CurrentUser() a: Actor, @Query() q: ListQuery) {
+    return this.service.overview(a, q);
   }
   @Get('trips/:id') trip(
     @CurrentUser() a: Actor,
@@ -37,23 +33,19 @@ class ProfitabilityController {
   ) {
     return this.service.trip(a, id);
   }
-  @Get('loads/:id') load(
-    @CurrentUser() a: Actor,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
-    return this.service.load(a, id);
-  }
   @Get('trucks/:id') truck(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
+    @Query() q: ListQuery,
   ) {
-    return this.service.truck(a, id);
+    return this.service.truck(a, id, q);
   }
   @Get('customers/:id') customer(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
+    @Query() q: ListQuery,
   ) {
-    return this.service.customer(a, id);
+    return this.service.customer(a, id, q);
   }
 }
 @Module({

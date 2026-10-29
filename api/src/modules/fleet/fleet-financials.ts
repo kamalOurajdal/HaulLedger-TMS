@@ -1,5 +1,7 @@
 import { isOneOf } from '../../common/domain/enum-values.js';
 import { decimal, sum } from '../../common/domain/money.js';
+import { dateRange } from '../../common/dto/query.dto.js';
+import { ListQuery } from '../../common/query/list-query.dto.js';
 import type { RecordRow } from '../../common/query/read-model.js';
 import type { PrismaService } from '../../database/prisma.service.js';
 import type { Actor } from '../auth/actor.js';
@@ -12,6 +14,7 @@ export async function fleetFinancials(
   a: Actor,
   name: 'trucks' | 'trailers' | 'drivers',
   rows: RecordRow[],
+  period = new ListQuery(),
 ) {
   const result: Record<string, unknown> = {};
   const field =
@@ -34,6 +37,7 @@ export async function fleetFinancials(
   const summaries = await profits.trips(
     a,
     trips.map((t) => t.id),
+    period,
   );
   const overhead = await db.expense.findMany({
     where: {
@@ -41,7 +45,7 @@ export async function fleetFinancials(
       [field]: { in: ids },
       deletedAt: null,
       tripId: null,
-      loadId: null,
+      date: dateRange(period),
     },
     select: {
       amount: true,
@@ -60,22 +64,20 @@ export async function fleetFinancials(
         | 'revenue'
         | 'expenses'
         | 'driverCost'
-        | 'operatingCost'
         | 'loadedMiles'
         | 'deadheadMiles'
         | 'totalMiles'
-        | 'profit',
+        | 'margin',
     ) => sum(values.map((v) => v[key]));
     const extra = sum(
       overhead.filter((e) => e[field] === row.id).map((e) => e.amount),
     );
     result[name.slice(0, -1) + ':' + row.id] = {
-      trips: tripIds.size,
+      trips: values.length,
       revenue: sumKey('revenue'),
       expenses: sumKey('expenses').plus(extra),
       driverCost: sumKey('driverCost'),
-      operatingCost: sumKey('operatingCost'),
-      profit: sumKey('profit').minus(extra),
+      margin: sumKey('margin').minus(extra),
       loadedMiles: sumKey('loadedMiles'),
       deadheadMiles: sumKey('deadheadMiles'),
       totalMiles: sumKey('totalMiles'),

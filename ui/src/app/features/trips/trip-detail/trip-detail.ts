@@ -1,5 +1,3 @@
-import { DetailLoading } from '../../detail-loading';
-import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -30,10 +28,12 @@ import {
 } from '../../../shared/components/domain-columns';
 import { RelationshipStrip } from '../../../shared/components/relationship-strip';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
+import { TableSort } from '../../../shared/components/table-sorting';
 import { SHARED } from '../../../shared/components/ui';
 import { financialSummary } from '../../../shared/utils/financial-summary';
 import { requestState } from '../../../shared/utils/request-state';
-import { fuelRow, loadView, expenseRow } from '../../../shared/utils/view-rows';
+import { expenseRow, fuelRow, loadView } from '../../../shared/utils/view-rows';
+import { DetailLoading } from '../../detail-loading';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Expense } from '../../expenses/expenses.models';
 import { FuelTransaction } from '../../fuel/fuel.models';
@@ -208,23 +208,11 @@ export class TripDetail {
   );
   readonly readTrips = computed<Trip[]>(() => (this.readDetail() ? [this.readDetail()!] : []));
   readLoadView(load: Load) {
-    return loadView(load, this.financials());
+    return loadView(load);
   }
   readLocationLabel = locationLabel;
-  readReconciliation(id: string) {
-    const f = this.readTripFinance(id);
-    return {
-      loadProfit: Number(f['loadProfit'] ?? 0),
-      tripProfit: f.profit,
-      unallocatedCost: f.unallocatedCost ?? 0,
-      difference: Number(f['reconciliationDifference'] ?? 0),
-    };
-  }
   readTripExpenses(id: string) {
-    const ids = this.readTripLoads(id).map((l) => l.id);
-    return this.readExpenses().filter(
-      (e) => e.tripId === id || (!!e.loadId && ids.includes(e.loadId)),
-    );
+    return this.readExpenses().filter((e) => e.tripId === id);
   }
   readTripFinance(id: string) {
     return financialSummary(this.financials()['trip:' + id]);

@@ -52,10 +52,6 @@
       /><app-stat label="Loads" [value]="'' + (finance()['loads'] ?? 0)" /><app-stat
         label="Outstanding invoices"
         [value]="outstanding() | currency: 'USD' : 'symbol' : '1.0-0'"
-      /><app-stat
-        label="Attributed load profit"
-        [value]="profit() | currency: 'USD' : 'symbol' : '1.0-0'"
-        [featured]="true"
       />
     }
   </div>

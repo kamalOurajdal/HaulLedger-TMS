@@ -36,12 +36,20 @@ export function financialReportFields(
 ): Record<string, SortDefinition> {
   const costs = number((r, f) => {
     const summary = f[`${prefix}:${r.id}`];
-    return decimal(summary?.revenue ?? 0).minus(summary?.profit ?? 0);
+    return decimal(summary?.expenses ?? 0).plus(summary?.driverCost ?? 0);
   }, true);
   return {
     name: text(label),
     revenue: metric(prefix, 'revenue'),
-    profit: metric(prefix, 'profit'),
+    margin: metric(prefix, 'margin'),
+    fuel: metric(prefix, 'fuel'),
+    otherDirectCosts: metric(prefix, 'otherDirectCosts'),
+    driverCost: metric(prefix, 'driverCost'),
+    marginPerMile: metric(prefix, 'marginPerMile'),
+    loads: metric(prefix, 'loads'),
+    averageRate: metric(prefix, 'averageRate'),
+    outstanding: metric(prefix, 'outstanding'),
+    revenuePerMile: metric(prefix, 'revenuePerMile'),
     costs,
     expenses: costs,
     miles: metric(prefix, 'totalMiles'),

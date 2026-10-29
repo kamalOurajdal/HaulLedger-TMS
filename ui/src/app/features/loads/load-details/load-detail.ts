@@ -1,4 +1,3 @@
-import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -18,17 +17,12 @@ import {
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
 import { Column, DataTable } from '../../../shared/components/data-table';
-import {
-  documentColumns,
-  expenseColumns,
-  invoiceColumns,
-} from '../../../shared/components/domain-columns';
+import { documentColumns, invoiceColumns } from '../../../shared/components/domain-columns';
+import { TableSort } from '../../../shared/components/table-sorting';
 import { SHARED } from '../../../shared/components/ui';
-import { financialSummary } from '../../../shared/utils/financial-summary';
 import { requestState } from '../../../shared/utils/request-state';
-import { invoiceRow, loadView, expenseRow } from '../../../shared/utils/view-rows';
+import { invoiceRow, loadView } from '../../../shared/utils/view-rows';
 import { DocumentRecord } from '../../documents/documents.models';
-import { Expense } from '../../expenses/expenses.models';
 import { Invoice } from '../../invoices/invoices.models';
 import { Load, LoadStatus } from '../loads.models';
 import { LoadsService } from '../loads.service';
@@ -47,10 +41,8 @@ export class LoadDetail {
   readonly activatedRoute = inject(ActivatedRoute);
 
   invoiceColumns = invoiceColumns;
-  expenseColumns = expenseColumns;
   documentColumns = documentColumns;
   stopColumns: Column[] = [];
-  readonly expensesPageChanges = new Subject<number>();
   number = Number;
   readonly refreshTick = signal(0);
 
@@ -71,9 +63,6 @@ export class LoadDetail {
 
   readonly readDocuments = computed<DocumentRecord[]>(
     () => (this.documentsState()?.value?.data ?? []) as DocumentRecord[],
-  );
-  readonly readExpenses = computed<Expense[]>(
-    () => (this.expensesState()?.value?.data ?? []) as Expense[],
   );
   readonly readInvoices = computed<Invoice[]>(
     () => (this.invoicesState()?.value?.data ?? []) as Invoice[],
@@ -110,18 +99,8 @@ export class LoadDetail {
   });
   readonly displayView = computed(() => {
     const load = this.displayLoad();
-    return load ? loadView(load, load.financials) : undefined;
+    return load ? loadView(load) : undefined;
   });
-  readonly displayProfit = computed(() => {
-    const load = this.displayLoad();
-    return financialSummary(load?.financials['load:' + load.id]).profit;
-  });
-  financial = computed(() => this.readLoadFinance(this.load()?.id || ''));
-  expenses = computed(() =>
-    this.readExpenses()
-      .filter((expense) => expense.loadId === this.load()?.id)
-      .map(expenseRow),
-  );
   invoices = computed(() => this.readInvoices().map(invoiceRow));
   documents = computed(() =>
     this.readDocuments().filter((document) => document.loadId === this.load()?.id),
@@ -169,30 +148,6 @@ export class LoadDetail {
     ),
   );
 
-  readonly expensesSort = signal<TableSort>({});
-  readonly expensesState = toSignal(
-    combineLatest([
-      toObservable(this.recordId),
-      toObservable(this.refreshTick),
-      this.companyChanges,
-      toObservable(this.expensesSort),
-    ]).pipe(
-      switchMap(([id, , , sort]) =>
-        this.selectedTab$.pipe(
-          filter((tab) => ['Expenses'].includes(tab)),
-          take(1),
-          switchMap(() =>
-            this.expensesPageChanges.pipe(
-              startWith(1),
-              switchMap((page) => requestState(this.loadService.expenses(id, page, { ...sort }))),
-            ),
-          ),
-          startWith(undefined),
-        ),
-      ),
-    ),
-  );
-
   readonly invoicesSort = signal<TableSort>({});
   readonly invoicesState = toSignal(
     combineLatest([
@@ -216,12 +171,8 @@ export class LoadDetail {
       ),
     ),
   );
-
-  readLoadFinance(id: string) {
-    return financialSummary(this.financials()['load:' + id]);
-  }
   readLoadView(load: Load) {
-    return loadView(load, this.financials());
+    return loadView(load);
   }
 
   cancel() {

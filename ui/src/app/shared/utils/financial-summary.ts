@@ -10,15 +10,20 @@ export function financialSummary(raw: ApiRecord = {}): FinancialSummary & ApiRec
   return {
     ...r,
     revenue: Number(r['revenue'] ?? 0),
-    expenses: Number(
-      r['expenses'] ?? Number(r['directExpenses'] ?? 0) + Number(r['allocatedExpenses'] ?? 0),
-    ),
+    expenses: Number(r['expenses'] ?? 0),
+    fuel: Number(r['fuel'] ?? 0),
     driverCost: Number(r['driverCost'] ?? 0),
-    operatingCost: Number(r['operatingCost'] ?? r['operatingAndPerDiemCost'] ?? 0),
-    profit: Number(r['profit'] ?? 0),
-    loadedMiles: Number(r['loadedMiles'] ?? r['attributableMiles'] ?? 0),
+    costs: Number(r['costs'] ?? Number(r['expenses'] ?? 0) + Number(r['driverCost'] ?? 0)),
+    margin: Number(r['margin'] ?? 0),
+    operatingResult: Number(r['operatingResult'] ?? 0),
+    loadedMiles: Number(r['loadedMiles'] ?? 0),
     deadheadMiles: Number(r['deadheadMiles'] ?? 0),
-    totalMiles: Number(r['totalMiles'] ?? r['attributableMiles'] ?? 0),
-    unallocatedCost: Number(r['unallocatedAmount'] ?? 0),
+    totalMiles: Number(r['totalMiles'] ?? 0),
+    revenuePerMile: Number(r['revenuePerMile'] ?? 0),
+    costPerMile: Number(r['costPerMile'] ?? 0),
+    marginPerMile: Number(r['marginPerMile'] ?? 0),
+    directTripCosts: Number(r['directTripCosts'] ?? 0),
+    fleetAssetCosts: Number(r['fleetAssetCosts'] ?? 0),
+    businessOverheadCosts: Number(r['businessOverheadCosts'] ?? 0),
   };
 }

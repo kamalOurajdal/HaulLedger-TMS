@@ -1,4 +1,3 @@
-import { TableSort } from '../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -23,13 +22,13 @@ import { ActionsService } from '../../core/services/actions.service';
 import { DataTable } from '../../shared/components/data-table';
 import { expenseColumns } from '../../shared/components/domain-columns';
 import { RemotePageState } from '../../shared/components/remote-page-state';
+import { TableSort } from '../../shared/components/table-sorting';
 import { SHARED } from '../../shared/components/ui';
 import { RemoteSelect } from '../../shared/forms/remote-select';
 import { requestState } from '../../shared/utils/request-state';
 import { expenseRow } from '../../shared/utils/view-rows';
 import { ExpenseCategory } from '../expense-categories/expense-categories.models';
 import { ExpenseCategoriesService } from '../expense-categories/expense-categories.service';
-import { LoadsService } from '../loads/loads.service';
 import { Trip } from '../trips/trips.models';
 import { TripsService } from '../trips/trips.service';
 import { Truck } from '../trucks/trucks.models';
@@ -144,7 +143,6 @@ export class Expenses {
   private readonly truckFilterService = inject(TrucksService);
   private readonly categoryFilterService = inject(ExpenseCategoriesService);
   private readonly tripFilterService = inject(TripsService);
-  private readonly loadFilterService = inject(LoadsService);
   private readonly openedFilters = new Set<string>();
   openFilter(field: string) {
     if (this.openedFilters.has(field)) return;
@@ -204,21 +202,6 @@ export class Expenses {
               this.filterOptions.update((options) => ({
                 ...options,
                 [field]: page.data.map((row) => row.tripNumber),
-              })),
-            error: () => {
-              this.openedFilters.delete(field);
-            },
-          });
-        break;
-      case 'load':
-        this.loadFilterService
-          .list({ pageSize: 100 })
-          .pipe(takeUntil(this.companyChanges.pipe(skip(1))), takeUntilDestroyed(this.destroyRef))
-          .subscribe({
-            next: (page) =>
-              this.filterOptions.update((options) => ({
-                ...options,
-                [field]: page.data.map((row) => row.loadNumber),
               })),
             error: () => {
               this.openedFilters.delete(field);

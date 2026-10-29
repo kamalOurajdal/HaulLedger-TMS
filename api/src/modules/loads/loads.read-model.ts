@@ -15,9 +15,7 @@ import {
 import {
   date,
   field,
-  financialReportFields,
   label,
-  metric,
   number,
   text,
   type Row,
@@ -82,9 +80,12 @@ export const loadReadOptions: ReadOptions = {
       const trip = assignment(r)?.trip;
       return trip ? `${trip.tripNumber} · ${label(trip.truck)}` : '';
     }),
-    profit: metric('load', 'profit'),
   },
-  reports: financialReportFields('load'),
+  reports: {
+    name: field('loadNumber'),
+    revenue: field('rate'),
+    miles: field('estimatedRouteMiles'),
+  },
 };
 export function loadWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);

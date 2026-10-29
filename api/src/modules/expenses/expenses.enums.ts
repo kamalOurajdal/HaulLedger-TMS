@@ -2,7 +2,6 @@
 export {
   AdjustmentStatus,
   AdjustmentType,
-  AllocationMethod,
   PaidBy,
 } from '../../generated/prisma/enums.js';
 

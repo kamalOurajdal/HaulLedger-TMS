@@ -124,7 +124,6 @@ export interface TripSegment {
 export interface TripSegmentLoad {
   id: string;
   companyId: string;
-  allocationPercent?: string | null;
   tripSegmentId: string;
   tripSegment?: TripSegment;
   loadId: string;

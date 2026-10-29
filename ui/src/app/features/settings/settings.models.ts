@@ -1,5 +1,3 @@
-import type { AllocationMethod } from '../expenses/expenses.models';
-
 /** JSON company record; decimals and dates retain their API representation. */
 export interface Company {
   id: string;
@@ -16,9 +14,6 @@ export interface Company {
   currency: string;
   onboardingStep: number;
   onboardingCompletedAt?: string | null;
-  operatingCostPerMile: string;
-  targetProfitPerMile: string;
-  defaultAllocationMethod: AllocationMethod;
   defaultReimbursementPercent: string;
   defaultDeductionPercent: string;
   complianceWarningDays: number;

@@ -33,7 +33,11 @@ export const trailerReadOptions: ReadOptions = {
   reports: financialReportFields('trailer'),
 };
 export function trailerWhere(a: Actor, q: ListQuery): RecordRow {
-  const where = readWhere(a, q, config);
+  const where = readWhere(
+    a,
+    { ...q, dateFrom: undefined, dateTo: undefined },
+    config,
+  );
 
   if (q.purpose === 'available') {
     where.status = AssetStatus.AVAILABLE;

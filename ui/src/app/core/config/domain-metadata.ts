@@ -1,12 +1,3 @@
-import { AllocationMethod } from '../../features/expenses/expenses.models';
-export const ALLOCATION_OPTIONS: { value: AllocationMethod; label: string }[] = [
-  { value: 'ATTRIBUTABLE_MILES', label: 'Attributable Miles' },
-  { value: 'LOADED_MILES', label: 'Loaded Miles' },
-  { value: 'REVENUE', label: 'Revenue' },
-  { value: 'EQUAL', label: 'Equal' },
-  { value: 'MANUAL', label: 'Manual' },
-  { value: 'NONE', label: 'No Allocation' },
-];
 export type StatusTone = 'danger' | 'warning' | 'success' | 'info' | 'neutral';
 export interface StatusMetadata {
   label: string;

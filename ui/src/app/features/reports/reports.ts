@@ -1,4 +1,3 @@
-import { TableSort } from '../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -13,6 +12,7 @@ import { ActionsService } from '../../core/services/actions.service';
 import { Page } from '../../data-access/http/api-client';
 import { ApiRecord } from '../../data-access/http/api-types';
 import { Column, DataTable } from '../../shared/components/data-table';
+import { TableSort } from '../../shared/components/table-sorting';
 import { SHARED } from '../../shared/components/ui';
 import { financialSummary } from '../../shared/utils/financial-summary';
 import { requestState } from '../../shared/utils/request-state';
@@ -129,7 +129,7 @@ export class Reports {
       description: 'See where every operating dollar goes.',
     },
     {
-      name: 'Customer Performance',
+      name: 'Customer Revenue',
       icon: 'pi-building',
       description: 'Find the relationships that drive your best returns.',
     },
@@ -156,7 +156,7 @@ export class Reports {
             {
               'Truck Performance': 'trucks',
               'Driver Performance': 'drivers',
-              'Customer Performance': 'customers',
+              'Customer Revenue': 'customers',
               Fuel: 'fuel',
               Maintenance: 'maintenance',
               'Expense Summary': 'expenses',
@@ -219,18 +219,17 @@ export class Reports {
           { name: 'Gross revenue', value: f.revenue },
           { name: 'Ledger expenses', value: -f.expenses },
           { name: 'Driver costs', value: -f.driverCost },
-          { name: 'Operating allowance and per diem', value: -f.operatingCost },
-          { name: 'Estimated net profit', value: f.profit },
+          { name: 'Operating Result', value: f.operatingResult },
         ];
         this.reportColumns = [{ field: 'name', label: 'Category' }, money('value', 'Amount')];
-        this.total = 5;
+        this.total = 4;
       } else {
         const resource =
           (
             {
               'Truck Performance': 'trucks',
               'Driver Performance': 'drivers',
-              'Customer Performance': 'customers',
+              'Customer Revenue': 'customers',
               Fuel: 'fuel',
               Maintenance: 'maintenance',
               'Expense Summary': 'expenses',
@@ -252,18 +251,22 @@ export class Reports {
                 row['loadNumber'] ??
                 row['tripNumber'] ??
                 [row['firstName'], row['lastName']].join(' '),
-              revenue: f.revenue,
-              costs: f.revenue - f.profit,
-              profit: f.profit,
-              miles: f.totalMiles,
+              revenue: resource === 'loads' ? Number(row['rate']) : f.revenue,
+              costs: f.costs,
+              margin: f.margin,
+              miles: resource === 'loads' ? Number(row['estimatedRouteMiles'] ?? 0) : f.totalMiles,
               deadheadMiles: f.deadheadMiles,
             };
           });
           this.reportColumns = [
             { field: 'name', label: 'Record' },
             money('revenue', 'Revenue'),
-            money('costs', 'Costs'),
-            money('profit', 'Profit'),
+            ...(['loads', 'customers'].includes(resource)
+              ? []
+              : [
+                  money('costs', 'Costs'),
+                  money('margin', resource === 'trips' ? 'Trip Margin' : 'Margin'),
+                ]),
             { field: 'miles', label: 'Miles', type: 'number' },
             ...(resource === 'trips'
               ? [{ field: 'deadheadMiles', label: 'Deadhead miles', type: 'number' } as Column]

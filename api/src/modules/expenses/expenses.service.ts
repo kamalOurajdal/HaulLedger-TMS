@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
-import { money, percentOf, positive, sum } from '../../common/domain/money.js';
+import { money, percentOf, positive } from '../../common/domain/money.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import {
   aggregateMetrics,
@@ -15,13 +15,11 @@ import {
 import { validateReferences } from '../../database/references.js';
 import type { Actor } from '../auth/actor.js';
 import { SettlementStatus } from '../settlements/settlements.enums.js';
-import { ExpenseAllocationService } from './expense-allocation.service.js';
 import {
   expenseCategoryReadOptions,
   expenseCategoryWhere,
 } from './expense-categories.read-model.js';
 import {
-  AllocateExpenseDto,
   CreateCategoryDto,
   CreateExpenseDto,
   UpdateCategoryDto,
@@ -34,8 +32,6 @@ export class ExpensesService {
   constructor(
     @Inject(PrismaService) private readonly db: PrismaService,
     @Inject(AuditService) private readonly audit: AuditService,
-    @Inject(ExpenseAllocationService)
-    private readonly allocations: ExpenseAllocationService,
   ) {}
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.expense, expenseWhere(a, q), q, {
@@ -49,27 +45,13 @@ export class ExpensesService {
         include: {
           category: true,
           vendor: true,
-          expenseAllocation_expense: true,
           driverExpenseAdjustment_expense: true,
         },
       }),
       'Expense',
     );
-    const {
-      expenseAllocation_expense,
-      driverExpenseAdjustment_expense,
-      ...rest
-    } = expense;
-    return {
-      ...rest,
-      allocations: expenseAllocation_expense,
-      driverAdjustments: driverExpenseAdjustment_expense,
-      unallocatedAmount: expense.loadId
-        ? money(0)
-        : expense.amount.minus(
-            sum(expenseAllocation_expense.map((v) => v.amount)),
-          ),
-    };
+    const { driverExpenseAdjustment_expense, ...rest } = expense;
+    return { ...rest, driverAdjustments: driverExpenseAdjustment_expense };
   }
   create(a: Actor, d: CreateExpenseDto) {
     return this.db.transaction((tx) => this.createInTransaction(tx, a, d));
@@ -78,16 +60,11 @@ export class ExpensesService {
     positive(d.amount);
     await validateReferences(tx, a.companyId, d);
     const { driverAdjustmentType, driverAdjustmentPercent, ...values } = d;
-    const company = found(
-      await tx.company.findUnique({ where: { id: a.companyId } }),
-      'Company',
-    );
     const expense = await tx.expense.create({
       data: {
         ...values,
         amount: money(d.amount),
         companyId: a.companyId,
-        allocationMethod: d.allocationMethod ?? company.defaultAllocationMethod,
       },
     });
     await this.adjustment(tx, a, expense.id, {
@@ -99,13 +76,6 @@ export class ExpensesService {
           : AdjustmentType.NONE),
       driverAdjustmentPercent,
     });
-    if (expense.tripId && !expense.loadId)
-      await this.allocations.allocate(
-        tx,
-        a.companyId,
-        expense.id,
-        expense.allocationMethod,
-      );
     await this.audit.write(tx, a, 'Expense', expense.id, 'CREATE', {
       newValue: {
         amount: expense.amount.toString(),
@@ -151,7 +121,6 @@ export class ExpensesService {
       truckId: next.truckId ?? undefined,
       trailerId: next.trailerId ?? undefined,
       tripId: next.tripId ?? undefined,
-      loadId: next.loadId ?? undefined,
       driverId: next.driverId ?? undefined,
     });
     const saved = await tx.expense.update({
@@ -162,24 +131,6 @@ export class ExpensesService {
       ...next,
       driverId: next.driverId ?? undefined,
     });
-    const manual = await tx.expenseAllocation.findMany({
-      where: { companyId: a.companyId, expenseId: id },
-    });
-    if (saved.tripId && !saved.loadId)
-      await this.allocations.allocate(
-        tx,
-        a.companyId,
-        id,
-        saved.allocationMethod,
-        manual.map((v) => ({
-          loadId: v.loadId,
-          amount: v.amount.toString(),
-        })),
-      );
-    else
-      await tx.expenseAllocation.deleteMany({
-        where: { companyId: a.companyId, expenseId: id },
-      });
     await this.audit.write(tx, a, 'Expense', id, 'UPDATE', {
       oldValue: { amount: old.amount.toString() },
       newValue: { amount: saved.amount.toString() },
@@ -288,33 +239,12 @@ export class ExpensesService {
   }
   async archiveInTransaction(tx: Transaction, a: Actor, id: string) {
     await this.assertUnsettled(tx, a.companyId, id);
-    await tx.expenseAllocation.deleteMany({
-      where: { companyId: a.companyId, expenseId: id },
-    });
     const result = await tx.expense.update({
       where: { companyId_id: { companyId: a.companyId, id } },
       data: { deletedAt: new Date(), deletedBy: a.id },
     });
     await this.audit.write(tx, a, 'Expense', id, 'ARCHIVE');
     return result;
-  }
-  allocate(a: Actor, id: string, d: AllocateExpenseDto) {
-    return this.db.transaction(async (tx) => {
-      const result = await this.allocations.allocate(
-        tx,
-        a.companyId,
-        id,
-        d.method,
-        d.allocations,
-      );
-      await this.audit.write(tx, a, 'Expense', id, 'ALLOCATE', {
-        newValue: {
-          method: d.method,
-          unallocatedAmount: result.unallocatedAmount.toString(),
-        },
-      });
-      return result;
-    });
   }
   reorderCategories(a: Actor, ids: string[]) {
     return this.db.transaction(async (tx) => {

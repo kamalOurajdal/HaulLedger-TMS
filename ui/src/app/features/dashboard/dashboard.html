@@ -22,18 +22,20 @@
     icon="pi-wallet"
   /><app-stat
     [loading]="loading()"
-    label="Estimated profit"
-    [value]="financial().profit | currency: 'USD' : 'symbol' : '1.0-0'"
+    label="Operating Result"
+    [value]="financial().operatingResult | currency: 'USD' : 'symbol' : '1.0-0'"
     [featured]="true"
     icon="pi-chart-line"
   /><app-stat
     [loading]="loading()"
     label="Cost / mile"
-    [value]="(financial().revenue - financial().profit) / (financial().totalMiles || 1) | currency"
+    [value]="
+      (financial().revenue - financial().operatingResult) / (financial().totalMiles || 1) | currency
+    "
   /><app-stat
     [loading]="loading()"
-    label="Profit / mile"
-    [value]="financial().profit / (financial().totalMiles || 1) | currency"
+    label="Margin / mile"
+    [value]="financial().operatingResult / (financial().totalMiles || 1) | currency"
   /><app-stat
     [loading]="loading()"
     label="Total miles"
@@ -77,7 +79,7 @@
       class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
     >
       <div>
-        <h2>From revenue to profit</h2>
+        <h2>Revenue and operating costs</h2>
         <p>Every cost, counted once.</p>
       </div>
       <a
@@ -88,41 +90,41 @@
     </div>
     <app-metric-bars [rows]="bridge()" prefix="$" />
     <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
-      Recorded ledger expenses plus driver and allocated operating costs. Fuel and maintenance
-      records reference the same expenses.
+      Recorded ledger expenses plus driver costs. Fuel and maintenance records reference the same
+      expenses.
     </p>
   </section>
   <section
-    class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden [&_.panel-heading]:pb-2 max-[760.01px]:[&_.profit-load-row]:pt-3.5 max-[760.01px]:[&_.profit-load-row]:pr-0 max-[760.01px]:[&_.profit-load-row]:pb-3.5 max-[760.01px]:[&_.profit-load-row]:pl-0 max-[760.01px]:[&_.panel-heading]:pt-5"
+    class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden [&_.panel-heading]:pb-2 max-[760.01px]:[&_.trip-margin-row]:pt-3.5 max-[760.01px]:[&_.trip-margin-row]:pr-0 max-[760.01px]:[&_.trip-margin-row]:pb-3.5 max-[760.01px]:[&_.trip-margin-row]:pl-0 max-[760.01px]:[&_.panel-heading]:pt-5"
   >
     <div
       class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
     >
       <div>
-        <h2>Profit by load</h2>
-        <p>Profit contributions from recent loads.</p>
+        <h2>Top trip margins</h2>
+        <p>Direct margins from recent trips.</p>
       </div>
     </div>
-    @for (l of profitLoads(); track l.id) {
+    @for (l of topTrips(); track l.id) {
       <a
-        class="profit-load-row block mt-0 mr-5.25 mb-0 ml-5.25 pt-3.75 pr-0 pb-3.25 pl-0 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_>_div:first-child]:flex [&_>_div:first-child]:items-center [&_>_div:first-child]:justify-between [&_>_div:first-child]:gap-2 [&_strong]:text-sm [&_strong]:font-[550] [&_small]:flex [&_small]:justify-between [&_small]:gap-1.5 [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mt-1.75 [&_small_b]:font-normal [&_small_b]:mt-0 [&_small_b]:mr-1.25 [&_small_b]:mb-0 [&_small_b]:ml-1.25 min-[1600px]:[&_strong]:text-sm min-[1600px]:[&_small]:text-xs max-[760.01px]:[&_strong]:text-sm max-[760.01px]:[&_small]:text-xs max-[760.01px]:[&_.profit-amount]:text-sm"
-        [routerLink]="'/loads/' + l.id"
+        class="trip-margin-row block mt-0 mr-5.25 mb-0 ml-5.25 pt-3.75 pr-0 pb-3.25 pl-0 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_>_div:first-child]:flex [&_>_div:first-child]:items-center [&_>_div:first-child]:justify-between [&_>_div:first-child]:gap-2 [&_strong]:text-sm [&_strong]:font-[550] [&_small]:flex [&_small]:justify-between [&_small]:gap-1.5 [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mt-1.75 [&_small_b]:font-normal [&_small_b]:mt-0 [&_small_b]:mr-1.25 [&_small_b]:mb-0 [&_small_b]:ml-1.25 min-[1600px]:[&_strong]:text-sm min-[1600px]:[&_small]:text-xs max-[760.01px]:[&_strong]:text-sm max-[760.01px]:[&_small]:text-xs max-[760.01px]:[&_.margin-amount]:text-sm"
+        [routerLink]="'/trips/' + l.id"
         ><div>
-          <strong>{{ l.origin }} → {{ l.destination }}</strong
+          <strong>{{ l.startLocation }} → {{ l.endLocation }}</strong
           ><span
-            class="profit-amount text-sm font-[650] text-(--positive)"
-            [class.negative]="l.profit < 0"
-            >{{ l.profit | currency: 'USD' : 'symbol' : '1.0-0' }}</span
+            class="margin-amount text-sm font-[650] text-(--positive)"
+            [class.negative]="l.margin < 0"
+            >{{ l.margin | currency: 'USD' : 'symbol' : '1.0-0' }}</span
           >
         </div>
-        <small>{{ l.loadNumber }} · {{ l.trip?.tripNumber || 'No trip assigned' }}</small></a
+        <small>{{ l.tripNumber }} · {{ l.truck }}</small></a
       >
     } @empty {
       <app-empty
-        title="No load profit to show yet"
-        description="Create a load to start tracking its revenue and costs."
-        action="Create a load"
-        (activate)="a.open('New Load')"
+        title="No trip margins to show yet"
+        description="Create a trip to track revenue and direct costs."
+        action="Create a trip"
+        (activate)="a.open('New Trip')"
       />
     }
     <a

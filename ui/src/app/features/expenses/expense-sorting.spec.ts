@@ -6,7 +6,6 @@ import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { ApiClient } from '../../data-access/http/api-client';
 import { Expenses } from './expenses';
-import { LoadDetail } from '../loads/load-details/load-detail';
 
 const emptyPage = { data: [], meta: { page: 1, pageSize: 10, total: 30, totalPages: 3 } };
 describe('expense list and detail sort requests', () => {
@@ -53,54 +52,5 @@ describe('expense list and detail sort requests', () => {
       expect.objectContaining({ page: 2, sortBy: 'amount', sortOrder: 'asc' }),
     );
     expect(get.mock.calls.filter(([path]) => path.endsWith('/stats'))).toHaveLength(1);
-  });
-
-  it('sorts related expenses remotely and maps their relation objects to labels', () => {
-    get.mockImplementation((path: string) =>
-      of(
-        path.endsWith('/load-1')
-          ? { data: { id: 'load-1', companyId: 'company-1' }, financials: {} }
-          : {
-              ...emptyPage,
-              data: [
-                {
-                  id: 'expense-1',
-                  loadId: 'load-1',
-                  category: { name: 'Tolls' },
-                  vendor: { name: 'Tollway' },
-                  load: { loadNumber: 'L-101' },
-                },
-              ],
-            },
-      ),
-    );
-    const screen = TestBed.runInInjectionContext(() => new LoadDetail());
-    TestBed.tick();
-    screen.selectedTab.set('Expenses');
-    TestBed.tick();
-    expect(screen.expenses()[0]).toMatchObject({
-      description: 'Tolls',
-      category: 'Tolls',
-      vendor: 'Tollway',
-      load: 'L-101',
-      status: 'RECORDED',
-    });
-    screen.expensesPageChanges.next(3);
-    screen.expensesSort.set({ sortBy: 'vendor', sortOrder: 'desc' });
-    TestBed.tick();
-    expect(get).toHaveBeenLastCalledWith(
-      'expenses',
-      expect.objectContaining({ loadId: 'load-1', page: 1, sortBy: 'vendor', sortOrder: 'desc' }),
-    );
-    screen.expensesPageChanges.next(2);
-    expect(get).toHaveBeenLastCalledWith(
-      'expenses',
-      expect.objectContaining({ page: 2, sortBy: 'vendor' }),
-    );
-    screen.selectedTab.set('Overview');
-    TestBed.tick();
-    screen.selectedTab.set('Expenses');
-    TestBed.tick();
-    expect(screen.expensesSort()).toEqual({ sortBy: 'vendor', sortOrder: 'desc' });
   });
 });

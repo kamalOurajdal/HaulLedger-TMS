@@ -1,7 +1,5 @@
 import type { Customer } from '../customers/customers.models';
 import type { DocumentRecord } from '../documents/documents.models';
-import type { Expense, ExpenseAllocation } from '../expenses/expenses.models';
-import type { FuelTransaction } from '../fuel/fuel.models';
 import type { InvoiceLineItem } from '../invoices/invoices.models';
 import type { SettlementLineItem } from '../settlements/settlements.models';
 import type { EquipmentType } from '../trailers/trailers.models';
@@ -49,9 +47,6 @@ export interface Load {
   tripLoad_load?: TripLoad[];
   tripSegment_positioningForLoad?: TripSegment[];
   tripSegmentLoad_load?: TripSegmentLoad[];
-  expense_load?: Expense[];
-  expenseAllocation_load?: ExpenseAllocation[];
-  fuelTransaction_load?: FuelTransaction[];
   invoiceLineItem_load?: InvoiceLineItem[];
   settlementLineItem_load?: SettlementLineItem[];
   document_load?: DocumentRecord[];
@@ -99,7 +94,6 @@ export interface LoadView extends Omit<Load, 'customer'> {
   delivery: string;
   equipment: string;
   miles: number;
-  profit: number;
   tripId?: string;
   tripLoad?: TripLoad;
   trip?: Trip;
@@ -158,29 +152,4 @@ export interface UpdateLoadInput {
   status?: LoadStatus | null;
   notes?: string | null;
   stops?: LoadStopInput[] | null;
-}
-
-export interface LoadEstimate {
-  rate: string;
-  loadedMiles: string;
-  deadheadMiles: string;
-  totalMiles: string;
-  fuel: string;
-  driver: string;
-  other: string;
-  operating: string;
-  costs: string;
-  profit: string;
-  profitPerMile: string;
-  revenuePerMile: string;
-  targetProfitPerMile: string;
-  minimumRate: string;
-}
-export interface EstimateLoadInput {
-  rate: string;
-  loadedMiles: string;
-  deadheadMiles: string;
-  fuelCostPerMile: string;
-  driverCostPerMile: string;
-  otherCostPerMile: string;
 }

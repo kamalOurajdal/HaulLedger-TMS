@@ -46,10 +46,17 @@ export const tripReadOptions: ReadOptions = {
     endLocation: field('endLocation'),
     loadCount: field('tripLoad_trip._count'),
     totalMiles: metric('trip', 'totalMiles'),
-    profit: metric('trip', 'profit'),
+    margin: metric('trip', 'margin'),
     status: field('status'),
   },
-  reports: financialReportFields('trip'),
+  reports: {
+    ...financialReportFields('trip'),
+    startDate: field('startDate'),
+    endDate: field('endDate'),
+    truck: field('truck.unitNumber'),
+    driver,
+    loads: field('tripLoad_trip._count'),
+  },
 };
 export function tripWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);

@@ -18,8 +18,6 @@ import { ExpenseCategory } from '../../expense-categories/expense-categories.mod
 import { ExpenseCategoriesService } from '../../expense-categories/expense-categories.service';
 import { CreateFuelInput } from '../../fuel/fuel.models';
 import { FuelService } from '../../fuel/fuel.service';
-import { Load } from '../../loads/loads.models';
-import { LoadsService } from '../../loads/loads.service';
 import { MaintenanceService } from '../../maintenance/maintenance.service';
 import { Trailer } from '../../trailers/trailers.models';
 import { TrailersService } from '../../trailers/trailers.service';
@@ -57,7 +55,6 @@ export class ExpenseForm {
     this.auth.company();
     this.driversOptionRows.set([]);
     this.expenseCategoriesOptionRows.set([]);
-    this.loadsOptionRows.set([]);
     this.trailersOptionRows.set([]);
     this.tripsOptionRows.set([]);
     this.trucksOptionRows.set([]);
@@ -71,9 +68,6 @@ export class ExpenseForm {
   readonly readExpenseCategories = computed<ExpenseCategory[]>(() =>
     this.expenseCategoriesOptionRows(),
   );
-  private readonly loadsService = inject(LoadsService);
-  readonly loadsOptionRows = signal<Load[]>([]);
-  readonly readLoads = computed<Load[]>(() => this.loadsOptionRows());
   private readonly trailersService = inject(TrailersService);
   readonly trailersOptionRows = signal<Trailer[]>([]);
   readonly readTrailers = computed<Trailer[]>(() => this.trailersOptionRows());
@@ -93,24 +87,6 @@ export class ExpenseForm {
   readGetDriver(id: string) {
     return this.readDrivers().find((d) => d.id === id);
   }
-  readLoadAssignment(id: string) {
-    const links = this.readLoads().find((l) => l.id === id)?.tripLoad_load ?? [];
-    return (
-      links.find((l) => !['REMOVED', 'COMPLETED'].includes(l.status)) ??
-      links.find((l) => l.status === 'COMPLETED')
-    );
-  }
-  readLoadTrip(id: string) {
-    return this.readLoadAssignment(id)?.trip;
-  }
-  readTripLoads(id: string) {
-    return (
-      this.readTrips()
-        .find((t) => t.id === id)
-        ?.tripLoad_trip?.filter((l) => l.status !== 'REMOVED')
-        .flatMap((l) => (l.load ? [l.load] : [])) ?? []
-    );
-  }
   readonly driversOptionsRequest = (search: string) =>
     this.driversService.list({ search, pageSize: 100 }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
@@ -121,13 +97,6 @@ export class ExpenseForm {
       takeUntil(this.companyChanges.pipe(skip(1))),
       tap((page) => this.expenseCategoriesOptionRows.set(page.data)),
     );
-  readonly loadsOptionsRequest = (search: string) =>
-    this.loadsService
-      .list({ search, tripId: this.form.controls.tripId.value || undefined, pageSize: 100 })
-      .pipe(
-        takeUntil(this.companyChanges.pipe(skip(1))),
-        tap((page) => this.loadsOptionRows.set(page.data)),
-      );
   readonly trailersOptionsRequest = (search: string) =>
     this.trailersService.list({ search, pageSize: 100 }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
@@ -168,7 +137,6 @@ export class ExpenseForm {
     truckId: [''],
     trailerId: [''],
     tripId: [''],
-    loadId: [''],
     driverId: [''],
     paidBy: ['COMPANY'],
     driverAdjustmentType: ['NONE'],
@@ -197,7 +165,6 @@ export class ExpenseForm {
       truckId: String(this.a.values['truckId'] ?? ''),
       trailerId: String(this.a.values['trailerId'] ?? ''),
       tripId: String(this.a.values['tripId'] ?? ''),
-      loadId: String(this.a.values['loadId'] ?? ''),
       driverId: String(this.a.values['driverId'] ?? ''),
       vendorId: String(this.a.values['vendorId'] ?? ''),
       serviceType: String(this.a.values['serviceType'] ?? ''),
@@ -212,19 +179,7 @@ export class ExpenseForm {
               truckId: t.truckId,
               trailerId: this.isMaintenance() ? '' : t.trailerId || '',
               driverId: t.driverId,
-              loadId: '',
             },
-            { emitEvent: false },
-          );
-        this.configure();
-      });
-    this.form.controls.loadId.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((id) => {
-        const t = this.readLoadTrip(id);
-        if (t)
-          this.form.patchValue(
-            { tripId: t.id, truckId: t.truckId, driverId: t.driverId },
             { emitEvent: false },
           );
         this.configure();
@@ -324,14 +279,6 @@ export class ExpenseForm {
         this.readTrips().map((t) => ({ id: t.id, name: t.tripNumber })),
       ),
       choose(
-        'loadId',
-        'Load',
-        (v.tripId ? this.readTripLoads(v.tripId) : this.readLoads()).map((l) => ({
-          id: l.id,
-          name: l.loadNumber,
-        })),
-      ),
-      choose(
         'driverId',
         'Driver',
         this.readDrivers().map((d) => ({ id: d.id, name: d.firstName + ' ' + d.lastName })),
@@ -375,7 +322,7 @@ export class ExpenseForm {
     if (this.readCategoryKey(v.categoryId) === 'SOFTWARE') {
       association.length = 0;
       this.form.patchValue(
-        { truckId: '', trailerId: '', tripId: '', loadId: '', driverId: '' },
+        { truckId: '', trailerId: '', tripId: '', driverId: '' },
         { emitEvent: false },
       );
     }
@@ -428,12 +375,6 @@ export class ExpenseForm {
           case 'categoryId':
             field.loadOptions = (search) =>
               this.expenseCategoriesOptionsRequest(search).pipe(
-                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-              );
-            break;
-          case 'loadId':
-            field.loadOptions = (search) =>
-              this.loadsOptionsRequest(search).pipe(
                 map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
               );
             break;
@@ -504,7 +445,6 @@ export class ExpenseForm {
         vendorId: v.vendorId || undefined,
         truckId: v.truckId || undefined,
         tripId: v.tripId || undefined,
-        loadId: v.loadId || undefined,
         driverId: v.driverId || undefined,
         paidBy: v.paidBy as CreateExpenseInput['paidBy'],
         driverAdjustmentType: v.driverAdjustmentType as CreateExpenseInput['driverAdjustmentType'],

@@ -135,37 +135,10 @@
         </div>
       }
       @case (3) {
-        <p>These assumptions help estimate trip profitability. You can change them in Settings.</p>
-        <div
-          class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
-        >
-          <div
-            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
-          >
-            <label for="on-operating">Operating cost per mile ($)</label
-            ><input
-              pInputText
-              id="on-operating"
-              type="number"
-              min="0"
-              step=".01"
-              [(ngModel)]="operatingCost"
-            />
-          </div>
-          <div
-            class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
-          >
-            <label for="on-target">Target profit per mile ($)</label
-            ><input
-              pInputText
-              id="on-target"
-              type="number"
-              min="0"
-              step=".01"
-              [(ngModel)]="target"
-            />
-          </div>
-        </div>
+        <p>
+          Loads provide revenue. Record fuel, maintenance, and other expenses against trips or
+          assets. Trip Margin shows direct costs; company reports include all recorded expenses.
+        </p>
       }
       @default {
         <div

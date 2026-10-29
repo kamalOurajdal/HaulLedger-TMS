@@ -87,7 +87,7 @@ export class InvoiceEditor {
   readonly loadsOptionRows = signal<Load[]>([]);
   readonly readLoads = computed<Load[]>(() => this.eligibleState?.()?.value?.data ?? []);
   readLoadView(load: Load) {
-    return loadView(load, this.financials());
+    return loadView(load);
   }
   readonly customersOptionsRequest = (search: string) =>
     this.customersService.list({ search, pageSize: 100 }).pipe(

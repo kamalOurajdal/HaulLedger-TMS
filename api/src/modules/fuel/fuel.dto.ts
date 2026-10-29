@@ -1,4 +1,4 @@
-import { PartialType } from '@nestjs/swagger';
+import { OmitType, PartialType } from '@nestjs/swagger';
 import {
   Choice,
   DateInput,
@@ -15,7 +15,6 @@ export class CreateFuelDto {
   @Id(true) truckId: string;
   @Id() driverId?: string;
   @Id() tripId?: string;
-  @Id() loadId?: string;
   @Id() vendorId?: string;
   @DateInput() date: Date;
   @Text(false, 100) city?: string;
@@ -32,7 +31,7 @@ export class CreateFuelDto {
 export class UpdateFuelDto extends PartialType(CreateFuelDto, {
   skipNullProperties: false,
 }) {}
-export class FuelQuery extends ListQuery {
+export class FuelQuery extends OmitType(ListQuery, ['loadId'] as const) {
   @Choice(FuelType) fuelType?: FuelType;
   @Jurisdiction(false) state?: string;
 }

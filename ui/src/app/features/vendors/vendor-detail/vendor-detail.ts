@@ -1,5 +1,3 @@
-import { DetailLoading } from '../../detail-loading';
-import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -28,9 +26,11 @@ import {
   maintenanceColumns,
 } from '../../../shared/components/domain-columns';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
+import { TableSort } from '../../../shared/components/table-sorting';
 import { SHARED } from '../../../shared/components/ui';
 import { requestState } from '../../../shared/utils/request-state';
-import { fuelRow, maintenanceRow, expenseRow } from '../../../shared/utils/view-rows';
+import { expenseRow, fuelRow, maintenanceRow } from '../../../shared/utils/view-rows';
+import { DetailLoading } from '../../detail-loading';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Expense } from '../../expenses/expenses.models';
 import { FuelTransaction } from '../../fuel/fuel.models';
@@ -226,7 +226,6 @@ export class VendorDetail {
   documents = computed(() => this.readDocuments());
   revenue = computed(() => Number(this.finance()['revenue'] ?? 0));
   spend = computed(() => Number(this.finance()['spend'] ?? 0));
-  profit = computed(() => Number(this.finance()['profit'] ?? 0));
   outstanding = computed(() => Number(this.finance()['outstanding'] ?? 0));
   details() {
     const e = this.entity();

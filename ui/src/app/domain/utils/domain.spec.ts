@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loads, loadStops, tripSegments, tripStops } from '../../testing/records';
-import {
-  allocateExpense,
-  calculateSettlement,
-  calculateTripProfit,
-  calculateTripRevenue,
-} from './finance';
-import { calculateDeduction, calculateReimbursement, splitMoney, sumMoney } from './money';
+import { calculateSettlement, calculateTripMargin, calculateTripRevenue } from './finance';
+import { calculateDeduction, calculateReimbursement } from './money';
 import {
   activeLoadIds,
   buildTripSegments,
@@ -69,28 +64,6 @@ describe('physical route calculations', () => {
   it('uses actual zero miles rather than falling back to a plan', () => {
     expect(calculateDeadheadMiles([{ ...segments[0], actualMiles: '0' }])).toBe(0);
   });
-  it('apportions all cents with zero-weight and unequal-weight inputs', () => {
-    expect(sumMoney(splitMoney(100, [1, 1, 1]))).toBe(100);
-    expect(splitMoney(0.01, [0, 0, 0])).toEqual([0.01, 0, 0]);
-    for (const method of ['ATTRIBUTABLE_MILES', 'LOADED_MILES', 'REVENUE', 'EQUAL'] as const)
-      expect(sumMoney(allocateExpense(600.01, own, segments, method).map((a) => a.amount))).toBe(
-        600.01,
-      );
-  });
-  it('permits explicit partial manual allocations and rejects over-allocation', () => {
-    expect(
-      allocateExpense(600, own, segments, 'MANUAL', [
-        { loadId: own[0].id, amount: 250 },
-        { loadId: own[1].id, amount: 250 },
-      ]).reduce((n, a) => n + Number(a.amount), 0),
-    ).toBe(500);
-    expect(() =>
-      allocateExpense(600, own, segments, 'MANUAL', [{ loadId: own[0].id, amount: 601 }]),
-    ).toThrow();
-    expect(() =>
-      allocateExpense(600, own, segments, 'MANUAL', [{ loadId: 'missing', amount: 20 }]),
-    ).toThrow();
-  });
   it('keeps reimbursements and deductions separate from original expenses', () => {
     expect(calculateReimbursement(40, 100)).toBe(40);
     expect(calculateDeduction(1000, 20)).toBe(200);
@@ -105,7 +78,7 @@ describe('physical route calculations', () => {
         { type: 'ADVANCE', amount: '-50' },
       ]).netPay,
     ).toBe(1159);
-    expect(calculateTripProfit(calculateTripRevenue(own), [40, 1000])).toBe(
+    expect(calculateTripMargin(calculateTripRevenue(own), [40, 1000])).toBe(
       Number(own[0].rate) + Number(own[1].rate) - 1040,
     );
   });

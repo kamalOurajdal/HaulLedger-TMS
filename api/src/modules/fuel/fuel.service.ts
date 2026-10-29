@@ -11,7 +11,6 @@ import { AuditService } from '../../database/audit.service.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { validateReferences } from '../../database/references.js';
 import type { Actor } from '../auth/actor.js';
-import { ExpenseAllocationService } from '../expenses/expense-allocation.service.js';
 import { ExpenseCategoryKey } from '../expenses/expenses.enums.js';
 import { ExpensesService } from '../expenses/expenses.service.js';
 import { CreateFuelDto, UpdateFuelDto } from './fuel.dto.js';
@@ -22,8 +21,6 @@ export class FuelService {
   constructor(
     @Inject(PrismaService) private readonly db: PrismaService,
     @Inject(ExpensesService) private readonly expenses: ExpensesService,
-    @Inject(ExpenseAllocationService)
-    private readonly allocations: ExpenseAllocationService,
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
   list(a: Actor, q: ListQuery) {
@@ -66,7 +63,6 @@ export class FuelService {
         truckId: d.truckId,
         driverId: d.driverId,
         tripId: d.tripId,
-        loadId: d.loadId,
         vendorId: d.vendorId,
         date: d.date,
         amount: amount.toString(),
@@ -115,7 +111,6 @@ export class FuelService {
         ...next,
         driverId: next.driverId ?? undefined,
         tripId: next.tripId ?? undefined,
-        loadId: next.loadId ?? undefined,
         vendorId: next.vendorId ?? undefined,
       });
       positive(next.gallons, 'Gallons');
@@ -147,7 +142,6 @@ export class FuelService {
           truckId: next.truckId,
           driverId: next.driverId,
           tripId: next.tripId,
-          loadId: next.loadId,
           vendorId: next.vendorId,
           date: next.date,
           paidBy,
@@ -162,24 +156,6 @@ export class FuelService {
         driverAdjustmentPercent:
           driverAdjustmentPercent ?? adj?.percentage.toString(),
       });
-      if (next.tripId && !next.loadId) {
-        const manual = await tx.expenseAllocation.findMany({
-          where: { companyId: a.companyId, expenseId: old.expenseId },
-        });
-        await this.allocations.allocate(
-          tx,
-          a.companyId,
-          old.expenseId,
-          old.expense.allocationMethod,
-          manual.map((v) => ({
-            loadId: v.loadId,
-            amount: v.amount.toString(),
-          })),
-        );
-      } else
-        await tx.expenseAllocation.deleteMany({
-          where: { companyId: a.companyId, expenseId: old.expenseId },
-        });
       await this.audit.write(tx, a, 'FuelTransaction', id, 'UPDATE', {
         oldValue: { amount: old.totalAmount.toString() },
         newValue: { amount: amount.toString() },

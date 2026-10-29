@@ -8,14 +8,12 @@ import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { filter, firstValueFrom, Observable, startWith, Subject, switchMap, take } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
-import { ALLOCATION_OPTIONS } from '../../core/config/domain-metadata';
 import { ActionsService } from '../../core/services/actions.service';
 import { SHARED } from '../../shared/components/ui';
 import { decimalString } from '../../shared/forms/input-values';
 import { requestState } from '../../shared/utils/request-state';
 import { ExpenseCategories } from '../expense-categories/expense-categories';
 import { CompanyPerDiemPolicyForm } from '../per-diems/policy-forms';
-import { ProfitabilityService } from '../profitability/profitability.service';
 import { SettingsService } from './settings.service';
 
 @Component({
@@ -37,45 +35,9 @@ export class Settings {
   readonly auth = inject(AuthStore);
   readonly companyProfile = computed(() => this.auth.company());
   private readonly commandDestroy = inject(DestroyRef);
-  private profitabilityService = inject(ProfitabilityService);
   a = inject(ActionsService);
   data = inject(SettingsService);
   section = 'Company';
-  profitability = {
-    ...{
-      defaultAllocationMethod: this.auth.company()?.defaultAllocationMethod ?? 'ATTRIBUTABLE_MILES',
-      targetProfitPerMile: this.auth.company()?.targetProfitPerMile ?? '1',
-      operatingCostPerMile: this.auth.company()?.operatingCostPerMile ?? '0',
-    },
-    targetProfitPerMile: Number(
-      {
-        defaultAllocationMethod:
-          this.auth.company()?.defaultAllocationMethod ?? 'ATTRIBUTABLE_MILES',
-        targetProfitPerMile: this.auth.company()?.targetProfitPerMile ?? '1',
-        operatingCostPerMile: this.auth.company()?.operatingCostPerMile ?? '0',
-      }.targetProfitPerMile,
-    ),
-    operatingCostPerMile: Number(
-      {
-        defaultAllocationMethod:
-          this.auth.company()?.defaultAllocationMethod ?? 'ATTRIBUTABLE_MILES',
-        targetProfitPerMile: this.auth.company()?.targetProfitPerMile ?? '1',
-        operatingCostPerMile: this.auth.company()?.operatingCostPerMile ?? '0',
-      }.operatingCostPerMile,
-    ),
-  };
-  allocationOptions = ALLOCATION_OPTIONS.filter((o) => !['MANUAL', 'NONE'].includes(o.value));
-  async saveProfitability() {
-    await this.persist(
-      () =>
-        this.profitabilityService.setProfitabilitySettings({
-          ...this.profitability,
-          targetProfitPerMile: decimalString(this.profitability.targetProfitPerMile, 4)!,
-          operatingCostPerMile: decimalString(this.profitability.operatingCostPerMile, 4)!,
-        }),
-      'Profitability settings saved.',
-    );
-  }
   distance = 'Miles';
   currency = 'USD';
   fuel = 'Gallons';
@@ -86,7 +48,6 @@ export class Settings {
     { name: 'Preferences', icon: 'pi-sliders-h' },
     { name: 'Per Diem', icon: 'pi-wallet' },
     { name: 'Driver Defaults', icon: 'pi-id-card' },
-    { name: 'Profitability', icon: 'pi-calculator' },
     { name: 'Team', icon: 'pi-users' },
   ];
   companyFields = [

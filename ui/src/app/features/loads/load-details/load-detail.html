@@ -102,7 +102,7 @@
     <span class="sr-only" role="status">Loading load details…</span>
   }
   <div [attr.aria-busy]="loading()">
-    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <app-stat
         [loading]="loading()"
         label="Load revenue"
@@ -129,13 +129,6 @@
         note="Revenue per estimated mile"
         icon="pi-chart-line"
       />
-      <app-stat
-        [loading]="loading()"
-        label="Estimated load profit"
-        [value]="displayProfit() | currency"
-        note="After allocated costs"
-        [featured]="true"
-      />
     </div>
 
     <p-tabs
@@ -143,7 +136,7 @@
       (valueChange)="selectedTab.set($event?.toString() || 'Overview')"
     >
       <p-tablist>
-        @for (tab of ['Overview', 'Expenses', 'Invoices', 'Documents', 'Timeline']; track tab) {
+        @for (tab of ['Overview', 'Invoices', 'Documents', 'Timeline']; track tab) {
           <p-tab [value]="tab" [disabled]="loading()">{{ tab }}</p-tab>
         }
       </p-tablist>
@@ -315,43 +308,7 @@
             </div>
           }
         </p-tabpanel>
-        <p-tabpanel value="Expenses">
-          @if (selectedTab() === 'Expenses') {
-            <app-related-panel
-              [keepContentWhileLoading]="true"
-              [loading]="loading() || (expensesState()?.loading ?? true)"
-              [error]="expensesState()?.error ?? ''"
-              [meta]="expensesState()?.value?.meta"
-              (pageChange)="expensesPageChanges.next($event)"
-              ><ng-template>
-                <section
-                  class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) shadow-(--shadow)"
-                >
-                  <div
-                    class="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3 [&_p]:mt-1 [&_p]:text-sm [&_p]:text-(--muted)"
-                  >
-                    <h2>Direct load expenses</h2>
-                    <button
-                      pButton
-                      (click)="
-                        actionService.open('Add Expense', record!.id, { loadId: record!.id })
-                      "
-                    >
-                      Add Expense
-                    </button>
-                  </div>
-                  <app-data-table
-                    [loading]="loading() || (expensesState()?.loading ?? true)"
-                    [serverSorted]="true"
-                    [sort]="expensesSort()"
-                    (sortChange)="expensesSort.set($event)"
-                    [rows]="expenses()"
-                    [columns]="expenseColumns"
-                  />
-                </section> </ng-template
-            ></app-related-panel>
-          }</p-tabpanel
-        ><p-tabpanel value="Invoices">
+        <p-tabpanel value="Invoices">
           @if (selectedTab() === 'Invoices') {
             <app-related-panel
               [keepContentWhileLoading]="true"

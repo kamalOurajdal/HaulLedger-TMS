@@ -1,15 +1,14 @@
-import { TableSort } from '../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { SkeletonModule } from 'primeng/skeleton';
 import { TabsModule } from 'primeng/tabs';
 import {
   Subject,
@@ -25,6 +24,7 @@ import {
 import { AuthStore } from '../../core/auth/auth-store';
 import { LOAD_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
+import { TableSort } from '../../shared/components/table-sorting';
 import { SHARED } from '../../shared/components/ui';
 import { requestState } from '../../shared/utils/request-state';
 import { CustomersService } from '../customers/customers.service';
@@ -32,14 +32,12 @@ import { TripsService } from '../trips/trips.service';
 import { LoadTable } from './load-table/load-table';
 import { Load } from './loads.models';
 import { LoadsService } from './loads.service';
-import { SkeletonModule } from 'primeng/skeleton';
 
 @Component({
   selector: 'app-loads',
   imports: [
     CommonModule,
     FormsModule,
-    RouterLink,
     ButtonModule,
     DatePickerModule,
     InputTextModule,
@@ -62,7 +60,6 @@ export class Loads {
   private readonly dispatchFilterService = inject(TripsService);
 
   search = signal('');
-  profitability = signal<string | null>(null);
   origin = signal('');
   destination = signal('');
   dates = signal<Date[] | null>(null);
@@ -185,7 +182,6 @@ export class Loads {
 
   reset() {
     this.search.set('');
-    this.profitability.set(null);
     this.origin.set('');
     this.destination.set('');
     this.dates.set(null);

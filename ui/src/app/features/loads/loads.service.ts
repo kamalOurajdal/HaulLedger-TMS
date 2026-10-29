@@ -3,14 +3,7 @@ import { Observable, map, throwError } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
 import { ApiRecord } from '../../data-access/http/api-types';
 import { CreateTripInput } from '../trips/trips.models';
-import {
-  CreateLoadInput,
-  EstimateLoadInput,
-  Load,
-  LoadEstimate,
-  LoadStatus,
-  UpdateLoadInput,
-} from './loads.models';
+import { CreateLoadInput, Load, LoadStatus, UpdateLoadInput } from './loads.models';
 
 @Injectable({ providedIn: 'root' })
 export class LoadsService {
@@ -31,14 +24,6 @@ export class LoadsService {
     return this.api
       .get<{ data: Load; financials: Record<string, ApiRecord> }>('loads/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
-  }
-  expenses(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('expenses', {
-      ...query,
-      loadId: id,
-      page,
-      pageSize: query['pageSize'] ?? 10,
-    });
   }
   invoices(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
     return this.api.get<Page<ApiRecord>>('invoices', {
@@ -93,8 +78,5 @@ export class LoadsService {
   }
   update(id: string, input: UpdateLoadInput) {
     return this.saveLoad(input, id);
-  }
-  estimate(input: EstimateLoadInput) {
-    return this.api.post<LoadEstimate>('profitability/estimate', input);
   }
 }

@@ -14,8 +14,6 @@ export class CreateMaintenanceDto extends PickType(CreateExpenseDto, [
   'paidBy',
   'driverId',
   'tripId',
-  'loadId',
-  'allocationMethod',
   'driverAdjustmentType',
   'driverAdjustmentPercent',
 ] as const) {

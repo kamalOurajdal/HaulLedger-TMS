@@ -1,12 +1,12 @@
-import { calculatePerDiems } from '../src/modules/per-diems/per-diem-calculator.js';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { argon2id, hash } from 'argon2';
 import 'dotenv/config';
 import { createHash } from 'node:crypto';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../src/generated/prisma/client.js';
-import { buildSegments } from '../src/common/domain/route.js';
-import { money, decimal, splitMoney } from '../src/common/domain/money.js';
 import { settlementTotals } from '../src/common/domain/finance.js';
-import { hash, argon2id } from 'argon2';
+import { decimal, money } from '../src/common/domain/money.js';
+import { buildSegments } from '../src/common/domain/route.js';
+import { PrismaClient } from '../src/generated/prisma/client.js';
+import { calculatePerDiems } from '../src/modules/per-diems/per-diem-calculator.js';
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('DATABASE_URL is required');
 if (process.env.NODE_ENV === 'production')
@@ -46,7 +46,6 @@ try {
             email: 'operations@example.test',
             timezone: 'America/Chicago',
             currency: 'USD',
-            operatingCostPerMile: '0.15',
           },
         });
         for (const [key, firstName, role] of [
@@ -75,7 +74,9 @@ try {
             },
           });
         }
-        await tx.companyPerDiemPolicy.create({ data: { companyId, enabled: true, defaultDailyRate: '80' } });
+        await tx.companyPerDiemPolicy.create({
+          data: { companyId, enabled: true, defaultDailyRate: '80' },
+        });
         const driverNames = [
           ['John', 'Miller'],
           ['Maria', 'Garcia'],
@@ -124,7 +125,20 @@ try {
               phone: `555-010-${1000 + i}`,
               defaultPayMethod: 'PER_MILE',
               defaultPayRate: '0.65',
-              perDiemConfig: { create: { enabled: i !== 6, policyMode: i === 5 ? 'CUSTOM' : 'COMPANY_DEFAULT', ...(i === 5 ? { customDailyRate: '75', customDepartureDayPercent: '75', customFullDayPercent: '100', customReturnDayPercent: '75' } : {}) } },
+              perDiemConfig: {
+                create: {
+                  enabled: i !== 6,
+                  policyMode: i === 5 ? 'CUSTOM' : 'COMPANY_DEFAULT',
+                  ...(i === 5
+                    ? {
+                        customDailyRate: '75',
+                        customDepartureDayPercent: '75',
+                        customFullDayPercent: '100',
+                        customReturnDayPercent: '75',
+                      }
+                    : {}),
+                },
+              },
               cdlState: 'WI',
               status: 'ACTIVE',
             },
@@ -369,7 +383,6 @@ try {
               amount: '420.00',
               paidBy: 'COMPANY',
               description: 'Diesel purchase',
-              allocationMethod: 'EQUAL',
             },
           });
           await tx.fuelTransaction.create({
@@ -402,29 +415,8 @@ try {
               amount: '30.00',
               paidBy: 'COMPANY',
               description: 'Route tolls',
-              allocationMethod: 'EQUAL',
             },
           });
-          for (const [expenseId, amount] of [
-            [fuelExpense, '420'],
-            [tollId, '30'],
-          ] as const) {
-            const portions = splitMoney(
-              amount,
-              indexes.map(() => 1),
-            );
-            for (const [index, loadIndex] of indexes.entries())
-              await tx.expenseAllocation.create({
-                data: {
-                  companyId,
-                  expenseId,
-                  loadId: id(`load-${loadIndex}`),
-                  method: 'EQUAL',
-                  amount: portions[index]!,
-                  percentage: decimal(100).div(indexes.length),
-                },
-              });
-          }
           await tx.perDiemEntry.create({
             data: {
               id: id(`perdiem-${i}`),
@@ -603,9 +595,43 @@ try {
             confirmed: false,
           },
         });
-        const exampleTrip = await tx.trip.create({ data: { companyId, tripNumber: 'T-208', driverId: id('driver-0'), truckId: id('truck-0'), status: 'COMPLETED', startLocation: 'Chicago, IL', endLocation: 'Dallas, TX', actualStartDate: new Date('2026-10-20T14:00:00Z'), actualEndDate: new Date('2026-10-23T20:00:00Z') } });
-        const example = calculatePerDiems({ enabled: true, dailyRate: decimal(80), departureDayPercent: decimal(75), fullDayPercent: decimal(100), returnDayPercent: decimal(75), requireOvernightTravel: true, autoSuggestOnTripCompletion: true, source: 'COMPANY_DEFAULT', timezone: 'America/Chicago' }, exampleTrip.actualStartDate, exampleTrip.actualEndDate);
-        await tx.perDiemEntry.createMany({ data: example.entries.map(entry => ({ ...entry, companyId, driverId: exampleTrip.driverId, tripId: exampleTrip.id, policySource: 'COMPANY_DEFAULT' })) });
+        const exampleTrip = await tx.trip.create({
+          data: {
+            companyId,
+            tripNumber: 'T-208',
+            driverId: id('driver-0'),
+            truckId: id('truck-0'),
+            status: 'COMPLETED',
+            startLocation: 'Chicago, IL',
+            endLocation: 'Dallas, TX',
+            actualStartDate: new Date('2026-10-20T14:00:00Z'),
+            actualEndDate: new Date('2026-10-23T20:00:00Z'),
+          },
+        });
+        const example = calculatePerDiems(
+          {
+            enabled: true,
+            dailyRate: decimal(80),
+            departureDayPercent: decimal(75),
+            fullDayPercent: decimal(100),
+            returnDayPercent: decimal(75),
+            requireOvernightTravel: true,
+            autoSuggestOnTripCompletion: true,
+            source: 'COMPANY_DEFAULT',
+            timezone: 'America/Chicago',
+          },
+          exampleTrip.actualStartDate,
+          exampleTrip.actualEndDate,
+        );
+        await tx.perDiemEntry.createMany({
+          data: example.entries.map((entry) => ({
+            ...entry,
+            companyId,
+            driverId: exampleTrip.driverId,
+            tripId: exampleTrip.id,
+            policySource: 'COMPANY_DEFAULT',
+          })),
+        });
         console.log(
           JSON.stringify({
             message: 'Development seed created',

@@ -32,9 +32,9 @@
     />
     <app-stat
       [loading]="statsLoading()"
-      label="Fleet profit"
-      [value]="statistics()?.['profit'] ?? 0 | currency: 'USD' : 'symbol' : '1.0-0'"
-      note="Attributed load profit"
+      label="Fleet margin"
+      [value]="statistics()?.['margin'] ?? 0 | currency: 'USD' : 'symbol' : '1.0-0'"
+      note="Trip margins less trailer expenses"
       [featured]="true"
     />
     <app-stat
@@ -132,9 +132,9 @@
               <strong>{{ t.finance.expenses | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
             </div>
             <div>
-              <small>Profit this month</small>
+              <small>Margin this month</small>
               <strong class="positive">{{
-                t.finance.profit | currency: 'USD' : 'symbol' : '1.0-0'
+                t.finance.margin | currency: 'USD' : 'symbol' : '1.0-0'
               }}</strong>
             </div>
             <div>

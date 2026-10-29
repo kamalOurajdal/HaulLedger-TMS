@@ -1,65 +1,8 @@
-import { AllocationMethod } from '../../modules/expenses/expenses.enums.js';
 import { PayMethod } from '../../modules/fleet/fleet.enums.js';
 import { SettlementLineType } from '../../modules/settlements/settlements.enums.js';
 
 import { invariant } from './domain-error.js';
-import {
-  decimal,
-  money,
-  positive,
-  splitMoney,
-  sum,
-  type DecimalValue,
-} from './money.js';
-import { loadMiles, type SegmentMileage } from './route.js';
-export function allocateExpense(
-  amount: DecimalValue,
-  method: AllocationMethod,
-  loads: { id: string; rate: DecimalValue }[],
-  segments: SegmentMileage[],
-  manual: { loadId: string; amount: DecimalValue }[] = [],
-) {
-  if (method === AllocationMethod.NONE) return [];
-  if (method === AllocationMethod.MANUAL) {
-    invariant(
-      new Set(manual.map((m) => m.loadId)).size === manual.length,
-      'INVALID_ALLOCATION',
-      'Each load can appear only once.',
-      422,
-    );
-    invariant(
-      manual.every(
-        (m) => loads.some((l) => l.id === m.loadId) && decimal(m.amount).gte(0),
-      ),
-      'INVALID_ALLOCATION',
-      'Allocations must reference assigned loads with nonnegative amounts.',
-      422,
-    );
-    invariant(
-      sum(manual.map((m) => m.amount)).lte(amount),
-      'INVALID_ALLOCATION',
-      'Allocations exceed the expense amount.',
-      422,
-    );
-    return manual.map((m) => ({ loadId: m.loadId, amount: money(m.amount) }));
-  }
-  const weights = loads.map((load) =>
-    method === AllocationMethod.REVENUE
-      ? decimal(load.rate)
-      : method === AllocationMethod.EQUAL
-        ? decimal(1)
-        : loadMiles(
-            load.id,
-            segments,
-            method === AllocationMethod.ATTRIBUTABLE_MILES,
-          ),
-  );
-  const values = splitMoney(amount, weights);
-  return loads.map((load, index) => ({
-    loadId: load.id,
-    amount: values[index]!,
-  }));
-}
+import { decimal, money, positive, sum, type DecimalValue } from './money.js';
 export function settlementTotals(
   lines: { type: SettlementLineType; amount: DecimalValue }[],
 ) {

@@ -31,56 +31,6 @@
       @case ('Per Diem') {
         <app-company-per-diem-policy />
       }
-      @case ('Profitability') {
-        <section
-          class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-        >
-          <h2>Profitability defaults</h2>
-          <div
-            class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
-          >
-            <div
-              class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
-            >
-              <label for="allocation-default">Default cost allocation</label
-              ><p-select
-                inputId="allocation-default"
-                [options]="allocationOptions"
-                optionLabel="label"
-                optionValue="value"
-                [(ngModel)]="profitability.defaultAllocationMethod"
-              />
-            </div>
-            <div
-              class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
-            >
-              <label for="target-profit">Target profit / mile ($)</label
-              ><input
-                pInputText
-                id="target-profit"
-                type="number"
-                min="0"
-                step=".01"
-                [(ngModel)]="profitability.targetProfitPerMile"
-              />
-            </div>
-            <div
-              class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
-            >
-              <label for="operating-allowance">Additional operating allowance / mile ($)</label
-              ><input
-                pInputText
-                id="operating-allowance"
-                type="number"
-                min="0"
-                step=".01"
-                [(ngModel)]="profitability.operatingCostPerMile"
-              /><small>Only include costs not already recorded as expenses.</small>
-            </div>
-          </div>
-          <button pButton [disabled]="busy()" (click)="saveProfitability()">Save settings</button>
-        </section>
-      }
       @case ('Expense Categories') {
         <app-expense-categories />
       }

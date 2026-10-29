@@ -12,20 +12,11 @@ import {
 import { driver, field, text } from '../../common/query/table-sorting.js';
 import type { Actor } from '../auth/actor.js';
 import { expenseInclude } from '../expenses/expenses.includes.js';
-import { loadNumber } from '../loads/loads.includes.js';
 import { tripNumber } from '../trips/trips.includes.js';
 
 const config: ReadConfig = {
   search: ['city', 'state'],
-  fields: [
-    'tripId',
-    'truckId',
-    'driverId',
-    'loadId',
-    'vendorId',
-    'fuelType',
-    'state',
-  ],
+  fields: ['tripId', 'truckId', 'driverId', 'vendorId', 'fuelType', 'state'],
   deleted: true,
   date: 'date',
 };
@@ -47,7 +38,6 @@ export const fuelReadOptions: ReadOptions = {
     driver: true,
     vendor: true,
     trip: tripNumber,
-    load: loadNumber,
     expense: { include: expenseInclude },
   },
   sorts: {

@@ -75,21 +75,17 @@ export class MaintenanceService {
         paidBy: d.paidBy,
         driverId: d.driverId,
         tripId: d.tripId,
-        loadId: d.loadId,
-        allocationMethod: d.allocationMethod,
         driverAdjustmentType: d.driverAdjustmentType,
         driverAdjustmentPercent: d.driverAdjustmentPercent,
       });
       if (d.partsOnly) return { expense, maintenance: null };
       const {
         partsOnly,
-        paidBy,
-        driverId,
-        tripId,
-        loadId,
-        allocationMethod,
-        driverAdjustmentType,
-        driverAdjustmentPercent,
+        paidBy: _paidBy,
+        driverId: _driverId,
+        tripId: _tripId,
+        driverAdjustmentType: _driverAdjustmentType,
+        driverAdjustmentPercent: _driverAdjustmentPercent,
         ...values
       } = d;
       void partsOnly;
@@ -119,8 +115,6 @@ export class MaintenanceService {
         paidBy,
         driverId,
         tripId,
-        loadId,
-        allocationMethod,
         driverAdjustmentType,
         driverAdjustmentPercent,
         ...values
@@ -140,8 +134,6 @@ export class MaintenanceService {
             paidBy,
             driverId,
             tripId,
-            loadId,
-            allocationMethod,
             driverAdjustmentType,
             driverAdjustmentPercent,
           },

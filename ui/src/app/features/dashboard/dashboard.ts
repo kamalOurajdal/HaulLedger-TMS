@@ -4,25 +4,25 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { SkeletonModule } from 'primeng/skeleton';
 import { combineLatest, of, switchMap } from 'rxjs';
-import { TableSort } from '../../shared/components/table-sorting';
-import { LoadsService } from '../loads/loads.service';
-import { TripsService } from '../trips/trips.service';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { DataTable } from '../../shared/components/data-table';
 import { tripColumns } from '../../shared/components/domain-columns';
 import { MetricBars } from '../../shared/components/metric-bars';
+import { TableSort } from '../../shared/components/table-sorting';
 import { SHARED } from '../../shared/components/ui';
 import { financialSummary } from '../../shared/utils/financial-summary';
 import { requestState } from '../../shared/utils/request-state';
 import { loadView, tripRow } from '../../shared/utils/view-rows';
 import { LoadTable } from '../loads/load-table/load-table';
 import { Load } from '../loads/loads.models';
+import { LoadsService } from '../loads/loads.service';
 import { Trip } from '../trips/trips.models';
+import { TripsService } from '../trips/trips.service';
 import { Truck } from '../trucks/trucks.models';
 import { DashboardService } from './dashboard.service';
-import { SkeletonModule } from 'primeng/skeleton';
 
 @Component({
   selector: 'app-dashboard',
@@ -128,7 +128,7 @@ export class Dashboard {
     return this.readLoads().map((load) => this.readLoadView(load));
   }
   readLoadView(load: Load) {
-    return loadView(load, this.financials());
+    return loadView(load);
   }
 
   a = inject(ActionsService);
@@ -144,8 +144,11 @@ export class Dashboard {
           .map((t) => tripRow(t, this.financials())),
   );
   tripColumns = tripColumns;
-  profitLoads = computed(() =>
-    [...this.readLoadRows()].sort((a, b) => b.profit - a.profit).slice(0, 4),
+  topTrips = computed(() =>
+    this.readTrips()
+      .map((t) => tripRow(t, this.financials()))
+      .sort((a, b) => b.margin - a.margin)
+      .slice(0, 4),
   );
   outstanding = computed(() => Number(this.dashboard()['outstandingBalance'] ?? 0));
   widgets = computed(() => [
@@ -184,7 +187,6 @@ export class Dashboard {
     { label: 'Gross revenue', value: this.financial().revenue },
     { label: 'Ledger expenses (includes fuel & maintenance)', value: this.financial().expenses },
     { label: 'Driver costs', value: this.financial().driverCost },
-    { label: 'Allocated operating costs', value: this.financial().operatingCost },
-    { label: 'Estimated profit', value: this.financial().profit },
+    { label: 'Operating Result', value: this.financial().operatingResult },
   ]);
 }

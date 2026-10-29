@@ -10,16 +10,11 @@ import {
 } from '../../common/query/read-model.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import type { Actor } from '../auth/actor.js';
-import { ProfitabilityService } from '../profitability/profitability.service.js';
 import { CreateVendorDto, UpdateVendorDto } from './vendors.dto.js';
 import { vendorReadOptions, vendorWhere } from './vendors.read-model.js';
 @Injectable()
 export class VendorService {
-  constructor(
-    @Inject(PrismaService) private readonly db: PrismaService,
-    @Inject(ProfitabilityService)
-    private readonly profits: ProfitabilityService,
-  ) {}
+  constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.vendor, vendorWhere(a, q), q, {
       ...vendorReadOptions,

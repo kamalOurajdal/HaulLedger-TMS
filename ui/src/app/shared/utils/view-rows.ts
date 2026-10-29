@@ -13,7 +13,7 @@ export function recordLabel(row: ApiRecord | string | null | undefined): string 
     (row?.['firstName'] ? [row['firstName'], row['lastName']].join(' ') : '—')
   );
 }
-export function loadView(load: Load, financials: ApiRecord = {}): LoadView {
+export function loadView(load: Load): LoadView {
   const stops = [...(load.loadStop_load ?? [])].sort((a, b) => a.sequence - b.sequence);
   const first = stops[0],
     last = stops.at(-1);
@@ -38,7 +38,6 @@ export function loadView(load: Load, financials: ApiRecord = {}): LoadView {
     delivery: last?.appointmentStart || '',
     equipment: load.equipmentRequired || 'Other',
     miles: Number(load.estimatedRouteMiles ?? 0),
-    profit: financialSummary(financials['load:' + load.id]).profit,
     tripId: trip?.id,
     tripLoad: assignment,
     trip,
@@ -64,13 +63,12 @@ export const tripRow = <T extends ApiRecord>(t: T, financials: ApiRecord = {}) =
     trailer: recordLabel(t['trailer']),
     driver: recordLabel(t['driver']),
     loadCount: t['tripLoad_trip']?.length ?? 0,
-    cost: f.expenses + f.operatingCost + f.driverCost,
+    cost: f.expenses + f.driverCost,
   };
 };
 export const fuelRow = <T extends ApiRecord>(f: T) => ({
   ...f,
   trip: recordLabel(f['trip']),
-  load: recordLabel(f['load']),
   truck: recordLabel(f['truck']),
   driver: recordLabel(f['driver']),
   location: f['city'] + ', ' + (f['state'] || 'State missing'),
@@ -88,7 +86,6 @@ export const expenseRow = <T extends ApiRecord>(e: T) => ({
   category: recordLabel(e['category']),
   vendor: recordLabel(e['vendor']),
   truck: recordLabel(e['truck'] ?? e['trailer']),
-  load: recordLabel(e['load']),
   trip: recordLabel(e['trip']),
   receipt: e['document_expense']?.length ? 'Available' : 'Missing',
   status: e['deletedAt'] ? 'ARCHIVED' : 'RECORDED',
@@ -105,8 +102,8 @@ export const truckRow = <T extends ApiRecord>(t: T, financials: ApiRecord = {}) 
   return {
     ...t,
     revenue: f.revenue,
-    expenses: f.expenses + f.driverCost + f.operatingCost,
-    profit: f.profit,
+    expenses: f.expenses + f.driverCost,
+    margin: f.margin,
     miles: f.totalMiles,
     driver: recordLabel(t['trip_truck']?.[0]?.driver),
   };

@@ -1,27 +1,20 @@
-import { TableSort } from '../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { PaginatorModule } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
-import { combineLatest, debounceTime, map, Observable, startWith, Subject, switchMap } from 'rxjs';
+import { combineLatest, debounceTime, Observable, of, switchMap } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { Page } from '../../data-access/http/api-client';
 import { ApiRecord } from '../../data-access/http/api-types';
 import { Column, DataTable } from '../../shared/components/data-table';
+import { TableSort } from '../../shared/components/table-sorting';
 import { SHARED } from '../../shared/components/ui';
 import { financialSummary } from '../../shared/utils/financial-summary';
 import { requestState } from '../../shared/utils/request-state';
 import { CustomersService } from '../customers/customers.service';
-import { DriversService } from '../drivers/drivers.service';
-import { ExpensesService } from '../expenses/expenses.service';
-import { FuelService } from '../fuel/fuel.service';
-import { LoadsService } from '../loads/loads.service';
-import { MaintenanceService } from '../maintenance/maintenance.service';
-import { TrailersService } from '../trailers/trailers.service';
 import { TripsService } from '../trips/trips.service';
 import { TrucksService } from '../trucks/trucks.service';
 import { ProfitabilityService } from './profitability.service';
@@ -31,115 +24,163 @@ import { ProfitabilityService } from './profitability.service';
   imports: [
     CommonModule,
     FormsModule,
-    SelectModule,
-    ButtonModule,
     InputTextModule,
     PaginatorModule,
+    SelectModule,
     ...SHARED,
     DataTable,
   ],
   templateUrl: './profitability.html',
 })
 export class Profitability {
-  readonly auth = inject(AuthStore);
-  readonly companyProfile = computed(() => this.auth.company());
-  private readonly commandDestroy = inject(DestroyRef);
-  private readonly reportServices: Record<
+  private readonly auth = inject(AuthStore);
+  private readonly data = inject(ProfitabilityService);
+  private readonly services: Record<
     string,
     { list(query: Record<string, unknown>): Observable<Page<ApiRecord>> }
   > = {
-    loads: inject(LoadsService),
-    trips: inject(TripsService),
-    trucks: inject(TrucksService),
-    trailers: inject(TrailersService),
-    drivers: inject(DriversService),
-    customers: inject(CustomersService),
-    fuel: inject(FuelService),
-    maintenance: inject(MaintenanceService),
-    expenses: inject(ExpensesService),
+    Trips: inject(TripsService),
+    Trucks: inject(TrucksService),
+    Customers: inject(CustomersService),
   };
-  data = inject(ProfitabilityService);
-  scope = signal('Company');
+  readonly scopes = ['Overview', 'Trips', 'Trucks', 'Customers'];
+  readonly scope = signal('Overview');
+  readonly search = signal('');
+  readonly dateFrom = signal('');
+  readonly dateTo = signal('');
+  readonly page = signal(1);
   readonly sort = signal<TableSort>({});
-  search = signal('');
-  scopes = ['Company', 'Truck', 'Trailer', 'Driver', 'Trip', 'Load', 'Customer'];
-  columns: Column[] = [
-    { field: 'name', label: 'Entity' },
-    { field: 'revenue', label: 'Revenue', type: 'money' },
-    { field: 'expenses', label: 'Expenses & costs', type: 'money' },
-    { field: 'profit', label: 'Profit', type: 'money' },
-    { field: 'miles', label: 'Miles', type: 'number' },
-  ];
-  private readonly filters = computed(() => ({ scope: this.scope(), search: this.search() }));
-  private readonly pages = new Subject<number>();
-  private readonly state = toSignal(
+  private readonly refreshTick = signal(0);
+  private readonly period = computed(() => ({
+    dateFrom: this.dateFrom() || undefined,
+    dateTo: this.dateTo() ? this.dateTo() + 'T23:59:59.999Z' : undefined,
+  }));
+  private readonly overviewState = toSignal(
     combineLatest([
-      toObservable(this.filters).pipe(debounceTime(350)),
+      toObservable(this.period),
       toObservable(this.auth.company),
-      toObservable(this.sort),
+      toObservable(this.refreshTick),
+    ]).pipe(switchMap(([period]) => requestState(this.data.overview(period)))),
+  );
+  readonly financial = computed(() => financialSummary(this.overviewState()?.value));
+  private readonly filters = computed(() => ({
+    scope: this.scope(),
+    search: this.search(),
+    page: this.page(),
+    sort: this.sort(),
+    ...this.period(),
+  }));
+  private readonly listState = toSignal(
+    combineLatest([
+      toObservable(this.filters).pipe(debounceTime(250)),
+      toObservable(this.auth.company),
+      toObservable(this.refreshTick),
     ]).pipe(
-      switchMap(([filters, , sort]) =>
-        this.pages.pipe(
-          startWith(1),
-          switchMap((page) =>
-            requestState(
-              filters.scope === 'Company'
-                ? this.data.overview().pipe(
-                    map(
-                      (value) =>
-                        ({
-                          data: [
-                            {
-                              id: 'company',
-                              name: this.companyProfile()?.name,
-                              ...financialSummary(value),
-                            },
-                          ],
-                          meta: { page: 1, pageSize: 25, total: 1, totalPages: 1 },
-                        }) as Page<ApiRecord>,
-                    ),
-                  )
-                : this.reportServices[filters.scope.toLowerCase() + 's'].list({
-                    search: filters.search,
-                    page,
-                    pageSize: 25,
-                    sortBy: sort.sortBy ? 'report.' + sort.sortBy : undefined,
-                    sortOrder: sort.sortOrder,
-                  }),
-            ),
-          ),
-        ),
-      ),
+      switchMap(([f]) => {
+        if (f.scope === 'Overview')
+          return requestState(
+            of({
+              data: [] as ApiRecord[],
+              meta: { page: 1, pageSize: 25, total: 0, totalPages: 0 },
+              financials: {} as Record<string, ApiRecord>,
+            }),
+          );
+        const service =
+          this.services[f.scope as keyof typeof this.services] ?? this.services['Trips'];
+        return requestState(
+          service.list({
+            search: f.search,
+            page: f.page,
+            pageSize: 25,
+            dateFrom: f.dateFrom,
+            dateTo: f.dateTo,
+            sortBy: f.sort.sortBy ? 'report.' + f.sort.sortBy : undefined,
+            sortOrder: f.sort.sortOrder,
+          }),
+        );
+      }),
     ),
   );
-  readonly loading = computed(() => this.state()?.loading ?? true);
-  readonly error = computed(() => this.state()?.error ?? '');
-  readonly page = computed(() => this.state()?.value?.meta.page ?? 1);
-  readonly total = computed(() => this.state()?.value?.meta.total ?? 0);
+  readonly loading = computed(
+    () =>
+      this.overviewState()?.loading ||
+      (this.scope() !== 'Overview' && this.listState()?.loading) ||
+      false,
+  );
+  readonly error = computed(
+    () =>
+      this.overviewState()?.error ||
+      (this.scope() !== 'Overview' ? this.listState()?.error : '') ||
+      '',
+  );
+  readonly total = computed(() => this.listState()?.value?.meta.total ?? 0);
   readonly groups = computed(() =>
-    (this.state()?.value?.data ?? []).map((row) => {
-      const f = financialSummary(
-        this.scope() === 'Company'
-          ? row
-          : this.state()?.value?.financials?.[this.scope().toLowerCase() + ':' + row['id']],
-      );
+    (this.listState()?.value?.data ?? []).map((row) => {
+      const r = row as Record<string, any>;
+      const key = this.scope().slice(0, -1).toLowerCase();
+      const f = financialSummary(this.listState()?.value?.financials?.[key + ':' + r['id']]);
       return {
-        id: row['id'],
-        name:
-          row['name'] ??
-          row['unitNumber'] ??
-          row['tripNumber'] ??
-          row['loadNumber'] ??
-          [row['firstName'], row['lastName']].join(' '),
-        revenue: f.revenue,
-        expenses: f.revenue - f.profit,
-        profit: f.profit,
+        ...f,
+        id: r['id'],
+        name: r['tripNumber'] ?? r['unitNumber'] ?? r['name'],
+        startDate: r['startDate'],
+        endDate: r['endDate'],
+        truck: r['truck']?.unitNumber,
+        driver: [r['driver']?.firstName, r['driver']?.lastName].filter(Boolean).join(' '),
+        loads: key === 'trip' ? (r['tripLoad_trip']?.length ?? 0) : f['loads'],
         miles: f.totalMiles,
+        averageRate: f['averageRate'],
+        outstanding: f['outstanding'],
       };
     }),
   );
-  readonly financial = computed(() => financialSummary(this.state()?.value?.data[0]));
-  load(scope = this.scope(), search = this.search(), page = 1) {
-    this.pages.next(page);
+  readonly columns = computed<Column[]>(() => {
+    const money = (field: string, label: string): Column => ({ field, label, type: 'money' });
+    const name: Column = {
+      field: 'name',
+      label: this.scope() === 'Trips' ? 'Trip #' : this.scope() === 'Trucks' ? 'Truck' : 'Customer',
+      type: 'link',
+      route: '/' + this.scope().toLowerCase(),
+      idField: 'id',
+    };
+    if (this.scope() === 'Customers')
+      return [
+        name,
+        { field: 'loads', label: 'Loads', type: 'number' },
+        money('revenue', 'Revenue'),
+        money('averageRate', 'Average rate'),
+        money('revenuePerMile', 'Revenue / estimated mile'),
+        money('outstanding', 'Outstanding invoices'),
+      ];
+    if (this.scope() === 'Trips')
+      return [
+        name,
+        { field: 'startDate', label: 'Start', type: 'date' },
+        { field: 'endDate', label: 'End', type: 'date' },
+        { field: 'truck', label: 'Truck' },
+        { field: 'driver', label: 'Driver' },
+        { field: 'loads', label: 'Loads', type: 'number' },
+        money('revenue', 'Revenue'),
+        money('fuel', 'Fuel'),
+        money('otherDirectCosts', 'Other direct costs'),
+        money('driverCost', 'Driver cost'),
+        money('margin', 'Trip Margin'),
+        money('marginPerMile', 'Margin / mile'),
+      ];
+    return [
+      name,
+      money('revenue', 'Revenue'),
+      money('costs', 'Costs'),
+      money('margin', 'Truck Margin'),
+      { field: 'miles', label: 'Miles', type: 'number' },
+    ];
+  });
+  changeScope(value: string) {
+    this.scope.set(value);
+    this.page.set(1);
+    this.sort.set({});
+  }
+  refresh() {
+    this.refreshTick.update((n) => n + 1);
   }
 }

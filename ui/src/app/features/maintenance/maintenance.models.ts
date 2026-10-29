@@ -53,12 +53,9 @@ export interface CreateMaintenanceInput {
   truckId?: string | null;
   trailerId?: string | null;
   tripId?: string | null;
-  loadId?: string | null;
   driverId?: string | null;
   description?: string | null;
   paidBy?: ('COMPANY' | 'DRIVER' | 'OTHER') | null;
-  allocationMethod?:
-    ('ATTRIBUTABLE_MILES' | 'LOADED_MILES' | 'REVENUE' | 'EQUAL' | 'MANUAL' | 'NONE') | null;
   driverAdjustmentType?: ('NONE' | 'REIMBURSE' | 'DEDUCT') | null;
   driverAdjustmentPercent?: string | null;
   serviceType: string;
@@ -76,12 +73,9 @@ export interface UpdateMaintenanceInput {
   truckId?: string | null;
   trailerId?: string | null;
   tripId?: string | null;
-  loadId?: string | null;
   driverId?: string | null;
   description?: string | null;
   paidBy?: ('COMPANY' | 'DRIVER' | 'OTHER') | null;
-  allocationMethod?:
-    ('ATTRIBUTABLE_MILES' | 'LOADED_MILES' | 'REVENUE' | 'EQUAL' | 'MANUAL' | 'NONE') | null;
   driverAdjustmentType?: ('NONE' | 'REIMBURSE' | 'DEDUCT') | null;
   driverAdjustmentPercent?: string | null;
   serviceType?: string | null;

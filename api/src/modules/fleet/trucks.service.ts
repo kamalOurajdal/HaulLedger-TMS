@@ -47,7 +47,7 @@ export class TrucksService {
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.truck, truckWhere(a, q), q, {
       ...truckReadOptions,
-      financials: (rows: RecordRow[]) => this.financials(a, rows),
+      financials: (rows: RecordRow[]) => this.financials(a, rows, q),
     });
   }
   detail(a: Actor, id: string) {
@@ -60,8 +60,8 @@ export class TrucksService {
       },
     );
   }
-  private financials(a: Actor, rows: RecordRow[]) {
-    return fleetFinancials(this.db, this.profits, a, 'trucks', rows);
+  private financials(a: Actor, rows: RecordRow[], q = new ListQuery()) {
+    return fleetFinancials(this.db, this.profits, a, 'trucks', rows, q);
   }
   async stats(a: Actor, q: ListQuery) {
     const where = truckWhere(a, q),
@@ -75,12 +75,12 @@ export class TrucksService {
         averageMpg: true,
       },
     });
-    const financials = await this.financials(a, rows);
-    const profit = Number(
+    const financials = await this.financials(a, rows, q);
+    const margin = Number(
       sum(
         rows.map(
           (row) =>
-            (financials['truck' + ':' + row.id] as RecordRow)?.profit ?? 0,
+            (financials['truck' + ':' + row.id] as RecordRow)?.margin ?? 0,
         ),
       ),
     );
@@ -88,7 +88,7 @@ export class TrucksService {
     const mpg = rows.filter((r) => Number(r.averageMpg) > 0);
     return {
       total: rows.length,
-      profit,
+      margin,
       onRoad: rows.filter((r) => r.status === AssetStatus.IN_TRANSIT).length,
       mpg: Number(sum(mpg.map((r) => r.averageMpg ?? 0))) / (mpg.length || 1),
     };

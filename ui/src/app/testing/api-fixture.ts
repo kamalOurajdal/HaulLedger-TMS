@@ -34,9 +34,9 @@ export function apiFixture() {
     if (id === 'stats') {
       const metrics: Record<string, string[]> = {
         loads: ['active', 'delivered', 'revenue', 'rpm'],
-        trips: ['active', 'total', 'miles', 'deadhead', 'profit'],
-        trucks: ['total', 'onRoad', 'profit', 'mpg'],
-        trailers: ['total', 'assigned', 'profit', 'inspectionsDue'],
+        trips: ['active', 'total', 'miles', 'deadhead', 'margin'],
+        trucks: ['total', 'onRoad', 'margin', 'mpg'],
+        trailers: ['total', 'assigned', 'margin', 'inspectionsDue'],
         drivers: [
           'activeCount',
           'onTripCount',

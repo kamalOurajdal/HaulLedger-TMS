@@ -1,17 +1,16 @@
-import { money, sum, splitMoney, percentOf } from './money.js';
 import {
-  buildSegments,
-  validateStopSequence,
-  tripMiles,
-  loadMiles,
-  validateCommercialStops,
-} from './route.js';
-import {
-  allocateExpense,
+  driverPay,
   settlementTotals,
   validatePaymentAllocation,
-  driverPay,
 } from './finance.js';
+import { money, percentOf, splitMoney, sum } from './money.js';
+import {
+  buildSegments,
+  loadMiles,
+  tripMiles,
+  validateCommercialStops,
+  validateStopSequence,
+} from './route.js';
 const requirements = [
   { id: 'ap', loadId: 'A', sequence: 1, type: 'PICKUP' as const },
   { id: 'ad', loadId: 'A', sequence: 2, type: 'DELIVERY' as const },
@@ -92,46 +91,6 @@ describe('decimal financial calculations', () => {
       '0',
     ]);
     expect(sum(splitMoney('100.00', [1, 3, 7])).toString()).toBe('100');
-  });
-  it('supports allocation methods and exposes partial manual allocations', () => {
-    const loads = [
-      { id: 'A', rate: '1000' },
-      { id: 'B', rate: '3000' },
-    ];
-    expect(
-      allocateExpense('100', 'REVENUE', loads, segments).map((r) =>
-        r.amount.toString(),
-      ),
-    ).toEqual(['25', '75']);
-    expect(
-      allocateExpense('100', 'MANUAL', loads, segments, [
-        { loadId: 'A', amount: '60' },
-      ])[0]!.amount.toString(),
-    ).toBe('60');
-    expect(allocateExpense('100', 'NONE', loads, segments)).toEqual([]);
-    expect(() =>
-      allocateExpense('100', 'MANUAL', loads, segments, [
-        { loadId: 'A', amount: '101' },
-      ]),
-    ).toThrow('exceed');
-    expect(() =>
-      allocateExpense('100', 'MANUAL', loads, segments, [
-        { loadId: 'foreign', amount: '50' },
-      ]),
-    ).toThrow('assigned');
-  });
-  it('uses equal allocation if all weights are zero', () => {
-    expect(
-      allocateExpense(
-        '1',
-        'ATTRIBUTABLE_MILES',
-        [
-          { id: 'A', rate: '0' },
-          { id: 'B', rate: '0' },
-        ],
-        [],
-      ).map((r) => r.amount.toString()),
-    ).toEqual(['0.5', '0.5']);
   });
   it('calculates reimbursement and recovery without changing the original expense', () => {
     expect(percentOf('40', '100').toString()).toBe('40');

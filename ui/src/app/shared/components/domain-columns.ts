@@ -7,7 +7,7 @@ export const tripColumns: Column[] = [
   { field: 'endLocation', label: 'End' },
   { field: 'loadCount', label: 'Loads', type: 'number' },
   { field: 'totalMiles', label: 'Total mi', type: 'number' },
-  { field: 'profit', label: 'Profit', type: 'money' },
+  { field: 'margin', label: 'Trip Margin', type: 'money' },
   { field: 'status', label: 'Status', type: 'status' },
 ];
 export const expenseColumns: Column[] = [
@@ -16,7 +16,6 @@ export const expenseColumns: Column[] = [
   { field: 'category', label: 'Category' },
   { field: 'vendor', label: 'Vendor' },
   { field: 'trip', idField: 'tripId', label: 'Trip', type: 'link', route: '/trips' },
-  { field: 'load', idField: 'loadId', label: 'Load', type: 'link', route: '/loads' },
   { field: 'truck', label: 'Equipment' },
   { field: 'amount', label: 'Amount', type: 'money' },
   { field: 'paidBy', label: 'Paid by', type: 'status' },

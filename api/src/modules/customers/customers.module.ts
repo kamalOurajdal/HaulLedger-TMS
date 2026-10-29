@@ -17,7 +17,6 @@ import {
   CurrentUser,
 } from '../../common/decorators/current-user.js';
 import type { Actor } from '../auth/actor.js';
-import { ProfitabilityModule } from '../profitability/profitability.module.js';
 import {
   CreateCustomerDto,
   CustomerQuery,
@@ -62,7 +61,7 @@ export class CustomerController {
   }
 }
 @Module({
-  imports: [ProfitabilityModule],
+  imports: [],
   controllers: [CustomerController],
   providers: [CustomerService],
   exports: [CustomerService],

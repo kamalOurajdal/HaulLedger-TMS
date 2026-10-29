@@ -17,7 +17,6 @@ import {
   CurrentUser,
 } from '../../common/decorators/current-user.js';
 import type { Actor } from '../auth/actor.js';
-import { ProfitabilityModule } from '../profitability/profitability.module.js';
 import {
   CreateVendorDto,
   UpdateVendorDto,
@@ -57,7 +56,7 @@ export class VendorController {
   }
 }
 @Module({
-  imports: [ProfitabilityModule],
+  imports: [],
   controllers: [VendorController],
   providers: [VendorService],
   exports: [VendorService],

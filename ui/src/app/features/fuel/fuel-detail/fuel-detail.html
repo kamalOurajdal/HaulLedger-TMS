@@ -18,14 +18,12 @@
     [labels]="{
       truck: f.truck?.unitNumber || '',
       trip: f.trip?.tripNumber || '',
-      load: f.load?.loadNumber || '',
       vendor: f.vendor?.name || '',
       driver: (f.driver?.firstName || '') + ' ' + (f.driver?.lastName || ''),
     }"
     [trailer]="f.trip?.trailerId"
     [driver]="f.driverId"
     [trip]="f.tripId"
-    [load]="f.loadId"
     [vendor]="f.vendorId"
   />
   <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">

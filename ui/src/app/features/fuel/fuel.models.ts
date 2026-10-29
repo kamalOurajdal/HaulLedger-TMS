@@ -1,6 +1,5 @@
 import type { Driver } from '../drivers/drivers.models';
 import type { Expense } from '../expenses/expenses.models';
-import type { Load } from '../loads/loads.models';
 import type { Trip } from '../trips/trips.models';
 import type { Truck } from '../trucks/trucks.models';
 import type { Vendor } from '../vendors/vendors.models';
@@ -26,8 +25,6 @@ export interface FuelTransaction {
   driver?: Driver | null;
   tripId?: string | null;
   trip?: Trip | null;
-  loadId?: string | null;
-  load?: Load | null;
   vendorId?: string | null;
   vendor?: Vendor | null;
   createdAt: string;
@@ -44,7 +41,6 @@ export interface CreateFuelInput {
   truckId: string;
   driverId?: string | null;
   tripId?: string | null;
-  loadId?: string | null;
   vendorId?: string | null;
   date: string;
   city?: string | null;
@@ -64,7 +60,6 @@ export interface UpdateFuelInput {
   truckId?: string | null;
   driverId?: string | null;
   tripId?: string | null;
-  loadId?: string | null;
   vendorId?: string | null;
   date?: string | null;
   city?: string | null;

@@ -49,7 +49,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     back: { label: 'All customers', path: '/customers' },
     status: true,
     actions: ['Create invoice', 'Edit Customer'],
-    stats: ['Load revenue', 'Loads', 'Outstanding invoices', 'Attributed load profit'],
+    stats: ['Load revenue', 'Loads', 'Outstanding invoices', 'Average load rate'],
     tabs: ['Overview', 'Loads', 'Invoices', 'Payments', 'Documents', 'Notes'],
     panels: [
       {
@@ -98,7 +98,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     eyebrow: 'EXPENSE LEDGER',
     status: true,
     actions: ['Delete'],
-    relationships: ['Trip', 'Load', 'Truck', 'Vendor'],
+    relationships: ['Trip', 'Truck', 'Trailer', 'Driver', 'Vendor'],
     stats: ['Expense amount', 'Paid by', 'Driver adjustment'],
     panels: [
       {
@@ -106,8 +106,8 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
         rows: ['Date', 'Vendor', 'Category', 'Receipt', 'Adjustment status', 'Paid by driver'],
       },
       {
-        title: 'Expense allocation',
-        rows: ['Allocated', 'Unallocated', 'Allocation method', 'Loads'],
+        title: 'Linked records',
+        rows: ['Fuel purchase', 'Maintenance', 'Receipt'],
       },
     ],
   },
@@ -173,7 +173,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     back: { label: 'Trailers', path: '/trailers' },
     status: true,
     actions: ['Edit trailer', 'Add expense', 'Log service'],
-    stats: ['Revenue MTD', 'Profit MTD', 'Miles', 'Loaded miles', 'Cost / mile', 'Assigned trips'],
+    stats: ['Revenue', 'Margin', 'Miles', 'Loaded miles', 'Cost / mile', 'Assigned trips'],
     statsInsideTabs: true,
     tabs: ['Overview', 'Trips', 'Loads', 'Expenses', 'Maintenance', 'Documents'],
     panels: [
@@ -188,17 +188,17 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     back: { label: 'All trips', path: '/trips' },
     actions: ['Add Load', 'Complete Trip', 'Add Expense', 'Add Fuel'],
     relationships: ['Truck', 'Trailer', 'Driver'],
-    stats: ['Trip revenue', 'Total cost', 'Estimated profit', 'Profit / mile'],
-    metrics: ['Loaded miles', 'Deadhead miles', 'Total miles', 'Unallocated trip cost'],
+    stats: ['Trip revenue', 'Total cost', 'Margin', 'Margin / mile'],
+    metrics: ['Loaded miles', 'Deadhead miles', 'Total miles'],
     tabs: ['Overview', 'Route', 'Loads', 'Expenses', 'Fuel', 'Documents', 'Activity'],
     panels: [
       {
         title: 'Trip summary',
-        rows: ['Start', 'End', 'Driver cost', 'Operating cost allowance', 'Notes'],
+        rows: ['Start', 'End', 'Driver cost', 'Direct expenses', 'Notes'],
       },
       {
-        title: 'Profit reconciliation',
-        rows: ['Revenue', 'Expenses', 'Driver pay', 'Estimated profit'],
+        title: 'Trip Margin',
+        rows: ['Revenue', 'Expenses', 'Driver pay', 'Margin'],
       },
     ],
   },
@@ -209,14 +209,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     back: { label: 'Your fleet', path: '/trucks' },
     status: true,
     actions: ['Edit truck', 'Add expense', 'Log service'],
-    stats: [
-      'Recorded revenue',
-      'Estimated profit',
-      'Miles',
-      'Fuel economy',
-      'Cost / mile',
-      'Deadhead',
-    ],
+    stats: ['Recorded revenue', 'Margin', 'Miles', 'Fuel economy', 'Cost / mile', 'Deadhead'],
     statsInsideTabs: true,
     tabs: ['Overview', 'Trips', 'Loads', 'Expenses', 'Fuel', 'Maintenance', 'Documents'],
     panels: [

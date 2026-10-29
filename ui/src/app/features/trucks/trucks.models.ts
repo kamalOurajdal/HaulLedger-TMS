@@ -33,7 +33,7 @@ export interface TruckView extends Truck {
   driver: string;
   revenue: number;
   expenses: number;
-  profit: number;
+  margin: number;
   miles: number;
 }
 

@@ -1,4 +1,3 @@
-import { TableSort } from '../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -24,8 +23,8 @@ import { ActionsService } from '../../core/services/actions.service';
 import { DataTable } from '../../shared/components/data-table';
 import { tripColumns } from '../../shared/components/domain-columns';
 import { RemotePageState } from '../../shared/components/remote-page-state';
+import { TableSort } from '../../shared/components/table-sorting';
 import { SHARED } from '../../shared/components/ui';
-import { RemoteSelect } from '../../shared/forms/remote-select';
 import { requestState } from '../../shared/utils/request-state';
 import { tripRow } from '../../shared/utils/view-rows';
 import { Driver } from '../drivers/drivers.models';
@@ -41,7 +40,6 @@ import { TripsService } from './trips.service';
   selector: 'app-trips',
   imports: [
     RemotePageState,
-    RemoteSelect,
     CommonModule,
     FormsModule,
     ButtonModule,

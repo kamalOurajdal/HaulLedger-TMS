@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { PrismaService } from '../src/database/prisma.service.js';
 export async function fixture(db: PrismaService) {
   const company = await db.company.create({
-    data: { name: `Test ${randomUUID()}`, operatingCostPerMile: '0.1' },
+    data: { name: `Test ${randomUUID()}` },
   });
   const companyId = company.id;
   const user = await db.user.create({

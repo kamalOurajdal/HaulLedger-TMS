@@ -27,7 +27,6 @@ model Expense {
   amount                          Decimal                   @db.Decimal(14, 2)
   description                     String?
   paidBy                          PaidBy                    @default(COMPANY)
-  allocationMethod                AllocationMethod          @default(ATTRIBUTABLE_MILES)
   deletedAt                       DateTime?
   deletedBy                       String?
   categoryId                      String                    @db.Uuid
@@ -40,14 +39,11 @@ model Expense {
   trailer                         Trailer?                  @relation("Expense_trailer", fields: [companyId, trailerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   tripId                          String?                   @db.Uuid
   trip                            Trip?                     @relation("Expense_trip", fields: [companyId, tripId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  loadId                          String?                   @db.Uuid
-  load                            Load?                     @relation("Expense_load", fields: [companyId, loadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   driverId                        String?                   @db.Uuid
   driver                          Driver?                   @relation("Expense_driver", fields: [companyId, driverId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   createdAt                       DateTime                  @default(now())
   updatedAt                       DateTime                  @updatedAt
   driverExpenseAdjustment_expense DriverExpenseAdjustment[] @relation("DriverExpenseAdjustment_expense")
-  expenseAllocation_expense       ExpenseAllocation[]       @relation("ExpenseAllocation_expense")
   fuelTransaction_expense         FuelTransaction[]         @relation("FuelTransaction_expense")
   maintenanceRecord_expense       MaintenanceRecord[]       @relation("MaintenanceRecord_expense")
   document_expense                Document[]                @relation("Document_expense")
@@ -56,7 +52,6 @@ model Expense {
   @@index([companyId, createdAt])
   @@index([companyId, date])
   @@index([companyId, tripId])
-  @@index([companyId, loadId])
 }
 
 model DriverExpenseAdjustment {
@@ -77,25 +72,6 @@ model DriverExpenseAdjustment {
 
   @@unique([companyId, id])
   @@unique([companyId, expenseId])
-  @@index([companyId, createdAt])
-}
-
-model ExpenseAllocation {
-  id         String           @id @default(uuid()) @db.Uuid
-  companyId  String           @db.Uuid
-  company    Company          @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  method     AllocationMethod
-  percentage Decimal          @db.Decimal(7, 4)
-  amount     Decimal          @db.Decimal(14, 2)
-  expenseId  String           @db.Uuid
-  expense    Expense          @relation("ExpenseAllocation_expense", fields: [companyId, expenseId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  loadId     String           @db.Uuid
-  load       Load             @relation("ExpenseAllocation_load", fields: [companyId, loadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @updatedAt
-
-  @@unique([companyId, id])
-  @@unique([companyId, expenseId, loadId])
   @@index([companyId, createdAt])
 }
 
@@ -121,8 +97,6 @@ model FuelTransaction {
   driver         Driver?   @relation("FuelTransaction_driver", fields: [companyId, driverId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   tripId         String?   @db.Uuid
   trip           Trip?     @relation("FuelTransaction_trip", fields: [companyId, tripId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  loadId         String?   @db.Uuid
-  load           Load?     @relation("FuelTransaction_load", fields: [companyId, loadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   vendorId       String?   @db.Uuid
   vendor         Vendor?   @relation("FuelTransaction_vendor", fields: [companyId, vendorId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   createdAt      DateTime  @default(now())

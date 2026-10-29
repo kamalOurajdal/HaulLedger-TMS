@@ -12,7 +12,7 @@ Audit performed against the existing Angular 22/PrimeNG 22 UI and NestJS 12/Pris
 | Driver               | MINOR MISMATCH         | Map nested UI pay/license fields to backend DTOs; preserve additional profile fields and summaries                                                    |
 | Load/stops           | MINOR MISMATCH         | Server numbers and UUIDs; ISO dates and Decimal strings; projection for party/route/assignment; async final-submit mutation                           |
 | Trip/dispatch        | MATCH                  | Use transactional dispatch/reassign/remove/stop-order/mileage/delivery endpoints; hydrate detail relationships on reload                              |
-| Expense/category     | MINOR MISMATCH         | Map paid-by and adjustment fields; use actual adjustment IDs; preserve backend allocation and archive semantics                                       |
+| Expense/category     | MINOR MISMATCH         | Map paid-by and adjustment fields; use actual adjustment IDs; preserve trip/asset associations and archive semantics                                       |
 | Fuel/maintenance     | MATCH                  | One atomic backend workflow, never two independent frontend financial writes                                                                          |
 | Invoice/payment      | MINOR MISMATCH         | Map invoice lines/payment allocations; use authoritative balances and generated numbers; eligible load selector                                       |
 | Settlement/per diem  | MINOR MISMATCH         | Backend preview/eligibility and source IDs; authoritative totals and lifecycle transitions                                                            |

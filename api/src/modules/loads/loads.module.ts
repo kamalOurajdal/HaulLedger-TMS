@@ -17,8 +17,6 @@ import {
   CurrentUser,
 } from '../../common/decorators/current-user.js';
 import type { Actor } from '../auth/actor.js';
-import { ProfitabilityModule } from '../profitability/profitability.module.js';
-import { ProfitabilityService } from '../profitability/profitability.service.js';
 import { DispatchService } from '../trips/dispatch.service.js';
 import { DispatchDto } from '../trips/trips.dto.js';
 import { TripsModule } from '../trips/trips.module.js';
@@ -32,8 +30,6 @@ export class LoadsController {
   constructor(
     @Inject(LoadsService) private readonly service: LoadsService,
     @Inject(DispatchService) private readonly dispatch: DispatchService,
-    @Inject(ProfitabilityService)
-    private readonly profits: ProfitabilityService,
   ) {}
 
   @Get('') list(@CurrentUser() a: Actor, @Query() q: LoadQuery) {
@@ -91,16 +87,9 @@ export class LoadsController {
   ) {
     return this.dispatch.remove(a, id);
   }
-
-  @Get(':id/profitability') profitability(
-    @CurrentUser() a: Actor,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
-    return this.profits.load(a, id);
-  }
 }
 @Module({
-  imports: [TripsModule, ProfitabilityModule],
+  imports: [TripsModule],
   controllers: [LoadsController],
   providers: [LoadsService],
   exports: [LoadsService],
