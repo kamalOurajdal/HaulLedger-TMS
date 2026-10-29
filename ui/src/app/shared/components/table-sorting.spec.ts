@@ -68,8 +68,6 @@ describe('backend table sorting', () => {
         paidBy: 'COMPANY',
         category: { name: 'Tolls' },
         vendor: { name: 'Tollway' },
-        loadId: 'load-1',
-        load: { loadNumber: 'L-101' },
         tripId: 'trip-1',
         trip: { tripNumber: 'T-101' },
         trailer: { unitNumber: 'TR-5' },
@@ -78,11 +76,11 @@ describe('backend table sorting', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const text = fixture.nativeElement.querySelector('tbody').textContent;
-    for (const label of ['Tolls', 'Tollway', 'L-101', 'T-101', 'TR-5', '$900.00', 'Recorded'])
+    for (const label of ['Tolls', 'Tollway', 'T-101', 'TR-5', '$900.00', 'Recorded'])
       expect(text).toContain(label);
     expect(text).not.toContain('[object Object]');
-    expect(fixture.nativeElement.querySelector('a[href="/loads/load-1"]').textContent.trim()).toBe(
-      'L-101',
+    expect(fixture.nativeElement.querySelector('a[href="/trips/trip-1"]').textContent.trim()).toBe(
+      'T-101',
     );
   });
 });

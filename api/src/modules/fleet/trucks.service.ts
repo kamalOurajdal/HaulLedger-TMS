@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { found } from '../../common/domain/domain-error.js';
+import { found, invariant } from '../../common/domain/domain-error.js';
 import { sum } from '../../common/domain/money.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import {
@@ -33,9 +33,17 @@ export class TrucksService {
   }
   updateTruck(a: Actor, id: string, d: UpdateTruckDto) {
     return this.db.transaction(async (tx) => {
-      found(
+      const old = found(
         await tx.truck.findFirst({ where: { companyId: a.companyId, id } }),
         'Truck',
+      );
+      invariant(
+        d.currentOdometer === undefined ||
+          old.currentOdometer === null ||
+          old.currentOdometer.lte(d.currentOdometer),
+        'INVALID_ODOMETER',
+        'Current odometer cannot be lowered.',
+        422,
       );
       await assertAssetStatus(tx, a, 'truckId', id, d.status);
       return tx.truck.update({
@@ -72,7 +80,6 @@ export class TrucksService {
       select: {
         id: true,
         status: true,
-        averageMpg: true,
       },
     });
     const financials = await this.financials(a, rows, q);
@@ -85,12 +92,22 @@ export class TrucksService {
       ),
     );
 
-    const mpg = rows.filter((r) => Number(r.averageMpg) > 0);
+    const miles = sum(
+      rows.map(
+        (row) => (financials['truck:' + row.id] as RecordRow)?.mpgMiles ?? 0,
+      ),
+    );
+    const gallons = sum(
+      rows.map(
+        (row) =>
+          (financials['truck:' + row.id] as RecordRow)?.dieselGallons ?? 0,
+      ),
+    );
     return {
       total: rows.length,
       margin,
       onRoad: rows.filter((r) => r.status === AssetStatus.IN_TRANSIT).length,
-      mpg: Number(sum(mpg.map((r) => r.averageMpg ?? 0))) / (mpg.length || 1),
+      mpg: gallons.gt(0) && miles.gt(0) ? miles.div(gallons).toNumber() : null,
     };
   }
 }

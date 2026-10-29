@@ -71,31 +71,6 @@ enum TripLoadStatus {
   REMOVED
 }
 
-enum TripStopType {
-  TRIP_START
-  LOAD_STOP
-  TRIP_END
-  FUEL
-  BREAK
-  OTHER
-}
-
-enum MileageSource {
-  ROUTE_ESTIMATE
-  MANUAL
-  ECU_ODOMETER
-  ELD_GPS
-  DRIVER_ODOMETER
-}
-
-enum MovementType {
-  EMPTY
-  LOADED
-  BOBTAIL
-  PERSONAL
-  OTHER
-}
-
 enum AssetStatus {
   AVAILABLE
   IN_TRANSIT

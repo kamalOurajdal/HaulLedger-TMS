@@ -8,7 +8,7 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { decimalString, isoDate } from '../../../shared/forms/input-values';
+import { isoDate } from '../../../shared/forms/input-values';
 import { recordLabel } from '../../../shared/utils/view-rows';
 import { Driver } from '../../drivers/drivers.models';
 import { DriversService } from '../../drivers/drivers.service';
@@ -95,11 +95,7 @@ export class TripForm {
     truckId: ['', Validators.required],
     driverId: ['', Validators.required],
     trailerId: [''],
-    startLocation: ['', [Validators.required, Validators.pattern(/^.+,\s*[A-Za-z]{2}$/)]],
-    startDate: [new Date(), Validators.required],
-    startOdometer: [0, Validators.min(0)],
-    endLocation: [''],
-    endDate: this.fb.control<Date | null>(null),
+    startDate: this.fb.control<Date | null>(null),
     notes: [''],
   });
   busy(kind: 'truckId' | 'driverId' | 'trailerId', id: string) {
@@ -109,7 +105,7 @@ export class TripForm {
   }
   sections: FormSection[] = [
     {
-      label: 'Assignment',
+      label: 'Details',
       fields: [
         {
           key: 'truckId',
@@ -146,16 +142,7 @@ export class TripForm {
             disabled: this.busy('trailerId', t.id) || /maintenance/i.test(t.status),
           })),
         },
-      ],
-    },
-    {
-      label: 'Trip Details',
-      fields: [
-        { key: 'startLocation', label: 'Start location (City, ST)', required: true },
-        { key: 'startDate', label: 'Start date', type: 'date', required: true },
-        { key: 'startOdometer', label: 'Start odometer', type: 'number', min: 0 },
-        { key: 'endLocation', label: 'Expected end location (City, ST)' },
-        { key: 'endDate', label: 'Expected end date', type: 'date' },
+        { key: 'startDate', label: 'Planned start date', type: 'datetime' },
         { key: 'notes', label: 'Notes', type: 'textarea' },
       ],
     },
@@ -191,18 +178,6 @@ export class TripForm {
     }),
   );
   wizard = new FormWorkflow(this.form, this.sections, this.actions);
-  constructor() {
-    this.form.controls.truckId.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((id) => {
-        const t = this.readTrucks().find((t) => t.id === id);
-        if (t)
-          this.form.patchValue({
-            startLocation: t.currentLocation ?? '',
-            startOdometer: Number(t.odometer ?? 0),
-          });
-      });
-  }
   save() {
     return this.wizard.submit(async () => {
       const v = this.form.getRawValue();
@@ -211,11 +186,7 @@ export class TripForm {
           .createTrip({
             ...v,
             trailerId: v.trailerId || undefined,
-            startLocation: v.startLocation,
-            endLocation: v.endLocation || undefined,
-            endDate: isoDate(v.endDate),
             startDate: isoDate(v.startDate),
-            startOdometer: decimalString(v.startOdometer),
           })
           .pipe(takeUntilDestroyed(this.commandDestroy)),
       );

@@ -248,7 +248,7 @@ export class MaintenanceService {
         select: {
           nextDueDate: true,
           nextDueMileage: true,
-          truck: { select: { odometer: true } },
+          truck: { select: { currentOdometer: true } },
         },
       }),
     ]);
@@ -259,7 +259,7 @@ export class MaintenanceService {
         (s) =>
           (s.nextDueDate && s.nextDueDate.getTime() <= Date.now()) ||
           (s.nextDueMileage &&
-            Number(s.truck?.odometer ?? 0) >= Number(s.nextDueMileage)),
+            Number(s.truck?.currentOdometer ?? 0) >= Number(s.nextDueMileage)),
       ).length,
     };
   }

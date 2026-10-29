@@ -16,7 +16,7 @@ const existing = {
   plate: 'ABC123',
   state: 'TX',
   status: 'MAINTENANCE',
-  odometer: '123456',
+  currentOdometer: '123456',
   registrationExpiration: '2027-03-15T00:00:00.000Z',
   inspectionExpiration: '2027-04-16T00:00:00.000Z',
   insuranceExpiration: '2027-05-17T00:00:00.000Z',
@@ -153,12 +153,12 @@ describe('Truck master data forms', () => {
 
   it('retains numeric business rules without making year or odometer required', () => {
     const { form } = setup('Add Truck');
-    form.form.patchValue({ unitNumber: '42', year: 1800, odometer: -1 });
+    form.form.patchValue({ unitNumber: '42', year: 1800, currentOdometer: -1 });
     expect(form.form.controls['year'].invalid).toBe(true);
-    expect(form.form.controls['odometer'].invalid).toBe(true);
+    expect(form.form.controls['currentOdometer'].invalid).toBe(true);
     form.form.controls['year'].setValue(2021.5);
     expect(form.form.controls['year'].invalid).toBe(true);
-    form.form.patchValue({ year: null, odometer: 0 });
+    form.form.patchValue({ year: null, currentOdometer: 0 });
     expect(form.form.valid).toBe(true);
   });
 
@@ -179,7 +179,7 @@ describe('Truck master data forms', () => {
       unitNumber: '42',
       year: 2021,
       status: 'MAINTENANCE',
-      odometer: '123456.00',
+      currentOdometer: '123456.00',
       registrationExpiration: '2027-03-15T00:00:00.000Z',
       insuranceExpiration: '2028-06-18T00:00:00.000Z',
     });

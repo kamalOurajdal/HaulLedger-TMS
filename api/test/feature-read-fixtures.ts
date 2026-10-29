@@ -97,8 +97,7 @@ export function featureService(
   const profits = { trips };
   const factories: Record<string, () => unknown> = {
     loads: () => Reflect.construct(LoadsService, [db, {}, {}, profits]),
-    trips: () =>
-      Reflect.construct(TripsService, [db, {}, {}, {}, {}, {}, profits]),
+    trips: () => Reflect.construct(TripsService, [db, {}, {}, {}, profits]),
     trucks: () => Reflect.construct(TrucksService, [db, profits]),
     trailers: () => Reflect.construct(TrailersService, [db, profits]),
     drivers: () => Reflect.construct(DriversService, [db, profits, {}]),

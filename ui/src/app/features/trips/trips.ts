@@ -80,8 +80,6 @@ export class Trips {
       trailerId: this.trailer(),
       driverId: this.driver(),
       dateFrom: this.date() || undefined,
-      origin: this.origin(),
-      destination: this.destination(),
     },
     columnFilters: this.columnFilter(),
   }));
@@ -207,8 +205,6 @@ export class Trips {
   trailer = signal('');
   driver = signal('');
   date = signal('');
-  origin = signal('');
-  destination = signal('');
   more = false;
   statuses = [...TRIP_STATUSES];
   rows = computed(() => this.readTrips().map((t) => tripRow(t, this.financials())));
@@ -219,7 +215,5 @@ export class Trips {
     this.trailer.set('');
     this.driver.set('');
     this.date.set('');
-    this.origin.set('');
-    this.destination.set('');
   }
 }

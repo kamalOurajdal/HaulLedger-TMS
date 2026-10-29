@@ -136,12 +136,7 @@ export class Reports {
     {
       name: 'Mileage',
       icon: 'pi-map',
-      description: 'Loaded and total miles across your operation.',
-    },
-    {
-      name: 'Deadhead',
-      icon: 'pi-directions',
-      description: 'Understand the miles that are costing you money.',
+      description: 'Actual odometer miles from completed trips.',
     },
   ];
   private readonly previewRequests = new Subject<{ name: string; page: number; sort: TableSort }>();
@@ -161,7 +156,6 @@ export class Reports {
               Maintenance: 'maintenance',
               'Expense Summary': 'expenses',
               Mileage: 'trips',
-              Deadhead: 'trips',
             } as Record<string, string>
           )[name] ?? 'loads';
         const request: Observable<{ response: Page<ApiRecord>; overview?: ApiRecord }> =
@@ -234,7 +228,6 @@ export class Reports {
               Maintenance: 'maintenance',
               'Expense Summary': 'expenses',
               Mileage: 'trips',
-              Deadhead: 'trips',
             } as Record<string, string>
           )[name] ?? 'loads';
         if (version !== this.version) return;
@@ -255,7 +248,6 @@ export class Reports {
               costs: f.costs,
               margin: f.margin,
               miles: resource === 'loads' ? Number(row['estimatedRouteMiles'] ?? 0) : f.totalMiles,
-              deadheadMiles: f.deadheadMiles,
             };
           });
           this.reportColumns = [
@@ -268,9 +260,6 @@ export class Reports {
                   money('margin', resource === 'trips' ? 'Trip Margin' : 'Margin'),
                 ]),
             { field: 'miles', label: 'Miles', type: 'number' },
-            ...(resource === 'trips'
-              ? [{ field: 'deadheadMiles', label: 'Deadhead miles', type: 'number' } as Column]
-              : []),
           ];
         } else {
           this.reportRows = response.data.map((row) => ({

@@ -4,7 +4,6 @@ import 'dotenv/config';
 import { createHash } from 'node:crypto';
 import { settlementTotals } from '../src/common/domain/finance.js';
 import { decimal, money } from '../src/common/domain/money.js';
-import { buildSegments } from '../src/common/domain/route.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { calculatePerDiems } from '../src/modules/per-diems/per-diem-calculator.js';
 const databaseUrl = process.env.DATABASE_URL;
@@ -96,8 +95,7 @@ try {
               make: ['Freightliner', 'Volvo', 'Kenworth'][i % 3],
               model: 'Sleeper',
               year: 2022 + (i % 3),
-              odometer: 185000 + i * 22000,
-              averageMpg: '6.8',
+              currentOdometer: 185000 + i * 22000,
               status: 'AVAILABLE',
             },
           });
@@ -286,9 +284,14 @@ try {
               truckId,
               driverId,
               trailerId: id(`trailer-${i % 8}`),
-              startLocation: 'Milwaukee, WI',
               startDate: day(i + 1),
               endDate: completed ? day(i + 2) : undefined,
+              startOdometer: completed
+                ? 185000 + (i % 6) * 22000 + Math.floor(i / 6) * 800
+                : undefined,
+              endOdometer: completed
+                ? 185000 + (i % 6) * 22000 + Math.floor(i / 6) * 800 + 774
+                : undefined,
               status: completed ? 'COMPLETED' : 'DISPATCHED',
             },
           });
@@ -309,67 +312,14 @@ try {
                 status: completed ? 'COMPLETED' : 'DISPATCHED',
               },
             });
-          const commercial = stopRows.filter((s) =>
-            indexes.some((n) => id(`load-${n}`) === s.loadId),
-          );
-          const order = [
-            { id: id(`trip-start-${i}`), loadStopId: null },
-            ...commercial
-              .filter((s) => s.type === 'PICKUP')
-              .map((s) => ({ id: id(`physical-${s.id}`), loadStopId: s.id })),
-            ...commercial
-              .filter((s) => s.type === 'DELIVERY')
-              .map((s) => ({ id: id(`physical-${s.id}`), loadStopId: s.id })),
-          ];
-          for (const [index, stop] of order.entries()) {
-            const requirement = commercial.find(
-              (s) => s.id === stop.loadStopId,
-            );
-            await tx.tripStop.create({
+          if (completed)
+            await tx.truck.update({
+              where: { companyId_id: { companyId, id: truckId } },
               data: {
-                ...stop,
-                companyId,
-                tripId,
-                type: requirement ? 'LOAD_STOP' : 'TRIP_START',
-                plannedSequence: index + 1,
-                actualSequence: completed ? index + 1 : null,
-                location: requirement
-                  ? `${requirement.city}, ${requirement.state}`
-                  : 'Milwaukee, WI',
+                currentOdometer:
+                  185000 + (i % 6) * 22000 + Math.floor(i / 6) * 800 + 774,
               },
             });
-          }
-          const segments = buildSegments(order, commercial);
-          for (const [index, segment] of segments.entries()) {
-            const { loadIds, ...values } = segment;
-            const miles =
-              segments.length === 4
-                ? [92, 30, 250, 170][index]!
-                : index === 0
-                  ? 92
-                  : 280;
-            const segmentId = id(`segment-${i}-${index}`);
-            await tx.tripSegment.create({
-              data: {
-                ...values,
-                id: segmentId,
-                companyId,
-                tripId,
-                plannedMiles: miles,
-                actualMiles: completed ? miles : null,
-                plannedMilesSource: 'MANUAL',
-                actualMilesSource: completed ? 'DRIVER_ODOMETER' : undefined,
-              },
-            });
-            if (loadIds.length)
-              await tx.tripSegmentLoad.createMany({
-                data: loadIds.map((loadId) => ({
-                  companyId,
-                  loadId,
-                  tripSegmentId: segmentId,
-                })),
-              });
-          }
           const fuelExpense = id(`fuel-expense-${i}`);
           await tx.expense.create({
             data: {
@@ -602,11 +552,15 @@ try {
             driverId: id('driver-0'),
             truckId: id('truck-0'),
             status: 'COMPLETED',
-            startLocation: 'Chicago, IL',
-            endLocation: 'Dallas, TX',
-            actualStartDate: new Date('2026-10-20T14:00:00Z'),
-            actualEndDate: new Date('2026-10-23T20:00:00Z'),
+            startOdometer: 187400,
+            endOdometer: 188174,
+            startDate: new Date('2026-10-20T14:00:00Z'),
+            endDate: new Date('2026-10-23T20:00:00Z'),
           },
+        });
+        await tx.truck.update({
+          where: { companyId_id: { companyId, id: id('truck-0') } },
+          data: { currentOdometer: 188174 },
         });
         const example = calculatePerDiems(
           {
@@ -620,8 +574,8 @@ try {
             source: 'COMPANY_DEFAULT',
             timezone: 'America/Chicago',
           },
-          exampleTrip.actualStartDate,
-          exampleTrip.actualEndDate,
+          exampleTrip.startDate,
+          exampleTrip.endDate,
         );
         await tx.perDiemEntry.createMany({
           data: example.entries.map((entry) => ({

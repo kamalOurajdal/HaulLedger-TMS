@@ -4,7 +4,6 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { SelectModule } from 'primeng/select';
 import { TabsModule } from 'primeng/tabs';
 import {
   combineLatest,
@@ -17,9 +16,7 @@ import {
   tap,
 } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
-import { TRIP_STATUSES } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
-import { locationLabel } from '../../../domain/utils/route';
 import { DataTable } from '../../../shared/components/data-table';
 import {
   documentColumns,
@@ -40,8 +37,8 @@ import { FuelTransaction } from '../../fuel/fuel.models';
 import { Load } from '../../loads/loads.models';
 import { LoadsService } from '../../loads/loads.service';
 import { TripPerDiem } from '../../per-diems/trip-per-diem/trip-per-diem';
-import { TripRoutePlanner } from '../trip-route-planner/trip-route-planner';
-import { Trip, TripLoad, TripSegment, TripStatus, TripStop } from '../trips.models';
+import { TripExecutionDialog } from './trip-execution-dialog';
+import { Trip, TripLoad } from '../trips.models';
 import { TripsService } from '../trips.service';
 
 @Component({
@@ -50,12 +47,11 @@ import { TripsService } from '../trips.service';
     DetailLoading,
     RemotePageState,
     TripPerDiem,
-    TripRoutePlanner,
+    TripExecutionDialog,
     CommonModule,
     FormsModule,
     RouterLink,
     ButtonModule,
-    SelectModule,
     TabsModule,
     ...SHARED,
     DataTable,
@@ -200,17 +196,10 @@ export class TripDetail {
   readonly readTripLoadLinks = computed<TripLoad[]>(() =>
     this.readTrips().flatMap((row) => row.tripLoad_trip ?? []),
   );
-  readonly readTripSegments = computed<TripSegment[]>(() =>
-    this.readTrips().flatMap((row) => row.tripSegment_trip ?? []),
-  );
-  readonly readTripStops = computed<TripStop[]>(() =>
-    this.readTrips().flatMap((row) => row.tripStop_trip ?? []),
-  );
   readonly readTrips = computed<Trip[]>(() => (this.readDetail() ? [this.readDetail()!] : []));
   readLoadView(load: Load) {
     return loadView(load);
   }
-  readLocationLabel = locationLabel;
   readTripExpenses(id: string) {
     return this.readExpenses().filter((e) => e.tripId === id);
   }
@@ -238,15 +227,6 @@ export class TripDetail {
       )
       .sort((a, b) => a.sequence - b.sequence),
   );
-  segments = computed(() =>
-    this.readTripSegments()
-      .filter((segment) => segment.tripId === this.trip()?.id)
-      .sort(
-        (a, b) =>
-          (this.readTripStops().find((s) => s.id === a.fromTripStopId)?.plannedSequence ?? 0) -
-          (this.readTripStops().find((s) => s.id === b.fromTripStopId)?.plannedSequence ?? 0),
-      ),
-  );
   expenses = computed(() => this.readTripExpenses(this.trip()?.id || '').map(expenseRow));
   fuels = computed(() =>
     this.readFuels()
@@ -257,28 +237,16 @@ export class TripDetail {
   expenseColumns = expenseColumns;
   fuelColumns = fuelColumns;
   documentColumns = documentColumns;
-  statuses = [...TRIP_STATUSES];
-  async setStatus(status: TripStatus) {
-    const apply = async () => {
+  cancel() {
+    this.a.confirm('Cancel this trip?', async () => {
       await firstValueFrom(
-        this.data.setTripStatus(this.trip()!.id, status).pipe(
-          tap(() => this.refresh()),
-          takeUntilDestroyed(this.commandDestroy),
-        ),
+        this.data
+          .setTripStatus(this.trip()!.id, 'CANCELLED')
+          .pipe(takeUntilDestroyed(this.commandDestroy)),
       );
-      this.a.notify('Trip status updated.');
-    };
-    if (status === 'CANCELLED' || status === 'COMPLETED')
-      this.a.confirm(`Mark trip ${status.toLowerCase()}?`, apply);
-    else
-      try {
-        await this.a.run(apply);
-      } catch (e) {
-        this.a.notify((e as Error).message, 'Check trip', 'warn');
-      }
-  }
-  complete() {
-    this.setStatus('COMPLETED');
+      this.refresh();
+      this.a.notify('Trip cancelled.');
+    });
   }
   remove(id: string) {
     this.a.confirm(

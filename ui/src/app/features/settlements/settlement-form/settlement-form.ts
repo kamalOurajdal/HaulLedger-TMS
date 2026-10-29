@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, Validators } from '@angular/forms';
 import {
   Subject,
   combineLatest,
@@ -29,7 +29,7 @@ import { SettlementsService } from '../settlements.service';
 
 @Component({
   selector: 'app-settlement-form',
-  imports: [CommonModule, FormFields, FormShell],
+  imports: [CommonModule, FormsModule, FormFields, FormShell],
   template: ` <app-form-shell
     [wizard]="wizard"
     saveLabel="Create Settlement"
@@ -44,7 +44,26 @@ import { SettlementsService } from '../settlements.service';
     }
     @if (wizard.step() === 1) {
       @for (line of earnings(); track line.loadId) {
-        <p>{{ line.description }} · {{ line.amount | currency }}</p>
+        @if (line.requiresAmountConfirmation) {
+          <label class="flex flex-col gap-2 my-3"
+            >{{ line.description }} · Confirm pay amount
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              class="p-inputtext"
+              [ngModel]="confirmedPay()[line.loadId!] ?? null"
+              [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="setConfirmedPay(line.loadId!, $event)"
+            />
+          </label>
+          <small class="text-(--muted)"
+            >Confirm the agreed pay for this load; trip mileage is not allocated across
+            loads.</small
+          >
+        } @else {
+          <p>{{ line.description }} · {{ line.amount | currency }}</p>
+        }
       } @empty {
         <p class="muted">
           No unpaid delivered loads in this period. Hourly, salary, or custom pay can be entered as
@@ -223,6 +242,10 @@ export class SettlementForm {
   loadPreview() {
     this.previewRefresh.next();
   }
+  readonly confirmedPay = signal<Record<string, number | null>>({});
+  setConfirmedPay(id: string, amount: number | null) {
+    this.confirmedPay.update((values) => ({ ...values, [id]: amount }));
+  }
   earnings() {
     return (
       this.preview()
@@ -232,12 +255,15 @@ export class SettlementForm {
   }
   totals() {
     const t = this.preview()?.totals ?? {};
+    const confirmed = (this.preview()?.lines ?? [])
+      .filter((l) => l.requiresAmountConfirmation)
+      .reduce((sum, line) => sum + (this.confirmedPay()[line.loadId!] ?? 0), 0);
     return {
-      gross: Number(t['grossPay'] ?? 0),
+      gross: Number(t['grossPay'] ?? 0) + confirmed,
       reimbursements: Number(t['reimbursements'] ?? 0),
       deductions: Number(t['deductions'] ?? 0),
       perDiem: Number(t['perDiem'] ?? 0),
-      net: Number(t['netPay'] ?? 0),
+      net: Number(t['netPay'] ?? 0) + confirmed,
     };
   }
 
@@ -249,6 +275,11 @@ export class SettlementForm {
       const preview = this.preview();
       if (!preview?.lines.length)
         throw Error('There are no eligible earnings or adjustments in this period.');
+      for (const line of preview.lines.filter((l) => l.requiresAmountConfirmation)) {
+        const amount = this.confirmedPay()[line.loadId!];
+        if (amount == null || !Number.isFinite(amount) || amount < 0)
+          throw Error('Enter a confirmed pay amount for each load in Earnings.');
+      }
       await firstValueFrom(
         this.data
           .create({
@@ -257,8 +288,21 @@ export class SettlementForm {
             periodEnd: isoDate(v.periodEnd)!,
             lines: preview.lines.map((line) =>
               line.loadId
-                ? { type: line.type, loadId: line.loadId, description: line.description }
-                : line,
+                ? {
+                    type: line.type,
+                    loadId: line.loadId,
+                    description: line.description,
+                    ...(line.requiresAmountConfirmation
+                      ? { amount: decimalString(this.confirmedPay()[line.loadId]!) }
+                      : {}),
+                  }
+                : {
+                    type: line.type,
+                    description: line.description,
+                    amount: line.amount,
+                    expenseAdjustmentId: line.expenseAdjustmentId,
+                    perDiemId: line.perDiemId,
+                  },
             ),
           })
           .pipe(takeUntilDestroyed(this.commandDestroy)),

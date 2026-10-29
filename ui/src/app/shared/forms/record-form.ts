@@ -84,7 +84,7 @@ export abstract class RecordForm {
       if (current instanceof Date) {
         return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(current);
       }
-      if (key === 'odometer')
+      if (key === 'currentOdometer')
         return (
           new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(current)) +
           ' mi'
@@ -104,7 +104,7 @@ export abstract class RecordForm {
             value: ['plate', 'state'].map(value).join(' / '),
           },
           { label: 'Status', value: value('status') },
-          { label: 'Current Odometer', value: value('odometer') },
+          { label: 'Current Odometer', value: value('currentOdometer') },
         ],
       },
       {

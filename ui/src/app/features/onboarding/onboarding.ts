@@ -63,7 +63,7 @@ export class Onboarding {
                 make: this.make,
                 model: this.model,
                 year: this.year,
-                odometer: decimalString(this.odometer),
+                currentOdometer: decimalString(this.odometer),
               }),
             };
       }

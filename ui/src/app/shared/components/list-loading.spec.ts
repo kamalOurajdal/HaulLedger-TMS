@@ -18,14 +18,14 @@ describe('list loading presentation', () => {
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('Reference');
     expect(fixture.nativeElement.querySelector('app-table-column-filter')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('app-loading-skeleton')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('p-skeleton')).not.toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('stale-value');
     expect(fixture.nativeElement.querySelector('app-empty')).toBeNull();
     fixture.componentRef.setInput('rows', []);
     fixture.componentRef.setInput('loading', false);
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('app-loading-skeleton')).toBeNull();
+    expect(fixture.nativeElement.querySelector('p-skeleton')).toBeNull();
     expect(fixture.nativeElement.querySelector('app-empty')).not.toBeNull();
   });
 });

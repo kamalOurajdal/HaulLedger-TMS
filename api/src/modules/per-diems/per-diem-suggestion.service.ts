@@ -57,11 +57,7 @@ export class PerDiemSuggestionService {
       return { created: 0, reason: SuggestionReason.TRIP_NOT_COMPLETED };
     if (options.automatic && !policy.autoSuggestOnTripCompletion)
       return { created: 0, reason: SuggestionReason.AUTO_SUGGEST_DISABLED };
-    const calculated = calculatePerDiems(
-      policy,
-      trip.actualStartDate,
-      trip.actualEndDate,
-    );
+    const calculated = calculatePerDiems(policy, trip.startDate, trip.endDate);
     const existing = await tx.perDiemEntry.findMany({
       where: { companyId: a.companyId, tripId, driverId: trip.driverId },
       select: { date: true },
@@ -156,8 +152,7 @@ export class PerDiemSuggestionService {
     const reason =
       trip.status !== TripStatus.COMPLETED
         ? SuggestionReason.TRIP_NOT_COMPLETED
-        : calculatePerDiems(policy, trip.actualStartDate, trip.actualEndDate)
-            .reason;
+        : calculatePerDiems(policy, trip.startDate, trip.endDate).reason;
     return {
       tripId,
       tripNumber: trip.tripNumber,
@@ -165,8 +160,8 @@ export class PerDiemSuggestionService {
         id: trip.driverId,
         name: `${trip.driver.firstName} ${trip.driver.lastName}`,
       },
-      actualStartDate: trip.actualStartDate,
-      actualEndDate: trip.actualEndDate,
+      actualStartDate: trip.startDate,
+      actualEndDate: trip.endDate,
       timezone: policy.timezone,
       enabled: policy.enabled,
       reason,

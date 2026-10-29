@@ -142,13 +142,13 @@
               <strong>{{ t.finance.totalMiles | number }}</strong>
             </div>
             <div>
-              <small>Loaded miles</small>
-              <strong>{{ t.finance.loadedMiles | number }}</strong>
+              <small>Actual miles</small>
+              <strong>{{ t.finance.totalMiles | number }}</strong>
             </div>
             <div>
               <small>Cost / mile</small>
               <strong>{{
-                (t.finance.totalMiles ? t.finance.expenses / t.finance.totalMiles : 0) | currency
+                t.finance.totalMiles ? (t.finance.costs / t.finance.totalMiles | currency) : '—'
               }}</strong>
             </div>
           </div>

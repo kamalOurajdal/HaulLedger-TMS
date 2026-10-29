@@ -91,14 +91,14 @@ describe('Feature-owned form requests', () => {
     expect(TestBed.inject(ApiClient).get).toHaveBeenCalledExactlyOnceWith('loads/HL-1058');
   });
   it('retains explicit expense associations without looking up a record graph', async () => {
-    await TestBed.inject(ActionsService).open('Add Expense', 'load-1', {
-      loadId: 'load-1',
+    await TestBed.inject(ActionsService).open('Add Expense', 'trip-1', {
+      tripId: 'trip-1',
       truckId: 'truck-1',
     });
     const fixture = TestBed.createComponent(ExpenseForm);
     fixture.detectChanges();
     expect(fixture.componentInstance.form.getRawValue()).toMatchObject({
-      loadId: 'load-1',
+      tripId: 'trip-1',
       truckId: 'truck-1',
     });
     expect(TestBed.inject(ApiClient).get).not.toHaveBeenCalled();

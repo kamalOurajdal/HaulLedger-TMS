@@ -2,8 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
 import { driverPay, settlementTotals } from '../../common/domain/finance.js';
-import { money, splitMoney, sum } from '../../common/domain/money.js';
-import { loadMiles, tripMiles } from '../../common/domain/route.js';
+import { money } from '../../common/domain/money.js';
+import { calculateTripMiles } from '../../common/domain/trip-mileage.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import {
   aggregateMetrics,
@@ -88,7 +88,16 @@ export class SettlementsService {
               },
             },
           },
-          include: { load: true },
+          include: {
+            load: true,
+            trip: {
+              include: {
+                tripLoad_trip: {
+                  where: { status: { not: TripLoadStatus.REMOVED } },
+                },
+              },
+            },
+          },
           take: 201,
         }),
         tx.driverExpenseAdjustment.findMany({
@@ -131,12 +140,25 @@ export class SettlementsService {
         PayMethod.SALARY,
         PayMethod.CUSTOM,
       ]);
+      const confirmationIds = new Set(
+        links
+          .filter(
+            (link) =>
+              !needsConfirmedPay &&
+              driver.defaultPayMethod !== PayMethod.PERCENTAGE &&
+              (link.trip.tripLoad_trip.length > 1 ||
+                (driver.defaultPayMethod === PayMethod.PER_MILE &&
+                  calculateTripMiles(link.trip) === null)),
+          )
+          .map((link) => link.loadId),
+      );
       const inputs: SettlementLineDto[] = [
         ...(!needsConfirmedPay
           ? links.map((l) => ({
               type: SettlementLineType.LOAD_PAY,
               loadId: l.loadId,
               description: 'Load pay · ' + l.load.loadNumber,
+              ...(confirmationIds.has(l.loadId) ? { amount: '0' } : {}),
             }))
           : []),
         ...adjustments.map((x) => ({
@@ -188,7 +210,15 @@ export class SettlementsService {
         end,
         inputs,
       );
-      return { lines, totals: settlementTotals(lines), needsConfirmedPay };
+      return {
+        lines: lines.map((line) => ({
+          ...line,
+          requiresAmountConfirmation:
+            !!line.loadId && confirmationIds.has(line.loadId),
+        })),
+        totals: settlementTotals(lines),
+        needsConfirmedPay: needsConfirmedPay || confirmationIds.size > 0,
+      };
     });
   }
   async get(a: Actor, id: string) {
@@ -401,9 +431,6 @@ export class SettlementsService {
               load: true,
               trip: {
                 include: {
-                  tripSegment_trip: {
-                    include: { tripSegmentLoad_tripSegment: true },
-                  },
                   tripLoad_trip: {
                     where: { status: { not: TripLoadStatus.REMOVED } },
                     include: { load: true },
@@ -422,16 +449,27 @@ export class SettlementsService {
           422,
         );
         if (!amount) {
-          const segments = link.trip.tripSegment_trip.map((s) => ({
-            ...s,
-            loadIds: s.tripSegmentLoad_tripSegment.map((l) => l.loadId),
-          }));
           const assigned = link.trip.tripLoad_trip.map((v) => v.load);
+          const miles = calculateTripMiles(link.trip);
+          // Settlement amounts remain load-linked; multi-load mileage/flat pay needs confirmation.
+          invariant(
+            driver.defaultPayMethod === PayMethod.PERCENTAGE ||
+              assigned.length === 1,
+            'PAY_INPUT_REQUIRED',
+            'Enter a confirmed pay amount for each load on a multi-load trip.',
+            422,
+          );
+          invariant(
+            driver.defaultPayMethod !== PayMethod.PER_MILE || miles !== null,
+            'PAY_INPUT_REQUIRED',
+            'Complete the trip with odometer readings before calculating mileage pay.',
+            422,
+          );
           const estimate = driverPay(
             driver.defaultPayMethod,
             driver.defaultPayRate,
-            tripMiles(segments).totalMiles,
-            sum(assigned.map((v) => v.rate)),
+            miles ?? 0,
+            link.load.rate,
           );
           invariant(
             estimate,
@@ -439,14 +477,7 @@ export class SettlementsService {
             'Enter a confirmed amount for hourly, salary, or custom pay.',
             422,
           );
-          const weights = assigned.map((v) =>
-            driver.defaultPayMethod === PayMethod.PERCENTAGE
-              ? v.rate
-              : loadMiles(v.id, segments),
-          );
-          amount = splitMoney(estimate, weights)[
-            assigned.findIndex((v) => v.id === line.loadId)
-          ];
+          amount = estimate;
         }
       } else if (line.expenseAdjustmentId) {
         const adjustment = found(

@@ -90,10 +90,10 @@
                 [featured]="true"
               />
               <app-stat label="Miles" [value]="f.totalMiles | number" icon="pi-map" />
-              <app-stat label="Loaded miles" [value]="f.loadedMiles | number" icon="pi-box" />
+              <app-stat label="Actual miles" [value]="f.totalMiles | number" icon="pi-box" />
               <app-stat
                 label="Cost / mile"
-                [value]="(f.totalMiles ? f.expenses / f.totalMiles : 0) | currency"
+                [value]="f.totalMiles ? (f.costs / f.totalMiles | currency) : '—'"
               />
               <app-stat
                 label="Assigned trips"

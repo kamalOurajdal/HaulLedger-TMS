@@ -23,7 +23,7 @@ import { SHARED, StatusBadge } from '../../../shared/components/ui';
 import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { decimalString, isoDate } from '../../../shared/forms/input-values';
+import { isoDate } from '../../../shared/forms/input-values';
 import { requestState } from '../../../shared/utils/request-state';
 import { loadView, recordLabel } from '../../../shared/utils/view-rows';
 import { Driver } from '../../drivers/drivers.models';
@@ -98,12 +98,6 @@ export class DispatchLoad {
   private readonly trucksService = inject(TrucksService);
   readonly trucksOptionRows = signal<Truck[]>([]);
   readonly readTrucks = computed<Truck[]>(() => this.trucksOptionRows());
-  readEstimatedDeadhead(_origin: string, _destination: string) {
-    return 0;
-  }
-  readEstimatedDeadheadToLoad(_tripId: string, _loadId: string) {
-    return 0;
-  }
   readGetActiveTripForDriver(id: string) {
     return this.readDrivers()
       .find((d) => d.id === id)
@@ -173,11 +167,7 @@ export class DispatchLoad {
     truckId: ['', Validators.required],
     driverId: ['', Validators.required],
     trailerId: [''],
-    startLocation: ['', [Validators.required, Validators.pattern(/^.+,\s*[A-Za-z]{2}$/)]],
-    startDate: [new Date(), Validators.required],
-    startOdometer: [0, Validators.min(0)],
-    endLocation: [''],
-    endDate: this.fb.control<Date | null>(null),
+    startDate: this.fb.control<Date | null>(null),
     notes: [''],
   });
   busy(kind: 'truckId' | 'driverId' | 'trailerId', id: string) {
@@ -229,11 +219,7 @@ export class DispatchLoad {
     {
       label: 'Trip Details',
       fields: [
-        { key: 'startLocation', label: 'Start location (City, ST)', required: true },
-        { key: 'startDate', label: 'Start date', type: 'date', required: true },
-        { key: 'startOdometer', label: 'Start odometer', type: 'number', min: 0 },
-        { key: 'endLocation', label: 'Expected end location (City, ST)' },
-        { key: 'endDate', label: 'Expected end date', type: 'date' },
+        { key: 'startDate', label: 'Planned start date', type: 'datetime' },
         { key: 'notes', label: 'Notes', type: 'textarea' },
       ],
     },
@@ -269,34 +255,16 @@ export class DispatchLoad {
     }),
   );
   wizard = new FormWorkflow(this.form, this.sections, this.actions);
-  constructor() {
-    this.form.controls.truckId.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((id) => {
-        const t = this.readTrucks().find((t) => t.id === id);
-        if (t)
-          this.form.patchValue({
-            startLocation: t.currentLocation ?? '',
-            startOdometer: Number(t.odometer ?? 0),
-          });
-      });
-  }
   trips() {
     const q = this.search.value.toLowerCase();
     return this.readTrips().filter(
       (t) =>
-        !['COMPLETED', 'CANCELLED'].includes(t.status) &&
+        ['PLANNED', 'DISPATCHED'].includes(t.status) &&
         [t.tripNumber, this.recordLabel(t.truck), this.recordLabel(t.driver)]
           .join(' ')
           .toLowerCase()
           .includes(q),
     );
-  }
-  deadhead() {
-    if (!this.load) return 0;
-    return this.mode === 'existing'
-      ? this.readEstimatedDeadheadToLoad(this.selectedTripId, this.load.id)
-      : this.readEstimatedDeadhead(this.form.controls.startLocation.value, this.view?.origin || '');
   }
   async dispatch() {
     if (this.mode === 'new')
@@ -306,11 +274,7 @@ export class DispatchLoad {
             input = {
               ...v,
               trailerId: v.trailerId || undefined,
-              startLocation: v.startLocation,
-              endLocation: v.endLocation || undefined,
-              endDate: isoDate(v.endDate),
               startDate: isoDate(v.startDate),
-              startOdometer: decimalString(v.startOdometer),
             };
           this.load
             ? await firstValueFrom(

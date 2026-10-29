@@ -9,7 +9,7 @@ model Truck {
   make                      String?
   model                     String?
   status                    AssetStatus           @default(AVAILABLE)
-  odometer                  Decimal?              @db.Decimal(14, 2)
+  currentOdometer           Decimal?              @map("odometer") @db.Decimal(14, 2)
   averageMpg                Decimal?              @db.Decimal(8, 3)
   state                     String?
   registrationExpiration    DateTime?             @db.Date

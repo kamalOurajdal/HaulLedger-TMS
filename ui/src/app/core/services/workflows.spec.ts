@@ -73,21 +73,20 @@ describe('connected frontend workflows', () => {
     );
   });
   it('sends trip transitions and propagates server validation errors', async () => {
-    await firstValueFrom(trips.setTripStatus('trip-1', 'COMPLETED'));
-    expect(repo.command).toHaveBeenCalledWith('PATCH', 'trips/trip-1', { status: 'COMPLETED' });
-    repo.command.mockRejectedValueOnce(new Error('Trip is closed'));
-    await expect(firstValueFrom(trips.setTripStatus('trip-1', 'IN_PROGRESS'))).rejects.toThrow(
-      'Trip is closed',
+    await firstValueFrom(
+      trips.completeTrip('trip-1', { endDate: '2026-10-28T12:00:00.000Z', endOdometer: '521184' }),
     );
+    expect(repo.command).toHaveBeenCalledWith('POST', 'trips/trip-1/complete', {
+      endDate: '2026-10-28T12:00:00.000Z',
+      endOdometer: '521184',
+    });
+    repo.command.mockRejectedValueOnce(new Error('Trip is closed'));
+    await expect(firstValueFrom(trips.startTrip('trip-1', {}))).rejects.toThrow('Trip is closed');
   });
-  it('dispatches and reorders through explicit backend workflows', async () => {
+  it('dispatches through the backend workflow', async () => {
     await firstValueFrom(loads.dispatchLoadToTrip('load-1', 'trip-1'));
     expect(repo.command).toHaveBeenCalledWith('POST', 'loads/load-1/dispatch', {
       tripId: 'trip-1',
-    });
-    await firstValueFrom(trips.reorderTripStops('trip-1', ['stop-2', 'stop-1']));
-    expect(repo.command).toHaveBeenLastCalledWith('PATCH', 'trips/trip-1/stops/reorder', {
-      stopIds: ['stop-2', 'stop-1'],
     });
   });
   it('uses the server settlement preview and retains per diem source IDs', async () => {

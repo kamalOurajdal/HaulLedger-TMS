@@ -10,25 +10,20 @@
   >
   <app-page-header
     [title]="'Trip ' + trip.tripNumber"
-    [subtitle]="
-      readLocationLabel(trip.startLocation) +
-      ' → ' +
-      (readLocationLabel(trip.endLocation) || 'Open ended')
-    "
+    subtitle="Assignments, odometers, and trip finances"
     eyebrow="OPERATIONS"
   >
-    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><p-select
-      [options]="statuses"
-      optionLabel="label"
-      optionValue="value"
-      [ngModel]="trip.status"
-      (ngModelChange)="setStatus($event)"
-      ariaLabel="Update trip status"
+    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><app-status
+      [value]="trip.status"
     />
-    @if (trip.status !== 'COMPLETED' && trip.status !== 'CANCELLED') {
+    <app-trip-execution-dialog [trip]="trip" (changed)="refresh()" />
+    @if (trip.status === 'PLANNED' || trip.status === 'DISPATCHED') {
       <button pButton variant="outlined" (click)="a.open('Assign Existing Load', trip.id)">
-        Add Load</button
-      ><button pButton (click)="complete()">Complete Trip</button>
+        Add Load
+      </button>
+      @if (!assignments().length) {
+        <button pButton severity="secondary" variant="text" (click)="cancel()">Cancel Trip</button>
+      }
     }
     <button
       pButton
@@ -78,24 +73,15 @@
       label="Trip Margin"
       [value]="financial().margin | currency"
       [featured]="true"
-    /><app-stat
-      label="Margin / mile"
-      [value]="financial().margin / (financial().totalMiles || 1) | currency"
-    />
+    /><app-stat label="Margin / mile" [value]="(financial().marginPerMile | currency) ?? '—'" />
   </div>
-  <div
-    class="unit-economics flex items-center gap-8.75 mb-6.25 pt-4.25 pr-5.5 pb-4.25 pl-5.5 bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-lg [&_>_div]:flex [&_>_div]:items-center [&_>_div]:gap-3.75 [&_>_div]:pr-7.5 [&_>_div]:[border-right-width:1px] [&_>_div]:[border-right-style:solid] [&_>_div]:border-r-(--border) [&_>_div_>_span]:text-xs [&_>_div_>_span]:text-(--muted) [&_strong]:text-[18px] [&_strong]:[letter-spacing:-0.3px] [&_>_.small]:ml-auto [&_>_.small]:text-xs max-[1350.01px]:gap-5 max-[1350.01px]:[&_>_div]:pr-4.5 max-[1350.01px]:[&_>_div]:gap-2.5 max-[1350.01px]:[&_>_.small]:hidden max-[760.01px]:gap-3.75 max-[760.01px]:justify-between max-[760.01px]:p-4 max-[760.01px]:[&_>_div]:flex-col max-[760.01px]:[&_>_div]:gap-1 max-[760.01px]:[&_>_div]:items-start max-[760.01px]:[&_>_div]:pr-3.75 max-[760.01px]:[&_>_div:last-of-type]:[border-width:0px] max-[760.01px]:[&_>_div:last-of-type]:p-0 max-[760.01px]:[&_strong]:text-[19px] max-[480.01px]:[&_>_div_>_span]:text-xs max-[480.01px]:[&_>_div]:pr-2.5 max-[480.01px]:[&_strong]:text-[18px]"
-  >
-    <div>
-      <span>Loaded miles</span><strong>{{ financial().loadedMiles | number }}</strong>
-    </div>
-    <div>
-      <span>Deadhead miles</span><strong>{{ financial().deadheadMiles | number }}</strong>
-    </div>
-    <div>
-      <span>Total miles</span><strong>{{ financial().totalMiles | number }}</strong>
-    </div>
-  </div>
+  <p class="mb-6 text-(--muted)">
+    @if (trip.status === 'COMPLETED') {
+      Actual miles: {{ (trip.actualMiles | number: '1.0-2') ?? 'Unavailable' }}
+    } @else {
+      Actual trip miles are final after completion.
+    }
+  </p>
   @if (trip.status === 'COMPLETED') {
     <button pButton variant="text" (click)="perDiemOpen.set(!perDiemOpen())">
       Manage per diem
@@ -106,10 +92,7 @@
   }
   <p-tabs [value]="selectedTab()" (valueChange)="selectedTab.set($event?.toString() || 'Overview')"
     ><p-tablist>
-      @for (
-        tab of ['Overview', 'Route', 'Loads', 'Expenses', 'Fuel', 'Documents', 'Activity'];
-        track tab
-      ) {
+      @for (tab of ['Overview', 'Loads', 'Expenses', 'Fuel', 'Documents', 'Activity']; track tab) {
         <p-tab [value]="tab">{{ tab }}</p-tab>
       }</p-tablist
     ><p-tabpanels>
@@ -126,15 +109,48 @@
                 class="detail-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-2.5 [&_>_div]:pr-0 [&_>_div]:pb-2.5 [&_>_div]:pl-0 [&_>_div]:text-sm [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&.vertical_>_div]:flex-col [&.vertical_>_div]:gap-1.25 [&.vertical_>_div]:pt-3.75 [&.vertical_>_div]:pr-0 [&.vertical_>_div]:pb-3.75 [&.vertical_>_div]:pl-0 [&.vertical_>_div]:[border-bottom-width:1px] [&.vertical_>_div]:[border-bottom-style:solid] [&.vertical_>_div]:border-b-(--border) [&.vertical_dd]:text-left max-[480.01px]:[&_>_div]:text-sm"
               >
                 <div>
-                  <dt>Start</dt>
-                  <dd>{{ readLocationLabel(trip.startLocation) }} · {{ trip.startDate | date }}</dd>
+                  <dt>
+                    {{
+                      trip.status === 'PLANNED' || trip.status === 'DISPATCHED'
+                        ? 'Planned start'
+                        : 'Start Date'
+                    }}
+                  </dt>
+                  <dd>{{ (trip.startDate | date: 'medium') || 'Not scheduled' }}</dd>
+                </div>
+                @if (trip.startOdometer != null) {
+                  <div>
+                    <dt>Start Odometer</dt>
+                    <dd>{{ trip.startOdometer | number }} mi</dd>
+                  </div>
+                }
+                @if (trip.endDate) {
+                  <div>
+                    <dt>End Date</dt>
+                    <dd>{{ trip.endDate | date: 'medium' }}</dd>
+                  </div>
+                }
+                @if (trip.endOdometer != null) {
+                  <div>
+                    <dt>End Odometer</dt>
+                    <dd>{{ trip.endOdometer | number }} mi</dd>
+                  </div>
+                }
+                <div>
+                  <dt>Actual Miles</dt>
+                  <dd>
+                    {{
+                      trip.actualMiles != null
+                        ? (trip.actualMiles | number: '1.0-2') + ' mi'
+                        : trip.status === 'COMPLETED'
+                          ? 'Unavailable'
+                          : 'Not final until completion'
+                    }}
+                  </dd>
                 </div>
                 <div>
-                  <dt>End</dt>
-                  <dd>
-                    {{ readLocationLabel(trip.endLocation) || 'Open ended' }} ·
-                    {{ trip.endDate | date }}
-                  </dd>
+                  <dt>Loads</dt>
+                  <dd>{{ assignments().length }}</dd>
                 </div>
                 <div>
                   <dt>Driver cost</dt>
@@ -159,8 +175,8 @@
             >
               <h2>Trip Margin</h2>
               <p>{{ financial().margin | currency }}</p>
-              <p>Revenue / mile: {{ financial().revenuePerMile | currency }}</p>
-              <p>Cost / mile: {{ financial().costPerMile | currency }}</p>
+              <p>Revenue / mile: {{ (financial().revenuePerMile | currency) ?? '—' }}</p>
+              <p>Cost / mile: {{ (financial().costPerMile | currency) ?? '—' }}</p>
               <p class="muted">
                 Trip Margin includes direct trip costs and does not necessarily include all company
                 overhead.
@@ -173,15 +189,6 @@
               }
             </section>
           </div>
-        }
-      </p-tabpanel>
-      <p-tabpanel value="Route">
-        @if (selectedTab() === 'Route') {
-          <section
-            class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-          >
-            <app-trip-route-planner [record]="trip" (changed)="refresh()" [tripId]="trip.id" />
-          </section>
         }
       </p-tabpanel>
       <p-tabpanel value="Loads">
@@ -209,7 +216,10 @@
                       <p>{{ readLoadView(load).route }}</p>
                     </div>
                     <app-status [value]="load.status" /><strong>{{ load.rate | currency }}</strong>
-                    @if (['AVAILABLE', 'DISPATCHED'].includes(load.status)) {
+                    @if (
+                      ['PLANNED', 'DISPATCHED'].includes(trip.status) &&
+                      ['AVAILABLE', 'DISPATCHED'].includes(load.status)
+                    ) {
                       <button pButton variant="text" severity="danger" (click)="remove(load.id)">
                         Remove
                       </button>
@@ -219,7 +229,9 @@
                   <app-empty
                     title="No loads assigned"
                     description="A trip can start without freight."
-                    action="Add Load"
+                    [action]="
+                      trip.status === 'PLANNED' || trip.status === 'DISPATCHED' ? 'Add Load' : ''
+                    "
                     (activate)="a.open('Assign Existing Load', trip.id)"
                   />
                 }</section></ng-template

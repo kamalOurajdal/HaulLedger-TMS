@@ -61,7 +61,7 @@ describe('HaulLedger route templates', () => {
     ['/expenses', 'Expenses'],
     ['/trips', 'Trips'],
     ['/trips/T-104', 'Trip T-104'],
-    ['/trailers', 'Trailers'],
+    ['/trailers', 'Your trailers'],
     ['/trailers/TR-8', 'Trailer 08'],
     ['/drivers/1', 'John Miller'],
     ['/expenses/EX-201', 'Diesel purchase'],

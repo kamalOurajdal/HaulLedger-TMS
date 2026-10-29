@@ -27,11 +27,14 @@ describe('feature lazy detail reads', () => {
       const findFirst = vi.fn().mockResolvedValue({ id: 'record-1' });
       const reads = featureService(name, { [model]: { findFirst } });
       const summary = { 'record:record-1': { revenue: '500' } };
-      vi.spyOn(reads as any, 'financials').mockResolvedValue(summary);
+      if (name !== 'loads') vi.spyOn(reads as any, 'financials').mockResolvedValue(summary);
       const page = vi.spyOn(reads, 'list');
       expect(await reads.detail(actor, 'record-1')).toEqual({
-        data: { id: 'record-1' },
-        financials: summary,
+        data: {
+          id: 'record-1',
+          ...(name === 'trips' ? { actualMiles: null } : {}),
+        },
+        financials: name === 'loads' ? {} : summary,
       });
       expect(page).not.toHaveBeenCalled();
       expect(findFirst.mock.calls[0][0].where).toMatchObject({
@@ -89,7 +92,6 @@ describe('feature filtered list statistics', () => {
       })),
     };
     const reads = featureService('loads', { load });
-    vi.spyOn(reads as any, 'financials').mockResolvedValue({});
     const filters = query({
       tab: 'Dispatched',
       search: 'Acme',
@@ -215,9 +217,9 @@ describe('feature filtered list statistics', () => {
   });
   it.each([
     ['loads', 'load', ['active', 'delivered', 'revenue', 'rpm']],
-    ['trips', 'trip', ['active', 'total', 'miles', 'deadhead', 'profit']],
-    ['trucks', 'truck', ['total', 'onRoad', 'profit', 'mpg']],
-    ['trailers', 'trailer', ['total', 'assigned', 'profit', 'inspectionsDue']],
+    ['trips', 'trip', ['active', 'total', 'miles', 'margin']],
+    ['trucks', 'truck', ['total', 'onRoad', 'margin', 'mpg']],
+    ['trailers', 'trailer', ['total', 'assigned', 'margin', 'inspectionsDue']],
     [
       'drivers',
       'driver',
@@ -258,7 +260,7 @@ describe('feature filtered list statistics', () => {
         vi.spyOn(reads as any, 'financials').mockResolvedValue({});
       const result = await reads.stats(actor, query({ search: 'no matches' }));
       expect(Object.keys(result).sort()).toEqual([...keys].sort());
-      expect(Object.values(result).every((value) => value === 0)).toBe(true);
+      expect(Object.entries(result).every(([key, value]) => resource === 'trucks' && key === 'mpg' ? value === null : value === 0)).toBe(true);
     },
   );
 });

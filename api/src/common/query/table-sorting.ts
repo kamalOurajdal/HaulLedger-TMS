@@ -53,7 +53,6 @@ export function financialReportFields(
     costs,
     expenses: costs,
     miles: metric(prefix, 'totalMiles'),
-    deadheadMiles: metric(prefix, 'deadheadMiles'),
   };
 }
 export function tableSort(

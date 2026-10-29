@@ -1,6 +1,6 @@
 # HaulLedger API
 
-NestJS 12 modular monolith for commercial loads, physical dispatch, operating expenses, customer billing, driver settlements, and profitability reporting. It preserves the starter's TypeScript 6 and Vitest stack. PostgreSQL 17 and Prisma 7 provide persistence; money is stored as `NUMERIC` and calculated with `Prisma.Decimal`.
+NestJS 12 modular monolith for commercial loads, trip execution, operating expenses, customer billing, driver settlements, and profitability reporting. It preserves the starter's TypeScript 6 and Vitest stack. PostgreSQL 17 and Prisma 7 provide persistence; money is stored as `NUMERIC` and calculated with `Prisma.Decimal`.
 
 ## Local setup
 
@@ -35,14 +35,14 @@ Send `Authorization: Bearer <your local token>`, including through Swagger's **A
 
 ## Architecture and invariants
 
-`src/modules/` owns business capabilities. Controllers only handle HTTP input and delegate to application services. `common/domain/` contains pure Decimal calculations and route validation. `database/` owns Prisma lifecycle, serializable transactions with bounded retries, business-number sequences, audit writes, and reference validation. Schemas are split across files in `prisma/schema/` by domain.
+`src/modules/` owns business capabilities. Controllers only handle HTTP input and delegate to application services. `common/domain/` contains pure Decimal calculations, odometer mileage, and commercial stop validation. `database/` owns Prisma lifecycle, serializable transactions with bounded retries, business-number sequences, audit writes, and reference validation. Schemas are split across files in `prisma/schema/` by domain.
 
 | Module                       | Responsibility                                                                                                |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Auth, companies, users       | Verified identity, tenant context, roles and tenant administration                                            |
 | Customers, vendors, fleet    | Commercial parties and independently managed trucks, trailers, drivers                                        |
 | Loads                        | Customer revenue and ordered commercial stop requirements                                                     |
-| Trips and dispatch           | Asset assignments, retained load assignment history, physical stops and segments                              |
+| Trips and dispatch           | Asset assignments, retained load assignment history, dates and odometers                              |
 | Expenses                     | Operating-cost ledger, categories, trip/asset associations, driver adjustments                                             |
 | Fuel, maintenance            | Operational detail with exactly one linked ledger expense                                                     |
 | Invoices, payments           | Multiple-load invoices, partial payments, payment allocations and reversal                                    |
@@ -55,9 +55,11 @@ Feature controllers own their read and write endpoints. Use `/loads`, and `/load
 
 Each feature keeps its filters, sort columns, relation selections, and enum exports in its folder. Database enum values come from Prisma through `*.enums.ts`; feature-only choices use TypeScript enums there. Shared query helpers in `common/query` handle pagination and filter/sort mechanics without choosing a model or exposing generic resource endpoints.
 
-A **Load** is commercial. Its customer and stops define the freight obligation; it has no required truck, driver, trailer, or deadhead fields. A **Trip** is physical execution. `TripLoad` retains removed assignments while a partial unique index permits one active assignment per load. Active-trip indexes also prevent conflicting truck, driver, and trailer assignments.
+A **Load** owns customer freight, rate, and commercial `LoadStop` pickup/delivery requirements. A **Trip** owns truck, driver, optional trailer, dates, odometers, expenses, and its financial result. `TripLoad` retains assignment history and permits zero or more assigned loads. Partial unique indexes prevent conflicting active assignments.
 
-`LoadStop` preserves customer order. `TripStop` defines physical visit order; commercial stop order must remain valid when multiple loads are interleaved. `TripSegmentLoad` represents overlapping freight. Physical miles are counted once, overlap is apportioned for attribution, and positioning miles are tracked separately. Actual zero mileage overrides estimates. No routing provider is installed: new legs start with unknown mileage represented by zero plus `missingMileageSegments`, and the API accepts manual planned or actual miles.
+Create/dispatch leaves the start odometer unset. `POST /trips/:id/start` confirms a start date (default now) and start odometer (default `Truck.currentOdometer`). `POST /trips/:id/complete` requires end date and end odometer. Both workflows update the truck transactionally without lowering its odometer. Completed-trip `actualMiles` (also exposed as derived `totalMiles` in financial summaries) is end minus start; unfinished or unmeasured trips return null. Per-mile metrics return null for unknown/zero mileage. Fuel contributes through its linked Expense once. Truck mileage totals union measured odometer intervals to prevent historical overlap from inflating miles.
+
+`Truck.currentOdometer` maps to the existing database `odometer` column. The truck form retains Current Odometer; MPG is derived from completed-trip miles and linked diesel gallons. Settlements keep load-linked pay: percentage pay remains automatic, single-load mileage pay uses trip odometers, and multi-load mileage/flat pay requires confirmed amounts without route allocations.
 
 **Expense is the cost ledger.** Fuel and maintenance costs are included once through their linked expense. Trip Margin subtracts direct trip expenses and driver costs from assigned load revenue. Company Operating Result includes all ledger expenses and driver costs. Customer reporting covers revenue and billing. See [financial reporting and migration notes](docs/financial-simplification.md).
 
@@ -124,12 +126,12 @@ Key workflow routes:
 | Create/edit/archive commercial load             | `POST /loads`, `PATCH/DELETE /loads/:id`                                                   |
 | Dispatch to an existing or new trip             | `POST /loads/:id/dispatch` with `{ tripId }` or `{ newTrip: {...} }`                       |
 | Reassign/remove before execution                | `POST /loads/:id/reassign`, `DELETE /loads/:id/dispatch`                                   |
-| Create/update trip and transition status        | `POST /trips`, `PATCH /trips/:id`                                                          |
+| Create/update planned trip        | `POST /trips`, `PATCH /trips/:id`                                                          |
+| Start trip | `POST /trips/:id/start` with optional `startDate`, `startOdometer` |
+| Complete trip | `POST /trips/:id/complete` with required `endDate`, `endOdometer` |
+| Correct recorded odometers | `PATCH /trips/:id/odometers` with `startOdometer` and completed-trip `endOdometer` |
 | Add/remove trip load                            | `POST /trips/:id/loads`, `DELETE /trips/:id/loads/:loadId`                                 |
 | Confirm one delivery while trip continues       | `POST /trips/:id/loads/:loadId/deliver`                                                    |
-| Reorder planned physical stops                  | `PATCH /trips/:id/stops/reorder` with ordered `stopIds`                                    |
-| Add operational stop / record actual timestamps | `POST /trips/:id/stops`, `PATCH /trips/:id/stops/:stopId`                                  |
-| Enter segment mileage                           | `PATCH /trips/:id/segments/:segmentId`                                                     |
 | Record linked operational cost                  | `POST /fuel`, `POST /maintenance` (`partsOnly` creates only an expense)                    |
 | Issue or void draft/issued invoice              | `POST /invoices/:id/send`, `POST /invoices/:id/void`                                       |
 | Receive money                                   | `POST /payments` or `POST /invoices/:id/payments`                                          |
@@ -168,17 +170,13 @@ npm run test:integration
 npm run test:e2e
 ```
 
-Unit tests cover stop order, overlapping freight, actual-zero mileage, money rounding, reimbursement/recovery, settlement signs, payment bounds, JWT verification, invoice aging. Database tests cover transaction rollback, tenant FKs, concurrent number generation/dispatch, source reservations, billing, ledger linkage, and financial reporting. HTTP tests cover Swagger boot, validation, role enforcement, CORS, authentication, safe errors and rate limiting.
+Existing unit tests cover commercial stop requirements, money rounding, reimbursement/recovery, settlement signs, payment bounds, JWT verification, invoice aging. Database tests cover transaction rollback, tenant FKs, concurrent number generation/dispatch, source reservations, billing, ledger linkage, and financial reporting. HTTP tests cover Swagger boot, validation, role enforcement, CORS, authentication, safe errors and rate limiting.
 
 Before deploying, configure the identity provider, provision the tenant/subjects, use managed database credentials and backups, apply migrations, and intentionally choose whether Swagger is enabled. This repository does not provision external services or claim jurisdictional tax or payroll compliance.
 
 ## Future reporting
 
-IFTA preparation/reporting is deferred from the MVP. Trip stops, planned and actual
-segment mileage, mileage sources, odometers, fuel types, gallons, state/location,
-and fuel-to-expense links remain operational source data. A future implementation
-can consume these together with actual jurisdiction mileage and official quarterly
-rates. No state boundaries are inferred from segment endpoints.
+IFTA preparation/reporting is deferred from the MVP. Trip odometers, dates, fuel types, gallons, purchase locations, and fuel-to-expense links remain operational source data. Future jurisdiction reporting will require an independent source of measured jurisdiction mileage.
 
 The retired `TripJurisdictionMileage` model had no consumers outside IFTA; its
 quarter-bound mock records and dedicated API were removed. The generic telematics

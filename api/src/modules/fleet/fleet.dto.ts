@@ -28,13 +28,11 @@ export class CreateTruckDto {
   @Text(false) make?: string;
   @Text(false) model?: string;
   @Choice(AssetStatus) status?: AssetStatus;
-  @DecimalInput(false) odometer?: string;
-  @DecimalInput(false, 3) averageMpg?: string;
+  @DecimalInput(false) currentOdometer?: string;
   @Text(false, 2) state?: string;
   @DateInput(false) registrationExpiration?: Date;
   @DateInput(false) inspectionExpiration?: Date;
   @DateInput(false) insuranceExpiration?: Date;
-  @Text(false) currentLocation?: string;
 }
 export class UpdateTruckDto extends PartialType(CreateTruckDto, {
   skipNullProperties: false,

@@ -6,12 +6,10 @@ export interface FinancialSummary {
   costs: number;
   margin: number;
   operatingResult: number;
-  loadedMiles: number;
-  deadheadMiles: number;
-  totalMiles: number;
-  revenuePerMile: number;
-  costPerMile: number;
-  marginPerMile: number;
+  totalMiles: number | null;
+  revenuePerMile: number | null;
+  costPerMile: number | null;
+  marginPerMile: number | null;
   directTripCosts: number;
   fleetAssetCosts: number;
   businessOverheadCosts: number;

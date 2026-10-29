@@ -49,6 +49,7 @@ export interface SettlementLineItem {
 
 export interface SettlementPreview {
   lines: {
+    requiresAmountConfirmation?: boolean;
     type: SettlementLineType;
     loadId?: string;
     description: string;

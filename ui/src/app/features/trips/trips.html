@@ -31,19 +31,8 @@
     />
     <app-stat
       [loading]="statsLoading()"
-      label="Total miles"
+      label="Actual miles"
       [value]="(statistics()?.['miles'] ?? 0 | number) + ' mi'"
-    />
-    <app-stat
-      [loading]="statsLoading()"
-      label="Deadhead"
-      [value]="
-        (((statistics()?.['miles'] ?? 0)
-          ? ((statistics()?.['deadhead'] ?? 0) / (statistics()?.['miles'] ?? 0)) * 100
-          : 0
-        ) | number: '1.1-1') + '%'
-      "
-      note="Empty miles / total movement"
     />
     <app-stat
       [loading]="statsLoading()"
@@ -61,8 +50,8 @@
   <div>
     <h3>A trip is the movement. A load is the freight.</h3>
     <p>
-      One truck, trailer, and driver can move zero, one, or several loads in a trip. Empty legs stay
-      visible alongside revenue-producing miles.
+      One truck and driver can move zero, one, or several loads in a trip. Actual miles are measured
+      from start and end odometers.
     </p>
   </div>
 </div>
@@ -79,18 +68,6 @@
         type="date"
         [ngModel]="date()"
         (ngModelChange)="date.set($event)"
-      /><input
-        pInputText
-        aria-label="Trip origin"
-        placeholder="Origin"
-        [ngModel]="origin()"
-        (ngModelChange)="origin.set($event)"
-      /><input
-        pInputText
-        aria-label="Trip destination"
-        placeholder="Destination"
-        [ngModel]="destination()"
-        (ngModelChange)="destination.set($event)"
       /><p-button label="Reset" ariaLabel="Reset trip filters" [text]="true" (onClick)="reset()" />
     </div>
   }

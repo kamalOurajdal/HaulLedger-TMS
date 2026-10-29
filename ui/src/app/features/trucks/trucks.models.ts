@@ -13,7 +13,7 @@ export interface Truck {
   make?: string | null;
   model?: string | null;
   status: 'AVAILABLE' | 'IN_TRANSIT' | 'MAINTENANCE' | 'OUT_OF_SERVICE';
-  odometer?: string | null;
+  currentOdometer?: string | null;
   averageMpg?: string | null;
   state?: string | null;
   registrationExpiration?: string | null;
@@ -46,13 +46,11 @@ export interface CreateTruckInput {
   make?: string | null;
   model?: string | null;
   status?: ('AVAILABLE' | 'IN_TRANSIT' | 'MAINTENANCE' | 'OUT_OF_SERVICE') | null;
-  odometer?: string | null;
-  averageMpg?: string | null;
+  currentOdometer?: string | null;
   state?: string | null;
   registrationExpiration?: string | null;
   inspectionExpiration?: string | null;
   insuranceExpiration?: string | null;
-  currentLocation?: string | null;
 }
 
 /** Request body accepted by the trucks API. */
@@ -64,11 +62,9 @@ export interface UpdateTruckInput {
   make?: string | null;
   model?: string | null;
   status?: ('AVAILABLE' | 'IN_TRANSIT' | 'MAINTENANCE' | 'OUT_OF_SERVICE') | null;
-  odometer?: string | null;
-  averageMpg?: string | null;
+  currentOdometer?: string | null;
   state?: string | null;
   registrationExpiration?: string | null;
   inspectionExpiration?: string | null;
   insuranceExpiration?: string | null;
-  currentLocation?: string | null;
 }

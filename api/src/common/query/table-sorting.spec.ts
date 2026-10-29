@@ -68,7 +68,7 @@ describe('feature sorting', () => {
         expect(args.where).toMatchObject({
           companyId: actor.companyId,
           deletedAt: null,
-          loadId: 'load-1',
+          tripId: 'trip-1',
         });
         expect(args.orderBy).toEqual([{ amount: 'asc' }, { id: 'asc' }]);
         return [...records]
@@ -85,7 +85,7 @@ describe('feature sorting', () => {
       [1, 2, 3].map((page) =>
         service.list(
           actor,
-          query({ page, sortBy: 'amount', sortOrder: 'asc', loadId: 'load-1' }),
+          query({ page, sortBy: 'amount', sortOrder: 'asc', tripId: 'trip-1' }),
         ),
       ),
     );
@@ -229,7 +229,7 @@ describe('feature sorting', () => {
             'trip:' + row.id,
             {
               revenue: 1000,
-              profit: (
+              expenses: (
                 { first: 100, second: 500, third: 200 } as Record<
                   string,
                   number

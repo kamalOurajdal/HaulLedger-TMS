@@ -3,7 +3,7 @@ import type { DocumentRecord } from '../documents/documents.models';
 import type { InvoiceLineItem } from '../invoices/invoices.models';
 import type { SettlementLineItem } from '../settlements/settlements.models';
 import type { EquipmentType } from '../trailers/trailers.models';
-import type { Trip, TripLoad, TripSegment, TripSegmentLoad, TripStop } from '../trips/trips.models';
+import type { Trip, TripLoad } from '../trips/trips.models';
 
 export enum LoadStatus {
   DRAFT = 'DRAFT',
@@ -45,8 +45,6 @@ export interface Load {
   updatedAt: string;
   loadStop_load?: LoadStop[];
   tripLoad_load?: TripLoad[];
-  tripSegment_positioningForLoad?: TripSegment[];
-  tripSegmentLoad_load?: TripSegmentLoad[];
   invoiceLineItem_load?: InvoiceLineItem[];
   settlementLineItem_load?: SettlementLineItem[];
   document_load?: DocumentRecord[];
@@ -73,7 +71,6 @@ export interface LoadStop {
   load?: Load;
   createdAt: string;
   updatedAt: string;
-  tripStop_loadStop?: TripStop[];
 }
 
 export type CreateLoadStopInput = Omit<LoadStop, 'id' | 'loadId' | 'sequence'>;

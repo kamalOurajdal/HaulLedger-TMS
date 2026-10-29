@@ -40,8 +40,8 @@
     <app-stat
       [loading]="statsLoading()"
       label="Average fuel economy"
-      [value]="(statistics()?.['mpg'] ?? 0 | number: '1.1-1') + ' MPG'"
-      note="Recorded MPG settings"
+      [value]="statistics()?.['mpg'] == null ? '—' : (statistics()?.['mpg'] | number: '1.1-1') + ' MPG'"
+      note="Completed-trip miles / diesel gallons"
       icon="pi-gauge"
     />
   </div>
@@ -142,18 +142,18 @@
               </div>
               <div>
                 <small>Fuel economy</small>
-                <strong>{{ t.averageMpg }} MPG</strong>
+                <strong>{{ t.averageMpg == null ? '—' : (t.averageMpg | number: '1.1-2') + ' MPG' }}</strong>
               </div>
               <div>
                 <small>Cost / mile</small>
-                <strong>{{ (t.miles ? t.expenses / t.miles : 0) | currency }}</strong>
+                <strong>{{ t.miles ? (t.expenses / t.miles | currency) : '—' }}</strong>
               </div>
             </div>
             <div
               class="truck-maintenance [border-top-width:1px] [border-top-style:solid] border-t-(--border) pt-4.5 flex items-center gap-1.75 text-xs text-(--muted) [&_strong]:ml-auto [&_strong]:text-(--text)"
             >
               <i aria-hidden="true" class="pi pi-gauge"> </i> Odometer
-              <strong>{{ t.odometer | number }} mi</strong>
+              <strong>{{ t.currentOdometer | number }} mi</strong>
             </div>
           </a>
         </article>

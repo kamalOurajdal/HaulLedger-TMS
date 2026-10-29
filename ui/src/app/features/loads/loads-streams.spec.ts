@@ -79,25 +79,25 @@ describe('Loads component subscriptions', () => {
     const screen = TestBed.runInInjectionContext(() => new LoadDetail());
     TestBed.tick();
     expect(get).toHaveBeenCalledExactlyOnceWith('loads/load-1');
-    screen.selectedTab.set('Expenses');
+    screen.selectedTab.set('Documents');
     TestBed.tick();
     expect(get).toHaveBeenCalledWith(
-      'expenses',
+      'documents',
       expect.objectContaining({ loadId: 'load-1', page: 1 }),
     );
     screen.selectedTab.set('Overview');
     TestBed.tick();
-    screen.selectedTab.set('Expenses');
+    screen.selectedTab.set('Documents');
     TestBed.tick();
-    expect(get.mock.calls.filter((call) => call[0] === 'expenses')).toHaveLength(1);
+    expect(get.mock.calls.filter((call) => call[0] === 'documents')).toHaveLength(1);
     screen.refresh();
     TestBed.tick();
-    expect(get.mock.calls.filter((call) => call[0] === 'expenses')).toHaveLength(2);
+    expect(get.mock.calls.filter((call) => call[0] === 'documents')).toHaveLength(2);
     (TestBed.inject(ActivatedRoute).paramMap as BehaviorSubject<unknown>).next(
       convertToParamMap({ id: 'load-2' }),
     );
     TestBed.tick();
-    expect(get).toHaveBeenCalledWith('expenses', expect.objectContaining({ loadId: 'load-2' }));
+    expect(get).toHaveBeenCalledWith('documents', expect.objectContaining({ loadId: 'load-2' }));
   });
   it('clears the old page as a company change starts its replacement', async () => {
     get.mockReturnValueOnce(of({ ...page, data: [{ id: 'old' }] }));

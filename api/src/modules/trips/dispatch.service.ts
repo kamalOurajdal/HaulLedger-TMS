@@ -8,7 +8,6 @@ import {
 } from '../../database/prisma.service.js';
 import type { Actor } from '../auth/actor.js';
 import { LoadStatus } from '../loads/loads.enums.js';
-import { TripRouteService } from './trip-route.service.js';
 import { DispatchDto } from './trips.dto.js';
 import { TripLoadStatus, TripStatus } from './trips.enums.js';
 import { TripsService } from './trips.service.js';
@@ -22,7 +21,6 @@ export class DispatchService {
   constructor(
     @Inject(PrismaService) private readonly db: PrismaService,
     @Inject(TripsService) private readonly trips: TripsService,
-    @Inject(TripRouteService) private readonly routes: TripRouteService,
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
   dispatch(a: Actor, loadId: string, input: DispatchDto, reassign = false) {
@@ -106,7 +104,6 @@ export class DispatchService {
         where: { companyId_id: { companyId: a.companyId, id: trip.id } },
         data: { status: TripStatus.DISPATCHED },
       });
-      await this.routes.sync(tx, a.companyId, trip.id);
 
       await this.audit.write(
         tx,
@@ -155,7 +152,6 @@ export class DispatchService {
       where: { companyId_id: { companyId: a.companyId, id: loadId } },
       data: { status: LoadStatus.AVAILABLE },
     });
-    await this.routes.sync(tx, a.companyId, link.tripId);
 
     await this.audit.write(tx, a, 'Load', loadId, 'REMOVE_DISPATCH', {
       oldValue: { tripId: link.tripId },

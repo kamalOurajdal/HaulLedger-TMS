@@ -23,6 +23,4 @@ export const tripInclude = {
       },
     },
   },
-  tripStop_trip: { orderBy: { plannedSequence: 'asc' } },
-  tripSegment_trip: { include: { tripSegmentLoad_tripSegment: true } },
 } satisfies Prisma.TripInclude;

@@ -21,17 +21,15 @@ import { PerDiemsModule } from '../per-diems/per-diems.module.js';
 import { ProfitabilityModule } from '../profitability/profitability.module.js';
 import { ProfitabilityService } from '../profitability/profitability.service.js';
 import { DispatchService } from './dispatch.service.js';
-import { TripRouteService } from './trip-route.service.js';
 import {
   AddTripLoadDto,
   CreateTripDto,
-  CreateTripStopDto,
-  ReorderStopsDto,
+  StartTripDto,
+  CompleteTripDto,
+  TripOdometersDto,
   TripActualDatesDto,
   TripQuery,
-  UpdateSegmentDto,
   UpdateTripDto,
-  UpdateTripStopDto,
 } from './trips.dto.js';
 import { TripsService } from './trips.service.js';
 @ApiTags('trips')
@@ -88,36 +86,26 @@ export class TripsController {
   ) {
     return this.dispatch.remove(a, loadId, id);
   }
-  @Patch(':id/stops/reorder') reorder(
+  @Post(':id/start') start(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() d: ReorderStopsDto,
+    @Body() d: StartTripDto,
   ) {
-    return this.service.reorder(a, id, d.stopIds);
+    return this.service.startTrip(a, id, d);
   }
-  @Patch(':id/segments/:segmentId') segment(
+  @Post(':id/complete') complete(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
-    @Param('segmentId', ParseUUIDPipe) segmentId: string,
-    @Body() d: UpdateSegmentDto,
+    @Body() d: CompleteTripDto,
   ) {
-    return this.service.segment(a, id, segmentId, d);
+    return this.service.completeTrip(a, id, d);
   }
-
-  @Post(':id/stops') addStop(
+  @Patch(':id/odometers') odometers(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() d: CreateTripStopDto,
+    @Body() d: TripOdometersDto,
   ) {
-    return this.service.addStop(a, id, d);
-  }
-  @Patch(':id/stops/:stopId') updateStop(
-    @CurrentUser() a: Actor,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Param('stopId', ParseUUIDPipe) stopId: string,
-    @Body() d: UpdateTripStopDto,
-  ) {
-    return this.service.updateStop(a, id, stopId, d);
+    return this.service.correctOdometers(a, id, d);
   }
   @Post(':id/loads/:loadId/deliver') deliver(
     @CurrentUser() a: Actor,
@@ -136,7 +124,7 @@ export class TripsController {
 @Module({
   imports: [ProfitabilityModule, PerDiemsModule],
   controllers: [TripsController],
-  providers: [TripsService, TripRouteService, DispatchService],
-  exports: [TripsService, TripRouteService, DispatchService],
+  providers: [TripsService, DispatchService],
+  exports: [TripsService, DispatchService],
 })
 export class TripsModule {}

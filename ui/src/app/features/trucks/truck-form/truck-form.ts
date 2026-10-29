@@ -39,7 +39,7 @@ export class TruckForm extends RecordForm {
         vin: s('vin'),
         plate: s('plate'),
         state: s('state'),
-        odometer: decimalString(optionalNumber('odometer')),
+        currentOdometer: decimalString(optionalNumber('currentOdometer')),
         status: (s('status') || 'AVAILABLE') as CreateTruckInput['status'],
         registrationExpiration: iso(date('registrationExpiration')) ?? null,
         inspectionExpiration: iso(date('inspectionExpiration')) ?? null,

@@ -1,3 +1,7 @@
+import {
+  calculateTripMiles,
+  fleetMiles,
+} from '../../common/domain/trip-mileage.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
 import { decimal, sum } from '../../common/domain/money.js';
 import { dateRange } from '../../common/dto/query.dto.js';
@@ -32,6 +36,11 @@ export async function fleetFinancials(
       trailerId: true,
       driverId: true,
       startDate: true,
+      endDate: true,
+      tripNumber: true,
+      status: true,
+      startOdometer: true,
+      endOdometer: true,
     },
   });
   const summaries = await profits.trips(
@@ -39,6 +48,20 @@ export async function fleetFinancials(
     trips.map((t) => t.id),
     period,
   );
+  const diesel = await db.fuelTransaction.findMany({
+    where: {
+      companyId: a.companyId,
+      tripId: {
+        in: summaries
+          .filter((t) => t.actualMiles !== null)
+          .map((t) => t.tripId),
+      },
+      fuelType: 'DIESEL',
+      deletedAt: null,
+      expense: { deletedAt: null },
+    },
+    select: { tripId: true, gallons: true },
+  });
   const overhead = await db.expense.findMany({
     where: {
       companyId: a.companyId,
@@ -60,27 +83,43 @@ export async function fleetFinancials(
     );
     const values = summaries.filter((v) => tripIds.has(v.tripId));
     const sumKey = (
-      key:
-        | 'revenue'
-        | 'expenses'
-        | 'driverCost'
-        | 'loadedMiles'
-        | 'deadheadMiles'
-        | 'totalMiles'
-        | 'margin',
-    ) => sum(values.map((v) => v[key]));
+      key: 'revenue' | 'expenses' | 'driverCost' | 'totalMiles' | 'margin',
+    ) => sum(values.map((v) => v[key] ?? 0));
     const extra = sum(
       overhead.filter((e) => e[field] === row.id).map((e) => e.amount),
     );
+    const measured = values.filter((v) => v.actualMiles !== null);
+    const dieselGallons = sum(
+      diesel
+        .filter((f) => measured.some((t) => t.tripId === f.tripId))
+        .map((f) => f.gallons),
+    );
+    const mpgMiles = fleetMiles(measured);
+    const last = trips
+      .filter((t) => t[field] === row.id && t.status === 'COMPLETED')
+      .sort(
+        (a, b) => (b.endDate?.getTime() ?? 0) - (a.endDate?.getTime() ?? 0),
+      )[0];
     result[name.slice(0, -1) + ':' + row.id] = {
+      dieselGallons,
+      mpgMiles,
+      averageMpg:
+        mpgMiles.gt(0) && dieselGallons.gt(0)
+          ? mpgMiles.div(dieselGallons).toDecimalPlaces(2)
+          : null,
+      lastCompletedTrip: last
+        ? {
+            id: last.id,
+            tripNumber: last.tripNumber,
+            actualMiles: calculateTripMiles(last),
+          }
+        : null,
       trips: values.length,
       revenue: sumKey('revenue'),
       expenses: sumKey('expenses').plus(extra),
       driverCost: sumKey('driverCost'),
       margin: sumKey('margin').minus(extra),
-      loadedMiles: sumKey('loadedMiles'),
-      deadheadMiles: sumKey('deadheadMiles'),
-      totalMiles: sumKey('totalMiles'),
+      totalMiles: fleetMiles(values),
     };
   }
   if (name === 'drivers') {
@@ -139,7 +178,7 @@ export async function fleetFinancials(
                   t.startDate >= month,
               ),
             )
-            .map((summary) => summary.totalMiles),
+            .map((summary) => summary.totalMiles ?? 0),
         ),
         grossPay: sum(monthPay.map((s) => s.grossPay)),
         reimbursements: sum(monthPay.map((s) => s.reimbursements)),

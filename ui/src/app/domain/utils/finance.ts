@@ -1,9 +1,7 @@
 import { Driver } from '../../features/drivers/drivers.models';
 import { Load } from '../../features/loads/loads.models';
 import { SettlementLineItem } from '../../features/settlements/settlements.models';
-import { TripSegment } from '../../features/trips/trips.models';
 import { money, sumMoney } from './money';
-import { calculateTripMiles } from './route';
 export const calculateTripRevenue = (loads: Load[]) =>
   sumMoney(loads.filter((l) => l.status !== 'CANCELLED').map((l) => Number(l.rate)));
 export const calculateTripMargin = (revenue: number, costs: number[]) =>
@@ -11,12 +9,12 @@ export const calculateTripMargin = (revenue: number, costs: number[]) =>
 export function estimatedDriverPay(
   driver: Driver | undefined,
   loads: Load[],
-  segments: TripSegment[],
+  actualMiles: number | null,
 ): number {
   const rate = Number(driver?.defaultPayRate ?? 0);
   switch (driver?.defaultPayMethod) {
     case 'PER_MILE':
-      return money(calculateTripMiles(segments).totalMiles * rate);
+      return money((actualMiles ?? 0) * rate);
     case 'PERCENTAGE':
       return money((calculateTripRevenue(loads) * rate) / 100);
     case 'FLAT_RATE':

@@ -49,7 +49,8 @@
   >
     <span> <i aria-hidden="true" class="pi pi-user"> </i> {{ t.driver }}</span>
     <span>
-      <i aria-hidden="true" class="pi pi-gauge"> </i> {{ t.odometer | number }} mi odometer</span
+      <i aria-hidden="true" class="pi pi-gauge"> </i> {{ t.currentOdometer | number }} mi
+      odometer</span
     >
     <span> <i aria-hidden="true" class="pi pi-map-marker"> </i> {{ t.currentLocation }}</span>
   </div>
@@ -78,16 +79,14 @@
               [featured]="true"
             />
             <app-stat label="Miles" [value]="t.miles | number" icon="pi-map" />
-            <app-stat label="Fuel economy" [value]="t.averageMpg + ' MPG'" icon="pi-gauge" />
             <app-stat
-              label="Cost / mile"
-              [value]="(t.miles ? t.expenses / t.miles : 0) | currency"
+              label="Fuel economy"
+              [value]="t.averageMpg == null ? '—' : (t.averageMpg | number: '1.1-2') + ' MPG'"
+              icon="pi-gauge"
             />
             <app-stat
-              label="Deadhead"
-              [value]="finance().deadheadMiles / (finance().totalMiles || 1) | percent: '1.1-1'"
-              note="Recorded trip miles"
-              icon="pi-directions"
+              label="Cost / mile"
+              [value]="t.miles ? (t.expenses / t.miles | currency) : '—'"
             />
           </div>
           <div
@@ -98,16 +97,19 @@
                 class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
               >
                 <h2>Recorded mileage</h2>
+                @if (t.lastCompletedTrip; as last) {
+                  <p>
+                    Last completed trip:
+                    <a [routerLink]="['/trips', last.id]">{{ last.tripNumber }}</a>
+                  </p>
+                  <p>Trip miles: {{ (last.actualMiles | number: '1.0-2') ?? 'Unavailable' }}</p>
+                }
                 <dl
                   class="financial-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-3.25 [&_>_div]:pr-0 [&_>_div]:pb-3.25 [&_>_div]:pl-0 [&_>_div]:text-sm [&_>_div]:[border-bottom-width:1px] [&_>_div]:[border-bottom-style:solid] [&_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&_>_div:last-child]:[border-width:0px] max-[480.01px]:[&_>_div]:text-sm"
                 >
                   <div>
-                    <dt>Loaded miles</dt>
-                    <dd>{{ finance().loadedMiles | number }}</dd>
-                  </div>
-                  <div>
-                    <dt>Deadhead miles</dt>
-                    <dd>{{ finance().deadheadMiles | number }}</dd>
+                    <dt>Actual miles</dt>
+                    <dd>{{ finance().totalMiles | number }}</dd>
                   </div>
                 </dl>
                 <a
@@ -155,7 +157,7 @@
                 </div>
                 <div>
                   <dt>Odometer</dt>
-                  <dd>{{ t.odometer | number }} mi</dd>
+                  <dd>{{ t.currentOdometer | number }} mi</dd>
                 </div>
                 <div>
                   <dt>Trailer</dt>

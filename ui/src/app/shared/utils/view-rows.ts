@@ -56,13 +56,12 @@ export const tripRow = <T extends ApiRecord>(t: T, financials: ApiRecord = {}) =
   const f = financialSummary(financials['trip:' + t['id']]);
   return {
     ...t,
-    startLocation: locationLabel(t['startLocation']),
-    endLocation: locationLabel(t['endLocation']),
     ...f,
     truck: recordLabel(t['truck']),
     trailer: recordLabel(t['trailer']),
     driver: recordLabel(t['driver']),
-    loadCount: t['tripLoad_trip']?.length ?? 0,
+    loadCount:
+      t['tripLoad_trip']?.filter((link: ApiRecord) => link['status'] !== 'REMOVED').length ?? 0,
     cost: f.expenses + f.driverCost,
   };
 };
@@ -105,6 +104,8 @@ export const truckRow = <T extends ApiRecord>(t: T, financials: ApiRecord = {}) 
     expenses: f.expenses + f.driverCost,
     margin: f.margin,
     miles: f.totalMiles,
+    averageMpg: f['averageMpg'] ?? null,
+    lastCompletedTrip: f['lastCompletedTrip'] ?? null,
     driver: recordLabel(t['trip_truck']?.[0]?.driver),
   };
 };

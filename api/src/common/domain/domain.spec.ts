@@ -4,78 +4,8 @@ import {
   validatePaymentAllocation,
 } from './finance.js';
 import { money, percentOf, splitMoney, sum } from './money.js';
-import {
-  buildSegments,
-  loadMiles,
-  tripMiles,
-  validateCommercialStops,
-  validateStopSequence,
-} from './route.js';
-const requirements = [
-  { id: 'ap', loadId: 'A', sequence: 1, type: 'PICKUP' as const },
-  { id: 'ad', loadId: 'A', sequence: 2, type: 'DELIVERY' as const },
-  { id: 'bp', loadId: 'B', sequence: 1, type: 'PICKUP' as const },
-  { id: 'bd', loadId: 'B', sequence: 2, type: 'DELIVERY' as const },
-];
-const stops = [
-  { id: 'start', loadStopId: null },
-  ...['ap', 'bp', 'ad', 'bd'].map((id) => ({ id, loadStopId: id })),
-];
-const segments = buildSegments(stops, requirements).map((s, i) => ({
-  ...s,
-  plannedMiles: [92, 30, 250, 170][i]!,
-  actualMiles: null,
-}));
-describe('physical movement', () => {
-  it('represents overlapping loads and counts physical miles once', () => {
-    expect(segments.map((s) => s.loadIds)).toEqual([
-      [],
-      ['A'],
-      ['A', 'B'],
-      ['B'],
-    ]);
-    const miles = tripMiles(segments);
-    expect(miles.totalMiles.toString()).toBe('542');
-    expect(miles.loadedMiles.toString()).toBe('450');
-    expect(miles.deadheadMiles.toString()).toBe('92');
-    expect(loadMiles('A', segments).toString()).toBe('247');
-    expect(loadMiles('B', segments).toString()).toBe('295');
-  });
-  it('rejects deliveries before pickup and missing/duplicated stops', () => {
-    expect(() =>
-      validateStopSequence(
-        [stops[0]!, stops[3]!, stops[1]!, stops[2]!, stops[4]!],
-        requirements,
-      ),
-    ).toThrow('commercial stop order');
-    expect(() =>
-      validateStopSequence(stops.slice(0, -1), requirements),
-    ).toThrow('every assigned');
-    expect(() =>
-      validateStopSequence([...stops, stops[1]!], requirements),
-    ).toThrow('twice');
-  });
-  it('preserves empty movement between round-trip pickup groups', () => {
-    const req = [
-      { id: 'p1', loadId: 'A', sequence: 1, type: 'PICKUP' as const },
-      { id: 'd1', loadId: 'A', sequence: 2, type: 'DELIVERY' as const },
-      { id: 'p2', loadId: 'A', sequence: 3, type: 'PICKUP' as const },
-      { id: 'd2', loadId: 'A', sequence: 4, type: 'DELIVERY' as const },
-    ];
-    expect(
-      buildSegments(
-        req.map((r) => ({ id: r.id, loadStopId: r.id })),
-        req,
-      ).map((s) => s.movementType),
-    ).toEqual(['LOADED', 'EMPTY', 'LOADED']);
-  });
-  it('uses actual zero miles and excludes personal travel', () => {
-    const miles = tripMiles([
-      { ...segments[0]!, actualMiles: '0' },
-      { ...segments[1]!, movementType: 'PERSONAL' },
-    ]);
-    expect(miles.totalMiles.toString()).toBe('0');
-  });
+import { validateCommercialStops } from './route.js';
+describe('commercial stops', () => {
   it('requires customer pickups and deliveries', () => {
     expect(() => validateCommercialStops([{ type: 'PICKUP' }])).toThrow(
       'pickup and one delivery',

@@ -17,6 +17,7 @@ import type { Actor } from '../auth/actor.js';
 import { CreateLoadDto, LoadStopDto, UpdateLoadDto } from './loads.dto.js';
 import { LoadStatus } from './loads.enums.js';
 import { loadReadOptions, loadWhere } from './loads.read-model.js';
+import { TripLoadStatus } from '../trips/trips.enums.js';
 @Injectable()
 export class LoadsService {
   constructor(

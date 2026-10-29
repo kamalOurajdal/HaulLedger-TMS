@@ -189,8 +189,8 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     actions: ['Add Load', 'Complete Trip', 'Add Expense', 'Add Fuel'],
     relationships: ['Truck', 'Trailer', 'Driver'],
     stats: ['Trip revenue', 'Total cost', 'Margin', 'Margin / mile'],
-    metrics: ['Loaded miles', 'Deadhead miles', 'Total miles'],
-    tabs: ['Overview', 'Route', 'Loads', 'Expenses', 'Fuel', 'Documents', 'Activity'],
+    metrics: ['Start odometer', 'End odometer', 'Actual miles'],
+    tabs: ['Overview', 'Loads', 'Expenses', 'Fuel', 'Documents', 'Activity'],
     panels: [
       {
         title: 'Trip summary',
@@ -209,11 +209,11 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     back: { label: 'Your fleet', path: '/trucks' },
     status: true,
     actions: ['Edit truck', 'Add expense', 'Log service'],
-    stats: ['Recorded revenue', 'Margin', 'Miles', 'Fuel economy', 'Cost / mile', 'Deadhead'],
+    stats: ['Recorded revenue', 'Margin', 'Miles', 'Fuel economy', 'Cost / mile'],
     statsInsideTabs: true,
     tabs: ['Overview', 'Trips', 'Loads', 'Expenses', 'Fuel', 'Maintenance', 'Documents'],
     panels: [
-      { title: 'Recorded mileage', rows: ['Miles', 'Odometer', 'Loaded miles', 'Deadhead'] },
+      { title: 'Recorded mileage', rows: ['Actual miles', 'Current odometer'] },
       { title: 'Truck information', rows: ['Unit number', 'Year', 'Make', 'Model', 'Plate'] },
     ],
   },

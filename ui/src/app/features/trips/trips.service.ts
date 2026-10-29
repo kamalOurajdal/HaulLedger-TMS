@@ -2,7 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
 import { ApiRecord } from '../../data-access/http/api-types';
-import { CreateTripInput, Trip, TripStatus, UpdateTripInput } from './trips.models';
+import {
+  CreateTripInput,
+  Trip,
+  StartTripInput,
+  CompleteTripInput,
+  UpdateTripInput,
+} from './trips.models';
 
 @Injectable({ providedIn: 'root' })
 export class TripsService {
@@ -59,17 +65,14 @@ export class TripsService {
   createTrip(input: CreateTripInput) {
     return this.api.post<Trip>('trips', input);
   }
-  setTripStatus(id: string, status: TripStatus) {
+  setTripStatus(id: string, status: NonNullable<UpdateTripInput['status']>) {
     return this.api.patch<Trip>('trips/' + id, { status });
   }
-  reorderTripStops(id: string, stopIds: string[]) {
-    return this.api.patch<Trip>(`trips/${id}/stops/reorder`, { stopIds });
+  startTrip(id: string, input: StartTripInput) {
+    return this.api.post<Trip>(`trips/${id}/start`, input);
   }
-  setSegmentMiles(tripId: string, id: string, miles: string, actual = false) {
-    return this.api.patch<Trip>(`trips/${tripId}/segments/${id}`, {
-      [actual ? 'actualMiles' : 'plannedMiles']: miles,
-      [actual ? 'actualMilesSource' : 'plannedMilesSource']: 'MANUAL',
-    });
+  completeTrip(id: string, input: CompleteTripInput) {
+    return this.api.post<Trip>(`trips/${id}/complete`, input);
   }
   create(input: CreateTripInput) {
     return this.createTrip(input);

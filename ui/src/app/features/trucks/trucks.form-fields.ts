@@ -17,7 +17,7 @@ export function trucksFormSections(): FormSection[] {
           ...field('status', 'Status', 'select', true),
           options: options([...ASSET_STATUSES]),
         },
-        { ...field('odometer', 'Current Odometer', 'number'), min: 0 },
+        { ...field('currentOdometer', 'Current Odometer', 'number'), min: 0 },
       ],
     },
     {

@@ -2,7 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { found } from '../../common/domain/domain-error.js';
 import { driverPay } from '../../common/domain/finance.js';
 import { decimal, ratio, sum } from '../../common/domain/money.js';
-import { tripMiles } from '../../common/domain/route.js';
+import {
+  calculateTripMiles,
+  fleetMiles,
+} from '../../common/domain/trip-mileage.js';
+import { PayMethod } from '../fleet/fleet.enums.js';
 import { dateRange } from '../../common/dto/query.dto.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import { PrismaService } from '../../database/prisma.service.js';
@@ -40,7 +44,6 @@ export class ProfitabilityService {
           },
           include: { load: true },
         },
-        tripSegment_trip: { include: { tripSegmentLoad_tripSegment: true } },
       },
     });
     const ids = trips.map((t) => t.id);
@@ -77,11 +80,7 @@ export class ProfitabilityService {
       const confirmedPay = pay.filter((p) =>
         loads.some((l) => l.id === p.loadId),
       );
-      const segments = trip.tripSegment_trip.map((s) => ({
-        ...s,
-        loadIds: s.tripSegmentLoad_tripSegment.map((l) => l.loadId),
-      }));
-      const mileage = tripMiles(segments);
+      const actualMiles = calculateTripMiles(trip);
       const revenue =
         trip.status === TripStatus.CANCELLED
           ? decimal(0)
@@ -93,12 +92,15 @@ export class ProfitabilityService {
       const estimate =
         trip.status === TripStatus.CANCELLED
           ? decimal(0)
-          : driverPay(
-              trip.driver.defaultPayMethod,
-              trip.driver.defaultPayRate,
-              mileage.totalMiles,
-              revenue,
-            );
+          : trip.driver.defaultPayMethod === PayMethod.PER_MILE &&
+              actualMiles === null
+            ? null
+            : driverPay(
+                trip.driver.defaultPayMethod,
+                trip.driver.defaultPayRate,
+                actualMiles ?? 0,
+                revenue,
+              );
       // Existing settlement lines are summed at trip level. Never distribute costs to loads.
       // A partial settlement is reported as confirmed pay with a warning, without inventing the remainder.
       const basePay = confirmedPay.length
@@ -120,10 +122,15 @@ export class ProfitabilityService {
         perDiemCost,
         costs,
         margin,
-        ...mileage,
-        revenuePerMile: ratio(revenue, mileage.totalMiles),
-        costPerMile: ratio(costs, mileage.totalMiles),
-        marginPerMile: ratio(margin, mileage.totalMiles),
+        truckId: trip.truckId,
+        status: trip.status,
+        startOdometer: trip.startOdometer,
+        endOdometer: trip.endOdometer,
+        actualMiles,
+        totalMiles: actualMiles,
+        revenuePerMile: actualMiles?.gt(0) ? ratio(revenue, actualMiles) : null,
+        costPerMile: actualMiles?.gt(0) ? ratio(costs, actualMiles) : null,
+        marginPerMile: actualMiles?.gt(0) ? ratio(margin, actualMiles) : null,
         driverPayEstimated:
           !confirmedPay.length &&
           estimate !== null &&
@@ -131,9 +138,6 @@ export class ProfitabilityService {
         driverPayNeedsConfirmation: confirmedPay.length
           ? loads.some((l) => !confirmedPay.some((p) => p.loadId === l.id))
           : estimate === null,
-        missingMileageSegments: segments.filter(
-          (s) => s.actualMiles === null && s.plannedMiles.eq(0),
-        ).length,
       };
     });
   }
@@ -166,7 +170,7 @@ export class ProfitabilityService {
     const revenue = sum(results.map((r) => r.revenue));
     const assetCosts = sum(assetExpenses.map((e) => e.amount));
     const costs = sum(results.map((r) => r.costs)).plus(assetCosts);
-    const totalMiles = sum(results.map((r) => r.totalMiles));
+    const totalMiles = fleetMiles(results);
     return {
       truckId: id,
       trips: results.length,
@@ -177,10 +181,10 @@ export class ProfitabilityService {
       costs,
       margin: revenue.minus(costs),
       totalMiles,
-      loadedMiles: sum(results.map((r) => r.loadedMiles)),
-      deadheadMiles: sum(results.map((r) => r.deadheadMiles)),
-      costPerMile: ratio(costs, totalMiles),
-      marginPerMile: ratio(revenue.minus(costs), totalMiles),
+      costPerMile: totalMiles.gt(0) ? ratio(costs, totalMiles) : null,
+      marginPerMile: totalMiles.gt(0)
+        ? ratio(revenue.minus(costs), totalMiles)
+        : null,
     };
   }
 
@@ -293,7 +297,7 @@ export class ProfitabilityService {
     const revenue = sum(loads.map((l) => l.rate));
     const expenseTotal = sum(expenses.map((e) => e.amount));
     const costs = expenseTotal.plus(driverCost);
-    const totalMiles = sum(trips.map((t) => t.totalMiles));
+    const totalMiles = fleetMiles(trips);
     const operatingResult = revenue.minus(costs);
     return {
       revenue,
@@ -316,10 +320,10 @@ export class ProfitabilityService {
           .map((e) => e.amount),
       ),
       totalMiles,
-      loadedMiles: sum(trips.map((t) => t.loadedMiles)),
-      deadheadMiles: sum(trips.map((t) => t.deadheadMiles)),
-      costPerMile: ratio(costs, totalMiles),
-      marginPerMile: ratio(operatingResult, totalMiles),
+      costPerMile: totalMiles.gt(0) ? ratio(costs, totalMiles) : null,
+      marginPerMile: totalMiles.gt(0)
+        ? ratio(operatingResult, totalMiles)
+        : null,
       driverPayEstimated: trips.some((t) => t.driverPayEstimated),
       driverPayNeedsConfirmation: trips.some(
         (t) => t.driverPayNeedsConfirmation,
