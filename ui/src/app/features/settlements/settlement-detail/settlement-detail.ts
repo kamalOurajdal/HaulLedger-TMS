@@ -1,3 +1,6 @@
+import { MenuModule } from 'primeng/menu';
+import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../../domain/models/lifecycle';
 import { DetailLoading } from '../../detail-loading';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
@@ -19,6 +22,7 @@ import { SettlementsService } from '../settlements.service';
 @Component({
   selector: 'app-settlement-detail',
   imports: [
+    MenuModule,
     DetailLoading,
     RemotePageState,
     CommonModule,
@@ -31,6 +35,10 @@ import { SettlementsService } from '../settlements.service';
   templateUrl: './settlement-detail.html',
 })
 export class SettlementDetail {
+  readonly lifecycleActions = inject(LifecycleActionsService);
+  lifecycleMenuItems(record: LifecycleRecord) {
+    return this.lifecycleActions.menuItems('settlements', record);
+  }
   readonly recordLabel = recordLabel;
   private readonly commandDestroy = inject(DestroyRef);
   number = Number;

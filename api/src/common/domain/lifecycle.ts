@@ -50,7 +50,7 @@ export function assertEligible(value: LifecycleEligibility) {
   if (!value.allowed)
     throw new DomainError(
       ErrorCode.LIFECYCLE_BLOCKED,
-      value.reasons.map((r) => r.message).join(' '),
+      value.reasons.map((r) => r.message).join('\n'),
       409,
       value.reasons,
     );

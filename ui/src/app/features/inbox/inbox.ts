@@ -1,3 +1,6 @@
+import { MenuModule } from 'primeng/menu';
+import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../domain/models/lifecycle';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -27,6 +30,7 @@ import { InboxService } from './inbox.service';
 @Component({
   selector: 'app-inbox',
   imports: [
+    MenuModule,
     RemotePageState,
     CommonModule,
     FormsModule,
@@ -38,6 +42,10 @@ import { InboxService } from './inbox.service';
   templateUrl: './inbox.html',
 })
 export class Inbox {
+  readonly lifecycleActions = inject(LifecycleActionsService);
+  lifecycleMenuItems(record: LifecycleRecord) {
+    return this.lifecycleActions.menuItems('inbox', record);
+  }
   private readonly commandDestroy = inject(DestroyRef);
   data = inject(InboxService);
   private readonly destroyRef = inject(DestroyRef);

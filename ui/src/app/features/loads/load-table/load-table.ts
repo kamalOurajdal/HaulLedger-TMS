@@ -1,4 +1,3 @@
-import { LifecycleMenu } from '../../../shared/components/lifecycle-menu';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -18,14 +17,17 @@ import {
 } from '../../../shared/components/table-filtering';
 import { EmptyState, StatusBadge } from '../../../shared/components/ui';
 import { loadView } from '../../../shared/utils/view-rows';
-import { Load } from '../loads.models';
+import { Load, LoadStatus } from '../loads.models';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableSort, tableSort, tableSortField } from '../../../shared/components/table-sorting';
+import { MenuItem } from 'primeng/api';
+import { MenuModule } from 'primeng/menu';
+import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
+import { LoadsService } from '../loads.service';
 
 @Component({
   selector: 'app-load-table',
   imports: [
-    LifecycleMenu,
     CommonModule,
     RouterLink,
     ButtonModule,
@@ -36,6 +38,7 @@ import { TableSort, tableSort, tableSortField } from '../../../shared/components
     StatusBadge,
     EmptyState,
     SkeletonModule,
+    MenuModule,
   ],
   templateUrl: './load-table.html',
 })
@@ -55,7 +58,10 @@ export class LoadTable {
   pageChange = output<{ page: number; pageSize: number }>();
   columnFilters = output<string>();
   filterOpened = output<string>();
-  actions = inject(ActionsService);
+  actionsService = inject(ActionsService);
+  lifecycleService = inject(LifecycleActionsService);
+  loadService = inject(LoadsService);
+
   router = inject(Router);
   loads = input<Load[]>([]);
   paginate = input(true);
@@ -72,6 +78,43 @@ export class LoadTable {
     { field: 'status', label: 'Status', type: 'status' },
     { field: 'dispatch', label: 'Dispatch', filter: { type: 'select' } },
   ]);
+
+  menuItems(load: Load): MenuItem[] {
+    return [
+      {
+        visible: load.status === LoadStatus.AVAILABLE || load.status === LoadStatus.DRAFT,
+        label: 'Dispatch',
+        icon: 'pi pi-arrow-right',
+        command: () => this.actionsService.open('Dispatch Load', load.id),
+      },
+      {
+        label: 'Edit',
+        icon: 'pi pi-pencil',
+        command: () => this.actionsService.open('Edit Load', load.id),
+      },
+      // ...this.lifecycleService.menuItems('loads', load),
+      {
+        label: 'Cancel',
+        icon: 'pi pi-times',
+        command: () => this.lifecycleService.open('loads', load, load.loadNumber, 'cancel'),
+      },
+      {
+        label: 'Delete',
+        icon: 'pi pi-trash',
+        command: () => this.actionsService.confirm(
+          'Are you sure you want to delete this load?', 
+          () => this.loadService.delete(load.id).subscribe({
+            next: (res) => this.actionsService.notify('Load deleted successfully'),
+            error: (res) => {
+              this.actionsService.notify(res.message || 'Failed to delete load', 'Error', 'error')
+              
+            },
+          })),
+        linkClass: '!text-(--danger)',
+      },
+    ];
+  }
+
   rows = computed(() =>
     this.loads().map((load) => {
       const row = loadView(load);

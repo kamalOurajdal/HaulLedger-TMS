@@ -126,20 +126,22 @@
         }
         @if (action() || hasLifecycle()) {
           <td>
-            @if (action()) {
+            @let items = menuItems(row.__source);
+            @if (items.length) {
+              <p-menu #menu [model]="items" [popup]="true" appendTo="body" />
               <button
                 pButton
                 type="button"
-                [attr.aria-label]="action()"
-                size="small"
-                variant="text"
-                (click)="activate.emit(row.__source)"
+                [attr.aria-label]="
+                  'Actions for ' + lifecycleActions.recordLabel(resource(), row.__source)
+                "
+                variant="outlined"
+                severity="secondary"
+                [disabled]="lifecycleActions.busy()"
+                (click)="$event.stopPropagation(); menu.toggle($event)"
               >
-                {{ action() }}
+                <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
               </button>
-            }
-            @if (hasLifecycle()) {
-              <app-lifecycle-menu [resource]="resource()" [record]="row.__source" />
             }
           </td>
         }

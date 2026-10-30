@@ -1,3 +1,6 @@
+import { MenuModule } from 'primeng/menu';
+import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../../domain/models/lifecycle';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -30,10 +33,23 @@ import { LoadRoute } from './route/route';
 
 @Component({
   selector: 'app-load-detail',
-  imports: [CommonModule, RouterLink, ButtonModule, TabsModule, LoadRoute, ...SHARED, DataTable],
+  imports: [
+    MenuModule,
+    CommonModule,
+    RouterLink,
+    ButtonModule,
+    TabsModule,
+    LoadRoute,
+    ...SHARED,
+    DataTable,
+  ],
   templateUrl: './load-detail.html',
 })
 export class LoadDetail {
+  readonly lifecycleActions = inject(LifecycleActionsService);
+  lifecycleMenuItems(record: LifecycleRecord) {
+    return this.lifecycleActions.menuItems('loads', record);
+  }
   protected readonly actionService = inject(ActionsService);
   loadService = inject(LoadsService);
   private readonly destroyRef = inject(DestroyRef);

@@ -58,7 +58,23 @@
           ></button
           ><button pButton variant="text" size="small" (click)="edit(row.category)">Edit</button>
           @if (row.category.id !== 'CAT-ROOT') {
-            <app-lifecycle-menu resource="expense-categories" [record]="row.category" />
+            @let lifecycleItems = lifecycleMenuItems(row.category);
+            @if (lifecycleItems.length) {
+              <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
+              <button
+                pButton
+                type="button"
+                variant="outlined"
+                severity="secondary"
+                [attr.aria-label]="
+                  'Actions for ' + lifecycleActions.recordLabel('expense-categories', row.category)
+                "
+                [disabled]="lifecycleActions.busy()"
+                (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
+              >
+                <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+              </button>
+            }
           }
         </div>
       </div>

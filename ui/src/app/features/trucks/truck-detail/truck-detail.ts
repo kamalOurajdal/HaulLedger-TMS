@@ -1,3 +1,6 @@
+import { MenuModule } from 'primeng/menu';
+import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../../domain/models/lifecycle';
 import { DetailLoading } from '../../detail-loading';
 import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
@@ -41,6 +44,7 @@ import { TrucksService } from '../trucks.service';
 @Component({
   selector: 'app-truck-detail',
   imports: [
+    MenuModule,
     DetailLoading,
     RemotePageState,
     CommonModule,
@@ -55,6 +59,10 @@ import { TrucksService } from '../trucks.service';
   templateUrl: './truck-detail.html',
 })
 export class TruckDetail {
+  readonly lifecycleActions = inject(LifecycleActionsService);
+  lifecycleMenuItems(record: LifecycleRecord) {
+    return this.lifecycleActions.menuItems('trucks', record);
+  }
   activeTrailerForTruck(id: string) {
     return this.readDetail()?.trip_truck?.find(
       (t) => t.truckId === id && ['DISPATCHED', 'IN_PROGRESS'].includes(t.status),

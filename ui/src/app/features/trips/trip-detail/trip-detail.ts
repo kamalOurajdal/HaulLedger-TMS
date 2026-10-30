@@ -1,3 +1,6 @@
+import { MenuModule } from 'primeng/menu';
+import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../../domain/models/lifecycle';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -44,6 +47,7 @@ import { TripsService } from '../trips.service';
 @Component({
   selector: 'app-trip-detail',
   imports: [
+    MenuModule,
     DetailLoading,
     RemotePageState,
     TripPerDiem,
@@ -60,6 +64,10 @@ import { TripsService } from '../trips.service';
   templateUrl: './trip-detail.html',
 })
 export class TripDetail {
+  readonly lifecycleActions = inject(LifecycleActionsService);
+  lifecycleMenuItems(record: LifecycleRecord) {
+    return this.lifecycleActions.menuItems('trips', record);
+  }
   private readonly commandDestroy = inject(DestroyRef);
   perDiemOpen = signal(false);
   private loadsService = inject(LoadsService);

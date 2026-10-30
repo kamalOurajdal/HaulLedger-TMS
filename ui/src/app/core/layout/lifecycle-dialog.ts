@@ -164,7 +164,7 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
               type="button"
               severity="secondary"
               [disabled]="actions.busy()"
-              (click)="actions.open(selected.resource, selected.record, selected.label, action)"
+              (click)="actions.perform(selected.resource, selected.record, selected.label, action)"
             >
               {{ labels[action] }} {{ selected.label }}
             </button>

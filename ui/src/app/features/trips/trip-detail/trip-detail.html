@@ -52,7 +52,21 @@
       Add Fuel
     </button>
     @if (trip) {
-      <app-lifecycle-menu resource="trips" [record]="trip" />
+      @let lifecycleItems = lifecycleMenuItems(trip);
+      @if (lifecycleItems.length) {
+        <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
+        <button
+          pButton
+          type="button"
+          variant="outlined"
+          severity="secondary"
+          [attr.aria-label]="'Actions for ' + lifecycleActions.recordLabel('trips', trip)"
+          [disabled]="lifecycleActions.busy()"
+          (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
+        >
+          <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+        </button>
+      }
     }
   </app-page-header>
   <app-relationships

@@ -11,7 +11,21 @@
     <app-status [value]="e.status" />
     <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
     @if (e) {
-      <app-lifecycle-menu resource="expenses" [record]="e" />
+      @let lifecycleItems = lifecycleMenuItems(e);
+      @if (lifecycleItems.length) {
+        <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
+        <button
+          pButton
+          type="button"
+          variant="outlined"
+          severity="secondary"
+          [attr.aria-label]="'Actions for ' + lifecycleActions.recordLabel('expenses', e)"
+          [disabled]="lifecycleActions.busy()"
+          (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
+        >
+          <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+        </button>
+      }
     }</app-page-header
   ><app-relationships
     [trip]="e.tripId"

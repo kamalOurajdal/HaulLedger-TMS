@@ -230,7 +230,23 @@
               >
                 {{ isOffer() ? 'Edit extracted data' : 'Edit / change load' }}
               </button>
-              <app-lifecycle-menu resource="inbox" [record]="selectedItem" />
+              @let lifecycleItems = lifecycleMenuItems(selectedItem);
+              @if (lifecycleItems.length) {
+                <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
+                <button
+                  pButton
+                  type="button"
+                  variant="outlined"
+                  severity="secondary"
+                  [attr.aria-label]="
+                    'Actions for ' + lifecycleActions.recordLabel('inbox', selectedItem)
+                  "
+                  [disabled]="lifecycleActions.busy()"
+                  (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
+                >
+                  <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+                </button>
+              }
               @if (selectedItem.processedEntityId) {
                 <a
                   [routerLink]="[

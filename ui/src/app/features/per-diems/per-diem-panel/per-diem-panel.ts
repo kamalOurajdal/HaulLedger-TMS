@@ -1,3 +1,6 @@
+import { MenuModule } from 'primeng/menu';
+import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../../domain/models/lifecycle';
 import { ActionsService } from '../../../core/services/actions.service';
 import { CommonModule } from '@angular/common';
 import {
@@ -52,6 +55,7 @@ export function dayString(date: Date | null): string {
 @Component({
   selector: 'app-per-diem-panel',
   imports: [
+    MenuModule,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -71,6 +75,10 @@ export function dayString(date: Date | null): string {
   templateUrl: './per-diem-panel.html',
 })
 export class PerDiemPanel {
+  readonly lifecycleActions = inject(LifecycleActionsService);
+  lifecycleMenuItems(record: LifecycleRecord) {
+    return this.lifecycleActions.menuItems('per-diems', record);
+  }
   protected readonly skeletonRows = Array.from({ length: 10 }, (_, index) => ({
     id: `skeleton-${index}`,
   }));

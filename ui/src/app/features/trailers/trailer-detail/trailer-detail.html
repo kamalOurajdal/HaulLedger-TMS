@@ -48,7 +48,21 @@
       Log service
     </button>
     @if (t) {
-      <app-lifecycle-menu resource="trailers" [record]="t" />
+      @let lifecycleItems = lifecycleMenuItems(t);
+      @if (lifecycleItems.length) {
+        <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
+        <button
+          pButton
+          type="button"
+          variant="outlined"
+          severity="secondary"
+          [attr.aria-label]="'Actions for ' + lifecycleActions.recordLabel('trailers', t)"
+          [disabled]="lifecycleActions.busy()"
+          (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
+        >
+          <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+        </button>
+      }
     }
   </app-page-header>
   <div

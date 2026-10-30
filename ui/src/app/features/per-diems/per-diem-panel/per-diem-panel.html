@@ -190,7 +190,21 @@
             }
           </td>
           <td>
-            <app-lifecycle-menu resource="per-diems" [record]="row" />
+            @let lifecycleItems = lifecycleMenuItems(row);
+            @if (lifecycleItems.length) {
+              <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
+              <button
+                pButton
+                type="button"
+                variant="outlined"
+                severity="secondary"
+                [attr.aria-label]="'Actions for ' + lifecycleActions.recordLabel('per-diems', row)"
+                [disabled]="lifecycleActions.busy()"
+                (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
+              >
+                <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+              </button>
+            }
             @if (row.settlementId) {
               <a [routerLink]="['/settlements', row.settlementId]">View settlement</a>
             } @else {

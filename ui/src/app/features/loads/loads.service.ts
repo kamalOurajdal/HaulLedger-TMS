@@ -8,9 +8,11 @@ import { CreateLoadInput, Load, LoadStatus, UpdateLoadInput } from './loads.mode
 @Injectable({ providedIn: 'root' })
 export class LoadsService {
   private readonly api = inject(ApiClient);
+
   list(query: Record<string, unknown> = {}): Observable<Page<Load>> {
     return this.api.get<Page<Load>>('loads', query);
   }
+
   stats(
     query: Record<string, unknown> = {},
   ): Observable<{ active: number; delivered: number; revenue: number; rpm: number }> {
@@ -20,11 +22,13 @@ export class LoadsService {
       filters,
     );
   }
+
   get(id: string): Observable<Load & { financials: Record<string, ApiRecord> }> {
     return this.api
       .get<{ data: Load; financials: Record<string, ApiRecord> }>('loads/' + id)
       .pipe(map((response) => ({ ...response.data, financials: response.financials })));
   }
+
   invoices(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
     return this.api.get<Page<ApiRecord>>('invoices', {
       ...query,
@@ -33,6 +37,7 @@ export class LoadsService {
       pageSize: query['pageSize'] ?? 10,
     });
   }
+
   documents(
     id: string,
     page = 1,
@@ -49,9 +54,11 @@ export class LoadsService {
   createLoad(input: CreateLoadInput) {
     return this.api.post<Load>('loads', input);
   }
+
   saveLoad(input: UpdateLoadInput, id: string) {
     return this.api.patch<Load>('loads/' + id, input);
   }
+  
   updateLoad(id: string, status: LoadStatus, tripId?: string) {
     if ([LoadStatus.DELIVERED].includes(status)) {
       if (!tripId) return throwError(() => Error('Dispatch this load before recording delivery.'));
@@ -59,6 +66,7 @@ export class LoadsService {
     }
     return this.api.patch<Load>('loads/' + id, { status });
   }
+  
   dispatchLoadToTrip(loadId: string, tripId: string) {
     return this.api.post<Load>(`loads/${loadId}/dispatch`, { tripId });
   }
@@ -78,5 +86,8 @@ export class LoadsService {
   }
   update(id: string, input: UpdateLoadInput) {
     return this.saveLoad(input, id);
+  }
+  delete(id: string) {
+    return this.api.delete<Load>('loads/' + id);
   }
 }

@@ -32,7 +32,21 @@
       }
     }
     @if (i) {
-      <app-lifecycle-menu resource="invoices" [record]="i" />
+      @let lifecycleItems = lifecycleMenuItems(i);
+      @if (lifecycleItems.length) {
+        <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
+        <button
+          pButton
+          type="button"
+          variant="outlined"
+          severity="secondary"
+          [attr.aria-label]="'Actions for ' + lifecycleActions.recordLabel('invoices', i)"
+          [disabled]="lifecycleActions.busy()"
+          (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
+        >
+          <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+        </button>
+      }
     }</app-page-header
   ><app-relationships [customer]="i.customerId" [labels]="{ customer: i.customer?.name || '' }" />
   <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">

@@ -1,3 +1,6 @@
+import { MenuModule } from 'primeng/menu';
+import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../../domain/models/lifecycle';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -40,6 +43,7 @@ import { VendorsService } from '../vendors.service';
 @Component({
   selector: 'app-vendor-detail',
   imports: [
+    MenuModule,
     DetailLoading,
     RemotePageState,
     CommonModule,
@@ -54,6 +58,10 @@ import { VendorsService } from '../vendors.service';
   templateUrl: './vendor-detail.html',
 })
 export class VendorDetail {
+  readonly lifecycleActions = inject(LifecycleActionsService);
+  lifecycleMenuItems(record: LifecycleRecord) {
+    return this.lifecycleActions.menuItems('vendors', record);
+  }
   private readonly commandDestroy = inject(DestroyRef);
   data = inject(VendorsService);
   private readonly destroyRef = inject(DestroyRef);

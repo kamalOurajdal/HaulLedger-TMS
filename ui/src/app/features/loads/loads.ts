@@ -49,7 +49,7 @@ import { DataTable } from '../../shared/components/data-table';
     ...SHARED,
     LoadTable,
     SkeletonModule,
-],
+  ],
   templateUrl: './loads.html',
 })
 export class Loads {

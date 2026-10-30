@@ -112,7 +112,7 @@
                   pButton
                   type="button"
                   size="small"
-                  (click)="actions.open('Dispatch Load', load.id)"
+                  (click)="actionsService.open('Dispatch Load', load.id)"
                 >
                   Dispatch
                 </button>
@@ -123,16 +123,18 @@
           }
         </td>
         <td>
-          <app-lifecycle-menu resource="loads" [record]="load.__source" />
+          <p-menu #menu [model]="menuItems(load.__source)" [popup]="true" appendTo="body" />
           <button
             pButton
-            class="text-(--muted) h-9 hover:bg-(--accent-soft) hover:text-(--accent) bg-transparent"
+            type="button"
+            size="large"
+            [attr.aria-label]="'Actions for ' + load.loadNumber"
+            [disabled]="lifecycleService.busy()"
+            variant="outlined"
             severity="secondary"
-            variant="text"
-            [attr.aria-label]="'Edit ' + load.loadNumber"
-            (click)="actions.open('Edit Load', load.id)"
+            (click)="$event.stopPropagation(); menu.toggle($event)"
           >
-            <i class="pi pi-pencil"></i>
+            <i class="pi pi-ellipsis-v"></i>
           </button>
         </td></tr
     ></ng-template>
@@ -148,7 +150,7 @@
               : 'Customer freight you create will appear here.'
           "
           [action]="activeFilters() ? 'Clear filters' : 'Create your first load'"
-          (activate)="activeFilters() ? clearFilters() : actions.open('New Load')"
+          (activate)="activeFilters() ? clearFilters() : actionsService.open('New Load')"
         />
       </td></tr
   ></ng-template>

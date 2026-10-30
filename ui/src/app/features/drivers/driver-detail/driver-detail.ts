@@ -1,3 +1,5 @@
+import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../../domain/models/lifecycle';
 import { DetailLoading } from '../../detail-loading';
 import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
@@ -57,6 +59,10 @@ import { DriversService } from '../drivers.service';
   templateUrl: './driver-detail.html',
 })
 export class DriverDetail {
+  readonly lifecycleActions = inject(LifecycleActionsService);
+  driverMenuItems(record: LifecycleRecord) {
+    return [...this.moreItems, ...this.lifecycleActions.menuItems('drivers', record)];
+  }
   readonly recordLabel = recordLabel;
   data = inject(DriversService);
   private readonly destroyRef = inject(DestroyRef);

@@ -1,3 +1,6 @@
+import { MenuModule } from 'primeng/menu';
+import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../../domain/models/lifecycle';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -21,6 +24,7 @@ import { ExpensesService } from '../expenses.service';
 @Component({
   selector: 'app-expense-detail',
   imports: [
+    MenuModule,
     DetailLoading,
     RemotePageState,
     CommonModule,
@@ -35,6 +39,10 @@ import { ExpensesService } from '../expenses.service';
   templateUrl: './expense-detail.html',
 })
 export class ExpenseDetail {
+  readonly lifecycleActions = inject(LifecycleActionsService);
+  lifecycleMenuItems(record: LifecycleRecord) {
+    return this.lifecycleActions.menuItems('expenses', record);
+  }
   readonly recordLabel = recordLabel;
   number = Number;
   data = inject(ExpensesService);

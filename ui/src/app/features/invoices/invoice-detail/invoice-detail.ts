@@ -1,3 +1,6 @@
+import { MenuModule } from 'primeng/menu';
+import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../../domain/models/lifecycle';
 import { DetailLoading } from '../../detail-loading';
 import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
@@ -35,6 +38,7 @@ import { InvoicesService } from '../invoices.service';
 @Component({
   selector: 'app-invoice-detail',
   imports: [
+    MenuModule,
     DetailLoading,
     RemotePageState,
     CommonModule,
@@ -48,6 +52,10 @@ import { InvoicesService } from '../invoices.service';
   templateUrl: './invoice-detail.html',
 })
 export class InvoiceDetail {
+  readonly lifecycleActions = inject(LifecycleActionsService);
+  lifecycleMenuItems(record: LifecycleRecord) {
+    return this.lifecycleActions.menuItems('invoices', record);
+  }
   readonly recordLabel = recordLabel;
   private readonly commandDestroy = inject(DestroyRef);
   private paymentsService = inject(PaymentsService);

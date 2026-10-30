@@ -1,4 +1,3 @@
-import { LifecycleMenu } from './lifecycle-menu';
 import { CommonModule } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -254,7 +253,6 @@ export class RevenueChart {
   }
 }
 export const SHARED = [
-  LifecycleMenu,
   LoadingContent,
   RelatedPanel,
   LoadingSkeleton,

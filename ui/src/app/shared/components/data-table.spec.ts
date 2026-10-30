@@ -3,6 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { Menu } from 'primeng/menu';
+import { of } from 'rxjs';
+import { LifecycleRepository } from '../../data-access/http/lifecycle.repository';
 import { ColumnFilter, Table } from 'primeng/table';
 import { AuthStore } from '../../core/auth/auth-store';
 import { DataTable } from './data-table';
@@ -13,11 +17,58 @@ describe('DataTable column menus', () => {
     TestBed.configureTestingModule({
       imports: [DataTable],
       providers: [
+        ConfirmationService,
+        MessageService,
         { provide: AuthStore, useValue: { company: signal(null), user: signal(null) } },
         provideRouter([]),
         providePrimeNG({ unstyled: true }),
       ],
     });
+  });
+
+  it('combines the row action with clickable lifecycle actions and uses the source record', async () => {
+    TestBed.overrideProvider(AuthStore, {
+      useValue: {
+        company: signal({ id: 'company-1' }),
+        user: signal({ role: 'OWNER' }),
+      },
+    });
+    const execute = vi.fn(() => of({}));
+    TestBed.overrideProvider(LifecycleRepository, { useValue: { execute } });
+    const fixture = TestBed.createComponent(DataTable);
+    const row = {
+      id: 'load-1',
+      loadNumber: 'L-101',
+      lifecycle: {
+        delete: { allowed: true, reasons: [] },
+        cancel: {
+          allowed: false,
+          reasons: [{ code: 'DELIVERED', message: 'Load has been delivered.' }],
+        },
+      },
+    };
+    fixture.componentRef.setInput('resource', 'loads');
+    fixture.componentRef.setInput('action', 'Edit');
+    fixture.componentRef.setInput('rows', [row]);
+    fixture.componentRef.setInput('columns', [{ field: 'loadNumber', label: 'Load #' }]);
+    const activate = vi.fn();
+    fixture.componentInstance.activate.subscribe(activate);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const menus = fixture.debugElement.queryAll(By.directive(Menu));
+    expect(menus).toHaveLength(1);
+    const items = (menus[0].componentInstance as Menu).model!;
+    expect(items.map((item) => item.label)).toEqual(['Edit', 'Delete', 'Cancel']);
+    items[0].command?.({});
+    expect(activate).toHaveBeenCalledWith(row);
+    items[2].command?.({});
+    expect(fixture.componentInstance.lifecycleActions.reasons()[0].message).toBe(
+      'Load has been delivered.',
+    );
+    expect(execute).not.toHaveBeenCalled();
+    items[1].command?.({});
+    await fixture.whenStable();
+    expect(execute).toHaveBeenCalledWith('loads', 'load-1', 'delete', {});
   });
 
   it('combines local text, numeric, status and date filters, then clears them', async () => {

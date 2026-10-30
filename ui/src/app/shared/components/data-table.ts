@@ -1,6 +1,18 @@
 import { lifecycleResource } from '../../domain/models/lifecycle';
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, input, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { MenuModule } from 'primeng/menu';
+import { MenuItem } from 'primeng/api';
+import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -26,6 +38,7 @@ export interface Column extends FilterableColumn {
 @Component({
   selector: 'app-data-table',
   imports: [
+    MenuModule,
     CommonModule,
     FormsModule,
     RouterLink,
@@ -38,6 +51,23 @@ export interface Column extends FilterableColumn {
   templateUrl: './data-table.html',
 })
 export class DataTable {
+  readonly lifecycleActions = inject(LifecycleActionsService);
+  menuItems(row: any): MenuItem[] {
+    return [
+      ...(this.action()
+        ? [
+            {
+              label: this.action(),
+              icon: this.action().toLowerCase().startsWith('edit')
+                ? 'pi pi-pencil'
+                : 'pi pi-arrow-right',
+              command: () => this.activate.emit(row),
+            },
+          ]
+        : []),
+      ...this.lifecycleActions.menuItems(this.resource(), row),
+    ];
+  }
   loading = input(false);
   skeletonRowCount = input(10);
   serverFiltered = input(false);
@@ -53,7 +83,9 @@ export class DataTable {
   columns = input<Column[]>([]);
   action = input('');
   readonly hasLifecycle = computed(
-    () => !!lifecycleResource(this.resource()) && this.rows().some((row) => row.lifecycle),
+    () =>
+      !!lifecycleResource(this.resource()) &&
+      this.rows().some((row) => this.lifecycleActions.menuItems(this.resource(), row).length),
   );
   activate = output<any>();
   table = viewChild(Table);

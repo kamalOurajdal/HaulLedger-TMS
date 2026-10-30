@@ -1,3 +1,6 @@
+import { MenuModule } from 'primeng/menu';
+import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../domain/models/lifecycle';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -29,6 +32,7 @@ import { TrailersService } from './trailers.service';
 @Component({
   selector: 'app-trailers',
   imports: [
+    MenuModule,
     RemotePageState,
     CommonModule,
     FormsModule,
@@ -41,6 +45,10 @@ import { TrailersService } from './trailers.service';
   templateUrl: './trailers.html',
 })
 export class Trailers {
+  readonly lifecycleActions = inject(LifecycleActionsService);
+  lifecycleMenuItems(record: LifecycleRecord) {
+    return this.lifecycleActions.menuItems('trailers', record);
+  }
   readonly recordLabel = recordLabel;
   data = inject(TrailersService);
   private readonly destroyRef = inject(DestroyRef);

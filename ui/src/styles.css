@@ -327,9 +327,9 @@
   .p-menu-item-icon {
     font-size: 0.875rem;
   }
-  .p-menu-item-link {
+  /* .p-menu-item-link {
     min-height: 44px;
-  }
+  } */
   .p-toast {
     max-width: calc(100vw - 32px);
   }

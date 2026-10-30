@@ -1,13 +1,19 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { DataTable } from './data-table';
 
 describe('list loading presentation', () => {
   it('keeps table headers and filters visible, hides stale rows, and shows empty state only after success', async () => {
     TestBed.configureTestingModule({
       imports: [DataTable],
-      providers: [provideRouter([]), providePrimeNG({ unstyled: true })],
+      providers: [
+        provideRouter([]),
+        providePrimeNG({ unstyled: true }),
+        ConfirmationService,
+        MessageService,
+      ],
     });
     const fixture = TestBed.createComponent(DataTable);
     fixture.componentRef.setInput('loading', true);

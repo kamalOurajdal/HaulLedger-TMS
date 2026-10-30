@@ -1,3 +1,6 @@
+import { MenuModule } from 'primeng/menu';
+import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../domain/models/lifecycle';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -27,6 +30,7 @@ import { ExpenseCategoryForm } from './expense-category-form/expense-category-fo
 @Component({
   selector: 'app-expense-categories',
   imports: [
+    MenuModule,
     RemotePageState,
     ExpenseCategoryForm,
     CommonModule,
@@ -39,6 +43,10 @@ import { ExpenseCategoryForm } from './expense-category-form/expense-category-fo
   templateUrl: './expense-categories.html',
 })
 export class ExpenseCategories {
+  readonly lifecycleActions = inject(LifecycleActionsService);
+  lifecycleMenuItems(record: LifecycleRecord) {
+    return this.lifecycleActions.menuItems('expense-categories', record);
+  }
   data = inject(ExpenseCategoriesService);
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
