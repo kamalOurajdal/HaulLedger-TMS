@@ -1,4 +1,8 @@
 import {
+  driverLifecycle,
+  driverLifecycleInclude,
+} from './drivers.lifecycle.js';
+import {
   columnFilterWhere,
   type FilterKind,
 } from '../../common/query/column-filters.js';
@@ -21,6 +25,7 @@ import { activeTrip, tripAssets } from '../trips/trips.includes.js';
 import { DriverStatus } from './fleet.enums.js';
 
 const config: ReadConfig = {
+  deleted: true,
   search: ['firstName', 'lastName', 'employeeNumber', 'email'],
   statuses: Object.values(DriverStatus),
 };
@@ -36,7 +41,9 @@ export const columns: Record<string, FilterKind> = {
   },
 };
 export const driverReadOptions: ReadOptions = {
+  lifecycle: driverLifecycle,
   include: {
+    ...driverLifecycleInclude,
     perDiemConfig: true,
     trip_driver: { where: activeTrip, take: 1, include: tripAssets },
   },

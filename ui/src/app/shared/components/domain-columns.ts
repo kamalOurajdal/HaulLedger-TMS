@@ -22,6 +22,7 @@ export const expenseColumns: Column[] = [
   { field: 'status', label: 'Status', type: 'status' },
 ];
 export const fuelColumns: Column[] = [
+  { field: 'status', label: 'Status', type: 'status' },
   { field: 'date', idField: 'id', label: 'Date', type: 'link', route: '/fuel' },
   { field: 'truck', label: 'Truck' },
   { field: 'driver', label: 'Driver' },
@@ -51,6 +52,7 @@ export const documentColumns: Column[] = [
   { field: 'status', label: 'Status', type: 'status' },
 ];
 export const maintenanceColumns: Column[] = [
+  { field: 'status', label: 'Status', type: 'status' },
   { field: 'serviceDate', label: 'Date', type: 'date' },
   { field: 'serviceType', label: 'Service' },
   { field: 'equipment', label: 'Equipment' },

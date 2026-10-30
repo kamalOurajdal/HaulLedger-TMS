@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -33,6 +33,7 @@ export class LoadStopDto {
   @Text(false, 5000) notes?: string;
 }
 export class CreateLoadDto {
+  @Id() sourceInboxId?: string;
   @Id(true) customerId: string;
   @Text(false) customerLoadNumber?: string;
   @Text(false) poNumber?: string;
@@ -51,9 +52,12 @@ export class CreateLoadDto {
   @Type(() => LoadStopDto)
   stops: LoadStopDto[];
 }
-export class UpdateLoadDto extends PartialType(CreateLoadDto, {
-  skipNullProperties: false,
-}) {}
+export class UpdateLoadDto extends PartialType(
+  OmitType(CreateLoadDto, ['sourceInboxId'] as const),
+  {
+    skipNullProperties: false,
+  },
+) {}
 export class LoadQuery extends ListQuery {
   @Choice(LoadStatus) declare status?: LoadStatus;
 }

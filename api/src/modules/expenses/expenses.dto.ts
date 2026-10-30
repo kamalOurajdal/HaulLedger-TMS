@@ -13,6 +13,7 @@ import { ListQuery } from '../../common/query/list-query.dto.js';
 import { AdjustmentType, PaidBy } from './expenses.enums.js';
 
 export class CreateExpenseDto {
+  @Id() sourceInboxId?: string;
   @Id(true) categoryId: string;
   @Id() vendorId?: string;
   @Id() truckId?: string;
@@ -26,9 +27,12 @@ export class CreateExpenseDto {
   @Choice(AdjustmentType) driverAdjustmentType?: AdjustmentType;
   @DecimalInput(false) driverAdjustmentPercent?: string;
 }
-export class UpdateExpenseDto extends PartialType(CreateExpenseDto, {
-  skipNullProperties: false,
-}) {}
+export class UpdateExpenseDto extends PartialType(
+  OmitType(CreateExpenseDto, ['sourceInboxId'] as const),
+  {
+    skipNullProperties: false,
+  },
+) {}
 export class ExpenseQuery extends OmitType(ListQuery, ['loadId'] as const) {
   @Id() declare categoryId?: string;
   @Choice(PaidBy) paidBy?: PaidBy;

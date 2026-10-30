@@ -1,4 +1,8 @@
 import {
+  perDiemLifecycle,
+  perDiemLifecycleInclude,
+} from './per-diems.lifecycle.js';
+import {
   columnFilterWhere,
   type FilterKind,
 } from '../../common/query/column-filters.js';
@@ -14,6 +18,7 @@ import { tripAssets } from '../trips/trips.includes.js';
 import { PerDiemStatus } from './per-diems.enums.js';
 
 const config: ReadConfig = {
+  deleted: true,
   search: [],
   fields: ['driverId', 'tripId'],
   statuses: Object.values(PerDiemStatus),
@@ -30,10 +35,11 @@ export const columns: Record<string, FilterKind> = {
   status: { kind: 'enum', path: ['status'] },
 };
 export const perDiemReadOptions: ReadOptions = {
+  lifecycle: perDiemLifecycle,
   include: {
     driver: true,
     trip: { include: tripAssets },
-    settlement: { select: { id: true, settlementNumber: true } },
+    ...perDiemLifecycleInclude,
   },
   sorts: {},
   reports: {},

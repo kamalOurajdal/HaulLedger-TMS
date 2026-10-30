@@ -1,3 +1,10 @@
+import { ErrorCode } from '../../common/domain/error-code.js';
+import { consumeInbox } from '../inbox/consume-inbox.js';
+import {
+  assertEligible,
+  lifecycleReason,
+} from '../../common/domain/lifecycle.js';
+import { loadLifecycle, loadLifecycleInclude } from './loads.lifecycle.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
@@ -35,7 +42,7 @@ export class LoadsService {
     return this.db.transaction(async (tx) => {
       this.validate(input);
       await validateReferences(tx, a.companyId, input);
-      const { stops, ...values } = input;
+      const { stops, sourceInboxId, ...values } = input;
       const load = await tx.load.create({
         data: {
           ...values,
@@ -47,6 +54,7 @@ export class LoadsService {
       await tx.loadStop.createMany({
         data: this.stopRows(a.companyId, load.id, stops),
       });
+      await consumeInbox(tx, a, sourceInboxId, { loadId: load.id });
       await this.audit.write(tx, a, 'Load', load.id, 'CREATE', {
         newValue: { loadNumber: load.loadNumber, rate: load.rate.toString() },
       });
@@ -70,29 +78,34 @@ export class LoadsService {
       );
       invariant(
         isOneOf(old.status, [LoadStatus.DRAFT, LoadStatus.AVAILABLE]),
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'Only undispatched draft or available loads can be edited.',
       );
       invariant(
         !(await tx.tripLoad.findFirst({
-          where: { companyId: a.companyId, loadId: id },
+          where: {
+            companyId: a.companyId,
+            loadId: id,
+            OR: [
+              { status: { not: TripLoadStatus.REMOVED } },
+              { executionStartedAt: { not: null } },
+            ],
+          },
         })),
-        'INVALID_STATE',
-        'Load requirements cannot be edited after dispatch history exists.',
+        ErrorCode.INVALID_STATE,
+        'Load requirements cannot be edited while assigned or after execution.',
       );
       if (input.rate) positive(input.rate, 'Rate');
       if (input.stops) validateCommercialStops(input.stops);
       invariant(
         !input.status ||
-          isOneOf(input.status, [
-            LoadStatus.DRAFT,
-            LoadStatus.AVAILABLE,
-            LoadStatus.CANCELLED,
-          ]),
-        'INVALID_STATE',
+          isOneOf(input.status, [LoadStatus.DRAFT, LoadStatus.AVAILABLE]),
+        ErrorCode.INVALID_STATE,
         'Use dispatch and billing workflows to advance load status.',
       );
-      await validateReferences(tx, a.companyId, input);
+      await validateReferences(tx, a.companyId, input, {
+        existing: { customerId: old.customerId },
+      });
       const { stops, ...values } = input;
       if (stops) {
         await tx.loadStop.deleteMany({
@@ -119,31 +132,50 @@ export class LoadsService {
       const load = found(
         await tx.load.findFirst({
           where: { companyId: a.companyId, id, deletedAt: null },
+          include: loadLifecycleInclude,
+        }),
+        'Load',
+      );
+      assertEligible(loadLifecycle(load).delete);
+      const archived = await tx.load.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: { deletedAt: new Date(), deletedByUserId: a.id },
+      });
+      await this.audit.write(tx, a, 'Load', id, 'LOAD_DELETED');
+      return archived;
+    });
+  }
+
+  cancel(a: Actor, id: string, reason: string) {
+    reason = lifecycleReason(reason);
+    return this.db.transaction(async (tx) => {
+      const load = found(
+        await tx.load.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+          include: loadLifecycleInclude,
         }),
         'Load',
       );
       invariant(
-        isOneOf(load.status, [
-          LoadStatus.DRAFT,
-          LoadStatus.AVAILABLE,
-          LoadStatus.CANCELLED,
-        ]),
-        'INVALID_STATE',
-        'Only unused loads can be archived.',
+        loadLifecycle(load).cancel,
+        ErrorCode.INVALID_STATE,
+        'Delivered, billed, paid, or already cancelled loads cannot be cancelled.',
       );
-      invariant(
-        !(await tx.tripLoad.findFirst({
-          where: { companyId: a.companyId, loadId: id },
-        })),
-        'INVALID_STATE',
-        'Dispatched load history must be retained.',
-      );
-      const archived = await tx.load.update({
+      assertEligible(loadLifecycle(load).cancel!);
+      const result = await tx.load.update({
         where: { companyId_id: { companyId: a.companyId, id } },
-        data: { deletedAt: new Date(), deletedBy: a.id },
+        data: {
+          status: LoadStatus.CANCELLED,
+          cancelledAt: new Date(),
+          cancelledByUserId: a.id,
+          cancellationReason: reason,
+        },
       });
-      await this.audit.write(tx, a, 'Load', id, 'ARCHIVE');
-      return archived;
+      await this.audit.write(tx, a, 'Load', id, 'LOAD_CANCELLED', {
+        oldValue: { status: load.status },
+        newValue: { status: result.status, reason },
+      });
+      return result;
     });
   }
 
@@ -153,7 +185,7 @@ export class LoadsService {
     invariant(
       !input.status ||
         isOneOf(input.status, [LoadStatus.DRAFT, LoadStatus.AVAILABLE]),
-      'INVALID_STATE',
+      ErrorCode.INVALID_STATE,
       'New loads must be draft or available.',
     );
   }

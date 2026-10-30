@@ -190,6 +190,7 @@
             }
           </td>
           <td>
+            <app-lifecycle-menu resource="per-diems" [record]="row" />
             @if (row.settlementId) {
               <a [routerLink]="['/settlements', row.settlementId]">View settlement</a>
             } @else {

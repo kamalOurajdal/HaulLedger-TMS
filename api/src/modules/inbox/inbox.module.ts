@@ -1,6 +1,8 @@
+import { InboxStatus } from './inbox.enums.js';
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Inject,
   Module,
@@ -41,6 +43,24 @@ class InboxController {
   }
   @Post() create(@CurrentUser() a: Actor, @Body() d: CreateInboxDto) {
     return this.service.create(a, d);
+  }
+  @Post(':id/archive') archive(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.archive(a, id);
+  }
+  @Post(':id/dismiss') dismiss(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.update(a, id, { status: InboxStatus.IGNORED });
+  }
+  @Delete(':id') remove(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.remove(a, id);
   }
   @Patch(':id') update(
     @CurrentUser() a: Actor,

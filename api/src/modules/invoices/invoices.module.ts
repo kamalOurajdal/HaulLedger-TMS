@@ -1,3 +1,4 @@
+import { LifecycleReasonDto } from '../../common/dto/lifecycle.dto.js';
 import {
   Body,
   Controller,
@@ -66,8 +67,9 @@ export class InvoicesController {
   @Post(':id/void') voidInvoice(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() d: LifecycleReasonDto,
   ) {
-    return this.service.void(a, id);
+    return this.service.void(a, id, d.reason);
   }
   @Post(':id/payments') payment(
     @CurrentUser() a: Actor,
@@ -76,11 +78,11 @@ export class InvoicesController {
   ) {
     return this.payments.forInvoice(a, id, d);
   }
-  @Delete(':id') archive(
+  @Delete(':id') remove(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.void(a, id, true);
+    return this.service.remove(a, id);
   }
 }
 @Module({

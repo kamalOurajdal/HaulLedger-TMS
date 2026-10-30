@@ -18,7 +18,12 @@ export type FilterKind =
   | { kind: 'loadDelivery' }
   | { kind: 'loadDispatch' }
   | { kind: 'fuelLocation' }
-  | { kind: 'recordStatus'; active: string; removed: string }
+  | {
+      kind: 'recordStatus';
+      active: string;
+      removed: string;
+      field?: 'deletedAt' | 'reversedAt' | 'voidedAt';
+    }
   | { kind: 'relationCount'; relation: string }
   | { kind: 'equipment' };
 
@@ -317,8 +322,8 @@ function clause(
     const removed = values.some((item) => item === spec.removed);
     const active = values.some((item) => item === spec.active);
     if (removed && active) return;
-    if (removed) return { deletedAt: { not: null } };
-    if (active) return { deletedAt: null };
+    if (removed) return { [spec.field ?? 'deletedAt']: { not: null } };
+    if (active) return { [spec.field ?? 'deletedAt']: null };
   }
 }
 

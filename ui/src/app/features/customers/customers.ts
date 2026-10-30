@@ -88,7 +88,7 @@ export class Customers {
   a = inject(ActionsService);
   kind: 'customers' | 'vendors' = 'customers';
   query = signal('');
-  status = signal('');
+  status = signal('ACTIVE');
   title = this.kind.charAt(0).toUpperCase() + this.kind.slice(1);
   action = 'Add Customer';
   subtitle = 'The relationships that turn your miles into revenue.';

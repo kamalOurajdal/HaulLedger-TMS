@@ -52,7 +52,7 @@ export function configureApplication(app: INestApplication) {
         .setTitle('HaulLedger API')
         .setVersion('1.0')
         .setDescription(
-          'Tenant-scoped trucking operations. Decimal monetary amounts use strings.',
+          'Tenant-scoped trucking operations. Decimal monetary amounts use strings. List/detail records expose domain-specific lifecycle eligibility. DELETE removes only eligible records; cancel, void, and reverse use explicit POST routes with a required reason. Blocked actions return 409 with code, message, and dependency reasons. Financial reversals are internal ledger corrections, not bank refunds.',
         )
         .addBearerAuth()
         .build(),

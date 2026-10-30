@@ -1,3 +1,9 @@
+import { ErrorCode } from '../../common/domain/error-code.js';
+import { assertEligible } from '../../common/domain/lifecycle.js';
+import {
+  perDiemLifecycle,
+  perDiemLifecycleInclude,
+} from './per-diems.lifecycle.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
@@ -25,7 +31,7 @@ import { perDiemReadOptions, perDiemWhere } from './per-diems.read-model.js';
 const include = {
   driver: { select: { id: true, firstName: true, lastName: true } },
   trip: { select: { id: true, tripNumber: true } },
-  settlement: { select: { id: true, settlementNumber: true } },
+  ...perDiemLifecycleInclude,
 } satisfies Prisma.PerDiemEntryInclude;
 @Injectable()
 export class PerDiemsService {
@@ -58,7 +64,11 @@ export class PerDiemsService {
       }),
     ]);
     return {
-      ...paged(rows, total, q),
+      ...paged(
+        rows.map((row) => ({ ...row, lifecycle: perDiemLifecycle(row) })),
+        total,
+        q,
+      ),
       summary: Object.fromEntries(
         groups.map((group) => [
           group.status,
@@ -68,20 +78,25 @@ export class PerDiemsService {
     };
   }
   async get(a: Actor, id: string) {
-    return found(
+    const row = found(
       await this.db.perDiemEntry.findFirst({
-        where: { companyId: a.companyId, id },
+        where: { companyId: a.companyId, id, deletedAt: null },
         include,
       }),
       'Per diem',
     );
+    return { ...row, lifecycle: perDiemLifecycle(row) };
   }
   create(a: Actor, input: CreatePerDiemDto) {
     requirePerDiemManager(a);
     return this.db.transaction(async (tx) => {
       found(
         await tx.driver.findFirst({
-          where: { companyId: a.companyId, id: input.driverId },
+          where: {
+            companyId: a.companyId,
+            id: input.driverId,
+            deletedAt: null,
+          },
         }),
         'Driver',
       );
@@ -91,6 +106,7 @@ export class PerDiemsService {
             where: {
               companyId: a.companyId,
               id: input.tripId,
+              deletedAt: null,
               driverId: input.driverId,
             },
           }),
@@ -110,7 +126,7 @@ export class PerDiemsService {
       });
       invariant(
         !duplicate,
-        'DUPLICATE_PER_DIEM',
+        ErrorCode.DUPLICATE_PER_DIEM,
         'A per diem already exists for this driver, trip, and date.',
         409,
       );
@@ -141,13 +157,13 @@ export class PerDiemsService {
     return this.db.transaction(async (tx) => {
       const old = found(
         await tx.perDiemEntry.findFirst({
-          where: { companyId: a.companyId, id },
+          where: { companyId: a.companyId, id, deletedAt: null },
         }),
         'Per diem',
       );
       invariant(
         old.status === PerDiemStatus.SUGGESTED && !old.settlementId,
-        'PER_DIEM_LOCKED',
+        ErrorCode.PER_DIEM_LOCKED,
         'Only suggested per diems can be edited. Return an approved entry to review first.',
       );
       const row = await tx.perDiemEntry.update({
@@ -166,16 +182,41 @@ export class PerDiemsService {
       return row;
     });
   }
+  remove(a: Actor, id: string) {
+    requirePerDiemManager(a);
+    return this.db.transaction(async (tx) => {
+      const row = found(
+        await tx.perDiemEntry.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+          include: perDiemLifecycleInclude,
+        }),
+        'Per diem',
+      );
+      assertEligible(perDiemLifecycle(row).delete);
+      const result = await tx.perDiemEntry.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: { deletedAt: new Date(), deletedByUserId: a.id },
+      });
+      await this.audit.write(tx, a, 'PerDiemEntry', id, 'PER_DIEM_DELETED', {
+        oldValue: { status: row.status, amount: row.amount.toString() },
+      });
+      return result;
+    });
+  }
   transition(a: Actor, input: BulkPerDiemDto, action: `${PerDiemAction}`) {
     requirePerDiemManager(a);
     return this.db.transaction(async (tx) => {
       const rows = await tx.perDiemEntry.findMany({
-        where: { companyId: a.companyId, id: { in: input.ids } },
+        where: {
+          companyId: a.companyId,
+          id: { in: input.ids },
+          deletedAt: null,
+        },
       });
       invariant(
         rows.length === input.ids.length &&
           new Set(input.ids).size === input.ids.length,
-        'NOT_FOUND',
+        ErrorCode.NOT_FOUND,
         'One or more entries were not found.',
         404,
       );
@@ -192,7 +233,7 @@ export class PerDiemsService {
                   ])
                 : row.status === PerDiemStatus.SUGGESTED),
         ),
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'Selected entries are reserved, settled, or no longer in the required state. Refresh and review them again.',
       );
       const data =
@@ -218,7 +259,11 @@ export class PerDiemsService {
                 approvedByUserId: null,
               };
       await tx.perDiemEntry.updateMany({
-        where: { companyId: a.companyId, id: { in: input.ids } },
+        where: {
+          companyId: a.companyId,
+          id: { in: input.ids },
+          deletedAt: null,
+        },
         data,
       });
       for (const row of rows)

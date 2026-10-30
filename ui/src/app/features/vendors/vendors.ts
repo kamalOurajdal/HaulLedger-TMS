@@ -91,7 +91,7 @@ export class Vendors {
   a = inject(ActionsService);
   kind: 'customers' | 'vendors' = 'vendors';
   query = signal('');
-  status = signal('');
+  status = signal('ACTIVE');
   title = this.kind.charAt(0).toUpperCase() + this.kind.slice(1);
   action = 'Add Vendor';
   subtitle = 'The people and businesses that keep your fleet moving.';

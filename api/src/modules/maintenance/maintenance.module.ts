@@ -1,3 +1,4 @@
+import { LifecycleReasonDto } from '../../common/dto/lifecycle.dto.js';
 import {
   Body,
   Controller,
@@ -16,7 +17,7 @@ import {
   AreaAccess,
   CurrentUser,
 } from '../../common/decorators/current-user.js';
-import { EntityStatus } from '../../common/domain/entity-status.js';
+import { MaintenanceScheduleStatus } from './maintenance.enums.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import type { Actor } from '../auth/actor.js';
 import { ExpensesModule } from '../expenses/expenses.module.js';
@@ -57,6 +58,13 @@ export class MaintenanceController {
   ) {
     return this.service.update(a, id, d);
   }
+  @Post(':id/void') voidRecord(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() d: LifecycleReasonDto,
+  ) {
+    return this.service.void(a, id, d.reason);
+  }
   @Delete(':id') remove(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -96,7 +104,7 @@ class MaintenanceSchedulesController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.service.updateSchedule(a, id, {
-      status: EntityStatus.INACTIVE,
+      status: MaintenanceScheduleStatus.INACTIVE,
     });
   }
 }

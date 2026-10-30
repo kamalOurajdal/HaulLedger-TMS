@@ -1,3 +1,9 @@
+import { assertEligible } from '../../common/domain/lifecycle.js';
+import {
+  driverLifecycle,
+  driverLifecycleInclude,
+} from './drivers.lifecycle.js';
+import { AuditService } from '../../database/audit.service.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found } from '../../common/domain/domain-error.js';
 import { percentOf } from '../../common/domain/money.js';
@@ -26,6 +32,7 @@ import { DriverStatus, PayMethod } from './fleet.enums.js';
 @Injectable()
 export class DriversService {
   constructor(
+    @Inject(AuditService) private readonly audit: AuditService,
     @Inject(PrismaService) private readonly db: PrismaService,
     @Inject(ProfitabilityService)
     private readonly profits: ProfitabilityService,
@@ -35,7 +42,7 @@ export class DriversService {
   async driver(a: Actor, id: string) {
     const driver = found(
       await this.db.driver.findFirst({
-        where: { companyId: a.companyId, id },
+        where: { companyId: a.companyId, id, deletedAt: null },
         include: { perDiemConfig: true },
       }),
       'Driver',
@@ -43,6 +50,7 @@ export class DriversService {
     const currentTrip = await this.db.trip.findFirst({
       where: {
         companyId: a.companyId,
+        deletedAt: null,
         driverId: id,
         status: {
           in: [
@@ -71,7 +79,9 @@ export class DriversService {
   updateDriver(a: Actor, id: string, d: UpdateDriverDto) {
     return this.db.transaction(async (tx) => {
       const old = found(
-        await tx.driver.findFirst({ where: { companyId: a.companyId, id } }),
+        await tx.driver.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+        }),
         'Driver',
       );
       await this.validateDriver(
@@ -88,10 +98,25 @@ export class DriversService {
       const { perDiemConfig, ...data } = d;
       if (perDiemConfig)
         await this.policies.saveDriverConfig(a, id, perDiemConfig, tx);
-      return tx.driver.update({
+      const saved = await tx.driver.update({
         where: { companyId_id: { companyId: a.companyId, id } },
         data,
       });
+      if (d.status && d.status !== old.status)
+        await this.audit.write(
+          tx,
+          a,
+          'Driver',
+          id,
+          d.status === DriverStatus.ACTIVE
+            ? 'DRIVER_ACTIVATED'
+            : 'DRIVER_DEACTIVATED',
+          {
+            oldValue: { status: old.status },
+            newValue: { status: saved.status },
+          },
+        );
+      return saved;
     });
   }
   private async validateDriver(
@@ -114,7 +139,7 @@ export class DriversService {
   }
   async driverTrips(a: Actor, id: string, q: PageQuery) {
     await this.driver(a, id);
-    const where = { companyId: a.companyId, driverId: id };
+    const where = { companyId: a.companyId, driverId: id, deletedAt: null };
     const [rows, total] = await Promise.all([
       this.db.trip.findMany({ where, ...pageArgs(q) }),
       this.db.trip.count({ where }),
@@ -123,7 +148,7 @@ export class DriversService {
   }
   async driverSettlements(a: Actor, id: string, q: PageQuery) {
     await this.driver(a, id);
-    const where = { companyId: a.companyId, driverId: id };
+    const where = { companyId: a.companyId, driverId: id, deletedAt: null };
     const [rows, total] = await Promise.all([
       this.db.driverSettlement.findMany({ where, ...pageArgs(q) }),
       this.db.driverSettlement.count({ where }),
@@ -141,13 +166,32 @@ export class DriversService {
   }
   async driverPerDiems(a: Actor, id: string, q: PageQuery) {
     await this.driver(a, id);
-    const where = { companyId: a.companyId, driverId: id };
+    const where = { companyId: a.companyId, driverId: id, deletedAt: null };
     const [rows, total] = await Promise.all([
       this.db.perDiemEntry.findMany({ where, ...pageArgs(q) }),
       this.db.perDiemEntry.count({ where }),
     ]);
     return paged(rows, total, q);
   }
+  remove(a: Actor, id: string) {
+    return this.db.transaction(async (tx) => {
+      const row = found(
+        await tx.driver.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+          include: driverLifecycleInclude,
+        }),
+        'Driver',
+      );
+      assertEligible(driverLifecycle(row).delete);
+      const saved = await tx.driver.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: { deletedAt: new Date(), deletedByUserId: a.id },
+      });
+      await this.audit.write(tx, a, 'Driver', id, 'DRIVER_DELETED');
+      return saved;
+    });
+  }
+
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.driver, driverWhere(a, q), q, {
       ...driverReadOptions,
@@ -202,7 +246,8 @@ export class DriversService {
       this.db.driverSettlement.count({
         where: {
           companyId: a.companyId,
-          status: { not: SettlementStatus.PAID },
+          deletedAt: null,
+          status: { in: [SettlementStatus.DRAFT, SettlementStatus.APPROVED] },
           driver: where,
         },
       }),

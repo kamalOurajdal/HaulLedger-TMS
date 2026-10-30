@@ -7,7 +7,7 @@ export {
 
 export enum ExpenseStatus {
   RECORDED = 'RECORDED',
-  ARCHIVED = 'ARCHIVED',
+  VOID = 'VOID',
 }
 
 export enum ExpenseCategoryKey {

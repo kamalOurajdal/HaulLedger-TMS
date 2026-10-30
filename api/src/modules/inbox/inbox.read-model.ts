@@ -1,3 +1,4 @@
+import { inboxLifecycle, inboxLifecycleInclude } from './inbox.lifecycle.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -13,6 +14,7 @@ import type { Actor } from '../auth/actor.js';
 import { InboxStatus } from './inbox.enums.js';
 
 const config: ReadConfig = {
+  deleted: true,
   search: ['rawText'],
   statuses: Object.values(InboxStatus),
   date: 'receivedAt',
@@ -23,12 +25,15 @@ export const columns: Record<string, FilterKind> = {
   source: { kind: 'enum', path: ['source'] },
 };
 export const inboxReadOptions: ReadOptions = {
-  include: { document: true, extractionResult_inboxItem: true },
+  lifecycle: inboxLifecycle,
+  include: inboxLifecycleInclude,
   sorts: {},
   reports: {},
 };
 export function inboxWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
+  if (q.purpose !== 'archived') where.archivedAt = null;
+  else where.archivedAt = { not: null };
 
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)

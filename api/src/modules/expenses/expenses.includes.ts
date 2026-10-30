@@ -1,3 +1,4 @@
+import { expenseLifecycleInclude } from './expenses.lifecycle.js';
 import { Prisma } from '../../generated/prisma/client.js';
 export const expenseInclude = {
   category: true,
@@ -6,8 +7,5 @@ export const expenseInclude = {
   trailer: true,
   driver: true,
   trip: true,
-  fuelTransaction_expense: true,
-  maintenanceRecord_expense: true,
-  document_expense: true,
-  driverExpenseAdjustment_expense: true,
+  ...expenseLifecycleInclude,
 } satisfies Prisma.ExpenseInclude;

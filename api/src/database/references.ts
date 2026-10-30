@@ -1,5 +1,7 @@
+import { ErrorCode } from '../common/domain/error-code.js';
 import { found, invariant } from '../common/domain/domain-error.js';
-import { EntityStatus } from '../common/domain/entity-status.js';
+import { CustomerStatus } from '../modules/customers/customers.enums.js';
+import { VendorStatus } from '../modules/vendors/vendors.enums.js';
 import { TripLoadStatus } from '../modules/trips/trips.enums.js';
 import type { Transaction } from './prisma.service.js';
 export interface References {
@@ -18,6 +20,7 @@ export async function validateReferences(
   tx: Transaction,
   companyId: string,
   refs: References,
+  options: { existing?: References; allowInactive?: boolean } = {},
 ) {
   const checks: Promise<unknown>[] = [];
   if (refs.customerId)
@@ -27,7 +30,12 @@ export async function validateReferences(
           where: {
             id: refs.customerId,
             companyId,
-            status: EntityStatus.ACTIVE,
+            deletedAt: null,
+            status:
+              options.allowInactive ||
+              refs.customerId === options.existing?.customerId
+                ? undefined
+                : CustomerStatus.ACTIVE,
           },
         })
         .then((v) => found(v, 'Customer')),
@@ -36,26 +44,37 @@ export async function validateReferences(
     checks.push(
       tx.vendor
         .findFirst({
-          where: { id: refs.vendorId, companyId, status: EntityStatus.ACTIVE },
+          where: {
+            id: refs.vendorId,
+            companyId,
+            deletedAt: null,
+            status:
+              options.allowInactive ||
+              refs.vendorId === options.existing?.vendorId
+                ? undefined
+                : VendorStatus.ACTIVE,
+          },
         })
         .then((v) => found(v, 'Vendor')),
     );
   if (refs.truckId)
     checks.push(
       tx.truck
-        .findFirst({ where: { id: refs.truckId, companyId } })
+        .findFirst({ where: { id: refs.truckId, companyId, deletedAt: null } })
         .then((v) => found(v, 'Truck')),
     );
   if (refs.trailerId)
     checks.push(
       tx.trailer
-        .findFirst({ where: { id: refs.trailerId, companyId } })
+        .findFirst({
+          where: { id: refs.trailerId, companyId, deletedAt: null },
+        })
         .then((v) => found(v, 'Trailer')),
     );
   if (refs.driverId)
     checks.push(
       tx.driver
-        .findFirst({ where: { id: refs.driverId, companyId } })
+        .findFirst({ where: { id: refs.driverId, companyId, deletedAt: null } })
         .then((v) => found(v, 'Driver')),
     );
   if (refs.loadId)
@@ -67,32 +86,51 @@ export async function validateReferences(
   if (refs.categoryId)
     checks.push(
       tx.expenseCategory
-        .findFirst({ where: { id: refs.categoryId, companyId, active: true } })
+        .findFirst({
+          where: {
+            id: refs.categoryId,
+            companyId,
+            deletedAt: null,
+            active:
+              options.existing?.categoryId === refs.categoryId
+                ? undefined
+                : true,
+          },
+        })
         .then((v) => found(v, 'Category')),
     );
   if (refs.documentId)
     checks.push(
       tx.document
-        .findFirst({ where: { id: refs.documentId, companyId } })
+        .findFirst({
+          where: { id: refs.documentId, companyId, deletedAt: null },
+        })
         .then((v) => found(v, 'Document')),
     );
   if (refs.expenseId)
     checks.push(
       tx.expense
         .findFirst({
-          where: { id: refs.expenseId, companyId, deletedAt: null },
+          where: {
+            id: refs.expenseId,
+            companyId,
+            deletedAt: null,
+            voidedAt: null,
+          },
         })
         .then((v) => found(v, 'Expense')),
     );
   if (refs.tripId) {
     const trip = found(
-      await tx.trip.findFirst({ where: { id: refs.tripId, companyId } }),
+      await tx.trip.findFirst({
+        where: { id: refs.tripId, companyId, deletedAt: null },
+      }),
       'Trip',
     );
     for (const key of ['truckId', 'driverId', 'trailerId'] as const) {
       invariant(
         !refs[key] || refs[key] === trip[key],
-        'INVALID_ASSOCIATION',
+        ErrorCode.INVALID_ASSOCIATION,
         `${key} must match the selected trip.`,
         422,
       );

@@ -1,3 +1,4 @@
+import { PrismaErrorCode } from './prisma-error-code.js';
 import {
   Injectable,
   OnModuleInit,
@@ -38,7 +39,7 @@ export class PrismaService
       } catch (error) {
         if (
           !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-          error.code !== 'P2034' ||
+          error.code !== PrismaErrorCode.TRANSACTION_CONFLICT ||
           attempt >= 3
         )
           throw error;

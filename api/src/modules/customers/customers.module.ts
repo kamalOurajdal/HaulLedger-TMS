@@ -1,3 +1,4 @@
+import { CustomerStatus } from './customers.enums.js';
 import {
   Body,
   Controller,
@@ -53,7 +54,19 @@ export class CustomerController {
   ) {
     return this.service.update(actor, id, input);
   }
-  @Delete(':id') deactivate(
+  @Delete(':id') remove(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.remove(a, id);
+  }
+  @Post(':id/activate') activate(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.update(a, id, { status: CustomerStatus.ACTIVE });
+  }
+  @Post(':id/deactivate') deactivate(
     @CurrentUser() actor: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {

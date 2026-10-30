@@ -12,6 +12,7 @@ import { AdjustmentType, PaidBy } from '../expenses/expenses.enums.js';
 import { FuelType } from './fuel.enums.js';
 
 export class CreateFuelDto {
+  @Id() sourceInboxId?: string;
   @Id(true) truckId: string;
   @Id() driverId?: string;
   @Id() tripId?: string;
@@ -28,9 +29,12 @@ export class CreateFuelDto {
   @Choice(AdjustmentType) driverAdjustmentType?: AdjustmentType;
   @DecimalInput(false) driverAdjustmentPercent?: string;
 }
-export class UpdateFuelDto extends PartialType(CreateFuelDto, {
-  skipNullProperties: false,
-}) {}
+export class UpdateFuelDto extends PartialType(
+  OmitType(CreateFuelDto, ['sourceInboxId'] as const),
+  {
+    skipNullProperties: false,
+  },
+) {}
 export class FuelQuery extends OmitType(ListQuery, ['loadId'] as const) {
   @Choice(FuelType) fuelType?: FuelType;
   @Jurisdiction(false) state?: string;

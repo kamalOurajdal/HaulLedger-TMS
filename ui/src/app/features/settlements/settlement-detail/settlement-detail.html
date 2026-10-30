@@ -16,6 +16,9 @@
     }
     @if (s.status === 'APPROVED') {
       <button pButton (click)="pay()">Mark paid</button>
+    }
+    @if (s) {
+      <app-lifecycle-menu resource="settlements" [record]="s" />
     }</app-page-header
   ><app-relationships
     [driver]="s.driverId"

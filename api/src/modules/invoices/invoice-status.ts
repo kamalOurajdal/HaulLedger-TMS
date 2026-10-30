@@ -57,6 +57,9 @@ export function invoiceReadRow(row: RecordRow) {
     ...row,
     status: effectiveInvoiceStatus(row.status, row.dueDate),
     paidAmount: paid,
-    balance: decimal(row.total).minus(paid),
+    balance:
+      row.status === InvoiceStatus.VOID
+        ? decimal(0)
+        : decimal(row.total).minus(paid),
   };
 }

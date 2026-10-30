@@ -98,9 +98,9 @@ export function featureService(
   const factories: Record<string, () => unknown> = {
     loads: () => Reflect.construct(LoadsService, [db, {}, {}, profits]),
     trips: () => Reflect.construct(TripsService, [db, {}, {}, {}, profits]),
-    trucks: () => Reflect.construct(TrucksService, [db, profits]),
-    trailers: () => Reflect.construct(TrailersService, [db, profits]),
-    drivers: () => Reflect.construct(DriversService, [db, profits, {}]),
+    trucks: () => Reflect.construct(TrucksService, [{}, db, profits]),
+    trailers: () => Reflect.construct(TrailersService, [{}, db, profits]),
+    drivers: () => Reflect.construct(DriversService, [{}, db, profits, {}]),
     customers: () => Reflect.construct(CustomerService, [db, profits]),
     vendors: () => Reflect.construct(VendorService, [db, profits]),
     expenses: () => Reflect.construct(ExpensesService, [db, {}, {}]),
@@ -164,4 +164,21 @@ export function featureSort(
 }
 export function featureColumnFilters(name: string, raw?: string) {
   return columnFilterWhere(columns[name as keyof typeof columns], raw);
+}
+
+// Included lifecycle relations for the existing read/sorting fixtures.
+export function featureRecord<T extends Record<string, unknown>>(
+  name: string,
+  values: T,
+) {
+  const include = options[name as keyof typeof options].include ?? {};
+  const relations: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(include)) {
+    if (key === '_count')
+      relations[key] = Object.fromEntries(
+        Object.keys(value.select).map((relation) => [relation, 0]),
+      );
+    else if (key.includes('_')) relations[key] = [];
+  }
+  return { startOdometer: null, endOdometer: null, ...relations, ...values };
 }

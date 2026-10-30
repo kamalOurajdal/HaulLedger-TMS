@@ -67,6 +67,7 @@ export const tripRow = <T extends ApiRecord>(t: T, financials: ApiRecord = {}) =
 };
 export const fuelRow = <T extends ApiRecord>(f: T) => ({
   ...f,
+  status: f['voidedAt'] ? 'VOID' : 'RECORDED',
   trip: recordLabel(f['trip']),
   truck: recordLabel(f['truck']),
   driver: recordLabel(f['driver']),
@@ -87,10 +88,11 @@ export const expenseRow = <T extends ApiRecord>(e: T) => ({
   truck: recordLabel(e['truck'] ?? e['trailer']),
   trip: recordLabel(e['trip']),
   receipt: e['document_expense']?.length ? 'Available' : 'Missing',
-  status: e['deletedAt'] ? 'ARCHIVED' : 'RECORDED',
+  status: e['voidedAt'] ? 'VOID' : 'RECORDED',
 });
 export const maintenanceRow = <T extends ApiRecord>(m: T) => ({
   ...m,
+  status: m['voidedAt'] ? 'VOID' : 'RECORDED',
   vendor: recordLabel(m['vendor']),
   expense: m['expenseId'] ? 'View expense' : '',
   equipment: recordLabel(m['truck'] ?? m['trailer']),

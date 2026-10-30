@@ -11,7 +11,7 @@ import type { PrismaService } from '../../database/prisma.service.js';
 import type { Actor } from '../auth/actor.js';
 import type { ProfitabilityService } from '../profitability/profitability.service.js';
 import { SettlementStatus } from '../settlements/settlements.enums.js';
-import { TripLoadStatus } from '../trips/trips.enums.js';
+import { TripLoadStatus, TripStatus } from '../trips/trips.enums.js';
 export async function fleetFinancials(
   db: PrismaService,
   profits: ProfitabilityService,
@@ -29,7 +29,7 @@ export async function fleetFinancials(
         : 'driverId';
   const ids = rows.map((r) => r.id);
   const trips = await db.trip.findMany({
-    where: { companyId: a.companyId, [field]: { in: ids } },
+    where: { deletedAt: null, companyId: a.companyId, [field]: { in: ids } },
     select: {
       id: true,
       truckId: true,
@@ -50,6 +50,7 @@ export async function fleetFinancials(
   );
   const diesel = await db.fuelTransaction.findMany({
     where: {
+      voidedAt: null,
       companyId: a.companyId,
       tripId: {
         in: summaries
@@ -58,12 +59,13 @@ export async function fleetFinancials(
       },
       fuelType: 'DIESEL',
       deletedAt: null,
-      expense: { deletedAt: null },
+      expense: { deletedAt: null, voidedAt: null },
     },
     select: { tripId: true, gallons: true },
   });
   const overhead = await db.expense.findMany({
     where: {
+      voidedAt: null,
       companyId: a.companyId,
       [field]: { in: ids },
       deletedAt: null,
@@ -96,7 +98,7 @@ export async function fleetFinancials(
     );
     const mpgMiles = fleetMiles(measured);
     const last = trips
-      .filter((t) => t[field] === row.id && t.status === 'COMPLETED')
+      .filter((t) => t[field] === row.id && t.status === TripStatus.COMPLETED)
       .sort(
         (a, b) => (b.endDate?.getTime() ?? 0) - (a.endDate?.getTime() ?? 0),
       )[0];
@@ -128,6 +130,7 @@ export async function fleetFinancials(
     const [settlements, tripCounts, loadCounts] = await Promise.all([
       db.driverSettlement.findMany({
         where: {
+          deletedAt: null,
           companyId: a.companyId,
           driverId: { in: ids },
           status: { not: SettlementStatus.VOID },
@@ -137,6 +140,7 @@ export async function fleetFinancials(
       db.trip.groupBy({
         by: ['driverId'],
         where: {
+          deletedAt: null,
           companyId: a.companyId,
           driverId: { in: ids },
           startDate: { gte: month },

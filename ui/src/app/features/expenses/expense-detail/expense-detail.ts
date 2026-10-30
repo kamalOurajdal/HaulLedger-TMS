@@ -6,7 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { combineLatest, firstValueFrom, switchMap, tap } from 'rxjs';
+import { combineLatest, switchMap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
 import { RelationshipStrip } from '../../../shared/components/relationship-strip';
@@ -36,7 +36,6 @@ import { ExpensesService } from '../expenses.service';
 })
 export class ExpenseDetail {
   readonly recordLabel = recordLabel;
-  private readonly commandDestroy = inject(DestroyRef);
   number = Number;
   data = inject(ExpensesService);
   private readonly destroyRef = inject(DestroyRef);
@@ -82,15 +81,4 @@ export class ExpenseDetail {
   );
   fuel = computed(() => this.readFuels().find((f) => f.expenseId === this.id()));
   maintenance = computed(() => this.readMaintenance().find((m) => m.expenseId === this.id()));
-  removeExpense() {
-    this.a.confirm('Delete this expense?', async () => {
-      await firstValueFrom(
-        this.data.deleteExpense(this.id()).pipe(
-          tap(() => this.refresh()),
-          takeUntilDestroyed(this.commandDestroy),
-        ),
-      );
-      this.a.notify('Expense deleted.');
-    });
-  }
 }

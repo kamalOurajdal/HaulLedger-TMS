@@ -1,3 +1,4 @@
+import { LifecycleDialog } from './core/layout/lifecycle-dialog';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Component, HostListener, inject, PLATFORM_ID, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
@@ -9,6 +10,7 @@ import { ActionDialog } from './core/layout/action-dialog';
 import { AppHeader } from './core/layout/header';
 import { AppSidebar } from './core/layout/sidebar';
 import { ActionsService } from './core/services/actions.service';
+import { LifecycleActionsService } from './core/services/lifecycle-actions.service';
 @Component({
   selector: 'app-root',
   imports: [
@@ -19,12 +21,14 @@ import { ActionsService } from './core/services/actions.service';
     AppSidebar,
     AppHeader,
     ActionDialog,
+    LifecycleDialog,
   ],
   templateUrl: './app.html',
 })
 export class App {
   auth = inject(AuthStore);
   actions = inject(ActionsService);
+  lifecycleActions = inject(LifecycleActionsService);
   collapsed = signal(false);
   dark = signal(false);
   mobileNav = false;

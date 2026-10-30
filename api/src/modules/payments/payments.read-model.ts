@@ -1,3 +1,4 @@
+import { paymentLifecycle } from './payments.lifecycle.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -15,6 +16,7 @@ import { invoiceInclude } from '../invoices/invoices.includes.js';
 import { PaymentStatus } from './payments.enums.js';
 
 const config: ReadConfig = {
+  statuses: Object.values(PaymentStatus),
   search: ['referenceNumber'],
   fields: ['customerId'],
   deleted: true,
@@ -34,11 +36,17 @@ export const columns: Record<string, FilterKind> = {
   method: { kind: 'enum', path: ['method'] },
   status: {
     kind: 'recordStatus',
+    field: 'reversedAt',
     active: PaymentStatus.COMPLETED,
     removed: PaymentStatus.REVERSED,
   },
 };
 export const paymentReadOptions: ReadOptions = {
+  lifecycle: paymentLifecycle,
+  map: (row) => ({
+    ...row,
+    status: row.reversedAt ? PaymentStatus.REVERSED : PaymentStatus.COMPLETED,
+  }),
   include: {
     customer: true,
     paymentAllocation_payment: {
@@ -52,7 +60,7 @@ export const paymentReadOptions: ReadOptions = {
     amount: field('amount'),
     method: field('method'),
     referenceNumber: field('referenceNumber'),
-    deletedAt: field('deletedAt'),
+    reversedAt: field('reversedAt'),
     invoices: text((r) =>
       (r.paymentAllocation_payment ?? [])
         .map((a: Row) => a.invoice?.invoiceNumber ?? '')
@@ -64,13 +72,18 @@ export const paymentReadOptions: ReadOptions = {
         .join(', '),
     ),
     status: text((r) =>
-      r.deletedAt ? PaymentStatus.REVERSED : PaymentStatus.COMPLETED,
+      r.reversedAt ? PaymentStatus.REVERSED : PaymentStatus.COMPLETED,
     ),
   },
   reports: {},
 };
 export function paymentWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
+  if (q.status) {
+    delete where.status;
+    where.reversedAt =
+      q.status === PaymentStatus.REVERSED ? { not: null } : null;
+  }
   if (q.invoiceId)
     where.paymentAllocation_payment = { some: { invoiceId: q.invoiceId } };
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);

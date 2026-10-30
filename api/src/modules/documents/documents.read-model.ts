@@ -1,4 +1,8 @@
 import {
+  documentLifecycle,
+  documentLifecycleInclude,
+} from './documents.lifecycle.js';
+import {
   columnFilterWhere,
   type FilterKind,
 } from '../../common/query/column-filters.js';
@@ -17,6 +21,7 @@ import { tripAssets } from '../trips/trips.includes.js';
 import { DocumentStatus } from './documents.enums.js';
 
 const config: ReadConfig = {
+  deleted: true,
   search: ['fileName'],
   fields: ['loadId', 'tripId'],
   statuses: Object.values(DocumentStatus),
@@ -32,7 +37,22 @@ export const columns: Record<string, FilterKind> = {
   status: { kind: 'enum', path: ['status'] },
 };
 export const documentReadOptions: ReadOptions = {
-  include: { load: { include: loadInclude }, trip: { include: tripAssets } },
+  lifecycle: documentLifecycle,
+  include: {
+    ...documentLifecycleInclude,
+    load: {
+      include: {
+        ...loadInclude,
+        _count: documentLifecycleInclude.load.select._count,
+      },
+    },
+    trip: {
+      include: {
+        ...tripAssets,
+        _count: documentLifecycleInclude.trip.select._count,
+      },
+    },
+  },
   sorts: {
     fileName: field('fileName'),
     type: field('type'),

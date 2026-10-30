@@ -9,14 +9,10 @@
     eyebrow="EXPENSE LEDGER"
   >
     <app-status [value]="e.status" />
-    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
-      pButton
-      severity="danger"
-      variant="text"
-      (click)="removeExpense()"
-    >
-      Delete
-    </button> </app-page-header
+    <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
+    @if (e) {
+      <app-lifecycle-menu resource="expenses" [record]="e" />
+    }</app-page-header
   ><app-relationships
     [trip]="e.tripId"
     [labels]="{

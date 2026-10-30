@@ -1,3 +1,4 @@
+import { ActionsService } from '../../../core/services/actions.service';
 import { CommonModule } from '@angular/common';
 import {
   Component,
@@ -90,6 +91,13 @@ export class PerDiemPanel {
   showSummary = input(false);
   changed = output<void>();
   store = inject(PerDiemsService);
+  private readonly lifecycleSaved = inject(ActionsService)
+    .saved.pipe(takeUntilDestroyed())
+    .subscribe(() => {
+      this.selected = [];
+      this.load();
+      this.changed.emit();
+    });
   private readonly queries = new Subject<Record<string, unknown>>();
   private readonly companyChanges = toObservable(this.auth.company);
   private readonly listState = toSignal(

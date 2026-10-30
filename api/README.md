@@ -37,23 +37,25 @@ Send `Authorization: Bearer <your local token>`, including through Swagger's **A
 
 `src/modules/` owns business capabilities. Controllers only handle HTTP input and delegate to application services. `common/domain/` contains pure Decimal calculations, odometer mileage, and commercial stop validation. `database/` owns Prisma lifecycle, serializable transactions with bounded retries, business-number sequences, audit writes, and reference validation. Schemas are split across files in `prisma/schema/` by domain.
 
-| Module                       | Responsibility                                                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Auth, companies, users       | Verified identity, tenant context, roles and tenant administration                                            |
-| Customers, vendors, fleet    | Commercial parties and independently managed trucks, trailers, drivers                                        |
-| Loads                        | Customer revenue and ordered commercial stop requirements                                                     |
-| Trips and dispatch           | Asset assignments, retained load assignment history, dates and odometers                              |
-| Expenses                     | Operating-cost ledger, categories, trip/asset associations, driver adjustments                                             |
-| Fuel, maintenance            | Operational detail with exactly one linked ledger expense                                                     |
-| Invoices, payments           | Multiple-load invoices, partial payments, payment allocations and reversal                                    |
-| Settlements, per diems       | Source-linked earnings, reimbursement, recovery, allowances and payment                                       |
-| Documents, inbox             | Metadata, extraction review, and confirmed fields; no binary database storage                                 |
-| Profitability, reports       | Trip/truck margins, customer revenue, and company operating results                                                        |
-| Integrations                 | Typed boundaries for routing, telematics, fuel cards, object storage, extraction, notification and accounting |
+| Module                    | Responsibility                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Auth, companies, users    | Verified identity, tenant context, roles and tenant administration                                            |
+| Customers, vendors, fleet | Commercial parties and independently managed trucks, trailers, drivers                                        |
+| Loads                     | Customer revenue and ordered commercial stop requirements                                                     |
+| Trips and dispatch        | Asset assignments, retained load assignment history, dates and odometers                                      |
+| Expenses                  | Operating-cost ledger, categories, trip/asset associations, driver adjustments                                |
+| Fuel, maintenance         | Operational detail with exactly one linked ledger expense                                                     |
+| Invoices, payments        | Multiple-load invoices, partial payments, payment allocations and reversal                                    |
+| Settlements, per diems    | Source-linked earnings, reimbursement, recovery, allowances and payment                                       |
+| Documents, inbox          | Metadata, extraction review, and confirmed fields; no binary database storage                                 |
+| Profitability, reports    | Trip/truck margins, customer revenue, and company operating results                                           |
+| Integrations              | Typed boundaries for routing, telematics, fuel cards, object storage, extraction, notification and accounting |
 
 Feature controllers own their read and write endpoints. Use `/loads`, and `/loads/stats` (and the equivalent routes for other features); dashboard and global search are `/dashboard` and `/search`. The former `/workspace/*` routes have been removed. Lists include `data`, `meta`, and optional `financials`; feature details include `data` and `financials`. Per-diem endpoints retain their review summaries and direct detail response.
 
 Each feature keeps its filters, sort columns, relation selections, and enum exports in its folder. Database enum values come from Prisma through `*.enums.ts`; feature-only choices use TypeScript enums there. Shared query helpers in `common/query` handle pagination and filter/sort mechanics without choosing a model or exposing generic resource endpoints.
+
+Use feature status enums in DTOs, queries, transitions, and lifecycle policies instead of string literals. Application errors and lifecycle blockers use the shared `ErrorCode` enum in `common/domain/error-code.ts`; `DomainError`, `invariant`, and dependency helpers enforce it. Prisma error identifiers are kept separately in `database/prisma-error-code.ts`. These enums preserve the existing API string values.
 
 A **Load** owns customer freight, rate, and commercial `LoadStop` pickup/delivery requirements. A **Trip** owns truck, driver, optional trailer, dates, odometers, expenses, and its financial result. `TripLoad` retains assignment history and permits zero or more assigned loads. Partial unique indexes prevent conflicting active assignments.
 
@@ -117,29 +119,30 @@ All paths below are relative to `/api/v1`. See Swagger for DTO fields and enums.
 - Lists accept `page`, `pageSize` (max 100), `sortBy` (`createdAt`/`updatedAt`) and `sortOrder`. Domain query DTOs add relevant status, party, asset, trip, date and search filters.
 - A list returns `{ data: [...], meta: { page, pageSize, total, totalPages } }`.
 - PATCH preserves omitted fields and rejects explicit nulls. Use workflow endpoints for lifecycle transitions.
-- Errors return `{ statusCode, code, message, requestId }`. `message` can be a validation-message array. `x-request-id` is included on responses.
+- Errors return `{ statusCode, code, message, requestId, reasons? }`. Lifecycle dependency reasons include a code, message, and optional related-record link. `message` can be a validation-message array. `x-request-id` is included on responses.
 
 Key workflow routes:
 
-| Action                                          | Route                                                                                      |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Create/edit/archive commercial load             | `POST /loads`, `PATCH/DELETE /loads/:id`                                                   |
-| Dispatch to an existing or new trip             | `POST /loads/:id/dispatch` with `{ tripId }` or `{ newTrip: {...} }`                       |
-| Reassign/remove before execution                | `POST /loads/:id/reassign`, `DELETE /loads/:id/dispatch`                                   |
-| Create/update planned trip        | `POST /trips`, `PATCH /trips/:id`                                                          |
-| Start trip | `POST /trips/:id/start` with optional `startDate`, `startOdometer` |
-| Complete trip | `POST /trips/:id/complete` with required `endDate`, `endOdometer` |
-| Correct recorded odometers | `PATCH /trips/:id/odometers` with `startOdometer` and completed-trip `endOdometer` |
-| Add/remove trip load                            | `POST /trips/:id/loads`, `DELETE /trips/:id/loads/:loadId`                                 |
-| Confirm one delivery while trip continues       | `POST /trips/:id/loads/:loadId/deliver`                                                    |
-| Record linked operational cost                  | `POST /fuel`, `POST /maintenance` (`partsOnly` creates only an expense)                    |
-| Issue or void draft/issued invoice              | `POST /invoices/:id/send`, `POST /invoices/:id/void`                                       |
-| Receive money                                   | `POST /payments` or `POST /invoices/:id/payments`                                          |
-| Reverse payment while retaining allocations     | `DELETE /payments/:id`                                                                     |
-| Draft/approve/pay/void settlement               | `POST /settlements`, `POST /settlements/:id/approve`, `/pay`, `/void`                      |
-| Calculate profitability                         | `GET /profitability/overview`, `/trips/:id`, `/trucks/:id`, `/customers/:id` |
+| Action                                      | Route                                                                              |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Create/edit/safely delete commercial load   | `POST /loads`, `PATCH/DELETE /loads/:id`                                           |
+| Dispatch to an existing or new trip         | `POST /loads/:id/dispatch` with `{ tripId }` or `{ newTrip: {...} }`               |
+| Reassign/remove before execution            | `POST /loads/:id/reassign`, `DELETE /loads/:id/dispatch`                           |
+| Create/update planned trip                  | `POST /trips`, `PATCH /trips/:id`                                                  |
+| Start trip                                  | `POST /trips/:id/start` with optional `startDate`, `startOdometer`                 |
+| Complete trip                               | `POST /trips/:id/complete` with required `endDate`, `endOdometer`                  |
+| Correct recorded odometers                  | `PATCH /trips/:id/odometers` with `startOdometer` and completed-trip `endOdometer` |
+| Add/remove trip load                        | `POST /trips/:id/loads`, `DELETE /trips/:id/loads/:loadId`                         |
+| Confirm one delivery while trip continues   | `POST /trips/:id/loads/:loadId/deliver`                                            |
+| Record linked operational cost              | `POST /fuel`, `POST /maintenance` (`partsOnly` creates only an expense)            |
+| Cancel load/trip with a reason              | `POST /loads/:id/cancel`, `POST /trips/:id/cancel`                                 |
+| Issue draft or void issued invoice          | `POST /invoices/:id/send`, `POST /invoices/:id/void` with a reason                 |
+| Receive money                               | `POST /payments` or `POST /invoices/:id/payments`                                  |
+| Reverse payment while retaining allocations | `POST /payments/:id/reverse` with a reason                                         |
+| Draft/approve/pay/void settlement           | `POST /settlements`, `POST /settlements/:id/approve`, `/pay`, `/void`              |
+| Calculate profitability                     | `GET /profitability/overview`, `/trips/:id`, `/trucks/:id`, `/customers/:id`       |
 
-Customer/vendor/asset deletion disables the record. Invoice deletion voids and archives only when no live payment remains. Paid settlements cannot be voided. Per-diem edits are locked once reserved or paid. Document deletion archives metadata and does not delete an object from storage.
+Deletion soft-deletes only eligible unused records. Deactivation, cancellation, archival, voiding, and reversal use separate audited workflows. Issued invoices cannot be deleted; payments can only be reversed internally. Paid settlements cannot be voided. Per-diem edits are locked once reserved or paid. Document deletion retains stored files. See the [record lifecycle policy and deployment notes](docs/record-lifecycle.md).
 
 ## Migrations, testing, and production build
 

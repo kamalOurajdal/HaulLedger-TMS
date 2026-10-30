@@ -72,6 +72,7 @@
     </div>
   }
   <app-data-table
+    resource="trips"
     [sort]="sort()"
     (sortChange)="sort.set($event)"
     [loading]="loading()"

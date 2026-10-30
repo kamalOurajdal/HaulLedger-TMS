@@ -1,4 +1,7 @@
 model Document {
+  deletedAt       DateTime?
+  deletedByUserId String?
+
   id                 String         @id @default(uuid()) @db.Uuid
   companyId          String         @db.Uuid
   company            Company        @relation(fields: [companyId], references: [id], onDelete: Restrict)
@@ -21,9 +24,17 @@ model Document {
   @@unique([companyId, id])
   @@unique([companyId, storageKey])
   @@index([companyId, createdAt])
+  @@index([companyId, deletedAt])
 }
 
 model InboxItem {
+  archivedAt          DateTime?
+  archivedByUserId    String?
+  processedEntityType String?
+  processedEntityId   String?
+  deletedAt           DateTime?
+  deletedByUserId     String?
+
   id                         String             @id @default(uuid()) @db.Uuid
   companyId                  String             @db.Uuid
   company                    Company            @relation(fields: [companyId], references: [id], onDelete: Restrict)
@@ -40,6 +51,7 @@ model InboxItem {
   @@unique([companyId, id])
   @@index([companyId, createdAt])
   @@index([companyId, status])
+  @@index([companyId, deletedAt])
 }
 
 model ExtractionResult {

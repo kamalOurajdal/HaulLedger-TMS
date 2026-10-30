@@ -1,6 +1,7 @@
+import type { LifecycleRecord } from '../../domain/models/lifecycle';
 import type { Expense } from '../expenses/expenses.models';
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface ExpenseCategory {
+export interface ExpenseCategory extends LifecycleRecord {
   id: string;
   companyId: string;
   name: string;

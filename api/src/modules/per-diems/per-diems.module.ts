@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Inject,
   Module,
@@ -77,6 +78,12 @@ class PerDiemsController {
   }
   @Post() create(@CurrentUser() a: Actor, @Body() d: CreatePerDiemDto) {
     return this.service.create(a, d);
+  }
+  @Delete(':id') remove(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.remove(a, id);
   }
   @Patch(':id') update(
     @CurrentUser() a: Actor,

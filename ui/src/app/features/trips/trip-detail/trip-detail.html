@@ -21,9 +21,6 @@
       <button pButton variant="outlined" (click)="a.open('Assign Existing Load', trip.id)">
         Add Load
       </button>
-      @if (!assignments().length) {
-        <button pButton severity="secondary" variant="text" (click)="cancel()">Cancel Trip</button>
-      }
     }
     <button
       pButton
@@ -53,8 +50,11 @@
       "
     >
       Add Fuel
-    </button></app-page-header
-  >
+    </button>
+    @if (trip) {
+      <app-lifecycle-menu resource="trips" [record]="trip" />
+    }
+  </app-page-header>
   <app-relationships
     [truck]="trip.truckId"
     [labels]="{

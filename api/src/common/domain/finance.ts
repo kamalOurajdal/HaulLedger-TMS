@@ -1,3 +1,4 @@
+import { ErrorCode } from './error-code.js';
 import { PayMethod } from '../../modules/fleet/fleet.enums.js';
 import { SettlementLineType } from '../../modules/settlements/settlements.enums.js';
 
@@ -9,7 +10,7 @@ export function settlementTotals(
   for (const line of lines)
     invariant(
       decimal(line.amount).gte(0),
-      'VALIDATION_ERROR',
+      ErrorCode.VALIDATION_ERROR,
       'Settlement line amounts cannot be negative.',
       422,
     );
@@ -68,7 +69,7 @@ export function validatePaymentAllocation(
   positive(amount);
   invariant(
     new Set(allocations.map((a) => a.invoiceId)).size === allocations.length,
-    'INVALID_ALLOCATION',
+    ErrorCode.INVALID_ALLOCATION,
     'An invoice can appear only once per payment.',
     422,
   );
@@ -76,13 +77,13 @@ export function validatePaymentAllocation(
     positive(allocation.amount);
     invariant(
       decimal(allocation.amount).lte(allocation.balance),
-      'OVERPAYMENT',
+      ErrorCode.OVERPAYMENT,
       'Payment allocation exceeds the invoice balance.',
     );
   }
   invariant(
     sum(allocations.map((a) => a.amount)).lte(amount),
-    'INVALID_ALLOCATION',
+    ErrorCode.INVALID_ALLOCATION,
     'Allocations exceed the payment amount.',
     422,
   );

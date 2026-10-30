@@ -1,3 +1,4 @@
+import type { LifecycleRecord } from '../../domain/models/lifecycle';
 import type { DriverExpenseAdjustment, Expense } from '../expenses/expenses.models';
 import type { FuelTransaction } from '../fuel/fuel.models';
 import type { DriverPerDiemConfig, PerDiemEntry } from '../per-diems/per-diems.models';
@@ -14,7 +15,7 @@ export type SalaryPeriod = 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'YEARLY';
 export type ExpirationStatus = 'VALID' | 'EXPIRING_SOON' | 'EXPIRED' | 'MISSING';
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface Driver {
+export interface Driver extends LifecycleRecord {
   perDiemConfig?: DriverPerDiemConfig | null;
   id: string;
   companyId: string;

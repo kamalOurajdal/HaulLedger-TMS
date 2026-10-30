@@ -1,3 +1,4 @@
+import { ErrorCode } from './error-code.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { invariant } from './domain-error.js';
 export type DecimalValue = Prisma.Decimal | string | number;
@@ -13,7 +14,7 @@ export function positive(value: DecimalValue, label = 'Amount') {
   const amount = decimal(value);
   invariant(
     amount.isFinite() && amount.gt(0),
-    'VALIDATION_ERROR',
+    ErrorCode.VALIDATION_ERROR,
     `${label} must be positive.`,
     422,
   );
@@ -23,7 +24,7 @@ export function percentOf(value: DecimalValue, percent: DecimalValue) {
   const rate = decimal(percent);
   invariant(
     rate.isFinite() && rate.gte(0) && rate.lte(100),
-    'VALIDATION_ERROR',
+    ErrorCode.VALIDATION_ERROR,
     'Percentage must be between 0 and 100.',
     422,
   );
@@ -36,7 +37,7 @@ export function splitMoney(
 ): Prisma.Decimal[] {
   invariant(
     decimal(total).gte(0) && weights.every((w) => decimal(w).gte(0)),
-    'VALIDATION_ERROR',
+    ErrorCode.VALIDATION_ERROR,
     'Allocation weights and amount cannot be negative.',
     422,
   );

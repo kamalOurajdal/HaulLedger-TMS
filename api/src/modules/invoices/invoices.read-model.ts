@@ -1,4 +1,8 @@
 import {
+  invoiceLifecycle,
+  invoiceLifecycleInclude,
+} from './invoices.lifecycle.js';
+import {
   columnFilterWhere,
   type FilterKind,
 } from '../../common/query/column-filters.js';
@@ -32,7 +36,8 @@ export const columns: Record<string, FilterKind> = {
   status: { kind: 'enum', path: ['status'] },
 };
 export const invoiceReadOptions: ReadOptions = {
-  include: invoiceInclude,
+  include: { ...invoiceInclude, ...invoiceLifecycleInclude },
+  lifecycle: invoiceLifecycle,
   sorts: {
     invoiceNumber: field('invoiceNumber'),
     customer: field('customer.name'),

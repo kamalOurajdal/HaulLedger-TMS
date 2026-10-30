@@ -1,3 +1,4 @@
+import { ErrorCode } from '../../common/domain/error-code.js';
 import {
   Body,
   Controller,
@@ -69,7 +70,7 @@ class UsersService {
   create(a: Actor, d: CreateUserDto) {
     invariant(
       a.role === Role.OWNER || d.role !== Role.OWNER,
-      'FORBIDDEN',
+      ErrorCode.FORBIDDEN,
       'Only an owner can create another owner.',
       403,
     );
@@ -87,7 +88,7 @@ class UsersService {
       invariant(
         a.role === Role.OWNER ||
           (old.role !== Role.OWNER && d.role !== Role.OWNER),
-        'FORBIDDEN',
+        ErrorCode.FORBIDDEN,
         'Only owners may change an owner.',
         403,
       );
@@ -100,7 +101,7 @@ class UsersService {
           (await tx.user.count({
             where: { companyId: a.companyId, role: Role.OWNER, active: true },
           })) > 1,
-          'LAST_OWNER',
+          ErrorCode.LAST_OWNER,
           'A company must retain an active owner.',
         );
       const email = d.email?.trim().toLowerCase();
@@ -112,7 +113,7 @@ class UsersService {
               email: { equals: email, mode: 'insensitive' },
             },
           })),
-          'EMAIL_EXISTS',
+          ErrorCode.EMAIL_EXISTS,
           'This email is already registered.',
           409,
         );

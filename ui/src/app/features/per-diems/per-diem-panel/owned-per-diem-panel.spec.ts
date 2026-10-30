@@ -2,7 +2,8 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
+import { ActionsService } from '../../../core/services/actions.service';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ApiClient } from '../../../data-access/http/api-client';
 import { PerDiemPanel } from './per-diem-panel';
@@ -13,6 +14,7 @@ it('renders supplied driver tab rows and emits filters without issuing an indepe
       provideRouter([]),
       providePrimeNG({ unstyled: true }),
       { provide: ApiClient, useValue: api },
+      { provide: ActionsService, useValue: { saved: new Subject<void>() } },
       {
         provide: AuthStore,
         useValue: { company: signal({ id: 'company' }), user: signal({ role: 'OWNER' }) },

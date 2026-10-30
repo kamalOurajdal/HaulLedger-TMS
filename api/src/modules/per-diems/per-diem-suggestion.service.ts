@@ -1,3 +1,7 @@
+import {
+  perDiemLifecycle,
+  perDiemLifecycleInclude,
+} from './per-diems.lifecycle.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found } from '../../common/domain/domain-error.js';
 import { sum } from '../../common/domain/money.js';
@@ -42,7 +46,7 @@ export class PerDiemSuggestionService {
   ) {
     const trip = found(
       await tx.trip.findFirst({
-        where: { companyId: a.companyId, id: tripId },
+        where: { companyId: a.companyId, id: tripId, deletedAt: null },
       }),
       'Trip',
     );
@@ -99,6 +103,7 @@ export class PerDiemSuggestionService {
       companyId: a.companyId,
       tripId,
       settlementId: null,
+      deletedAt: null,
       settlementLineItem_perDiem: { none: {} },
       policySource: { not: PerDiemPolicySource.MANUAL },
       status: {
@@ -129,7 +134,7 @@ export class PerDiemSuggestionService {
   async summary(a: Actor, tripId: string) {
     const trip = found(
       await this.db.trip.findFirst({
-        where: { companyId: a.companyId, id: tripId },
+        where: { companyId: a.companyId, id: tripId, deletedAt: null },
         include: { driver: true },
       }),
       'Trip',
@@ -137,12 +142,12 @@ export class PerDiemSuggestionService {
     const [policy, entries] = await Promise.all([
       this.policies.resolveEffectivePolicy(a.companyId, trip.driverId),
       this.db.perDiemEntry.findMany({
-        where: { companyId: a.companyId, tripId },
+        where: { companyId: a.companyId, tripId, deletedAt: null },
         orderBy: { date: 'asc' },
         include: {
           driver: { select: { id: true, firstName: true, lastName: true } },
           trip: { select: { id: true, tripNumber: true } },
-          settlement: { select: { id: true, settlementNumber: true } },
+          ...perDiemLifecycleInclude,
         },
       }),
     ]);
@@ -165,7 +170,10 @@ export class PerDiemSuggestionService {
       timezone: policy.timezone,
       enabled: policy.enabled,
       reason,
-      entries,
+      entries: entries.map((row) => ({
+        ...row,
+        lifecycle: perDiemLifecycle(row),
+      })),
       suggestedDays: suggested.length,
       suggestedTotal: sum(suggested.map((entry) => entry.amount)),
     };

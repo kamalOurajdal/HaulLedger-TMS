@@ -40,6 +40,8 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
       Object.assign(new Error(message), {
         status: error.status,
         fields: error.error?.details,
+        code: error.error?.code,
+        reasons: error.error?.reasons,
         requestId: error.headers?.get('x-request-id'),
       }),
     );

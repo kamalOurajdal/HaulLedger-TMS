@@ -32,10 +32,11 @@
         (onClick)="a.open('Add Expense', e.id)"
       />
     }
-    <button pButton type="button" (click)="a.open('Edit Customer', e.id)">
-      Edit Customer
-    </button></app-page-header
-  >
+    <button pButton type="button" (click)="a.open('Edit Customer', e.id)">Edit Customer</button>
+    @if (e) {
+      <app-lifecycle-menu resource="customers" [record]="e" />
+    }
+  </app-page-header>
   <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
     @if (kind === 'vendors') {
       <app-stat

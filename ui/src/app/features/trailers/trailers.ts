@@ -57,7 +57,11 @@ export class Trailers {
   private readonly filtersQuery = computed(() => ({
     ...{
       search: this.query(),
-      status: this.status()?.toUpperCase().replaceAll(' ', '_'),
+      status:
+        this.status() === 'ACTIVE_FLEET'
+          ? undefined
+          : this.status()?.toUpperCase().replaceAll(' ', '_'),
+      purpose: this.status() === 'ACTIVE_FLEET' ? 'active' : undefined,
     },
     columnFilters: this.columnFilter(),
   }));
@@ -99,8 +103,8 @@ export class Trailers {
 
   a = inject(ActionsService);
   query = signal('');
-  status = signal('');
-  statuses = [...ASSET_STATUSES];
+  status = signal('ACTIVE_FLEET');
+  statuses = [{ label: 'Active fleet', value: 'ACTIVE_FLEET' }, ...ASSET_STATUSES];
   cards = computed(() =>
     this.readTrailers().map((trailer) => {
       const trip = trailer.trip_trailer?.find((candidate) =>

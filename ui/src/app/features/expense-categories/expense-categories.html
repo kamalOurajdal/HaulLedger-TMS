@@ -58,15 +58,7 @@
           ></button
           ><button pButton variant="text" size="small" (click)="edit(row.category)">Edit</button>
           @if (row.category.id !== 'CAT-ROOT') {
-            <button
-              pButton
-              variant="text"
-              severity="secondary"
-              size="small"
-              (click)="toggle(row.category)"
-            >
-              {{ row.category.active ? 'Disable' : 'Enable' }}
-            </button>
+            <app-lifecycle-menu resource="expense-categories" [record]="row.category" />
           }
         </div>
       </div>

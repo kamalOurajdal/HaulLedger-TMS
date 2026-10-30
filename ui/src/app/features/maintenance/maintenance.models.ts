@@ -1,3 +1,4 @@
+import type { LifecycleRecord } from '../../domain/models/lifecycle';
 import type { Expense } from '../expenses/expenses.models';
 import type { Trailer } from '../trailers/trailers.models';
 import type { Truck } from '../trucks/trucks.models';
@@ -21,7 +22,7 @@ export interface MaintenanceSchedule {
 }
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface MaintenanceRecord {
+export interface MaintenanceRecord extends LifecycleRecord {
   id: string;
   companyId: string;
   serviceType: string;
@@ -32,7 +33,7 @@ export interface MaintenanceRecord {
   nextDueMiles?: string | null;
   nextDueDate?: string | null;
   deletedAt?: string | null;
-  deletedBy?: string | null;
+  deletedByUserId?: string | null;
   truckId?: string | null;
   truck?: Truck | null;
   trailerId?: string | null;
@@ -49,6 +50,7 @@ export type Maintenance = MaintenanceRecord;
 
 /** Request body accepted by the maintenance API. */
 export interface CreateMaintenanceInput {
+  sourceInboxId?: string;
   vendorId?: string | null;
   truckId?: string | null;
   trailerId?: string | null;

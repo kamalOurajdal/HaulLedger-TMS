@@ -19,7 +19,6 @@ import {
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import type { Actor } from '../auth/actor.js';
 import { CreateDocumentDto, UpdateDocumentDto } from './documents.dto.js';
-import { DocumentStatus } from './documents.enums.js';
 import { DocumentsService } from './documents.service.js';
 
 @ApiTags('documents')
@@ -42,6 +41,12 @@ class DocumentsController {
   @Post() create(@CurrentUser() a: Actor, @Body() d: CreateDocumentDto) {
     return this.service.create(a, d);
   }
+  @Delete(':id') remove(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.remove(a, id);
+  }
   @Patch(':id') update(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -49,11 +54,11 @@ class DocumentsController {
   ) {
     return this.service.update(a, id, d);
   }
-  @Delete(':id') archive(
+  @Post(':id/archive') archive(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.update(a, id, { status: DocumentStatus.ARCHIVED });
+    return this.service.archive(a, id);
   }
 }
 @Module({

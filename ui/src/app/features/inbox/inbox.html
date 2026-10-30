@@ -14,6 +14,14 @@
     <i class="pi pi-upload" aria-hidden="true"></i>
     Upload document
   </button>
+  <button
+    pButton
+    severity="secondary"
+    variant="outlined"
+    (click)="showArchived.set(!showArchived())"
+  >
+    {{ showArchived() ? 'Show inbox' : 'Show archived' }}
+  </button>
 </app-page-header>
 @if (loading()) {
   <app-loading-skeleton layout="inbox" label="Loading inbox…" />
@@ -168,7 +176,11 @@
                   <dd>
                     {{ field.extractedValue }}
                     <app-status [value]="field.confirmed ? 'Confirmed' : 'AI suggested'" />
-                    @if (!field.confirmed) {
+                    @if (
+                      !field.confirmed &&
+                      !selectedItem.archivedAt &&
+                      ['NEW', 'NEEDS_REVIEW'].includes(selectedItem.status)
+                    ) {
                       <button
                         pButton
                         size="small"
@@ -195,7 +207,10 @@
                 pButton
                 type="button"
                 [attr.aria-label]="isOffer() ? 'Create load' : 'Confirm & match'"
-                [disabled]="selectedItem.status === 'PROCESSED'"
+                [disabled]="
+                  !!selectedItem.archivedAt ||
+                  !['NEW', 'NEEDS_REVIEW'].includes(selectedItem.status)
+                "
                 (click)="process()"
               >
                 <i aria-hidden="true" [class]="isOffer() ? 'pi pi-plus' : 'pi pi-check'"></i>
@@ -207,20 +222,26 @@
                 severity="secondary"
                 variant="outlined"
                 [attr.aria-label]="isOffer() ? 'Edit extracted data' : 'Edit / change load'"
+                [disabled]="
+                  !!selectedItem.archivedAt ||
+                  !['NEW', 'NEEDS_REVIEW'].includes(selectedItem.status)
+                "
                 (click)="edit()"
               >
                 {{ isOffer() ? 'Edit extracted data' : 'Edit / change load' }}
               </button>
-              <button
-                pButton
-                type="button"
-                severity="secondary"
-                variant="text"
-                aria-label="Ignore"
-                (click)="ignore()"
-              >
-                Ignore
-              </button>
+              <app-lifecycle-menu resource="inbox" [record]="selectedItem" />
+              @if (selectedItem.processedEntityId) {
+                <a
+                  [routerLink]="[
+                    '/',
+                    selectedItem.processedEntityType === 'Load' ? 'loads' : 'expenses',
+                    selectedItem.processedEntityId,
+                  ]"
+                  class="underline"
+                  >View created record</a
+                >
+              }
             </div>
           </div>
         }

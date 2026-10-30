@@ -44,6 +44,7 @@
   </div>
   <app-remote-page-state [error]="scheduleState()?.error || ''" (retry)="refresh()" />
   <app-data-table
+    resource="maintenance"
     [loading]="scheduleState()?.loading ?? true"
     [rows]="schedule()"
     [serverSorted]="true"

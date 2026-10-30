@@ -1,4 +1,11 @@
 model DriverSettlement {
+  deletedAt        DateTime?
+  deletedByUserId  String?
+  voidedAt         DateTime?
+  voidedByUserId   String?
+  voidReason       String?
+  statusBeforeVoid String?
+
   id                            String               @id @default(uuid()) @db.Uuid
   companyId                     String               @db.Uuid
   company                       Company              @relation(fields: [companyId], references: [id], onDelete: Restrict)
@@ -24,9 +31,13 @@ model DriverSettlement {
   @@unique([companyId, settlementNumber])
   @@index([companyId, createdAt])
   @@index([companyId, driverId, periodStart])
+  @@index([companyId, deletedAt])
 }
 
 model PerDiemEntry {
+  deletedAt       DateTime?
+  deletedByUserId String?
+
   id                         String               @id @default(uuid()) @db.Uuid
   companyId                  String               @db.Uuid
   company                    Company              @relation(fields: [companyId], references: [id], onDelete: Restrict)
@@ -62,6 +73,7 @@ model PerDiemEntry {
   @@index([companyId, tripId])
   @@index([companyId, settlementId])
   @@index([companyId, createdAt])
+  @@index([companyId, deletedAt])
 }
 
 model SettlementLineItem {

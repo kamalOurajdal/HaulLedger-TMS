@@ -50,8 +50,12 @@ export class Inbox {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
+  readonly showArchived = signal(false);
   readonly columnFilter = signal('');
-  private readonly filtersQuery = computed(() => ({ ...{}, columnFilters: this.columnFilter() }));
+  private readonly filtersQuery = computed(() => ({
+    purpose: this.showArchived() ? 'archived' : undefined,
+    columnFilters: this.columnFilter(),
+  }));
   private readonly filters$ = toObservable(this.filtersQuery).pipe(
     debounceTime(350),
     distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
@@ -80,8 +84,6 @@ export class Inbox {
   a = inject(ActionsService);
   category = signal('All');
   selected = signal(this.readInbox()[0]?.id ?? '');
-  processing = signal(false);
-  private timer: ReturnType<typeof setTimeout> | undefined;
   categories = [
     { name: 'All', icon: 'pi-inbox' },
     { name: 'Load Offers', icon: 'pi-box' },
@@ -122,7 +124,13 @@ export class Inbox {
 
   async edit() {
     const item = this.item();
-    if (!item) return;
+    if (
+      !item ||
+      item.archivedAt ||
+      item.processedEntityId ||
+      !['NEW', 'NEEDS_REVIEW'].includes(item.status)
+    )
+      return;
     if (item.extractionResult_inboxItem?.some((f) => !f.confirmed)) {
       this.a.notify('Review and confirm each extracted field first.', 'Review required', 'warn');
       return;
@@ -135,18 +143,14 @@ export class Inbox {
           : item.document?.type === 'MAINTENANCE_INVOICE'
             ? 'Add Maintenance'
             : 'Upload Document',
-    );
-    this.a.values = Object.fromEntries(
-      (item.extractionResult_inboxItem || []).map((f) => [f.field, f.extractedValue]),
-    );
-    const id = item.id;
-    this.a.afterSave = async () =>
-      await firstValueFrom(
-        this.data.setInboxStatus(id, 'PROCESSED').pipe(
-          tap(() => this.refresh()),
-          takeUntilDestroyed(this.commandDestroy),
+      '',
+      {
+        ...Object.fromEntries(
+          (item.extractionResult_inboxItem || []).map((f) => [f.field, f.extractedValue]),
         ),
-      );
+        sourceInboxId: item.id,
+      },
+    );
   }
   async confirmField(id: string, field: string) {
     const extraction = this.readInbox()
@@ -166,17 +170,5 @@ export class Inbox {
   }
   process() {
     if (this.item()?.status !== 'PROCESSED') this.edit();
-  }
-  ignore() {
-    this.a.confirm('Dismiss this inbox item?', async () => {
-      await firstValueFrom(
-        this.data.removeInbox(this.selected()).pipe(
-          tap(() => this.refresh()),
-          takeUntilDestroyed(this.commandDestroy),
-        ),
-      );
-      this.selected.set(this.filtered()[0]?.id || '');
-      this.a.notify('Item removed from inbox.');
-    });
   }
 }

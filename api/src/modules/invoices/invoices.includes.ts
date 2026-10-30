@@ -4,7 +4,7 @@ export const invoiceInclude = {
   customer: true,
   invoiceLineItem_invoice: { include: { load: { include: loadInclude } } },
   paymentAllocation_invoice: {
-    where: { payment: { deletedAt: null } },
+    where: { payment: { deletedAt: null, reversedAt: null } },
     include: { payment: true },
   },
 } satisfies Prisma.InvoiceInclude;

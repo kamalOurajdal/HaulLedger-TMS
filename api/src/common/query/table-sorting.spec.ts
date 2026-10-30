@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   featureService,
+  featureRecord,
   featureSort,
 } from '../../../test/feature-read-fixtures.js';
 import type { Actor } from '../../modules/auth/actor.js';
@@ -59,10 +60,12 @@ describe('feature sorting', () => {
   });
 
   it('sorts numeric amounts across multiple pages, preserves filters, and breaks ties by id', async () => {
-    const records = Array.from({ length: 25 }, (_, index) => ({
-      id: String(index).padStart(2, '0'),
-      amount: String((index % 5) * 100),
-    }));
+    const records = Array.from({ length: 25 }, (_, index) =>
+      featureRecord('expenses', {
+        id: String(index).padStart(2, '0'),
+        amount: String((index % 5) * 100),
+      }),
+    );
     const expense = {
       findMany: vi.fn(async (args) => {
         expect(args.where).toMatchObject({
@@ -216,9 +219,9 @@ describe('feature sorting', () => {
       findMany: vi
         .fn()
         .mockResolvedValue([
-          { id: 'first' },
-          { id: 'second' },
-          { id: 'third' },
+          featureRecord('trips', { id: 'first' }),
+          featureRecord('trips', { id: 'second' }),
+          featureRecord('trips', { id: 'third' }),
         ]),
     };
     const service = createService('trips', { trip });

@@ -90,6 +90,7 @@
             class="inline-flex flex-nowrap items-center gap-2 shrink-0 [&_app-status]:inline-flex"
           >
             <app-status [value]="t.status" />
+            <app-lifecycle-menu resource="trailers" [record]="t" />
             <button
               pButton
               type="button"

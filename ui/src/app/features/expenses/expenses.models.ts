@@ -1,3 +1,4 @@
+import type { LifecycleRecord } from '../../domain/models/lifecycle';
 import type { DocumentRecord } from '../documents/documents.models';
 import type { Driver } from '../drivers/drivers.models';
 import type { ExpenseCategory } from '../expense-categories/expense-categories.models';
@@ -30,7 +31,7 @@ export interface DriverExpenseAdjustment {
 }
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface Expense {
+export interface Expense extends LifecycleRecord {
   id: string;
   companyId: string;
   date: string;
@@ -38,7 +39,7 @@ export interface Expense {
   description?: string | null;
   paidBy: 'COMPANY' | 'DRIVER' | 'OTHER';
   deletedAt?: string | null;
-  deletedBy?: string | null;
+  deletedByUserId?: string | null;
   categoryId: string;
   category?: ExpenseCategory;
   vendorId?: string | null;
@@ -69,6 +70,7 @@ export interface ExpenseView extends Omit<Expense, 'category' | 'vendor' | 'truc
 
 /** Request body accepted by the expenses API. */
 export interface CreateExpenseInput {
+  sourceInboxId?: string;
   categoryId: string;
   vendorId?: string | null;
   truckId?: string | null;

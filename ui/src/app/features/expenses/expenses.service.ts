@@ -29,7 +29,4 @@ export class ExpensesService {
   addExpense(input: CreateExpenseInput) {
     return this.create(input);
   }
-  deleteExpense(id: string) {
-    return this.api.delete<Expense>('expenses/' + id);
-  }
 }

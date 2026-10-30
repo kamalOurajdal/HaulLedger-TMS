@@ -1,3 +1,5 @@
+import { ErrorCode } from '../domain/error-code.js';
+import { PrismaErrorCode } from '../../database/prisma-error-code.js';
 import {
   Catch,
   ExceptionFilter,
@@ -15,7 +17,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const response = host.switchToHttp().getResponse<Response>();
     const request = host.switchToHttp().getRequest<Request>();
     let statusCode = 500;
-    let code = 'INTERNAL_ERROR';
+    let code = ErrorCode.INTERNAL_ERROR;
     let message: string | string[] = 'An unexpected error occurred.';
     if (error instanceof DomainError) {
       statusCode = error.status;
@@ -26,14 +28,14 @@ export class ApiExceptionFilter implements ExceptionFilter {
       code =
         (
           {
-            400: 'VALIDATION_ERROR',
-            401: 'UNAUTHORIZED',
-            403: 'FORBIDDEN',
-            404: 'NOT_FOUND',
-            409: 'CONFLICT',
-            429: 'RATE_LIMITED',
-          } as Record<number, string>
-        )[statusCode] ?? 'HTTP_ERROR';
+            400: ErrorCode.VALIDATION_ERROR,
+            401: ErrorCode.UNAUTHORIZED,
+            403: ErrorCode.FORBIDDEN,
+            404: ErrorCode.NOT_FOUND,
+            409: ErrorCode.CONFLICT,
+            429: ErrorCode.RATE_LIMITED,
+          } as Record<number, ErrorCode>
+        )[statusCode] ?? ErrorCode.HTTP_ERROR;
       const body = error.getResponse();
       message =
         typeof body === 'string'
@@ -41,24 +43,24 @@ export class ApiExceptionFilter implements ExceptionFilter {
           : ((body as { message?: string | string[] }).message ??
             error.message);
     } else if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
+      if (error.code === PrismaErrorCode.UNIQUE_CONSTRAINT) {
         statusCode = 409;
-        code = 'CONFLICT';
+        code = ErrorCode.CONFLICT;
         message = 'A record with these unique values already exists.';
       }
-      if (error.code === 'P2003') {
+      if (error.code === PrismaErrorCode.FOREIGN_KEY_CONSTRAINT) {
         statusCode = 409;
-        code = 'INVALID_REFERENCE';
+        code = ErrorCode.INVALID_REFERENCE;
         message = 'A referenced record is unavailable or still in use.';
       }
-      if (error.code === 'P2025') {
+      if (error.code === PrismaErrorCode.RECORD_NOT_FOUND) {
         statusCode = 404;
-        code = 'NOT_FOUND';
+        code = ErrorCode.NOT_FOUND;
         message = 'Resource was not found.';
       }
-      if (error.code === 'P2034') {
+      if (error.code === PrismaErrorCode.TRANSACTION_CONFLICT) {
         statusCode = 409;
-        code = 'CONCURRENT_CHANGE';
+        code = ErrorCode.CONCURRENT_CHANGE;
         message = 'The resource changed concurrently. Please retry.';
       }
     }
@@ -77,6 +79,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
       statusCode,
       code,
       message,
+      ...(error instanceof DomainError && error.reasons
+        ? { reasons: error.reasons }
+        : {}),
       requestId: response.getHeader('x-request-id'),
     });
   }

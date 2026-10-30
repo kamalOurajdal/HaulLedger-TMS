@@ -1,4 +1,9 @@
 model Invoice {
+  voidedAt         DateTime?
+  voidedByUserId   String?
+  voidReason       String?
+  statusBeforeVoid String?
+
   id                        String              @id @default(uuid()) @db.Uuid
   companyId                 String              @db.Uuid
   company                   Company             @relation(fields: [companyId], references: [id], onDelete: Restrict)
@@ -11,7 +16,7 @@ model Invoice {
   status                    InvoiceStatus       @default(DRAFT)
   notes                     String?
   deletedAt                 DateTime?
-  deletedBy                 String?
+  deletedByUserId           String?             @map("deletedBy")
   customerId                String              @db.Uuid
   customer                  Customer            @relation("Invoice_customer", fields: [companyId, customerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   createdAt                 DateTime            @default(now())
@@ -23,6 +28,7 @@ model Invoice {
   @@unique([companyId, invoiceNumber])
   @@index([companyId, createdAt])
   @@index([companyId, status])
+  @@index([companyId, deletedAt])
 }
 
 model InvoiceLineItem {
@@ -46,6 +52,10 @@ model InvoiceLineItem {
 }
 
 model Payment {
+  reversedAt       DateTime?
+  reversedByUserId String?
+  reversalReason   String?
+
   id                        String              @id @default(uuid()) @db.Uuid
   companyId                 String              @db.Uuid
   company                   Company             @relation(fields: [companyId], references: [id], onDelete: Restrict)
@@ -54,7 +64,7 @@ model Payment {
   method                    PaymentMethod       @default(ACH)
   referenceNumber           String?
   deletedAt                 DateTime?
-  deletedBy                 String?
+  deletedByUserId           String?             @map("deletedBy")
   customerId                String              @db.Uuid
   customer                  Customer            @relation("Payment_customer", fields: [companyId, customerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   createdAt                 DateTime            @default(now())
@@ -64,6 +74,7 @@ model Payment {
   @@unique([companyId, id])
   @@index([companyId, createdAt])
   @@index([companyId, paymentDate])
+  @@index([companyId, deletedAt])
 }
 
 model PaymentAllocation {

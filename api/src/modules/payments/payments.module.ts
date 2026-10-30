@@ -1,7 +1,7 @@
+import { LifecycleReasonDto } from '../../common/dto/lifecycle.dto.js';
 import {
   Body,
   Controller,
-  Delete,
   Get,
   Inject,
   Module,
@@ -50,11 +50,12 @@ export class PaymentsController {
   ) {
     return this.service.update(a, id, d);
   }
-  @Delete(':id') remove(
+  @Post(':id/reverse') reverse(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() d: LifecycleReasonDto,
   ) {
-    return this.service.reverse(a, id);
+    return this.service.reverse(a, id, d.reason);
   }
 }
 @Module({

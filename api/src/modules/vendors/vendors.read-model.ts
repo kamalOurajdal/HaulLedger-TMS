@@ -1,4 +1,9 @@
-import { EntityStatus } from '../../common/domain/entity-status.js';
+import { VendorStatus } from './vendors.enums.js';
+import {
+  vendorLifecycle,
+  vendorLifecycleInclude,
+} from './vendors.lifecycle.js';
+
 import {
   columnFilterWhere,
   type FilterKind,
@@ -14,8 +19,9 @@ import { field, metric } from '../../common/query/table-sorting.js';
 import type { Actor } from '../auth/actor.js';
 
 const config: ReadConfig = {
+  deleted: true,
   search: ['name', 'email'],
-  statuses: Object.values(EntityStatus),
+  statuses: Object.values(VendorStatus),
 };
 export const columns: Record<string, FilterKind> = {
   name: { kind: 'string', path: ['name'] },
@@ -24,7 +30,8 @@ export const columns: Record<string, FilterKind> = {
   status: { kind: 'enum', path: ['status'] },
 };
 export const vendorReadOptions: ReadOptions = {
-  include: undefined,
+  lifecycle: vendorLifecycle,
+  include: { ...vendorLifecycleInclude },
   sorts: {
     name: field('name'),
     type: field('type'),
@@ -38,6 +45,7 @@ export const vendorReadOptions: ReadOptions = {
 export function vendorWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
 
+  if (q.purpose === 'available') where.status = VendorStatus.ACTIVE;
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)
     where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...filters];

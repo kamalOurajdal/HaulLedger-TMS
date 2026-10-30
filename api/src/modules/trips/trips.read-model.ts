@@ -1,3 +1,4 @@
+import { tripLifecycle, tripLifecycleInclude } from './trips.lifecycle.js';
 import { calculateTripMiles } from '../../common/domain/trip-mileage.js';
 import {
   columnFilterWhere,
@@ -21,6 +22,7 @@ import { tripInclude } from '../trips/trips.includes.js';
 import { TripStatus } from './trips.enums.js';
 
 const config: ReadConfig = {
+  deleted: true,
   search: ['tripNumber'],
   fields: ['truckId', 'driverId', 'trailerId'],
   statuses: Object.values(TripStatus),
@@ -37,7 +39,8 @@ export const columns: Record<string, FilterKind> = {
   status: { kind: 'enum', path: ['status'] },
 };
 export const tripReadOptions: ReadOptions = {
-  include: tripInclude,
+  include: { ...tripInclude, ...tripLifecycleInclude },
+  lifecycle: tripLifecycle,
   map: (row) => ({ ...row, actualMiles: calculateTripMiles(row) }),
   sorts: {
     tripNumber: field('tripNumber'),

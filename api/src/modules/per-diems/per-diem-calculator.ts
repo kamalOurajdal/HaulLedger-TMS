@@ -1,3 +1,4 @@
+import { ErrorCode } from '../../common/domain/error-code.js';
 import { invariant } from '../../common/domain/domain-error.js';
 import {
   decimal,
@@ -50,7 +51,7 @@ export function calculationSnapshot(
   const percent = decimal(percentage);
   invariant(
     decimal(baseRate).decimalPlaces() <= 2 && percent.decimalPlaces() <= 2,
-    'VALIDATION_ERROR',
+    ErrorCode.VALIDATION_ERROR,
     'Rates and percentages support at most two decimal places.',
     422,
   );
@@ -72,7 +73,7 @@ export function calculatePerDiems(
     Number.isFinite(start.getTime()) &&
       Number.isFinite(end.getTime()) &&
       end >= start,
-    'VALIDATION_ERROR',
+    ErrorCode.VALIDATION_ERROR,
     'Actual trip end must follow actual start.',
     422,
   );
@@ -81,7 +82,7 @@ export function calculatePerDiems(
   const days = Math.round((last.getTime() - first.getTime()) / 86400000) + 1;
   invariant(
     days <= 366,
-    'PERIOD_TOO_LARGE',
+    ErrorCode.PERIOD_TOO_LARGE,
     'Use manual review for trips longer than 366 calendar days.',
     422,
   );

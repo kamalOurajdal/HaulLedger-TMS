@@ -43,6 +43,9 @@
       <i class="pi pi-wrench" aria-hidden="true"></i>
       Log service
     </button>
+    @if (t) {
+      <app-lifecycle-menu resource="trucks" [record]="t" />
+    }
   </app-page-header>
   <div
     class="truck-context flex gap-7 flex-wrap mt-0 mr-0 mb-6.25 ml-0 text-sm text-(--muted) [&_span]:flex [&_span]:gap-1.75 [&_span]:items-center [&_.pi]:text-sm max-[480.01px]:gap-3.75"

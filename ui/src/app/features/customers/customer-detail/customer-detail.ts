@@ -216,7 +216,7 @@ export class CustomerDetail {
   payments = computed(() =>
     this.readPayments()
       .filter((p) => p.customerId === this.id())
-      .map((p) => ({ ...p, status: p.deletedAt ? 'REVERSED' : 'COMPLETED' })),
+      .map((p) => ({ ...p, status: p.reversedAt ? 'REVERSED' : 'COMPLETED' })),
   );
   documents = computed(() => this.readDocuments());
   averageRate = computed(() => Number(this.finance()['averageRate'] ?? 0));

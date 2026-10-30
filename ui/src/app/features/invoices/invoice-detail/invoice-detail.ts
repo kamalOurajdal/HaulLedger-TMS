@@ -192,22 +192,8 @@ export class InvoiceDetail {
     { field: 'amount', label: 'Amount', type: 'money' },
     { field: 'method', label: 'Method' },
     { field: 'referenceNumber', label: 'Reference' },
-    { field: 'deletedAt', label: 'Reversed', type: 'date' },
+    { field: 'reversedAt', label: 'Reversed', type: 'date' },
   ];
-  voidInvoice() {
-    this.a.confirm(
-      'Void this invoice? Its loads will become available for invoicing again.',
-      async () => {
-        await firstValueFrom(
-          this.data.setInvoiceStatus(this.id(), InvoiceStatus.VOID).pipe(
-            tap(() => this.refresh()),
-            takeUntilDestroyed(this.commandDestroy),
-          ),
-        );
-        this.a.notify('Invoice voided.');
-      },
-    );
-  }
   async send() {
     await this.a.run(async () => {
       await firstValueFrom(

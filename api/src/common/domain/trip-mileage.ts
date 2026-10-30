@@ -1,16 +1,19 @@
+import { TripStatus } from '../../modules/trips/trips.enums.js';
+import { isOneOf } from './enum-values.js';
 import { decimal, type DecimalValue } from './money.js';
 
 export interface TripMileage {
-  status?: string;
+  status?: TripStatus;
   truckId?: string;
   startOdometer?: DecimalValue | null;
   endOdometer?: DecimalValue | null;
 }
 
-/** Only completed, measured trips have final mileage. */
+/** Completed and cancelled trips retain their measured final mileage. */
 export function calculateTripMiles(trip: TripMileage) {
   if (
-    trip.status !== 'COMPLETED' ||
+    !trip.status ||
+    !isOneOf(trip.status, [TripStatus.COMPLETED, TripStatus.CANCELLED]) ||
     trip.startOdometer == null ||
     trip.endOdometer == null
   )

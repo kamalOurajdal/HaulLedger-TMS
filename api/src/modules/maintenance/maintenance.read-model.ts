@@ -1,3 +1,5 @@
+import { MaintenanceStatus } from './maintenance.enums.js';
+import { operationalCostLifecycle } from '../expenses/operational-cost.lifecycle.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -14,12 +16,19 @@ import type { Actor } from '../auth/actor.js';
 import { expenseInclude } from '../expenses/expenses.includes.js';
 
 const config: ReadConfig = {
+  statuses: Object.values(MaintenanceStatus),
   search: ['serviceType', 'description'],
   fields: ['truckId', 'trailerId', 'vendorId'],
   deleted: true,
   date: 'serviceDate',
 };
 export const columns: Record<string, FilterKind> = {
+  status: {
+    kind: 'recordStatus',
+    field: 'voidedAt',
+    active: MaintenanceStatus.RECORDED,
+    removed: MaintenanceStatus.VOID,
+  },
   serviceDate: { kind: 'date', path: ['serviceDate'] },
   lastServiceDate: { kind: 'date', path: ['serviceDate'] },
   serviceType: { kind: 'string', path: ['serviceType'] },
@@ -29,13 +38,21 @@ export const columns: Record<string, FilterKind> = {
   cost: { kind: 'number', path: ['cost'] },
 };
 export const maintenanceReadOptions: ReadOptions = {
+  lifecycle: operationalCostLifecycle,
   include: {
     truck: true,
     trailer: true,
     vendor: true,
     expense: { include: expenseInclude },
   },
+  map: (row) => ({
+    ...row,
+    status: row.voidedAt ? MaintenanceStatus.VOID : MaintenanceStatus.RECORDED,
+  }),
   sorts: {
+    status: text((row) =>
+      row.voidedAt ? MaintenanceStatus.VOID : MaintenanceStatus.RECORDED,
+    ),
     serviceDate: field('serviceDate'),
     serviceType: field('serviceType'),
     equipment: text(equipment),
@@ -58,6 +75,10 @@ export const maintenanceReadOptions: ReadOptions = {
 };
 export function maintenanceWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
+  if (q.status) {
+    delete where.status;
+    where.voidedAt = q.status === MaintenanceStatus.VOID ? { not: null } : null;
+  }
 
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)

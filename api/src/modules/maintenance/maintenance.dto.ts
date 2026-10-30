@@ -1,5 +1,5 @@
 import { OmitType, PartialType, PickType } from '@nestjs/swagger';
-import { EntityStatus } from '../../common/domain/entity-status.js';
+import { MaintenanceScheduleStatus } from './maintenance.enums.js';
 import {
   Bool,
   Choice,
@@ -17,6 +17,7 @@ export class CreateMaintenanceDto extends PickType(CreateExpenseDto, [
   'driverAdjustmentType',
   'driverAdjustmentPercent',
 ] as const) {
+  @Id() sourceInboxId?: string;
   @Id() truckId?: string;
   @Id() trailerId?: string;
   @Id() vendorId?: string;
@@ -30,7 +31,7 @@ export class CreateMaintenanceDto extends PickType(CreateExpenseDto, [
   @Bool() partsOnly?: boolean;
 }
 export class UpdateMaintenanceDto extends PartialType(
-  OmitType(CreateMaintenanceDto, ['partsOnly'] as const),
+  OmitType(CreateMaintenanceDto, ['partsOnly', 'sourceInboxId'] as const),
   { skipNullProperties: false },
 ) {}
 export class CreateScheduleDto {
@@ -41,7 +42,7 @@ export class CreateScheduleDto {
   @Integer(false, 1, 3650) intervalDays?: number;
   @DecimalInput(false) nextDueMileage?: string;
   @DateInput(false) nextDueDate?: Date;
-  @Choice(EntityStatus) status?: EntityStatus;
+  @Choice(MaintenanceScheduleStatus) status?: MaintenanceScheduleStatus;
 }
 export class UpdateScheduleDto extends PartialType(CreateScheduleDto, {
   skipNullProperties: false,

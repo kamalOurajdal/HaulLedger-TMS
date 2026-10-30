@@ -295,7 +295,13 @@ describe('per diem policy, review and settlement workflow', () => {
     await expect(
       entries.update(f.actor, row.id, { baseRate: '99', percentage: '100' }),
     ).rejects.toMatchObject({ code: 'PER_DIEM_LOCKED' });
-    await settlements.transition(f.actor, settlement.id, 'VOID');
+    await settlements.transition(
+      f.actor,
+      settlement.id,
+      'VOID',
+      undefined,
+      'Correct the settlement sources',
+    );
     expect(await entries.get(f.actor, row.id)).toMatchObject({
       status: 'APPROVED',
       settlementId: null,

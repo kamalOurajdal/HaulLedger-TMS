@@ -175,18 +175,6 @@ export class LoadDetail {
     return loadView(load);
   }
 
-  cancel() {
-    this.actionService.confirm('Cancel this load?', async () => {
-      await firstValueFrom(
-        this.loadService.updateLoad(this.load()!.id, LoadStatus.CANCELLED).pipe(
-          tap(() => this.refresh()),
-          takeUntilDestroyed(this.destroyRef),
-        ),
-      );
-      this.actionService.notify('Load cancelled.');
-    });
-  }
-
   deliver() {
     if (!this.load()) return;
     this.actionService.confirm('Mark this commercial load delivered?', async () => {

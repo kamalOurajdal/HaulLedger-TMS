@@ -1,3 +1,4 @@
+import type { LifecycleRecord } from '../../domain/models/lifecycle';
 import type { Customer } from '../customers/customers.models';
 import type { DocumentRecord } from '../documents/documents.models';
 import type { InvoiceLineItem } from '../invoices/invoices.models';
@@ -24,7 +25,7 @@ export enum LoadStopType {
 }
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface Load {
+export interface Load extends LifecycleRecord {
   id: string;
   companyId: string;
   loadNumber: string;
@@ -38,7 +39,7 @@ export interface Load {
   status: LoadStatus;
   notes?: string | null;
   deletedAt?: string | null;
-  deletedBy?: string | null;
+  deletedByUserId?: string | null;
   customerId: string;
   customer?: Customer;
   createdAt: string;
@@ -123,6 +124,7 @@ export interface LoadStopInput {
 
 /** Request body accepted by the loads API. */
 export interface CreateLoadInput {
+  sourceInboxId?: string;
   customerId: string;
   customerLoadNumber?: string | null;
   poNumber?: string | null;

@@ -1,3 +1,4 @@
+import { LifecycleMenu } from '../../../shared/components/lifecycle-menu';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -24,6 +25,7 @@ import { TableSort, tableSort, tableSortField } from '../../../shared/components
 @Component({
   selector: 'app-load-table',
   imports: [
+    LifecycleMenu,
     CommonModule,
     RouterLink,
     ButtonModule,

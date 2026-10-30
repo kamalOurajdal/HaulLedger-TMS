@@ -1,6 +1,7 @@
 import { Prisma } from '../../generated/prisma/client.js';
 import { activeTripStatuses } from './trips.enums.js';
 export const activeTrip = {
+  deletedAt: null,
   status: { in: activeTripStatuses },
 } satisfies Prisma.TripWhereInput;
 export const tripAssets = {

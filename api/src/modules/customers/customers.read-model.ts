@@ -1,4 +1,9 @@
-import { EntityStatus } from '../../common/domain/entity-status.js';
+import { CustomerStatus } from './customers.enums.js';
+import {
+  customerLifecycle,
+  customerLifecycleInclude,
+} from './customers.lifecycle.js';
+
 import {
   columnFilterWhere,
   type FilterKind,
@@ -14,8 +19,9 @@ import { field, metric } from '../../common/query/table-sorting.js';
 import type { Actor } from '../auth/actor.js';
 
 const config: ReadConfig = {
+  deleted: true,
   search: ['name', 'mcNumber', 'contactName', 'email'],
-  statuses: Object.values(EntityStatus),
+  statuses: Object.values(CustomerStatus),
 };
 export const columns: Record<string, FilterKind> = {
   name: { kind: 'string', path: ['name'] },
@@ -24,7 +30,8 @@ export const columns: Record<string, FilterKind> = {
   status: { kind: 'enum', path: ['status'] },
 };
 export const customerReadOptions: ReadOptions = {
-  include: undefined,
+  lifecycle: customerLifecycle,
+  include: { ...customerLifecycleInclude },
   sorts: {
     name: field('name'),
     type: field('type'),
@@ -51,6 +58,7 @@ export function customerWhere(a: Actor, q: ListQuery): RecordRow {
     config,
   );
 
+  if (q.purpose === 'available') where.status = CustomerStatus.ACTIVE;
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)
     where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...filters];

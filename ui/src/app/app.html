@@ -68,3 +68,7 @@
 }
 <p-toast position="bottom-right" />
 <p-confirmdialog styleClass="w-100" />
+
+@defer (when lifecycleActions.selection()) {
+  <app-lifecycle-dialog />
+}

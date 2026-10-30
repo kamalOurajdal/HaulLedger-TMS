@@ -1,3 +1,4 @@
+import type { LifecycleRecord } from '../../domain/models/lifecycle';
 import type { Invoice } from '../invoices/invoices.models';
 import type { Load } from '../loads/loads.models';
 import type { Payment } from '../payments/payments.models';
@@ -15,7 +16,7 @@ export enum CustomerStatus {
 }
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface Customer {
+export interface Customer extends LifecycleRecord {
   id: string;
   companyId: string;
   name: string;

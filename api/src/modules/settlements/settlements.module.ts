@@ -1,3 +1,4 @@
+import { LifecycleReasonDto } from '../../common/dto/lifecycle.dto.js';
 import {
   Body,
   Controller,
@@ -78,14 +79,21 @@ export class SettlementsController {
   @Post(':id/void') voidSettlement(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() d: LifecycleReasonDto,
   ) {
-    return this.service.transition(a, id, SettlementStatus.VOID);
+    return this.service.transition(
+      a,
+      id,
+      SettlementStatus.VOID,
+      undefined,
+      d.reason,
+    );
   }
-  @Delete(':id') voidDraft(
+  @Delete(':id') remove(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.transition(a, id, SettlementStatus.VOID);
+    return this.service.remove(a, id);
   }
 }
 @Module({

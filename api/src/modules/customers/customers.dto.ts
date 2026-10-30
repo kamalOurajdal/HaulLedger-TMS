@@ -1,5 +1,5 @@
 import { PartialType } from '@nestjs/swagger';
-import { EntityStatus } from '../../common/domain/entity-status.js';
+import { CustomerStatus, CustomerType } from './customers.enums.js';
 import {
   Choice,
   DecimalInput,
@@ -8,7 +8,6 @@ import {
   Text,
 } from '../../common/dto/fields.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
-import { CustomerType } from './customers.enums.js';
 
 export class CreateCustomerDto {
   @Text() name: string;
@@ -25,12 +24,12 @@ export class CreateCustomerDto {
   @Text(false) billingAddress?: string;
   @Integer(false, 0, 365) paymentTermsDays?: number;
   @DecimalInput(false) creditLimit?: string;
-  @Choice(EntityStatus) status?: EntityStatus;
+  @Choice(CustomerStatus) status?: CustomerStatus;
   @Text(false, 5000) notes?: string;
 }
 export class UpdateCustomerDto extends PartialType(CreateCustomerDto, {
   skipNullProperties: false,
 }) {}
 export class CustomerQuery extends ListQuery {
-  @Choice(EntityStatus) declare status?: EntityStatus;
+  @Choice(CustomerStatus) declare status?: CustomerStatus;
 }

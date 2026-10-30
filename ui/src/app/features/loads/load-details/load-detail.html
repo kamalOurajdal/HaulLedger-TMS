@@ -53,19 +53,7 @@
         </button>
       </app-loading-content>
     }
-    @if (!record || ['DRAFT', 'AVAILABLE', 'DISPATCHED'].includes(record.status)) {
-      <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
-        <button
-          pButton
-          severity="danger"
-          variant="outlined"
-          [disabled]="loading()"
-          (click)="cancel()"
-        >
-          Cancel Load
-        </button>
-      </app-loading-content>
-    }
+
     <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
       <button
         pButton
@@ -92,6 +80,9 @@
         </button>
       </app-loading-content>
     }
+  }
+  @if (record) {
+    <app-lifecycle-menu resource="loads" [record]="record" />
   }
 </app-page-header>
 

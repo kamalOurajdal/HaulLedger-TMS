@@ -32,6 +32,7 @@ import { TripsService } from '../trips/trips.service';
 import { LoadTable } from './load-table/load-table';
 import { Load } from './loads.models';
 import { LoadsService } from './loads.service';
+import { DataTable } from '../../shared/components/data-table';
 
 @Component({
   selector: 'app-loads',
@@ -48,7 +49,7 @@ import { LoadsService } from './loads.service';
     ...SHARED,
     LoadTable,
     SkeletonModule,
-  ],
+],
   templateUrl: './loads.html',
 })
 export class Loads {

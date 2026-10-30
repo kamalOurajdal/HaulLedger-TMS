@@ -1,6 +1,19 @@
+import { ErrorCode } from '../../common/domain/error-code.js';
+import {
+  MaintenanceStatus,
+  MaintenanceScheduleStatus,
+} from './maintenance.enums.js';
+import {
+  assertEligible,
+  lifecycleReason,
+} from '../../common/domain/lifecycle.js';
+import { operationalCostLifecycle } from '../expenses/operational-cost.lifecycle.js';
+import { expenseLifecycleInclude } from '../expenses/expenses.lifecycle.js';
+import { consumeInbox } from '../inbox/consume-inbox.js';
+
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
-import { EntityStatus } from '../../common/domain/entity-status.js';
+
 import { positive } from '../../common/domain/money.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import {
@@ -78,9 +91,11 @@ export class MaintenanceService {
         driverAdjustmentType: d.driverAdjustmentType,
         driverAdjustmentPercent: d.driverAdjustmentPercent,
       });
+      await consumeInbox(tx, a, d.sourceInboxId, { expenseId: expense.id });
       if (d.partsOnly) return { expense, maintenance: null };
       const {
         partsOnly,
+        sourceInboxId: _sourceInboxId,
         paidBy: _paidBy,
         driverId: _driverId,
         tripId: _tripId,
@@ -99,18 +114,28 @@ export class MaintenanceService {
     return this.db.transaction(async (tx) => {
       const old = found(
         await tx.maintenanceRecord.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: {
+            companyId: a.companyId,
+            id,
+            deletedAt: null,
+            voidedAt: null,
+          },
         }),
         'Maintenance',
       );
       const next = { ...old, ...d };
       this.oneAsset(next);
       positive(next.cost);
-      await validateReferences(tx, a.companyId, {
-        truckId: next.truckId ?? undefined,
-        trailerId: next.trailerId ?? undefined,
-        vendorId: next.vendorId ?? undefined,
-      });
+      await validateReferences(
+        tx,
+        a.companyId,
+        {
+          truckId: next.truckId ?? undefined,
+          trailerId: next.trailerId ?? undefined,
+          vendorId: next.vendorId ?? undefined,
+        },
+        { existing: { vendorId: old.vendorId ?? undefined } },
+      );
       const {
         paidBy,
         driverId,
@@ -153,16 +178,31 @@ export class MaintenanceService {
     return this.db.transaction(async (tx) => {
       const old = found(
         await tx.maintenanceRecord.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: {
+            companyId: a.companyId,
+            id,
+            deletedAt: null,
+            voidedAt: null,
+          },
+          include: { expense: { include: expenseLifecycleInclude } },
         }),
         'Maintenance',
       );
+      assertEligible(operationalCostLifecycle(old).delete!);
       if (old.expenseId)
         await this.expenses.archiveInTransaction(tx, a, old.expenseId);
-      return tx.maintenanceRecord.update({
+      const result = await tx.maintenanceRecord.update({
         where: { companyId_id: { companyId: a.companyId, id } },
-        data: { deletedAt: new Date(), deletedBy: a.id },
+        data: { deletedAt: new Date(), deletedByUserId: a.id },
       });
+      await this.audit.write(
+        tx,
+        a,
+        'MaintenanceRecord',
+        id,
+        'MAINTENANCE_DELETED',
+      );
+      return result;
     });
   }
   schedules(a: Actor, q: ListQuery) {
@@ -178,7 +218,7 @@ export class MaintenanceService {
       this.oneAsset(d);
       invariant(
         d.intervalDays || d.intervalMiles,
-        'VALIDATION_ERROR',
+        ErrorCode.VALIDATION_ERROR,
         'A schedule requires a mileage or day interval.',
         422,
       );
@@ -207,10 +247,53 @@ export class MaintenanceService {
   private oneAsset(d: { truckId?: string | null; trailerId?: string | null }) {
     invariant(
       Boolean(d.truckId) !== Boolean(d.trailerId),
-      'VALIDATION_ERROR',
+      ErrorCode.VALIDATION_ERROR,
       'Maintenance service requires exactly one truck or trailer.',
       422,
     );
+  }
+
+  void(a: Actor, id: string, reason: string) {
+    reason = lifecycleReason(reason);
+    return this.db.transaction(async (tx) => {
+      const row = found(
+        await tx.maintenanceRecord.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+        }),
+        'MaintenanceRecord',
+      );
+      invariant(
+        !row.voidedAt,
+        ErrorCode.ALREADY_VOID,
+        'This record is already void.',
+      );
+      if (row.expenseId)
+        await this.expenses.voidInTransaction(
+          tx,
+          a,
+          row.expenseId,
+          reason,
+          true,
+        );
+      const result = await tx.maintenanceRecord.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: {
+          voidedAt: new Date(),
+          voidedByUserId: a.id,
+          voidReason: reason,
+          statusBeforeVoid: MaintenanceStatus.RECORDED,
+        },
+      });
+      await this.audit.write(
+        tx,
+        a,
+        'MaintenanceRecord',
+        id,
+        'MAINTENANCE_VOIDED',
+        { newValue: { reason, expenseId: row.expenseId } },
+      );
+      return result;
+    });
   }
 
   detail(a: Actor, id: string) {
@@ -222,11 +305,12 @@ export class MaintenanceService {
   }
 
   async stats(a: Actor, q: ListQuery) {
-    const where = maintenanceWhere(a, q),
+    const filters = maintenanceWhere(a, q),
+      where = { AND: [filters, { voidedAt: null }] },
       delegate = this.db.maintenanceRecord;
     const { count, totals } = aggregateMetrics(delegate, where);
 
-    const filtered = Object.keys(where).some(
+    const filtered = Object.keys(filters).some(
       (key) => !['companyId', 'deletedAt'].includes(key),
     );
     const [values, total, schedules] = await Promise.all([
@@ -235,7 +319,7 @@ export class MaintenanceService {
       this.db.maintenanceSchedule.findMany({
         where: {
           companyId: a.companyId,
-          status: EntityStatus.ACTIVE,
+          status: MaintenanceScheduleStatus.ACTIVE,
           ...(filtered
             ? {
                 OR: [

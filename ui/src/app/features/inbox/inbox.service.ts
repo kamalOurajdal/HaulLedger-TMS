@@ -26,10 +26,4 @@ export class InboxService {
       confirmed: true,
     });
   }
-  setInboxStatus(id: string, status: InboxItem['status']) {
-    return this.api.patch<InboxItem>('inbox/' + id, { status });
-  }
-  removeInbox(id: string) {
-    return this.setInboxStatus(id, 'IGNORED');
-  }
 }

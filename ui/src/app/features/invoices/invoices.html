@@ -64,6 +64,7 @@
     />
   </div>
   <app-data-table
+    resource="invoices"
     [sort]="sort()"
     (sortChange)="sort.set($event)"
     [loading]="loading()"

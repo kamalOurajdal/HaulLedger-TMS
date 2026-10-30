@@ -134,6 +134,7 @@
   class="driver-desktop bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden max-[700.01px]:hidden"
 >
   <app-data-table
+    resource="drivers"
     [sort]="sort()"
     (sortChange)="sort.set($event)"
     [loading]="loading()"

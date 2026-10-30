@@ -70,7 +70,7 @@ export class LoadForm {
     return this.readLoads().find((l) => l.id === id)?.loadStop_load ?? [];
   }
   readonly customersOptionsRequest = (search: string) =>
-    this.customersService.list({ search, pageSize: 100 }).pipe(
+    this.customersService.list({ search, purpose: 'available', pageSize: 100 }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
       tap((page) => this.customersOptionRows.set(page.data)),
     );
@@ -256,7 +256,14 @@ export class LoadForm {
         );
       else
         await firstValueFrom(
-          this.data.createLoad(draft).pipe(takeUntilDestroyed(this.commandDestroy)),
+          this.data
+            .createLoad({
+              ...draft,
+              sourceInboxId: this.actions.values['sourceInboxId']
+                ? String(this.actions.values['sourceInboxId'])
+                : undefined,
+            })
+            .pipe(takeUntilDestroyed(this.commandDestroy)),
         );
     }, 'Load saved.');
   }

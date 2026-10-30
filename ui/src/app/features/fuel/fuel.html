@@ -79,6 +79,7 @@
     <h2>Fuel transactions</h2>
   </div>
   <app-data-table
+    resource="fuel"
     [sort]="sort()"
     (sortChange)="sort.set($event)"
     [loading]="loading()"

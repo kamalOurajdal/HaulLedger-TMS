@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
-import { defer } from 'rxjs';
+import { defer, Subject } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { ApiClient } from '../../data-access/http/api-client';
@@ -91,7 +91,7 @@ beforeEach(() => {
   TestBed.configureTestingModule({
     providers: [
       { provide: ApiClient, useFactory: apiFixture },
-      { provide: ActionsService, useValue: { notify: vi.fn() } },
+      { provide: ActionsService, useValue: { notify: vi.fn(), saved: new Subject<void>() } },
       provideRouter([]),
       providePrimeNG({ unstyled: true }),
       {

@@ -1,3 +1,4 @@
+import type { LifecycleRecord } from '../../domain/models/lifecycle';
 import type { Expense } from '../expenses/expenses.models';
 import type { MaintenanceRecord, MaintenanceSchedule } from '../maintenance/maintenance.models';
 import type { Trip } from '../trips/trips.models';
@@ -10,7 +11,7 @@ export enum TrailerStatus {
 }
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface Trailer {
+export interface Trailer extends LifecycleRecord {
   id: string;
   companyId: string;
   unitNumber: string;

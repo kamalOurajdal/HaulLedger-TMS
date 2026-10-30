@@ -1,3 +1,5 @@
+import { FuelStatus } from './fuel.enums.js';
+import { operationalCostLifecycle } from '../expenses/operational-cost.lifecycle.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -15,12 +17,19 @@ import { expenseInclude } from '../expenses/expenses.includes.js';
 import { tripNumber } from '../trips/trips.includes.js';
 
 const config: ReadConfig = {
+  statuses: Object.values(FuelStatus),
   search: ['city', 'state'],
   fields: ['tripId', 'truckId', 'driverId', 'vendorId', 'fuelType', 'state'],
   deleted: true,
   date: 'date',
 };
 export const columns: Record<string, FilterKind> = {
+  status: {
+    kind: 'recordStatus',
+    field: 'voidedAt',
+    active: FuelStatus.RECORDED,
+    removed: FuelStatus.VOID,
+  },
   date: { kind: 'date', path: ['date'] },
   truck: { kind: 'string', path: ['truck', 'unitNumber'] },
   driver: { kind: 'driverName', nested: true },
@@ -33,6 +42,7 @@ export const columns: Record<string, FilterKind> = {
   odometer: { kind: 'number', path: ['odometer'] },
 };
 export const fuelReadOptions: ReadOptions = {
+  lifecycle: operationalCostLifecycle,
   include: {
     truck: true,
     driver: true,
@@ -40,7 +50,14 @@ export const fuelReadOptions: ReadOptions = {
     trip: tripNumber,
     expense: { include: expenseInclude },
   },
+  map: (row) => ({
+    ...row,
+    status: row.voidedAt ? FuelStatus.VOID : FuelStatus.RECORDED,
+  }),
   sorts: {
+    status: text((row) =>
+      row.voidedAt ? FuelStatus.VOID : FuelStatus.RECORDED,
+    ),
     date: field('date'),
     truck: field('truck.unitNumber'),
     driver,
@@ -67,6 +84,10 @@ export const fuelReadOptions: ReadOptions = {
 };
 export function fuelWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
+  if (q.status) {
+    delete where.status;
+    where.voidedAt = q.status === FuelStatus.VOID ? { not: null } : null;
+  }
 
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)

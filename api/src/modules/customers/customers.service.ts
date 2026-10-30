@@ -1,6 +1,13 @@
+import { CustomerStatus } from './customers.enums.js';
+import { assertEligible } from '../../common/domain/lifecycle.js';
+import {
+  customerLifecycle,
+  customerLifecycleInclude,
+} from './customers.lifecycle.js';
+import { AuditService } from '../../database/audit.service.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found } from '../../common/domain/domain-error.js';
-import { EntityStatus } from '../../common/domain/entity-status.js';
+
 import { ratio, sum } from '../../common/domain/money.js';
 import { dateRange } from '../../common/dto/query.dto.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
@@ -18,7 +25,29 @@ import { CreateCustomerDto, UpdateCustomerDto } from './customers.dto.js';
 import { customerReadOptions, customerWhere } from './customers.read-model.js';
 @Injectable()
 export class CustomerService {
-  constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly db: PrismaService,
+    @Inject(AuditService) private readonly audit: AuditService,
+  ) {}
+  remove(a: Actor, id: string) {
+    return this.db.transaction(async (tx) => {
+      const row = found(
+        await tx.customer.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+          include: customerLifecycleInclude,
+        }),
+        'Customer',
+      );
+      assertEligible(customerLifecycle(row).delete);
+      const saved = await tx.customer.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: { deletedAt: new Date(), deletedByUserId: a.id },
+      });
+      await this.audit.write(tx, a, 'Customer', id, 'CUSTOMER_DELETED');
+      return saved;
+    });
+  }
+
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.customer, customerWhere(a, q), q, {
       ...customerReadOptions,
@@ -28,7 +57,7 @@ export class CustomerService {
   async get(actor: Actor, id: string) {
     return found(
       await this.db.customer.findFirst({
-        where: { id, companyId: actor.companyId },
+        where: { id, companyId: actor.companyId, deletedAt: null },
       }),
       'Customer',
     );
@@ -38,15 +67,37 @@ export class CustomerService {
       data: { ...input, companyId: actor.companyId },
     });
   }
-  async update(actor: Actor, id: string, input: UpdateCustomerDto) {
-    await this.get(actor, id);
-    return this.db.customer.update({
-      where: { companyId_id: { companyId: actor.companyId, id } },
-      data: input,
+  update(actor: Actor, id: string, input: UpdateCustomerDto) {
+    return this.db.transaction(async (tx) => {
+      const old = found(
+        await tx.customer.findFirst({
+          where: { companyId: actor.companyId, id, deletedAt: null },
+        }),
+        'Customer',
+      );
+      const saved = await tx.customer.update({
+        where: { companyId_id: { companyId: actor.companyId, id } },
+        data: input,
+      });
+      if (input.status && input.status !== old.status)
+        await this.audit.write(
+          tx,
+          actor,
+          'Customer',
+          id,
+          input.status === CustomerStatus.ACTIVE
+            ? 'CUSTOMER_ACTIVATED'
+            : 'CUSTOMER_ARCHIVED',
+          {
+            oldValue: { status: old.status },
+            newValue: { status: saved.status },
+          },
+        );
+      return saved;
     });
   }
   deactivate(actor: Actor, id: string) {
-    return this.update(actor, id, { status: EntityStatus.INACTIVE });
+    return this.update(actor, id, { status: CustomerStatus.INACTIVE });
   }
 
   private async financials(a: Actor, rows: RecordRow[], q = new ListQuery()) {
@@ -72,7 +123,7 @@ export class CustomerService {
       },
       include: {
         paymentAllocation_invoice: {
-          where: { payment: { deletedAt: null } },
+          where: { payment: { deletedAt: null, reversedAt: null } },
         },
       },
     });

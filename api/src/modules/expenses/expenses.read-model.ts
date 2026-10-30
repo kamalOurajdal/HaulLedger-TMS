@@ -1,3 +1,4 @@
+import { expenseLifecycle } from './expenses.lifecycle.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -20,6 +21,7 @@ import { expenseInclude } from '../expenses/expenses.includes.js';
 import { AdjustmentType, ExpenseStatus } from './expenses.enums.js';
 
 const config: ReadConfig = {
+  statuses: Object.values(ExpenseStatus),
   search: ['description'],
   fields: [
     'tripId',
@@ -44,11 +46,17 @@ export const columns: Record<string, FilterKind> = {
   paidBy: { kind: 'enum', path: ['paidBy'] },
   status: {
     kind: 'recordStatus',
+    field: 'voidedAt',
     active: ExpenseStatus.RECORDED,
-    removed: ExpenseStatus.ARCHIVED,
+    removed: ExpenseStatus.VOID,
   },
 };
 export const expenseReadOptions: ReadOptions = {
+  lifecycle: expenseLifecycle,
+  map: (row) => ({
+    ...row,
+    status: row.voidedAt ? ExpenseStatus.VOID : ExpenseStatus.RECORDED,
+  }),
   include: expenseInclude,
   sorts: {
     description: text(
@@ -62,7 +70,7 @@ export const expenseReadOptions: ReadOptions = {
     amount: field('amount'),
     paidBy: field('paidBy'),
     status: text((r) =>
-      r.deletedAt ? ExpenseStatus.ARCHIVED : ExpenseStatus.RECORDED,
+      r.voidedAt ? ExpenseStatus.VOID : ExpenseStatus.RECORDED,
     ),
     adjustment: text((r) => {
       const adjustment = r.driverExpenseAdjustment_expense?.find(
@@ -89,6 +97,10 @@ export const expenseReadOptions: ReadOptions = {
 };
 export function expenseWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
+  if (q.status) {
+    delete where.status;
+    where.voidedAt = q.status === ExpenseStatus.VOID ? { not: null } : null;
+  }
 
   if ('paidBy' in q && q.paidBy) where.paidBy = q.paidBy;
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);

@@ -1,4 +1,15 @@
 import {
+  CancelTripDto,
+  AddTripLoadDto,
+  CreateTripDto,
+  StartTripDto,
+  CompleteTripDto,
+  TripOdometersDto,
+  TripActualDatesDto,
+  TripQuery,
+  UpdateTripDto,
+} from './trips.dto.js';
+import {
   Body,
   Controller,
   Delete,
@@ -21,16 +32,7 @@ import { PerDiemsModule } from '../per-diems/per-diems.module.js';
 import { ProfitabilityModule } from '../profitability/profitability.module.js';
 import { ProfitabilityService } from '../profitability/profitability.service.js';
 import { DispatchService } from './dispatch.service.js';
-import {
-  AddTripLoadDto,
-  CreateTripDto,
-  StartTripDto,
-  CompleteTripDto,
-  TripOdometersDto,
-  TripActualDatesDto,
-  TripQuery,
-  UpdateTripDto,
-} from './trips.dto.js';
+
 import { TripsService } from './trips.service.js';
 @ApiTags('trips')
 @ApiBearerAuth()
@@ -85,6 +87,19 @@ export class TripsController {
     @Param('loadId', ParseUUIDPipe) loadId: string,
   ) {
     return this.dispatch.remove(a, loadId, id);
+  }
+  @Delete(':id') remove(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.remove(a, id);
+  }
+  @Post(':id/cancel') cancel(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() d: CancelTripDto,
+  ) {
+    return this.service.cancel(a, id, d);
   }
   @Post(':id/start') start(
     @CurrentUser() a: Actor,

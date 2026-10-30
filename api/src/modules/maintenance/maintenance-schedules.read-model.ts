@@ -1,4 +1,4 @@
-import { EntityStatus } from '../../common/domain/entity-status.js';
+import { MaintenanceScheduleStatus } from './maintenance.enums.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -16,7 +16,7 @@ import type { Actor } from '../auth/actor.js';
 const config: ReadConfig = {
   search: ['serviceType'],
   fields: ['truckId', 'trailerId'],
-  statuses: Object.values(EntityStatus),
+  statuses: Object.values(MaintenanceScheduleStatus),
 };
 export const columns: Record<string, FilterKind> = {};
 export const maintenanceScheduleReadOptions: ReadOptions = {

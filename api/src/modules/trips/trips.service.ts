@@ -1,3 +1,17 @@
+import { ErrorCode } from '../../common/domain/error-code.js';
+import {
+  assertEligible,
+  lifecycleReason,
+} from '../../common/domain/lifecycle.js';
+import { tripLifecycle, tripLifecycleInclude } from './trips.lifecycle.js';
+import {
+  CancelTripDto,
+  CompleteTripDto,
+  CreateTripDto,
+  StartTripDto,
+  TripOdometersDto,
+  UpdateTripDto,
+} from './trips.dto.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
@@ -21,13 +35,7 @@ import { AssetStatus, DriverStatus } from '../fleet/fleet.enums.js';
 import { LoadStatus } from '../loads/loads.enums.js';
 import { PerDiemSuggestionService } from '../per-diems/per-diem-suggestion.service.js';
 import { ProfitabilityService } from '../profitability/profitability.service.js';
-import {
-  CompleteTripDto,
-  CreateTripDto,
-  StartTripDto,
-  TripOdometersDto,
-  UpdateTripDto,
-} from './trips.dto.js';
+
 import {
   activeTripStatuses as activeTrips,
   TripLoadStatus,
@@ -97,7 +105,7 @@ export class TripsService {
     invariant(
       truck.status === AssetStatus.AVAILABLE &&
         driver.status === DriverStatus.ACTIVE,
-      'ASSET_UNAVAILABLE',
+      ErrorCode.ASSET_UNAVAILABLE,
       'Truck must be available and driver active.',
     );
     if (input.trailerId) {
@@ -109,7 +117,7 @@ export class TripsService {
       );
       invariant(
         trailer.status === AssetStatus.AVAILABLE,
-        'ASSET_UNAVAILABLE',
+        ErrorCode.ASSET_UNAVAILABLE,
         'Trailer is unavailable.',
       );
     }
@@ -117,6 +125,7 @@ export class TripsService {
       where: {
         companyId,
         id: exceptId ? { not: exceptId } : undefined,
+        deletedAt: null,
         status: { in: [...activeTrips] },
         OR: [
           { truckId: input.truckId },
@@ -127,7 +136,7 @@ export class TripsService {
     });
     invariant(
       !busy,
-      'ASSET_UNAVAILABLE',
+      ErrorCode.ASSET_UNAVAILABLE,
       'A selected asset already has an active trip.',
     );
   }
@@ -135,12 +144,14 @@ export class TripsService {
   startTrip(a: Actor, id: string, input: StartTripDto) {
     return this.db.transaction(async (tx) => {
       const trip = found(
-        await tx.trip.findFirst({ where: { companyId: a.companyId, id } }),
+        await tx.trip.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+        }),
         'Trip',
       );
       invariant(
         isOneOf(trip.status, [TripStatus.PLANNED, TripStatus.DISPATCHED]),
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'Only planned or dispatched trips can be started.',
       );
       await this.validateAssets(tx, a.companyId, trip, id);
@@ -159,7 +170,7 @@ export class TripsService {
       invariant(
         truck.currentOdometer === null ||
           startOdometer.gte(truck.currentOdometer),
-        'INVALID_START_ODOMETER',
+        ErrorCode.INVALID_START_ODOMETER,
         'Start odometer cannot be lower than the truck current odometer.',
         422,
       );
@@ -170,13 +181,14 @@ export class TripsService {
         where: {
           companyId: a.companyId,
           truckId: trip.truckId,
-          status: TripStatus.COMPLETED,
+          status: { in: [TripStatus.COMPLETED, TripStatus.CANCELLED] },
+          startedAt: { not: null },
           endDate: { gt: startDate },
         },
       });
       invariant(
         !previous,
-        'TRIP_OVERLAP',
+        ErrorCode.TRIP_OVERLAP,
         'Start date overlaps a later completed trip for this truck.',
         422,
       );
@@ -184,6 +196,7 @@ export class TripsService {
         where: { companyId_id: { companyId: a.companyId, id } },
         data: {
           startDate,
+          startedAt: startDate,
           startOdometer,
           endDate: null,
           endOdometer: null,
@@ -197,7 +210,10 @@ export class TripsService {
           tripId: id,
           status: { in: [TripLoadStatus.ASSIGNED, TripLoadStatus.DISPATCHED] },
         },
-        data: { status: TripLoadStatus.IN_PROGRESS },
+        data: {
+          status: TripLoadStatus.IN_PROGRESS,
+          executionStartedAt: startDate,
+        },
       });
       await tx.load.updateMany({
         where: {
@@ -225,12 +241,14 @@ export class TripsService {
   completeTrip(a: Actor, id: string, input: CompleteTripDto) {
     return this.db.transaction(async (tx) => {
       const trip = found(
-        await tx.trip.findFirst({ where: { companyId: a.companyId, id } }),
+        await tx.trip.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+        }),
         'Trip',
       );
       invariant(
         trip.status === TripStatus.IN_PROGRESS,
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'Start the trip before completing it.',
       );
       const start = this.validateOdometer(trip.startOdometer, 'Start');
@@ -296,44 +314,30 @@ export class TripsService {
   update(a: Actor, id: string, input: UpdateTripDto) {
     return this.db.transaction(async (tx) => {
       const old = found(
-        await tx.trip.findFirst({ where: { companyId: a.companyId, id } }),
+        await tx.trip.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+        }),
         'Trip',
       );
       invariant(
         activeTrips.includes(old.status),
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'Closed trips are immutable.',
       );
       invariant(
         !input.status ||
-          isOneOf(input.status, [
-            TripStatus.PLANNED,
-            TripStatus.DISPATCHED,
-            TripStatus.CANCELLED,
-          ]),
-        'TRIP_WORKFLOW_REQUIRED',
-        'Use Start Trip or Complete Trip to record dates and odometers.',
+          isOneOf(input.status, [TripStatus.PLANNED, TripStatus.DISPATCHED]),
+        ErrorCode.TRIP_WORKFLOW_REQUIRED,
+        'Use Start Trip, Complete Trip, or Cancel Trip to record execution changes.',
         422,
       );
       if (input.status && input.status !== old.status) {
         invariant(
           isOneOf(old.status, [TripStatus.PLANNED, TripStatus.DISPATCHED]) &&
             input.status !== TripStatus.PLANNED,
-          'INVALID_STATE',
+          ErrorCode.INVALID_STATE,
           `Cannot change trip from ${old.status} to ${input.status}.`,
         );
-        if (input.status === TripStatus.CANCELLED)
-          invariant(
-            !(await tx.tripLoad.count({
-              where: {
-                companyId: a.companyId,
-                tripId: id,
-                status: { not: TripLoadStatus.REMOVED },
-              },
-            })),
-            'INVALID_STATE',
-            'Remove assigned loads before cancelling a trip.',
-          );
       }
       if (
         ['truckId', 'driverId', 'trailerId', 'startDate'].some(
@@ -342,7 +346,7 @@ export class TripsService {
       )
         invariant(
           isOneOf(old.status, [TripStatus.PLANNED, TripStatus.DISPATCHED]),
-          'INVALID_STATE',
+          ErrorCode.INVALID_STATE,
           'Assignments and planned dates can only be edited before starting.',
         );
       if (input.truckId || input.driverId || input.trailerId)
@@ -383,19 +387,21 @@ export class TripsService {
   ) {
     return this.db.transaction(async (tx) => {
       const old = found(
-        await tx.trip.findFirst({ where: { companyId: a.companyId, id } }),
+        await tx.trip.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+        }),
         'Trip',
       );
       invariant(
         old.status === TripStatus.COMPLETED,
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'Correct actual dates on completed trips.',
       );
       this.validateDate(input.actualStartDate, 'Start');
       this.validateDate(input.actualEndDate, 'End');
       invariant(
         input.actualEndDate >= input.actualStartDate,
-        'INVALID_END_DATE',
+        ErrorCode.INVALID_END_DATE,
         'End date cannot be before the trip start date.',
         422,
       );
@@ -434,18 +440,20 @@ export class TripsService {
   correctOdometers(a: Actor, id: string, input: TripOdometersDto) {
     return this.db.transaction(async (tx) => {
       const old = found(
-        await tx.trip.findFirst({ where: { companyId: a.companyId, id } }),
+        await tx.trip.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+        }),
         'Trip',
       );
       invariant(
         isOneOf(old.status, [TripStatus.IN_PROGRESS, TripStatus.COMPLETED]),
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'Correct odometers after starting the trip.',
       );
       if (old.status === TripStatus.IN_PROGRESS) {
         invariant(
           input.endOdometer === undefined,
-          'TRIP_WORKFLOW_REQUIRED',
+          ErrorCode.TRIP_WORKFLOW_REQUIRED,
           'Record the end odometer through Complete Trip.',
           422,
         );
@@ -508,7 +516,7 @@ export class TripsService {
       );
       invariant(
         link.trip.status === TripStatus.IN_PROGRESS,
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'Start the trip before confirming delivery.',
       );
       await tx.tripLoad.update({
@@ -525,22 +533,157 @@ export class TripsService {
       return load;
     });
   }
+  remove(a: Actor, id: string) {
+    return this.db.transaction(async (tx) => {
+      const trip = found(
+        await tx.trip.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+          include: tripLifecycleInclude,
+        }),
+        'Trip',
+      );
+      assertEligible(tripLifecycle(trip).delete);
+      const result = await tx.trip.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: { deletedAt: new Date(), deletedByUserId: a.id },
+      });
+      await this.audit.write(tx, a, 'Trip', id, 'TRIP_DELETED', {
+        oldValue: { status: trip.status, tripNumber: trip.tripNumber },
+      });
+      return result;
+    });
+  }
+  cancel(a: Actor, id: string, input: CancelTripDto) {
+    const reason = lifecycleReason(input.reason);
+    return this.db.transaction(async (tx) => {
+      const trip = found(
+        await tx.trip.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+          include: tripLifecycleInclude,
+        }),
+        'Trip',
+      );
+      invariant(
+        tripLifecycle(trip).cancel,
+        ErrorCode.INVALID_STATE,
+        'Only planned, dispatched, or in-progress trips can be cancelled.',
+      );
+      const started =
+        trip.startedAt !== null ||
+        trip.startOdometer !== null ||
+        trip.status === TripStatus.IN_PROGRESS;
+      let end: ReturnType<typeof decimal> | undefined;
+      if (started) {
+        const start = this.validateOdometer(trip.startOdometer, 'Start');
+        end = this.validateOdometer(input.endOdometer, 'End');
+        this.validateEnd(start, end, trip.startDate, input.endDate ?? null);
+        await this.validateOverlap(
+          tx,
+          a,
+          trip.truckId,
+          id,
+          trip.startDate!,
+          input.endDate!,
+          start,
+          end,
+        );
+        await this.advanceOdometer(tx, a, trip.truckId, end);
+      } else
+        invariant(
+          input.endDate === undefined && input.endOdometer === undefined,
+          ErrorCode.TRIP_NOT_STARTED,
+          'An unstarted trip has no actual end date or odometer.',
+          422,
+        );
+      // Completed deliveries remain completed and retain revenue and pay eligibility.
+      const links = trip.tripLoad_trip.filter((link) =>
+        isOneOf(link.status, [
+          TripLoadStatus.ASSIGNED,
+          TripLoadStatus.DISPATCHED,
+          TripLoadStatus.IN_PROGRESS,
+        ]),
+      );
+      await tx.tripLoad.updateMany({
+        where: {
+          companyId: a.companyId,
+          id: { in: links.map((link) => link.id) },
+        },
+        data: { status: TripLoadStatus.REMOVED },
+      });
+      for (const link of links) {
+        const result = await tx.load.updateMany({
+          where: {
+            companyId: a.companyId,
+            id: link.loadId,
+            deletedAt: null,
+            status: {
+              in: [
+                LoadStatus.DISPATCHED,
+                LoadStatus.PICKED_UP,
+                LoadStatus.IN_TRANSIT,
+              ],
+            },
+          },
+          data: { status: LoadStatus.AVAILABLE },
+        });
+        await this.audit.write(
+          tx,
+          a,
+          'Load',
+          link.loadId,
+          'TRIP_ASSIGNMENT_CLOSED',
+          {
+            oldValue: { tripId: id, status: link.status },
+            newValue: {
+              assignmentStatus: TripLoadStatus.REMOVED,
+              released: result.count > 0,
+              reason,
+            },
+          },
+        );
+      }
+      const result = await tx.trip.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: {
+          status: TripStatus.CANCELLED,
+          cancelledAt: new Date(),
+          cancelledByUserId: a.id,
+          cancellationReason: reason,
+          ...(started ? { endDate: input.endDate, endOdometer: end } : {}),
+        },
+      });
+      await this.audit.write(tx, a, 'Trip', id, 'TRIP_CANCELLED', {
+        oldValue: { status: trip.status },
+        newValue: {
+          status: result.status,
+          reason,
+          releasedLoads: links.length,
+          endDate: result.endDate?.toISOString() ?? null,
+          endOdometer: result.endOdometer?.toString() ?? null,
+        },
+      });
+      return { ...result, actualMiles: calculateTripMiles(result) };
+    });
+  }
+
   private validateDate(date: Date | null | undefined, label: string) {
     invariant(
       date instanceof Date && Number.isFinite(date.getTime()),
-      'INVALID_TRIP_DATE',
+      ErrorCode.INVALID_TRIP_DATE,
       `${label} date is required and must be valid.`,
       422,
     );
   }
   private validateOdometer(
     value: string | ReturnType<typeof decimal> | null | undefined,
-    label: string,
+    label: 'Start' | 'End',
   ) {
     invariant(
       value != null &&
         /^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/.test(value.toString()),
-      `INVALID_${label.toUpperCase()}_ODOMETER`,
+      label === 'Start'
+        ? ErrorCode.INVALID_START_ODOMETER
+        : ErrorCode.INVALID_END_ODOMETER,
       `${label} odometer is required and must be a nonnegative number with at most two decimal places.`,
       422,
     );
@@ -554,7 +697,7 @@ export class TripsService {
   ) {
     invariant(
       end.gte(start),
-      'INVALID_END_ODOMETER',
+      ErrorCode.INVALID_END_ODOMETER,
       'End odometer cannot be lower than the trip start odometer.',
       422,
     );
@@ -562,7 +705,7 @@ export class TripsService {
     this.validateDate(endDate, 'End');
     invariant(
       endDate! >= startDate!,
-      'INVALID_END_DATE',
+      ErrorCode.INVALID_END_DATE,
       'End date cannot be before the trip start date.',
       422,
     );
@@ -597,7 +740,8 @@ export class TripsService {
         companyId: a.companyId,
         truckId,
         id: { not: id },
-        status: TripStatus.COMPLETED,
+        status: { in: [TripStatus.COMPLETED, TripStatus.CANCELLED] },
+        startedAt: { not: null },
         OR: [
           { startDate: { lt: endDate }, endDate: { gt: startDate } },
           ...(start && end
@@ -614,7 +758,7 @@ export class TripsService {
     });
     invariant(
       !overlap,
-      'TRIP_OVERLAP',
+      ErrorCode.TRIP_OVERLAP,
       'Trip dates or odometers conflict with another completed trip for this truck.',
       422,
     );

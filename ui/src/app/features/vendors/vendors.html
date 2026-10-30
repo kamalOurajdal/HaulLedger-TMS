@@ -60,6 +60,7 @@
     />
   </div>
   <app-data-table
+    resource="vendors"
     [sort]="sort()"
     (sortChange)="sort.set($event)"
     [loading]="loading()"

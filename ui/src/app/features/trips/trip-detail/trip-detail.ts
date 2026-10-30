@@ -237,17 +237,6 @@ export class TripDetail {
   expenseColumns = expenseColumns;
   fuelColumns = fuelColumns;
   documentColumns = documentColumns;
-  cancel() {
-    this.a.confirm('Cancel this trip?', async () => {
-      await firstValueFrom(
-        this.data
-          .setTripStatus(this.trip()!.id, 'CANCELLED')
-          .pipe(takeUntilDestroyed(this.commandDestroy)),
-      );
-      this.refresh();
-      this.a.notify('Trip cancelled.');
-    });
-  }
   remove(id: string) {
     this.a.confirm(
       `Remove ${id} from Trip ${this.trip()?.id}? The load will become available for dispatch again.`,

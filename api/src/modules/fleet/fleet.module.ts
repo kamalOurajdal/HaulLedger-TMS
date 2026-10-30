@@ -61,7 +61,19 @@ export class TruckController {
   ) {
     return this.service.updateTruck(a, id, d);
   }
-  @Delete(':id') deactivate(
+  @Delete(':id') remove(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.remove(a, id);
+  }
+  @Post(':id/activate') activate(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.updateTruck(a, id, { status: AssetStatus.AVAILABLE });
+  }
+  @Post(':id/deactivate') deactivate(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
@@ -100,7 +112,19 @@ export class TrailerController {
   ) {
     return this.service.updateTrailer(a, id, d);
   }
-  @Delete(':id') deactivate(
+  @Delete(':id') remove(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.remove(a, id);
+  }
+  @Post(':id/activate') activate(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.updateTrailer(a, id, { status: AssetStatus.AVAILABLE });
+  }
+  @Post(':id/deactivate') deactivate(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
@@ -139,7 +163,19 @@ export class DriverController {
   ) {
     return this.service.updateDriver(a, id, d);
   }
-  @Delete(':id') deactivate(
+  @Delete(':id') remove(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.remove(a, id);
+  }
+  @Post(':id/activate') activate(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.updateDriver(a, id, { status: DriverStatus.ACTIVE });
+  }
+  @Post(':id/deactivate') deactivate(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {

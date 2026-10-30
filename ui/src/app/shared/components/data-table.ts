@@ -1,3 +1,4 @@
+import { lifecycleResource } from '../../domain/models/lifecycle';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -51,6 +52,9 @@ export class DataTable {
   rows = input<any[]>([]);
   columns = input<Column[]>([]);
   action = input('');
+  readonly hasLifecycle = computed(
+    () => !!lifecycleResource(this.resource()) && this.rows().some((row) => row.lifecycle),
+  );
   activate = output<any>();
   table = viewChild(Table);
   activeFilters = signal(0);

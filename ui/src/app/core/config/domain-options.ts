@@ -86,7 +86,7 @@ export const INBOX_STATUSES = [
 ] as const;
 export const EXPENSE_STATUSES = [
   { value: 'RECORDED', label: 'Recorded' },
-  { value: 'ARCHIVED', label: 'Archived' },
+  { value: 'VOID', label: 'Void' },
 ] as const;
 export const PAYMENT_STATUSES = [
   { value: 'COMPLETED', label: 'Completed' },
@@ -165,6 +165,8 @@ const resourceStatuses = {
   documents: DOCUMENT_STATUSES,
   inbox: INBOX_STATUSES,
   expenses: EXPENSE_STATUSES,
+  fuel: EXPENSE_STATUSES,
+  maintenance: EXPENSE_STATUSES,
   payments: PAYMENT_STATUSES,
   'maintenance-schedules': ENTITY_STATUSES,
 };

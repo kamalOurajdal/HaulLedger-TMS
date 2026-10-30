@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { featureService } from '../../../test/feature-read-fixtures.js';
+import {
+  featureRecord,
+  featureService,
+} from '../../../test/feature-read-fixtures.js';
 import type { Actor } from '../../modules/auth/actor.js';
 
 const actor = { companyId: 'company-1' } as Actor;
@@ -24,14 +27,17 @@ describe('feature lazy detail reads', () => {
     'returns only the %s parent and financial summary without calling page()',
     async (name) => {
       const model = name.slice(0, -1);
-      const findFirst = vi.fn().mockResolvedValue({ id: 'record-1' });
+      const record = featureRecord(name, { id: 'record-1' });
+      const findFirst = vi.fn().mockResolvedValue(record);
       const reads = featureService(name, { [model]: { findFirst } });
       const summary = { 'record:record-1': { revenue: '500' } };
-      if (name !== 'loads') vi.spyOn(reads as any, 'financials').mockResolvedValue(summary);
+      if (name !== 'loads')
+        vi.spyOn(reads as any, 'financials').mockResolvedValue(summary);
       const page = vi.spyOn(reads, 'list');
       expect(await reads.detail(actor, 'record-1')).toEqual({
         data: {
-          id: 'record-1',
+          ...record,
+          lifecycle: expect.any(Object),
           ...(name === 'trips' ? { actualMiles: null } : {}),
         },
         financials: name === 'loads' ? {} : summary,
@@ -70,12 +76,14 @@ describe('feature lazy detail reads', () => {
 
 describe('feature filtered list statistics', () => {
   it('aggregates all matching loads even when the requested page contains only ten', async () => {
-    const matching = Array.from({ length: 25 }, (_, i) => ({
-      id: String(i),
-      status: 'DISPATCHED',
-      rate: 1000,
-      estimatedRouteMiles: 500,
-    }));
+    const matching = Array.from({ length: 25 }, (_, i) =>
+      featureRecord('loads', {
+        id: String(i),
+        status: 'DISPATCHED',
+        rate: 1000,
+        estimatedRouteMiles: 500,
+      }),
+    );
     const load = {
       findMany: vi.fn(async (_args: any) => matching.slice(0, 10)),
       count: vi.fn(async ({ where }) =>
@@ -144,9 +152,9 @@ describe('feature filtered list statistics', () => {
     expect(await reads.stats(actor, filters)).toEqual({
       total: 750,
     });
-    expect(payment.aggregate.mock.calls[0][0].where.AND[0]).toEqual(
-      payment.findMany.mock.calls[0][0].where,
-    );
+    expect(payment.aggregate.mock.calls[0][0].where.AND[0]).toEqual({
+      AND: [payment.findMany.mock.calls[0][0].where, { reversedAt: null }],
+    });
   });
   it('preserves fuel-specific filters for both lists and statistics', async () => {
     const fuelTransaction = {
@@ -170,9 +178,9 @@ describe('feature filtered list statistics', () => {
       state: 'TX',
       vendorId: 'vendor-1',
     });
-    expect(fuelTransaction.aggregate.mock.calls[0][0].where.AND[0]).toEqual(
-      where,
-    );
+    expect(fuelTransaction.aggregate.mock.calls[0][0].where.AND[0]).toEqual({
+      AND: [where, { voidedAt: null }],
+    });
   });
   it('returns zero metrics for an empty filtered result', async () => {
     const load = {
@@ -260,7 +268,11 @@ describe('feature filtered list statistics', () => {
         vi.spyOn(reads as any, 'financials').mockResolvedValue({});
       const result = await reads.stats(actor, query({ search: 'no matches' }));
       expect(Object.keys(result).sort()).toEqual([...keys].sort());
-      expect(Object.entries(result).every(([key, value]) => resource === 'trucks' && key === 'mpg' ? value === null : value === 0)).toBe(true);
+      expect(
+        Object.entries(result).every(([key, value]) =>
+          resource === 'trucks' && key === 'mpg' ? value === null : value === 0,
+        ),
+      ).toBe(true);
     },
   );
 });

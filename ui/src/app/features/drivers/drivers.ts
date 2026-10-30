@@ -131,7 +131,7 @@ export class Drivers {
 
   a = inject(ActionsService);
   query = signal('');
-  status = signal('');
+  status = signal('ACTIVE');
   statuses = [...DRIVER_STATUSES];
   rows = computed(() =>
     this.readDrivers().map((driver) => {

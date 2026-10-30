@@ -93,7 +93,7 @@ export class ExpenseForm {
       tap((page) => this.driversOptionRows.set(page.data)),
     );
   readonly expenseCategoriesOptionsRequest = (search: string) =>
-    this.expenseCategoriesService.list({ search, pageSize: 100 }).pipe(
+    this.expenseCategoriesService.list({ search, purpose: 'available', pageSize: 100 }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
       tap((page) => this.expenseCategoriesOptionRows.set(page.data)),
     );
@@ -113,7 +113,7 @@ export class ExpenseForm {
       tap((page) => this.trucksOptionRows.set(page.data)),
     );
   readonly vendorsOptionsRequest = (search: string) =>
-    this.vendorsService.list({ search, pageSize: 100 }).pipe(
+    this.vendorsService.list({ search, purpose: 'available', pageSize: 100 }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
       tap((page) => this.vendorsOptionRows.set(page.data)),
     );
@@ -442,6 +442,9 @@ export class ExpenseForm {
       if (service && !!v.truckId === !!v.trailerId)
         throw Error('Select exactly one truck or trailer for this service.');
       const shared = compact({
+        sourceInboxId: this.a.values['sourceInboxId']
+          ? String(this.a.values['sourceInboxId'])
+          : undefined,
         vendorId: v.vendorId || undefined,
         truckId: v.truckId || undefined,
         tripId: v.tripId || undefined,

@@ -1,4 +1,8 @@
 import {
+  trailerLifecycle,
+  trailerLifecycleInclude,
+} from './trailers.lifecycle.js';
+import {
   columnFilterWhere,
   type FilterKind,
 } from '../../common/query/column-filters.js';
@@ -15,6 +19,7 @@ import { activeTrip, tripAssets } from '../trips/trips.includes.js';
 import { AssetStatus } from './fleet.enums.js';
 
 const config: ReadConfig = {
+  deleted: true,
   search: ['unitNumber', 'vin', 'plate'],
   statuses: Object.values(AssetStatus),
 };
@@ -26,7 +31,9 @@ export const columns: Record<string, FilterKind> = {
   status: { kind: 'enum', path: ['status'] },
 };
 export const trailerReadOptions: ReadOptions = {
+  lifecycle: trailerLifecycle,
   include: {
+    ...trailerLifecycleInclude,
     trip_trailer: { where: activeTrip, take: 1, include: tripAssets },
   },
   sorts: {},
@@ -39,6 +46,8 @@ export function trailerWhere(a: Actor, q: ListQuery): RecordRow {
     config,
   );
 
+  if (q.purpose === 'active')
+    where.status = { not: AssetStatus.OUT_OF_SERVICE };
   if (q.purpose === 'available') {
     where.status = AssetStatus.AVAILABLE;
     where.trip_trailer = { none: activeTrip };

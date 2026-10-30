@@ -1,3 +1,4 @@
+import { truckLifecycle, truckLifecycleInclude } from './trucks.lifecycle.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -15,6 +16,7 @@ import { activeTrip, tripAssets } from '../trips/trips.includes.js';
 import { AssetStatus } from './fleet.enums.js';
 
 const config: ReadConfig = {
+  deleted: true,
   search: ['unitNumber', 'vin', 'plate'],
   statuses: Object.values(AssetStatus),
 };
@@ -27,7 +29,9 @@ export const columns: Record<string, FilterKind> = {
   status: { kind: 'enum', path: ['status'] },
 };
 export const truckReadOptions: ReadOptions = {
+  lifecycle: truckLifecycle,
   include: {
+    ...truckLifecycleInclude,
     trip_truck: { where: activeTrip, take: 1, include: tripAssets },
   },
   sorts: {},
@@ -40,6 +44,8 @@ export function truckWhere(a: Actor, q: ListQuery): RecordRow {
     config,
   );
 
+  if (q.purpose === 'active')
+    where.status = { not: AssetStatus.OUT_OF_SERVICE };
   if (q.purpose === 'available') {
     where.status = AssetStatus.AVAILABLE;
     where.trip_truck = { none: activeTrip };

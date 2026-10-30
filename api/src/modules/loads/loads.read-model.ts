@@ -1,3 +1,4 @@
+import { loadLifecycle, loadLifecycleInclude } from './loads.lifecycle.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
 import { decimal } from '../../common/domain/money.js';
 import { dateRange } from '../../common/dto/query.dto.js';
@@ -63,7 +64,8 @@ export const columns: Record<string, FilterKind> = {
   dispatch: { kind: 'loadDispatch' },
 };
 export const loadReadOptions: ReadOptions = {
-  include: loadInclude,
+  include: { ...loadInclude, ...loadLifecycleInclude },
+  lifecycle: loadLifecycle,
   sorts: {
     loadNumber: field('loadNumber'),
     customer: field('customer.name'),
@@ -184,6 +186,7 @@ export function loadWhere(a: Actor, q: ListQuery): RecordRow {
     where.invoiceLineItem_load = {
       none: {
         invoice: {
+          deletedAt: null,
           status: { not: InvoiceStatus.VOID },
           ...(q.invoiceId ? { id: { not: q.invoiceId } } : {}),
         },

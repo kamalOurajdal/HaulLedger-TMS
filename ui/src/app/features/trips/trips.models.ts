@@ -1,3 +1,4 @@
+import type { LifecycleRecord } from '../../domain/models/lifecycle';
 import type { DocumentRecord } from '../documents/documents.models';
 import type { Driver } from '../drivers/drivers.models';
 import type { Expense } from '../expenses/expenses.models';
@@ -34,6 +35,7 @@ export interface TripLoad {
   sequence: number;
   status: 'ASSIGNED' | 'DISPATCHED' | 'IN_PROGRESS' | 'COMPLETED' | 'REMOVED';
   dispatchedAt: string;
+  executionStartedAt?: string | null;
   tripId: string;
   trip?: Trip;
   loadId: string;
@@ -43,7 +45,7 @@ export interface TripLoad {
 }
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface Trip {
+export interface Trip extends LifecycleRecord {
   actualMiles?: string | null;
   id: string;
   companyId: string;

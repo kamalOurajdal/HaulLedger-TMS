@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { EntityStatus } from '../../common/domain/entity-status.js';
+import { CustomerStatus } from '../customers/customers.enums.js';
 import { decimal, sum } from '../../common/domain/money.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import { PrismaService } from '../../database/prisma.service.js';
@@ -39,12 +39,14 @@ export class DashboardService {
       this.profits.overview(a),
       this.db.trip.count({
         where: {
+          deletedAt: null,
           ...where,
           status: { in: [TripStatus.DISPATCHED, TripStatus.IN_PROGRESS] },
         },
       }),
       this.db.truck.count({
         where: {
+          deletedAt: null,
           ...where,
           status: AssetStatus.AVAILABLE,
           trip_truck: { none: activeTrip },
@@ -64,12 +66,13 @@ export class DashboardService {
         },
         include: {
           paymentAllocation_invoice: {
-            where: { payment: { deletedAt: null } },
+            where: { payment: { deletedAt: null, reversedAt: null } },
           },
         },
       }),
       this.db.driverSettlement.aggregate({
         where: {
+          deletedAt: null,
           ...where,
           status: { in: [SettlementStatus.DRAFT, SettlementStatus.APPROVED] },
         },
@@ -78,7 +81,14 @@ export class DashboardService {
       }),
       this.trips.list(a, Object.assign(new ListQuery(), { pageSize: 5 })),
       this.loads.list(a, Object.assign(new ListQuery(), { pageSize: 5 })),
-      this.db.inboxItem.count({ where: { ...where, status: InboxStatus.NEW } }),
+      this.db.inboxItem.count({
+        where: {
+          ...where,
+          deletedAt: null,
+          archivedAt: null,
+          status: InboxStatus.NEW,
+        },
+      }),
     ]);
     const [availableLoads, maintenanceDue] = await Promise.all([
       this.db.load.count({
@@ -87,7 +97,7 @@ export class DashboardService {
       this.db.maintenanceSchedule.count({
         where: {
           ...where,
-          status: EntityStatus.ACTIVE,
+          status: CustomerStatus.ACTIVE,
           nextDueDate: { lte: new Date(Date.now() + 30 * 86400000) },
         },
       }),

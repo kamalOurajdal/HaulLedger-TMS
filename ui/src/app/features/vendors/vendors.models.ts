@@ -1,3 +1,4 @@
+import type { LifecycleRecord } from '../../domain/models/lifecycle';
 import type { Expense } from '../expenses/expenses.models';
 import type { FuelTransaction } from '../fuel/fuel.models';
 import type { MaintenanceRecord } from '../maintenance/maintenance.models';
@@ -27,7 +28,7 @@ export const VendorStatus = {
 export type VendorStatus = (typeof VendorStatus)[keyof typeof VendorStatus];
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface Vendor {
+export interface Vendor extends LifecycleRecord {
   id: string;
   companyId: string;
   name: string;

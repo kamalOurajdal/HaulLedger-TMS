@@ -1,4 +1,6 @@
 model ExpenseCategory {
+  deletedAt              DateTime?
+  deletedByUserId        String?
   id                     String            @id @default(uuid()) @db.Uuid
   companyId              String            @db.Uuid
   company                Company           @relation(fields: [companyId], references: [id], onDelete: Restrict)
@@ -16,10 +18,16 @@ model ExpenseCategory {
 
   @@unique([companyId, id])
   @@unique([companyId, systemKey])
+  @@index([companyId, deletedAt])
   @@index([companyId, createdAt])
 }
 
 model Expense {
+  voidedAt         DateTime?
+  voidedByUserId   String?
+  voidReason       String?
+  statusBeforeVoid String?
+
   id                              String                    @id @default(uuid()) @db.Uuid
   companyId                       String                    @db.Uuid
   company                         Company                   @relation(fields: [companyId], references: [id], onDelete: Restrict)
@@ -28,7 +36,7 @@ model Expense {
   description                     String?
   paidBy                          PaidBy                    @default(COMPANY)
   deletedAt                       DateTime?
-  deletedBy                       String?
+  deletedByUserId                 String?                   @map("deletedBy")
   categoryId                      String                    @db.Uuid
   category                        ExpenseCategory           @relation("Expense_category", fields: [companyId, categoryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   vendorId                        String?                   @db.Uuid
@@ -52,6 +60,7 @@ model Expense {
   @@index([companyId, createdAt])
   @@index([companyId, date])
   @@index([companyId, tripId])
+  @@index([companyId, deletedAt])
 }
 
 model DriverExpenseAdjustment {
@@ -76,65 +85,77 @@ model DriverExpenseAdjustment {
 }
 
 model FuelTransaction {
-  id             String    @id @default(uuid()) @db.Uuid
-  companyId      String    @db.Uuid
-  company        Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  date           DateTime  @db.Date
-  city           String?
-  state          String?
-  fuelType       FuelType  @default(DIESEL)
-  gallons        Decimal   @db.Decimal(12, 3)
-  pricePerGallon Decimal   @db.Decimal(12, 4)
-  totalAmount    Decimal   @db.Decimal(14, 2)
-  odometer       Decimal?  @db.Decimal(14, 2)
-  deletedAt      DateTime?
-  deletedBy      String?
-  expenseId      String    @db.Uuid
-  expense        Expense   @relation("FuelTransaction_expense", fields: [companyId, expenseId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  truckId        String    @db.Uuid
-  truck          Truck     @relation("FuelTransaction_truck", fields: [companyId, truckId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  driverId       String?   @db.Uuid
-  driver         Driver?   @relation("FuelTransaction_driver", fields: [companyId, driverId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  tripId         String?   @db.Uuid
-  trip           Trip?     @relation("FuelTransaction_trip", fields: [companyId, tripId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  vendorId       String?   @db.Uuid
-  vendor         Vendor?   @relation("FuelTransaction_vendor", fields: [companyId, vendorId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  voidedAt         DateTime?
+  voidedByUserId   String?
+  voidReason       String?
+  statusBeforeVoid String?
+
+  id              String    @id @default(uuid()) @db.Uuid
+  companyId       String    @db.Uuid
+  company         Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  date            DateTime  @db.Date
+  city            String?
+  state           String?
+  fuelType        FuelType  @default(DIESEL)
+  gallons         Decimal   @db.Decimal(12, 3)
+  pricePerGallon  Decimal   @db.Decimal(12, 4)
+  totalAmount     Decimal   @db.Decimal(14, 2)
+  odometer        Decimal?  @db.Decimal(14, 2)
+  deletedAt       DateTime?
+  deletedByUserId String?   @map("deletedBy")
+  expenseId       String    @db.Uuid
+  expense         Expense   @relation("FuelTransaction_expense", fields: [companyId, expenseId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  truckId         String    @db.Uuid
+  truck           Truck     @relation("FuelTransaction_truck", fields: [companyId, truckId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  driverId        String?   @db.Uuid
+  driver          Driver?   @relation("FuelTransaction_driver", fields: [companyId, driverId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  tripId          String?   @db.Uuid
+  trip            Trip?     @relation("FuelTransaction_trip", fields: [companyId, tripId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  vendorId        String?   @db.Uuid
+  vendor          Vendor?   @relation("FuelTransaction_vendor", fields: [companyId, vendorId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   @@unique([companyId, id])
   @@unique([companyId, expenseId])
   @@index([companyId, createdAt])
   @@index([companyId, date, state])
+  @@index([companyId, deletedAt])
 }
 
 model MaintenanceRecord {
-  id           String    @id @default(uuid()) @db.Uuid
-  companyId    String    @db.Uuid
-  company      Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  serviceType  String
-  serviceDate  DateTime  @db.Date
-  odometer     Decimal?  @db.Decimal(14, 2)
-  cost         Decimal   @db.Decimal(14, 2)
-  description  String?
-  nextDueMiles Decimal?  @db.Decimal(14, 2)
-  nextDueDate  DateTime? @db.Date
-  deletedAt    DateTime?
-  deletedBy    String?
-  truckId      String?   @db.Uuid
-  truck        Truck?    @relation("MaintenanceRecord_truck", fields: [companyId, truckId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  trailerId    String?   @db.Uuid
-  trailer      Trailer?  @relation("MaintenanceRecord_trailer", fields: [companyId, trailerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  vendorId     String?   @db.Uuid
-  vendor       Vendor?   @relation("MaintenanceRecord_vendor", fields: [companyId, vendorId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  expenseId    String?   @db.Uuid
-  expense      Expense?  @relation("MaintenanceRecord_expense", fields: [companyId, expenseId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  voidedAt         DateTime?
+  voidedByUserId   String?
+  voidReason       String?
+  statusBeforeVoid String?
+
+  id              String    @id @default(uuid()) @db.Uuid
+  companyId       String    @db.Uuid
+  company         Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  serviceType     String
+  serviceDate     DateTime  @db.Date
+  odometer        Decimal?  @db.Decimal(14, 2)
+  cost            Decimal   @db.Decimal(14, 2)
+  description     String?
+  nextDueMiles    Decimal?  @db.Decimal(14, 2)
+  nextDueDate     DateTime? @db.Date
+  deletedAt       DateTime?
+  deletedByUserId String?   @map("deletedBy")
+  truckId         String?   @db.Uuid
+  truck           Truck?    @relation("MaintenanceRecord_truck", fields: [companyId, truckId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  trailerId       String?   @db.Uuid
+  trailer         Trailer?  @relation("MaintenanceRecord_trailer", fields: [companyId, trailerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  vendorId        String?   @db.Uuid
+  vendor          Vendor?   @relation("MaintenanceRecord_vendor", fields: [companyId, vendorId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  expenseId       String?   @db.Uuid
+  expense         Expense?  @relation("MaintenanceRecord_expense", fields: [companyId, expenseId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   @@unique([companyId, id])
   @@unique([companyId, expenseId])
   @@index([companyId, createdAt])
+  @@index([companyId, deletedAt])
 }
 
 model MaintenanceSchedule {

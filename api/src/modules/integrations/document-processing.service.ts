@@ -1,3 +1,4 @@
+import { ErrorCode } from '../../common/domain/error-code.js';
 import {
   Inject,
   Injectable,
@@ -29,33 +30,45 @@ export class DocumentProcessingService {
       );
     const item = found(
       await this.db.inboxItem.findFirst({
-        where: { companyId: context.companyId, id: inboxId },
+        where: {
+          companyId: context.companyId,
+          id: inboxId,
+          deletedAt: null,
+          archivedAt: null,
+          processedEntityId: null,
+        },
       }),
       'Inbox item',
     );
     invariant(
       item.documentId &&
         isOneOf(item.status, [InboxStatus.NEW, InboxStatus.NEEDS_REVIEW]),
-      'INVALID_STATE',
+      ErrorCode.INVALID_STATE,
       'This inbox item cannot be extracted.',
     );
     const fields = await this.extraction.extract(context, item.documentId);
     return this.db.transaction(async (tx) => {
       const current = found(
         await tx.inboxItem.findFirst({
-          where: { companyId: context.companyId, id: inboxId },
+          where: {
+            companyId: context.companyId,
+            id: inboxId,
+            deletedAt: null,
+            archivedAt: null,
+            processedEntityId: null,
+          },
         }),
         'Inbox item',
       );
       invariant(
         current.updatedAt.getTime() === item.updatedAt.getTime(),
-        'CONCURRENT_CHANGE',
+        ErrorCode.CONCURRENT_CHANGE,
         'Inbox item changed while extraction was running.',
       );
       for (const field of fields) {
         invariant(
           decimal(field.confidence).gte(0) && decimal(field.confidence).lte(1),
-          'INVALID_EXTRACTION',
+          ErrorCode.INVALID_EXTRACTION,
           'Confidence must be between zero and one.',
           422,
         );

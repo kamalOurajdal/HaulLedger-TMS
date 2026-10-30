@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { Actor } from '../../modules/auth/actor.js';
 import { found } from '../domain/domain-error.js';
+import type { LifecycleActions } from '../domain/lifecycle.js';
 import { dateRange, pageArgs, paged } from '../dto/query.dto.js';
 import { ListQuery } from './list-query.dto.js';
 import { tableSort, type SortDefinition } from './table-sorting.js';
@@ -42,12 +43,19 @@ export function readWhere(
   return where;
 }
 export interface ReadOptions {
+  lifecycle?: (row: any) => LifecycleActions;
   include?: RecordRow;
   sorts: Record<string, SortDefinition>;
   reports?: Record<string, SortDefinition>;
   map?: (row: RecordRow) => RecordRow;
   financials?: (rows: RecordRow[]) => Promise<Record<string, unknown>>;
   warningDays?: () => Promise<number>;
+}
+function readRow(row: RecordRow, options: ReadOptions) {
+  return {
+    ...(options.map ? options.map(row) : row),
+    ...(options.lifecycle ? { lifecycle: options.lifecycle(row) } : {}),
+  };
 }
 export async function readPage(
   delegate: ReadDelegate,
@@ -67,7 +75,7 @@ export async function readPage(
       where,
       ...(options.include ? { include: options.include } : {}),
     });
-    const records = options.map ? rows.map(options.map) : rows;
+    const records = rows.map((row) => readRow(row, options));
     const summaries = sorting.financials ? await financials(rows) : {};
     const warningDays = sorting.compliance
       ? ((await options.warningDays?.()) ?? 60)
@@ -90,7 +98,11 @@ export async function readPage(
     delegate.count({ where }),
   ]);
   return {
-    ...paged(options.map ? rows.map(options.map) : rows, total, q),
+    ...paged(
+      rows.map((row) => readRow(row, options)),
+      total,
+      q,
+    ),
     financials: await financials(rows),
   };
 }
@@ -104,7 +116,7 @@ export async function readDetail(
     'Record',
   );
   return {
-    data: options.map ? options.map(row) : row,
+    data: readRow(row, options),
     financials: (await options.financials?.([row])) ?? {},
   };
 }

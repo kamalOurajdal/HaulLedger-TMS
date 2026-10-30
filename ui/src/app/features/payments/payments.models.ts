@@ -1,7 +1,8 @@
+import type { LifecycleRecord } from '../../domain/models/lifecycle';
 import type { Customer } from '../customers/customers.models';
 import type { Invoice } from '../invoices/invoices.models';
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface Payment {
+export interface Payment extends LifecycleRecord {
   id: string;
   companyId: string;
   paymentDate: string;
@@ -9,7 +10,7 @@ export interface Payment {
   method: 'ACH' | 'CHECK' | 'WIRE' | 'CASH' | 'CARD' | 'FACTORING' | 'OTHER';
   referenceNumber?: string | null;
   deletedAt?: string | null;
-  deletedBy?: string | null;
+  deletedByUserId?: string | null;
   customerId: string;
   customer?: Customer;
   createdAt: string;

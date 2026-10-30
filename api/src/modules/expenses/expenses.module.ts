@@ -1,3 +1,4 @@
+import { LifecycleReasonDto } from '../../common/dto/lifecycle.dto.js';
 import {
   Body,
   Controller,
@@ -57,6 +58,19 @@ export class ExpensesController {
   ) {
     return this.service.update(a, id, d);
   }
+  @Post(':id/void') voidExpense(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() d: LifecycleReasonDto,
+  ) {
+    return this.service.void(a, id, d.reason);
+  }
+  @Delete(':id/driver-adjustment') removeAdjustment(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.removeAdjustment(a, id);
+  }
   @Delete(':id') remove(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -97,7 +111,19 @@ class ExpenseCategoriesController {
   ) {
     return this.service.updateCategory(a, id, d);
   }
-  @Delete(':id') disable(
+  @Delete(':id') remove(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.removeCategory(a, id);
+  }
+  @Post(':id/activate') activate(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.updateCategory(a, id, { active: true });
+  }
+  @Post(':id/deactivate') disable(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {

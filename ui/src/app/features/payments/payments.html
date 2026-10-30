@@ -39,6 +39,7 @@
     /><a routerLink="/invoices">View invoices and balances <i class="pi pi-arrow-right"></i></a>
   </div>
   <app-data-table
+    resource="payments"
     [sort]="sort()"
     (sortChange)="sort.set($event)"
     [loading]="loading()"

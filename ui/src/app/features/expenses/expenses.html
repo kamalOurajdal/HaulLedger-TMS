@@ -80,6 +80,7 @@
     />
   </div>
   <app-data-table
+    resource="expenses"
     [sort]="sort()"
     (sortChange)="sort.set($event)"
     [loading]="loading()"

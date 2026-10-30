@@ -22,9 +22,7 @@
           Edit
         </button>
       }
-      @if (readPaidAmount(i.id) === 0) {
-        <button pButton severity="danger" variant="text" (click)="voidInvoice()">Void</button>
-      }
+
       @if (i.status === 'DRAFT') {
         <button pButton (click)="send()">Send</button>
       } @else if (readBalance(i.id) > 0) {
@@ -32,6 +30,9 @@
           Mark Paid</button
         ><button pButton (click)="a.open('Record Payment', i.id)">Record Payment</button>
       }
+    }
+    @if (i) {
+      <app-lifecycle-menu resource="invoices" [record]="i" />
     }</app-page-header
   ><app-relationships [customer]="i.customerId" [labels]="{ customer: i.customer?.name || '' }" />
   <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">

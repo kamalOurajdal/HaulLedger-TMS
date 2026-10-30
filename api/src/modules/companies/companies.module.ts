@@ -1,3 +1,4 @@
+import { ErrorCode } from '../../common/domain/error-code.js';
 import {
   Body,
   Controller,
@@ -81,20 +82,20 @@ class CompaniesService {
       });
       invariant(
         company.onboardingStep === d.step && !company.onboardingCompletedAt,
-        'ONBOARDING_CHANGED',
+        ErrorCode.ONBOARDING_CHANGED,
         'Reload to resume your current setup step.',
       );
       if (d.step === 0)
         invariant(
           d.company?.name?.trim(),
-          'VALIDATION_ERROR',
+          ErrorCode.VALIDATION_ERROR,
           'Enter your company name.',
           422,
         );
       if (d.step === 1 && !d.skip) {
         invariant(
           d.truck,
-          'VALIDATION_ERROR',
+          ErrorCode.VALIDATION_ERROR,
           'Enter your first truck or skip this step.',
           422,
         );
@@ -113,26 +114,26 @@ class CompaniesService {
         ])
           invariant(
             value === undefined || Number(value) <= 100,
-            'VALIDATION_ERROR',
+            ErrorCode.VALIDATION_ERROR,
             'Percentages cannot exceed 100.',
             422,
           );
       if (d.step === 2 && !d.skip) {
         invariant(
           d.driver,
-          'VALIDATION_ERROR',
+          ErrorCode.VALIDATION_ERROR,
           'Enter your first driver or skip this step.',
           422,
         );
         invariant(
           !d.driver!.userId,
-          'VALIDATION_ERROR',
+          ErrorCode.VALIDATION_ERROR,
           'User linking is available in driver settings.',
           422,
         );
         invariant(
           !d.driver!.perDiemConfig,
-          'VALIDATION_ERROR',
+          ErrorCode.VALIDATION_ERROR,
           'Configure per diem in Driver settings after onboarding.',
           422,
         );
@@ -148,7 +149,7 @@ class CompaniesService {
       ])
         invariant(
           value === undefined || Number(value) <= 100,
-          'VALIDATION_ERROR',
+          ErrorCode.VALIDATION_ERROR,
           'Percentages cannot exceed 100.',
           422,
         );
@@ -169,7 +170,7 @@ class CompaniesService {
     ])
       invariant(
         value === undefined || Number(value) <= 100,
-        'VALIDATION_ERROR',
+        ErrorCode.VALIDATION_ERROR,
         'Percentages cannot exceed 100.',
         422,
       );
@@ -177,7 +178,12 @@ class CompaniesService {
       try {
         new Intl.DateTimeFormat('en', { timeZone: d.timezone });
       } catch {
-        invariant(false, 'VALIDATION_ERROR', 'Invalid IANA timezone.', 422);
+        invariant(
+          false,
+          ErrorCode.VALIDATION_ERROR,
+          'Invalid IANA timezone.',
+          422,
+        );
       }
     }
   }

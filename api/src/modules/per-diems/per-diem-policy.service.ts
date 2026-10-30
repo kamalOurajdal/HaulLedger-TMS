@@ -1,3 +1,4 @@
+import { ErrorCode } from '../../common/domain/error-code.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
@@ -19,7 +20,7 @@ import { PerDiemPolicyMode, PerDiemPolicySource } from './per-diems.enums.js';
 export function requirePerDiemManager(a: Actor) {
   invariant(
     isOneOf(a.role, [Role.OWNER, Role.ADMIN, Role.ACCOUNTANT]),
-    'FORBIDDEN',
+    ErrorCode.FORBIDDEN,
     'Your role cannot manage per diem.',
     403,
   );
@@ -58,7 +59,9 @@ export class PerDiemPolicyService {
     tx: Transaction = this.db,
   ) {
     found(
-      await tx.driver.findFirst({ where: { companyId, id: driverId } }),
+      await tx.driver.findFirst({
+        where: { companyId, id: driverId, deletedAt: null },
+      }),
       'Driver',
     );
     return (
@@ -151,7 +154,7 @@ export class PerDiemPolicyService {
           input.customDepartureDayPercent != null &&
           input.customFullDayPercent != null &&
           input.customReturnDayPercent != null,
-        'VALIDATION_ERROR',
+        ErrorCode.VALIDATION_ERROR,
         'Enter a custom daily rate and all three percentages.',
         422,
       );

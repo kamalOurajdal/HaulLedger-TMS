@@ -1,3 +1,4 @@
+import { ErrorCode } from '../../common/domain/error-code.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
@@ -27,7 +28,7 @@ export class DispatchService {
     return this.db.transaction(async (tx) => {
       invariant(
         Boolean(input.tripId) !== Boolean(input.newTrip),
-        'VALIDATION_ERROR',
+        ErrorCode.VALIDATION_ERROR,
         'Choose an existing trip or provide a new trip, but not both.',
         422,
       );
@@ -43,7 +44,7 @@ export class DispatchService {
           LoadStatus.AVAILABLE,
           LoadStatus.DISPATCHED,
         ]),
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'This load cannot be dispatched in its current state.',
       );
       const previous = await tx.tripLoad.findFirst({
@@ -55,13 +56,13 @@ export class DispatchService {
       });
       invariant(
         !previous || reassign,
-        'LOAD_ALREADY_DISPATCHED',
+        ErrorCode.LOAD_ALREADY_DISPATCHED,
         `Load ${load.loadNumber} already has an active trip assignment.`,
       );
       if (reassign)
         invariant(
           previous,
-          'INVALID_STATE',
+          ErrorCode.INVALID_STATE,
           'The load has no active assignment to reassign.',
         );
       if (previous) await this.removeInTransaction(tx, a, loadId);
@@ -69,18 +70,22 @@ export class DispatchService {
         ? await this.trips.createInTransaction(tx, a, input.newTrip)
         : found(
             await tx.trip.findFirst({
-              where: { companyId: a.companyId, id: input.tripId },
+              where: {
+                companyId: a.companyId,
+                id: input.tripId,
+                deletedAt: null,
+              },
             }),
             'Trip',
           );
       invariant(
         !previous || previous.tripId !== trip.id,
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'Select a different trip for reassignment.',
       );
       invariant(
         isOneOf(trip.status, [TripStatus.PLANNED, TripStatus.DISPATCHED]),
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'Loads can be added only before a trip starts.',
       );
       const last = await tx.tripLoad.aggregate({
@@ -141,7 +146,7 @@ export class DispatchService {
     );
     invariant(
       isOneOf(link.trip.status, [TripStatus.PLANNED, TripStatus.DISPATCHED]),
-      'INVALID_STATE',
+      ErrorCode.INVALID_STATE,
       'An in-progress load cannot be removed or reassigned.',
     );
     await tx.tripLoad.update({

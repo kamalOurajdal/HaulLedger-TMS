@@ -1,4 +1,8 @@
 model Load {
+  cancelledAt        DateTime?
+  cancelledByUserId  String?
+  cancellationReason String?
+
   id                      String               @id @default(uuid()) @db.Uuid
   companyId               String               @db.Uuid
   company                 Company              @relation(fields: [companyId], references: [id], onDelete: Restrict)
@@ -13,7 +17,7 @@ model Load {
   status                  LoadStatus           @default(DRAFT)
   notes                   String?
   deletedAt               DateTime?
-  deletedBy               String?
+  deletedByUserId         String?              @map("deletedBy")
   customerId              String               @db.Uuid
   customer                Customer             @relation("Load_customer", fields: [companyId, customerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   createdAt               DateTime             @default(now())
@@ -29,6 +33,7 @@ model Load {
   @@index([companyId, createdAt])
   @@index([companyId, status])
   @@index([companyId, customerId])
+  @@index([companyId, deletedAt])
 }
 
 model LoadStop {
@@ -59,6 +64,13 @@ model LoadStop {
 }
 
 model Trip {
+  deletedAt          DateTime?
+  deletedByUserId    String?
+  cancelledAt        DateTime?
+  cancelledByUserId  String?
+  cancellationReason String?
+  startedAt          DateTime?
+
   id                   String            @id @default(uuid()) @db.Uuid
   companyId            String            @db.Uuid
   company              Company           @relation(fields: [companyId], references: [id], onDelete: Restrict)
@@ -89,9 +101,12 @@ model Trip {
   @@index([companyId, status])
   @@index([companyId, driverId])
   @@index([companyId, truckId])
+  @@index([companyId, deletedAt])
 }
 
 model TripLoad {
+  executionStartedAt DateTime?
+
   id           String         @id @default(uuid()) @db.Uuid
   companyId    String         @db.Uuid
   company      Company        @relation(fields: [companyId], references: [id], onDelete: Restrict)

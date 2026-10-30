@@ -63,6 +63,7 @@
   </div>
   @if (mode === 'List') {
     <app-data-table
+      resource="documents"
       [sort]="sort()"
       (sortChange)="sort.set($event)"
       [loading]="loading()"

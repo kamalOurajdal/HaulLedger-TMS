@@ -138,7 +138,7 @@ export class Payments {
       invoices: this.readPaymentInvoices(p.id)
         .map((a) => this.recordLabel(a.invoice))
         .join(', '),
-      status: p.deletedAt ? 'REVERSED' : 'COMPLETED',
+      status: p.reversedAt ? 'REVERSED' : 'COMPLETED',
     })),
   );
 

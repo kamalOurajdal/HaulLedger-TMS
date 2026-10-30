@@ -108,13 +108,6 @@ export class ExpenseCategories {
     this.visible = true;
   }
 
-  async toggle(c: ExpenseCategory) {
-    await this.a.run(() =>
-      this.data
-        .saveCategory({ name: c.name, active: !c.active }, c.id)
-        .pipe(tap(() => this.refresh())),
-    );
-  }
   async move(c: ExpenseCategory, delta: number) {
     const siblings = this.readExpenseCategories()
       .filter((x) => x.parentId === c.parentId)

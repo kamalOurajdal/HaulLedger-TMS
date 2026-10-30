@@ -1,3 +1,12 @@
+import { ErrorCode } from '../../common/domain/error-code.js';
+import {
+  assertEligible,
+  lifecycleReason,
+} from '../../common/domain/lifecycle.js';
+import {
+  invoiceLifecycle,
+  invoiceLifecycleInclude,
+} from './invoices.lifecycle.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
@@ -42,7 +51,7 @@ export class InvoicesService {
           customer: true,
           invoiceLineItem_invoice: true,
           paymentAllocation_invoice: {
-            where: { payment: { deletedAt: null } },
+            where: { payment: { deletedAt: null, reversedAt: null } },
             include: { payment: true },
           },
         },
@@ -70,12 +79,16 @@ export class InvoicesService {
       status,
       payments: paymentAllocation_invoice,
       paidAmount,
-      balance: row.total.minus(paidAmount),
+      balance:
+        row.status === InvoiceStatus.VOID
+          ? money(0)
+          : row.total.minus(paidAmount),
     };
   }
   create(a: Actor, d: CreateInvoiceDto) {
     return this.db.transaction(async (tx) => {
-      await validateReferences(tx, a.companyId, d);
+      // Deactivation must not prevent billing existing delivered work.
+      await validateReferences(tx, a.companyId, d, { allowInactive: true });
       this.dates(d);
       const lines = await this.lines(tx, a.companyId, d.customerId, d.lines);
       const subtotal = sum(lines.map((l) => l.amount));
@@ -118,14 +131,19 @@ export class InvoicesService {
       );
       invariant(
         old.status === InvoiceStatus.DRAFT,
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'Only draft invoices can be edited.',
       );
       const next = { ...old, ...d };
       this.dates(next);
-      await validateReferences(tx, a.companyId, {
-        customerId: next.customerId,
-      });
+      await validateReferences(
+        tx,
+        a.companyId,
+        {
+          customerId: next.customerId,
+        },
+        { existing: { customerId: old.customerId } },
+      );
       const inputs =
         d.lines ??
         old.invoiceLineItem_invoice.map((l) => ({
@@ -177,7 +195,7 @@ export class InvoicesService {
     const loadIds = inputs.flatMap((l) => (l.loadId ? [l.loadId] : []));
     invariant(
       new Set(loadIds).size === loadIds.length,
-      'DUPLICATE_LOAD',
+      ErrorCode.DUPLICATE_LOAD,
       'A load may appear only once on an invoice.',
       422,
     );
@@ -185,7 +203,7 @@ export class InvoicesService {
       positive(line.quantity, 'Quantity');
       invariant(
         decimal(line.rate).gte(0),
-        'VALIDATION_ERROR',
+        ErrorCode.VALIDATION_ERROR,
         'Line rate cannot be negative.',
         422,
       );
@@ -198,13 +216,13 @@ export class InvoicesService {
         );
         invariant(
           load.customerId === customerId,
-          'CUSTOMER_MISMATCH',
+          ErrorCode.CUSTOMER_MISMATCH,
           'All invoice loads must belong to the invoice customer.',
           422,
         );
         invariant(
           load.status === LoadStatus.DELIVERED,
-          'INVALID_STATE',
+          ErrorCode.INVALID_STATE,
           'Only delivered loads can be invoiced.',
         );
         invariant(
@@ -216,7 +234,7 @@ export class InvoicesService {
               invoice: { deletedAt: null, status: { not: InvoiceStatus.VOID } },
             },
           })),
-          'LOAD_ALREADY_INVOICED',
+          ErrorCode.LOAD_ALREADY_INVOICED,
           'This load already belongs to a non-void invoice.',
         );
       }
@@ -237,7 +255,7 @@ export class InvoicesService {
       );
       invariant(
         invoice.status === InvoiceStatus.DRAFT,
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'Only draft invoices can be sent.',
       );
       const updated = await tx.invoice.update({
@@ -259,7 +277,8 @@ export class InvoicesService {
       return updated;
     });
   }
-  void(a: Actor, id: string, archive = false) {
+  void(a: Actor, id: string, reason: string) {
+    reason = lifecycleReason(reason);
     return this.db.transaction(async (tx) => {
       const invoice = found(
         await tx.invoice.findFirst({
@@ -267,20 +286,21 @@ export class InvoicesService {
           include: {
             invoiceLineItem_invoice: true,
             paymentAllocation_invoice: {
-              where: { payment: { deletedAt: null } },
+              where: { payment: { deletedAt: null, reversedAt: null } },
             },
           },
         }),
         'Invoice',
       );
       invariant(
-        invoice.status !== InvoiceStatus.VOID,
-        'INVALID_STATE',
-        'Invoice is already void.',
+        invoice.status !== InvoiceStatus.VOID &&
+          invoice.status !== InvoiceStatus.DRAFT,
+        ErrorCode.INVALID_STATE,
+        'Only issued invoices can be voided. Delete an unused draft instead.',
       );
       invariant(
         !invoice.paymentAllocation_invoice.length,
-        'INVALID_STATE',
+        ErrorCode.INVALID_STATE,
         'Reverse payments before voiding this invoice.',
       );
       await tx.load.updateMany({
@@ -299,24 +319,48 @@ export class InvoicesService {
         where: { companyId_id: { companyId: a.companyId, id } },
         data: {
           status: InvoiceStatus.VOID,
-          deletedAt: archive ? new Date() : undefined,
-          deletedBy: archive ? a.id : undefined,
+          voidedAt: new Date(),
+          voidedByUserId: a.id,
+          voidReason: reason,
+          statusBeforeVoid: invoice.status,
         },
       });
-      await this.audit.write(
-        tx,
-        a,
+      await this.audit.write(tx, a, 'Invoice', id, 'INVOICE_VOIDED', {
+        oldValue: { status: invoice.status },
+        newValue: { status: InvoiceStatus.VOID, reason },
+      });
+      return result;
+    });
+  }
+  remove(a: Actor, id: string) {
+    return this.db.transaction(async (tx) => {
+      const invoice = found(
+        await tx.invoice.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+          include: invoiceLifecycleInclude,
+        }),
         'Invoice',
-        id,
-        archive ? 'ARCHIVE' : InvoiceStatus.VOID,
       );
+      invariant(
+        invoice.status === InvoiceStatus.DRAFT,
+        ErrorCode.INVALID_STATE,
+        'Only draft invoices can be deleted. Void an issued invoice instead.',
+      );
+      assertEligible(invoiceLifecycle(invoice).delete!);
+      const result = await tx.invoice.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: { deletedAt: new Date(), deletedByUserId: a.id },
+      });
+      await this.audit.write(tx, a, 'Invoice', id, 'INVOICE_DELETED', {
+        oldValue: { status: invoice.status },
+      });
       return result;
     });
   }
   private dates(d: { invoiceDate: Date; dueDate: Date }) {
     invariant(
       d.dueDate >= d.invoiceDate,
-      'VALIDATION_ERROR',
+      ErrorCode.VALIDATION_ERROR,
       'Due date must not precede invoice date.',
       422,
     );
@@ -341,7 +385,7 @@ export class InvoicesService {
         dueDate: true,
         total: true,
         paymentAllocation_invoice: {
-          where: { payment: { deletedAt: null } },
+          where: { payment: { deletedAt: null, reversedAt: null } },
           select: {
             amount: true,
             payment: { select: { paymentDate: true } },

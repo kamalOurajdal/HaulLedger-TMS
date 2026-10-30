@@ -32,6 +32,7 @@ export class ProfitabilityService {
     const trips = await this.db.trip.findMany({
       where: {
         companyId: a.companyId,
+        deletedAt: null,
         ...(tripIds ? { id: { in: tripIds } } : {}),
         startDate: dateRange(period),
       },
@@ -50,7 +51,12 @@ export class ProfitabilityService {
     const loadIds = trips.flatMap((t) => t.tripLoad_trip.map((l) => l.loadId));
     const [expenses, pay, perDiems] = await Promise.all([
       this.db.expense.findMany({
-        where: { companyId: a.companyId, deletedAt: null, tripId: { in: ids } },
+        where: {
+          voidedAt: null,
+          companyId: a.companyId,
+          deletedAt: null,
+          tripId: { in: ids },
+        },
         include: {
           category: true,
           fuelTransaction_expense: { select: { id: true } },
@@ -68,6 +74,7 @@ export class ProfitabilityService {
       }),
       this.db.perDiemEntry.findMany({
         where: {
+          deletedAt: null,
           companyId: a.companyId,
           tripId: { in: ids },
           status: { in: [PerDiemStatus.APPROVED, PerDiemStatus.SETTLED] },
@@ -81,17 +88,15 @@ export class ProfitabilityService {
         loads.some((l) => l.id === p.loadId),
       );
       const actualMiles = calculateTripMiles(trip);
-      const revenue =
-        trip.status === TripStatus.CANCELLED
-          ? decimal(0)
-          : sum(loads.map((l) => l.rate));
+      // Cancellation releases uncompleted loads; completed/billed deliveries keep earned revenue.
+      const revenue = sum(loads.map((l) => l.rate));
       const expenseTotal = sum(tripExpenses.map((e) => e.amount));
       const fuel = sum(
         tripExpenses.filter((e) => this.isFuel(e)).map((e) => e.amount),
       );
       const estimate =
         trip.status === TripStatus.CANCELLED
-          ? decimal(0)
+          ? null
           : trip.driver.defaultPayMethod === PayMethod.PER_MILE &&
               actualMiles === null
             ? null
@@ -148,7 +153,7 @@ export class ProfitabilityService {
       'Truck',
     );
     const trips = await this.db.trip.findMany({
-      where: { companyId: a.companyId, truckId: id },
+      where: { deletedAt: null, companyId: a.companyId, truckId: id },
       select: { id: true },
     });
     const [results, assetExpenses] = await Promise.all([
@@ -159,6 +164,7 @@ export class ProfitabilityService {
       ),
       this.db.expense.findMany({
         where: {
+          voidedAt: null,
           companyId: a.companyId,
           truckId: id,
           tripId: null,
@@ -229,6 +235,7 @@ export class ProfitabilityService {
         }),
         this.db.expense.findMany({
           where: {
+            voidedAt: null,
             companyId: a.companyId,
             deletedAt: null,
             date: dateRange(period),
@@ -259,6 +266,7 @@ export class ProfitabilityService {
         }),
         this.db.perDiemEntry.findMany({
           where: {
+            deletedAt: null,
             companyId: a.companyId,
             status: { in: [PerDiemStatus.APPROVED, PerDiemStatus.SETTLED] },
             date: dateRange(period),

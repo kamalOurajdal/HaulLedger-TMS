@@ -1,4 +1,8 @@
 import {
+  settlementLifecycle,
+  settlementLifecycleInclude,
+} from './settlements.lifecycle.js';
+import {
   columnFilterWhere,
   type FilterKind,
 } from '../../common/query/column-filters.js';
@@ -15,6 +19,7 @@ import { loadNumber } from '../loads/loads.includes.js';
 import { SettlementStatus } from './settlements.enums.js';
 
 const config: ReadConfig = {
+  deleted: true,
   search: ['settlementNumber'],
   fields: ['driverId'],
   statuses: Object.values(SettlementStatus),
@@ -33,7 +38,9 @@ export const columns: Record<string, FilterKind> = {
   status: { kind: 'enum', path: ['status'] },
 };
 export const settlementReadOptions: ReadOptions = {
+  lifecycle: settlementLifecycle,
   include: {
+    ...settlementLifecycleInclude,
     driver: true,
     settlementLineItem_settlement: { include: { load: loadNumber } },
   },

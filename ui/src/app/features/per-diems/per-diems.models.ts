@@ -1,3 +1,4 @@
+import type { LifecycleRecord } from '../../domain/models/lifecycle';
 export type PerDiemStatus = 'SUGGESTED' | 'APPROVED' | 'REJECTED' | 'SETTLED';
 
 export type PerDiemDayType = 'DEPARTURE' | 'FULL' | 'RETURN' | 'MANUAL';
@@ -27,7 +28,7 @@ export interface EffectivePerDiemPolicy extends Omit<PerDiemPolicy, 'defaultDail
   source: 'COMPANY_DEFAULT' | 'DRIVER_OVERRIDE';
 }
 
-export interface PerDiemEntry {
+export interface PerDiemEntry extends LifecycleRecord {
   id: string;
   companyId: string;
   driverId: string;

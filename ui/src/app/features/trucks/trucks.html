@@ -40,7 +40,9 @@
     <app-stat
       [loading]="statsLoading()"
       label="Average fuel economy"
-      [value]="statistics()?.['mpg'] == null ? '—' : (statistics()?.['mpg'] | number: '1.1-1') + ' MPG'"
+      [value]="
+        statistics()?.['mpg'] == null ? '—' : (statistics()?.['mpg'] | number: '1.1-1') + ' MPG'
+      "
       note="Completed-trip miles / diesel gallons"
       icon="pi-gauge"
     />
@@ -91,6 +93,7 @@
               class="inline-flex flex-nowrap items-center gap-2 shrink-0 [&_app-status]:inline-flex"
             >
               <app-status [value]="t.status" />
+              <app-lifecycle-menu resource="trucks" [record]="t" />
               <button
                 pButton
                 size="small"
@@ -142,7 +145,9 @@
               </div>
               <div>
                 <small>Fuel economy</small>
-                <strong>{{ t.averageMpg == null ? '—' : (t.averageMpg | number: '1.1-2') + ' MPG' }}</strong>
+                <strong>{{
+                  t.averageMpg == null ? '—' : (t.averageMpg | number: '1.1-2') + ' MPG'
+                }}</strong>
               </div>
               <div>
                 <small>Cost / mile</small>

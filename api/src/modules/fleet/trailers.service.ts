@@ -1,3 +1,9 @@
+import { assertEligible } from '../../common/domain/lifecycle.js';
+import {
+  trailerLifecycle,
+  trailerLifecycleInclude,
+} from './trailers.lifecycle.js';
+import { AuditService } from '../../database/audit.service.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found } from '../../common/domain/domain-error.js';
 import { sum } from '../../common/domain/money.js';
@@ -18,6 +24,7 @@ import { trailerReadOptions, trailerWhere } from './trailers.read-model.js';
 @Injectable()
 export class TrailersService {
   constructor(
+    @Inject(AuditService) private readonly audit: AuditService,
     @Inject(PrismaService) private readonly db: PrismaService,
     @Inject(ProfitabilityService)
     private readonly profits: ProfitabilityService,
@@ -25,7 +32,7 @@ export class TrailersService {
   async trailer(a: Actor, id: string) {
     return found(
       await this.db.trailer.findFirst({
-        where: { companyId: a.companyId, id },
+        where: { companyId: a.companyId, id, deletedAt: null },
       }),
       'Trailer',
     );
@@ -35,17 +42,59 @@ export class TrailersService {
   }
   updateTrailer(a: Actor, id: string, d: UpdateTrailerDto) {
     return this.db.transaction(async (tx) => {
-      found(
-        await tx.trailer.findFirst({ where: { companyId: a.companyId, id } }),
+      const old = found(
+        await tx.trailer.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+        }),
         'Trailer',
       );
-      await assertAssetStatus(tx, a, 'trailerId', id, d.status);
-      return tx.trailer.update({
+      await assertAssetStatus(
+        tx,
+        a,
+        'trailerId',
+        id,
+        d.status === old.status ? undefined : d.status,
+      );
+      const saved = await tx.trailer.update({
         where: { companyId_id: { companyId: a.companyId, id } },
         data: d,
       });
+      if (d.status && d.status !== old.status)
+        await this.audit.write(
+          tx,
+          a,
+          'Trailer',
+          id,
+          d.status === AssetStatus.AVAILABLE
+            ? 'TRAILER_ACTIVATED'
+            : 'TRAILER_DEACTIVATED',
+          {
+            oldValue: { status: old.status },
+            newValue: { status: saved.status },
+          },
+        );
+      return saved;
     });
   }
+  remove(a: Actor, id: string) {
+    return this.db.transaction(async (tx) => {
+      const row = found(
+        await tx.trailer.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+          include: trailerLifecycleInclude,
+        }),
+        'Trailer',
+      );
+      assertEligible(trailerLifecycle(row).delete);
+      const saved = await tx.trailer.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: { deletedAt: new Date(), deletedByUserId: a.id },
+      });
+      await this.audit.write(tx, a, 'Trailer', id, 'TRAILER_DELETED');
+      return saved;
+    });
+  }
+
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.trailer, trailerWhere(a, q), q, {
       ...trailerReadOptions,
