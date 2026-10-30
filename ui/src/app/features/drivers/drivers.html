@@ -63,16 +63,6 @@
       (ngModelChange)="query.set($event)"
     />
   </div>
-  <p-select
-    [options]="statuses"
-    optionLabel="label"
-    optionValue="value"
-    [ngModel]="status()"
-    (ngModelChange)="status.set($event)"
-    placeholder="All statuses"
-    [showClear]="true"
-    ariaLabel="Driver status"
-  />
 </div>
 <div class="driver-mobile hidden max-[700.01px]:grid max-[700.01px]:gap-3.5">
   @for (d of filtered(); track d.id) {
@@ -133,13 +123,16 @@
 <section
   class="driver-desktop bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden max-[700.01px]:hidden"
 >
+  <app-resource-filters
+    class="block px-5 pb-4"
+    resource="drivers"
+    [value]="resourceFilters.value()"
+    (apply)="resourceFilters.apply($event)"
+    (reset)="resourceFilters.reset()"
+  />
   <app-data-table
     resource="drivers"
-    [sort]="sort()"
-    (sortChange)="sort.set($event)"
     [loading]="loading()"
-    [serverFiltered]="true"
-    (columnFilters)="columnFilter.set($event)"
     [rows]="filtered()"
     [columns]="columns"
     action="Edit"

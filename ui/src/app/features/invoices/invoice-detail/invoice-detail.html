@@ -124,6 +124,7 @@
     >
       <ng-template
         ><app-data-table
+          resource="payments"
           [loading]="paymentsState()?.loading ?? true"
           [serverSorted]="true"
           [sort]="paymentsSort()"
@@ -159,6 +160,7 @@
     >
       <ng-template
         ><app-data-table
+          resource="documents"
           [loading]="documentsState()?.loading ?? true"
           [serverSorted]="true"
           [sort]="documentsSort()"

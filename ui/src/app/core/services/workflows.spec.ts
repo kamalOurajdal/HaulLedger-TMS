@@ -54,7 +54,7 @@ describe('connected frontend workflows', () => {
   it('awaits server-created load identities and sends decimal rates', async () => {
     repo.command.mockResolvedValue({ id: 'load-1', loadNumber: 'L-201', rate: '2500.00' });
     const load = await firstValueFrom(
-      loads.createLoad({
+      loads.create({
         customerId: 'customer-1',
         rate: '2500.00',
         equipmentRequired: EquipmentType.DRY_VAN,
@@ -84,7 +84,7 @@ describe('connected frontend workflows', () => {
     await expect(firstValueFrom(trips.startTrip('trip-1', {}))).rejects.toThrow('Trip is closed');
   });
   it('dispatches through the backend workflow', async () => {
-    await firstValueFrom(loads.dispatchLoadToTrip('load-1', 'trip-1'));
+    await firstValueFrom(loads.dispatchToTrip('load-1', 'trip-1'));
     expect(repo.command).toHaveBeenCalledWith('POST', 'loads/load-1/dispatch', {
       tripId: 'trip-1',
     });

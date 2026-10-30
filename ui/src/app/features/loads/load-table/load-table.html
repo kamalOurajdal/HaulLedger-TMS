@@ -1,56 +1,25 @@
+@if (serverSorted()) {
+  <app-resource-filters
+    class="block p-4"
+    resource="loads"
+    [value]="resourceFilterValue()"
+    (apply)="applyResourceFilters($event)"
+    (reset)="sortChange.emit({})"
+  />
+}
 <p-table
   [value]="listLoading() ? skeletonRows() : tableRows()"
-  [lazy]="serverPaged() || serverSorted()"
-  [lazyLoadOnInit]="false"
-  [sortField]="sortField()"
-  [sortOrder]="sort().sortOrder === 'desc' ? -1 : 1"
-  (onSort)="onSort($event)"
-  (onFilter)="onFilter($event)"
   [paginator]="paginate() && !serverPaged()"
   [rows]="10"
   [rowsPerPageOptions]="[10, 20, 30, 50]"
   [showCurrentPageReport]="paginate()"
   currentPageReportTemplate="{first}–{last} of {totalRecords} loads"
 >
-  <ng-template #caption>
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <span class="text-xs text-(--muted)"
-        >{{
-          activeFilters()
-            ? activeFilters() + ' column filters active'
-            : 'Filter records using the column menus'
-        }}<span class="hidden max-[760.01px]:inline"> · Swipe to see more columns</span></span
-      >
-      @if (activeFilters()) {
-        <button
-          pButton
-          type="button"
-          variant="outlined"
-          severity="secondary"
-          icon="pi pi-filter-slash"
-          (click)="clearFilters()"
-        >
-          <i class="pi pi-filter-slash"></i>
-          Clear filters
-        </button>
-      }
-    </div>
-  </ng-template>
   <ng-template #header>
     <tr>
-      @for (column of filters(); track column.field; let index = $index) {
-        <th [pSortableColumn]="column.field" [class.numeric]="column.type === 'numeric'">
-          <div class="flex items-center justify-between gap-2">
-            <span class="flex items-center gap-1"
-              >{{ column.label }}<p-sorticon [field]="column.field"
-            /></span>
-            @if (serverPaged()) {
-              <app-table-column-filter
-                (opened)="filterOpened.emit(columns()[index].field)"
-                [config]="column"
-              />
-            }
-          </div>
+      @for (column of columns(); track column.field) {
+        <th [class.numeric]="column.type === 'money' || column.type === 'number'">
+          {{ column.label }}
         </th>
       }
       <th aria-label="Actions" class="w-12.5"></th>
@@ -98,7 +67,7 @@
         <td>{{ load.destination }}</td>
         <td>{{ load.rate | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
         <td>{{ load.miles | number }}</td>
-        <td>{{ load.rate / (load.miles || 1) | currency }}</td>
+        <td>{{ load.rpm == null ? '—' : (load.rpm | currency) }}</td>
         <td><app-status [value]="load.status" /></td>
         <td>
           @if (load.tripId) {
@@ -143,14 +112,10 @@
     ><tr>
       <td [attr.colspan]="columns().length + 1">
         <app-empty
-          [title]="activeFilters() ? 'No matching loads' : 'No loads found'"
-          [description]="
-            activeFilters()
-              ? 'Try another column filter or clear the filters.'
-              : 'Customer freight you create will appear here.'
-          "
-          [action]="activeFilters() ? 'Clear filters' : 'Create your first load'"
-          (activate)="activeFilters() ? clearFilters() : actionsService.open('New Load')"
+          title="No matching loads"
+          description="Try adjusting the filters, or create a new load."
+          action="New load"
+          (activate)="actionsService.open('New Load')"
         />
       </td></tr
   ></ng-template>

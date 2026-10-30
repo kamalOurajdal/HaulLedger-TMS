@@ -250,7 +250,7 @@ export class TripDetail {
       `Remove ${id} from Trip ${this.trip()?.id}? The load will become available for dispatch again.`,
       async () => {
         await firstValueFrom(
-          this.loadsService.removeLoadFromTrip(id, this.trip()!.id).pipe(
+          this.loadsService.removeFromTrip(id, this.trip()!.id).pipe(
             tap(() => this.refresh()),
             takeUntilDestroyed(this.commandDestroy),
           ),

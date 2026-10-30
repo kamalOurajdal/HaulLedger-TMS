@@ -23,6 +23,8 @@ const config: ReadConfig = {
   date: 'serviceDate',
 };
 export const columns: Record<string, FilterKind> = {
+  truck: { kind: 'string', path: ['truck', 'unitNumber'] },
+  trailer: { kind: 'string', path: ['trailer', 'unitNumber'] },
   status: {
     kind: 'recordStatus',
     field: 'voidedAt',

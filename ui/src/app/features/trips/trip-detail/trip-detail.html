@@ -262,6 +262,7 @@
             (pageChange)="expensesPageChanges.next($event)"
             ><ng-template
               ><app-data-table
+                resource="expenses"
                 [loading]="expensesState()?.loading ?? true"
                 [serverSorted]="true"
                 [sort]="expensesSort()"
@@ -281,6 +282,7 @@
             (pageChange)="fuelsPageChanges.next($event)"
             ><ng-template
               ><app-data-table
+                resource="fuel"
                 [loading]="fuelsState()?.loading ?? true"
                 [serverSorted]="true"
                 [sort]="fuelsSort()"
@@ -300,6 +302,7 @@
             (pageChange)="documentsPageChanges.next($event)"
             ><ng-template
               ><app-data-table
+                resource="documents"
                 [loading]="documentsState()?.loading ?? true"
                 [serverSorted]="true"
                 [sort]="documentsSort()"

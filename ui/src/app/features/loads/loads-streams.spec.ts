@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
@@ -25,12 +25,17 @@ describe('Loads component subscriptions', () => {
     );
     TestBed.configureTestingModule({
       providers: [
+        { provide: Router, useValue: { navigate: vi.fn(() => Promise.resolve(true)) } },
         { provide: ApiClient, useValue: { get } },
         { provide: AuthStore, useValue: { company, user: signal({ role: 'OWNER' }) } },
         { provide: ActionsService, useValue: { saved: new Subject<void>() } },
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: new BehaviorSubject(convertToParamMap({ id: 'load-1' })) },
+          useValue: {
+            paramMap: new BehaviorSubject(convertToParamMap({ id: 'load-1' })),
+            queryParamMap: new BehaviorSubject(convertToParamMap({})),
+            snapshot: { queryParamMap: convertToParamMap({}) },
+          },
         },
       ],
     });
@@ -64,16 +69,30 @@ describe('Loads component subscriptions', () => {
       expect.objectContaining({ search: 'Acme', page: 2 }),
     );
   });
-  it('loads customer and dispatch options only on menu open and once per menu', async () => {
+  it('applies resource filters atomically and resets pagination', async () => {
     const screen = TestBed.runInInjectionContext(() => new Loads());
     TestBed.tick();
     await vi.advanceTimersByTimeAsync(350);
     expect(get.mock.calls.map((call) => call[0])).toEqual(['loads', 'loads/stats']);
-    screen.openFilter('customer');
-    screen.openFilter('customer');
-    screen.openFilter('dispatch');
-    expect(get.mock.calls.filter((call) => call[0] === 'customers')).toHaveLength(1);
-    expect(get.mock.calls.filter((call) => call[0] === 'trips')).toHaveLength(1);
+    screen.pageChanges.next({ page: 3, pageSize: 10 });
+    screen.resourceFilters.apply({
+      filters: [{ field: 'rpm', operator: 'equals', value: 3 }],
+      sortBy: 'rpm',
+      sortOrder: 'desc',
+    });
+    TestBed.tick();
+    await vi.advanceTimersByTimeAsync(350);
+    expect(get).toHaveBeenCalledWith(
+      'loads',
+      expect.objectContaining({
+        page: 1,
+        sortBy: 'rpm',
+        filters: '[{"field":"rpm","matchMode":"equals","value":3}]',
+      }),
+    );
+    expect(
+      get.mock.calls.filter((call) => call[0] === 'customers' || call[0] === 'trips'),
+    ).toHaveLength(0);
   });
   it('requests a tab once, retains it between switches, and invalidates on refresh or record change', () => {
     const screen = TestBed.runInInjectionContext(() => new LoadDetail());

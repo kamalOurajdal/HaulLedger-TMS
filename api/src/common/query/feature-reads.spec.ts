@@ -37,7 +37,7 @@ describe('feature lazy detail reads', () => {
       expect(await reads.detail(actor, 'record-1')).toEqual({
         data: {
           ...record,
-          lifecycle: expect.any(Object),
+          ...(name === 'loads' ? {} : { lifecycle: expect.any(Object) }),
           ...(name === 'trips' ? { actualMiles: null } : {}),
         },
         financials: name === 'loads' ? {} : summary,

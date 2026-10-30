@@ -326,6 +326,7 @@
                   class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) shadow-(--shadow)"
                 >
                   <app-data-table
+                    resource="invoices"
                     [loading]="loading() || (invoicesState()?.loading ?? true)"
                     [serverSorted]="true"
                     [sort]="invoicesSort()"
@@ -357,6 +358,7 @@
                     </button>
                   </div>
                   <app-data-table
+                    resource="documents"
                     [loading]="loading() || (documentsState()?.loading ?? true)"
                     [serverSorted]="true"
                     [sort]="documentsSort()"

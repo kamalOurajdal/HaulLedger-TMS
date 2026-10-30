@@ -1,3 +1,4 @@
+import { parseColumnFilters } from '../../common/query/column-filters.js';
 import { ErrorCode } from '../../common/domain/error-code.js';
 import { assertEligible } from '../../common/domain/lifecycle.js';
 import {
@@ -58,7 +59,18 @@ export class PerDiemsService {
       this.db.perDiemEntry.count({ where }),
       this.db.perDiemEntry.groupBy({
         by: ['status'],
-        where: { ...where, status: undefined },
+        where: {
+          ...perDiemWhere(a, {
+            ...q,
+            status: undefined,
+            filters: JSON.stringify(
+              parseColumnFilters(q.filters ?? q.columnFilters).filter(
+                (f) => f.field !== 'status',
+              ),
+            ),
+          }),
+          ...(where.OR ? { OR: where.OR } : {}),
+        },
         _sum: { amount: true },
         _count: true,
       }),

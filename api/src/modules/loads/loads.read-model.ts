@@ -1,6 +1,4 @@
-import { loadLifecycle, loadLifecycleInclude } from './loads.lifecycle.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
-import { decimal } from '../../common/domain/money.js';
 import { dateRange } from '../../common/dto/query.dto.js';
 import {
   columnFilterWhere,
@@ -17,10 +15,10 @@ import {
   date,
   field,
   label,
-  number,
   text,
   type Row,
 } from '../../common/query/table-sorting.js';
+import { LoadStatus as FilterLoadStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { InvoiceStatus } from '../invoices/invoices.enums.js';
 import { loadInclude } from '../loads/loads.includes.js';
@@ -34,7 +32,9 @@ import {
 
 const stops = (r: Row): Row[] =>
   [...(r.loadStop_load ?? [])].sort((a, b) => a.sequence - b.sequence);
+
 const location = (s?: Row) => (s ? `${s.city}, ${s.state}` : '');
+
 const assignment = (r: Row) =>
   (r.tripLoad_load ?? []).find(
     (l: Row) =>
@@ -50,6 +50,7 @@ const config: ReadConfig = {
   deleted: true,
   statuses: Object.values(LoadStatus),
 };
+
 export const columns: Record<string, FilterKind> = {
   loadNumber: { kind: 'string', path: ['loadNumber'] },
   customer: { kind: 'string', path: ['customer', 'name'] },
@@ -59,13 +60,21 @@ export const columns: Record<string, FilterKind> = {
   delivery: { kind: 'loadDelivery' },
   stopCount: { kind: 'relationCount', relation: 'loadStop_load' },
   rate: { kind: 'number', path: ['rate'] },
+  rpm: { kind: 'number', path: ['rpm'] },
+  truck: { kind: 'loadAssignment', field: 'truck' },
+  driver: { kind: 'loadAssignment', field: 'driver' },
+  trailer: { kind: 'loadAssignment', field: 'trailer' },
   miles: { kind: 'number', path: ['estimatedRouteMiles'] },
-  status: { kind: 'enum', path: ['status'] },
+  status: {
+    kind: 'enum',
+    path: ['status'],
+    values: Object.values(FilterLoadStatus),
+  },
   dispatch: { kind: 'loadDispatch' },
 };
+
 export const loadReadOptions: ReadOptions = {
-  include: { ...loadInclude, ...loadLifecycleInclude },
-  lifecycle: loadLifecycle,
+  include: loadInclude,
   sorts: {
     loadNumber: field('loadNumber'),
     customer: field('customer.name'),
@@ -75,8 +84,8 @@ export const loadReadOptions: ReadOptions = {
     delivery: date((r) => stops(r).at(-1)?.appointmentStart),
     stopCount: field('loadStop_load._count'),
     rate: field('rate'),
+    rpm: field('rpm'),
     miles: field('estimatedRouteMiles'),
-    rpm: number((r) => decimal(r.rate).div(Number(r.estimatedRouteMiles) || 1)),
     status: field('status'),
     dispatch: text((r) => {
       const trip = assignment(r)?.trip;
@@ -89,6 +98,7 @@ export const loadReadOptions: ReadOptions = {
     miles: field('estimatedRouteMiles'),
   },
 };
+
 export function loadWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
 
@@ -129,7 +139,15 @@ export function loadWhere(a: Actor, q: ListQuery): RecordRow {
     };
   if (q.tripId)
     where.tripLoad_load = {
-      some: { tripId: q.tripId, status: { not: TripLoadStatus.REMOVED } },
+      some: {
+        tripId: q.tripId,
+        status: { not: TripLoadStatus.REMOVED },
+        trip: {
+          truckId: q.truckId,
+          driverId: q.driverId,
+          trailerId: q.trailerId,
+        },
+      },
     };
   const conditions: RecordRow[] = [];
   if (q.origin)
@@ -168,21 +186,34 @@ export function loadWhere(a: Actor, q: ListQuery): RecordRow {
     [LoadTab.UNPAID]: [LoadStatus.DELIVERED, LoadStatus.INVOICED],
     [LoadTab.PAID]: [LoadStatus.PAID],
   };
-  if (q.tab && Object.hasOwn(tabs, q.tab) && tabs[q.tab] && !q.status)
+  if (q.tab && Object.hasOwn(tabs, q.tab) && tabs[q.tab]) {
+    if (where.status)
+      where.AND = [...(where.AND ?? []), { status: where.status }];
     where.status = { in: tabs[q.tab] };
+  }
   if (q.tab === LoadTab.NEEDS_ATTENTION)
-    where.loadStop_load = { some: { appointmentStart: null } };
+    where.AND = [
+      ...(where.AND ?? []),
+      { loadStop_load: { some: { appointmentStart: null } } },
+    ];
 
   if (q.purpose === LoadPurpose.AVAILABLE) {
-    where.status = LoadStatus.AVAILABLE;
-    where.tripLoad_load = {
-      none: {
-        status: { notIn: [TripLoadStatus.REMOVED, TripLoadStatus.COMPLETED] },
+    where.AND = [
+      ...(where.AND ?? []),
+      { status: LoadStatus.AVAILABLE },
+      {
+        tripLoad_load: {
+          none: {
+            status: {
+              notIn: [TripLoadStatus.REMOVED, TripLoadStatus.COMPLETED],
+            },
+          },
+        },
       },
-    };
+    ];
   }
   if (q.purpose === LoadPurpose.INVOICE_ELIGIBLE) {
-    where.status = LoadStatus.DELIVERED;
+    where.AND = [...(where.AND ?? []), { status: LoadStatus.DELIVERED }];
     where.invoiceLineItem_load = {
       none: {
         invoice: {

@@ -38,18 +38,14 @@
       (ngModelChange)="query.set($event)"
     /><a routerLink="/invoices">View invoices and balances <i class="pi pi-arrow-right"></i></a>
   </div>
-  <app-data-table
+  <app-resource-filters
+    class="block px-5 pb-4"
     resource="payments"
-    [sort]="sort()"
-    (sortChange)="sort.set($event)"
-    [loading]="loading()"
-    [serverFiltered]="true"
-    [filterOptions]="filterOptions()"
-    (filterOpened)="openFilter($event)"
-    (columnFilters)="columnFilter.set($event)"
-    [rows]="rows()"
-    [columns]="columns"
+    [value]="resourceFilters.value()"
+    (apply)="resourceFilters.apply($event)"
+    (reset)="resourceFilters.reset()"
   />
+  <app-data-table resource="payments" [loading]="loading()" [rows]="rows()" [columns]="columns" />
 </section>
 
 <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

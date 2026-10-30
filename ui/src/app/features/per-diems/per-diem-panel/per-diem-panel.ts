@@ -1,7 +1,3 @@
-import { MenuModule } from 'primeng/menu';
-import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
-import { LifecycleRecord } from '../../../domain/models/lifecycle';
-import { ActionsService } from '../../../core/services/actions.service';
 import { CommonModule } from '@angular/common';
 import {
   Component,
@@ -15,11 +11,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { MenuModule } from 'primeng/menu';
 import { PaginatorModule } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -38,6 +35,13 @@ import {
 } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { PER_DIEM_STATUSES } from '../../../core/config/domain-options';
+import { ActionsService } from '../../../core/services/actions.service';
+import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../../domain/models/lifecycle';
+import {
+  defaultFilterValue,
+  resourceFilterState,
+} from '../../../shared/components/resource-filters/resource-filter-state';
 import { SHARED } from '../../../shared/components/ui';
 import { RemoteSelect } from '../../../shared/forms/remote-select';
 import { requestState } from '../../../shared/utils/request-state';
@@ -151,6 +155,23 @@ export class PerDiemPanel {
   search = '';
   from: Date | null = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   to: Date | null = new Date();
+  readonly resourceFilters = resourceFilterState('per-diems', {
+    url: inject(ActivatedRoute).snapshot.routeConfig?.path === 'per-diems',
+    defaults: {
+      ...defaultFilterValue('per-diems'),
+      filters:
+        inject(ActivatedRoute).snapshot.routeConfig?.path === 'per-diems'
+          ? [
+              {
+                field: 'date',
+                operator: 'between',
+                value: dayString(this.from),
+                end: dayString(this.to),
+              },
+            ]
+          : [],
+    },
+  });
   selected: PerDiemEntry[] = [];
   reviewRows: PerDiemEntry[] = [];
   reviewOpen = false;
@@ -170,6 +191,10 @@ export class PerDiemPanel {
     notes: ['', Validators.maxLength(2000)],
   });
   constructor() {
+    effect(() => {
+      this.resourceFilters.value();
+      this.load(true);
+    });
     effect(() => {
       this.auth.company();
       this.drivers.set([]);
@@ -193,12 +218,11 @@ export class PerDiemPanel {
     if (reset) this.page = 1;
     this.selected = [];
     const query = {
+      ...this.resourceFilters.query(),
       driverId: this.driverId() || this.driver,
       tripId: this.tripId() || this.trip,
       status: this.status,
       search: this.search,
-      dateFrom: dayString(this.from),
-      dateTo: dayString(this.to),
       page: this.page,
       pageSize: this.pageSize,
     };

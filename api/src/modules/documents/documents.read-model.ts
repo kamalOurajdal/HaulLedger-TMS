@@ -1,8 +1,4 @@
 import {
-  documentLifecycle,
-  documentLifecycleInclude,
-} from './documents.lifecycle.js';
-import {
   columnFilterWhere,
   type FilterKind,
 } from '../../common/query/column-filters.js';
@@ -14,11 +10,19 @@ import {
   type RecordRow,
 } from '../../common/query/read-model.js';
 import { field } from '../../common/query/table-sorting.js';
+import {
+  DocumentStatus as FilterDocumentStatus,
+  DocumentType as FilterDocumentType,
+} from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { loadInclude } from '../loads/loads.includes.js';
 import { TripLoadStatus } from '../trips/trips.enums.js';
 import { tripAssets } from '../trips/trips.includes.js';
 import { DocumentStatus } from './documents.enums.js';
+import {
+  documentLifecycle,
+  documentLifecycleInclude,
+} from './documents.lifecycle.js';
 
 const config: ReadConfig = {
   deleted: true,
@@ -29,12 +33,20 @@ const config: ReadConfig = {
 export const columns: Record<string, FilterKind> = {
   name: { kind: 'string', path: ['fileName'] },
   fileName: { kind: 'string', path: ['fileName'] },
-  type: { kind: 'enum', path: ['type'] },
+  type: {
+    kind: 'enum',
+    path: ['type'],
+    values: Object.values(FilterDocumentType),
+  },
   date: { kind: 'date', path: ['createdAt'] },
   createdAt: { kind: 'date', path: ['createdAt'] },
   trip: { kind: 'string', path: ['trip', 'tripNumber'] },
   load: { kind: 'string', path: ['load', 'loadNumber'] },
-  status: { kind: 'enum', path: ['status'] },
+  status: {
+    kind: 'enum',
+    path: ['status'],
+    values: Object.values(FilterDocumentStatus),
+  },
 };
 export const documentReadOptions: ReadOptions = {
   lifecycle: documentLifecycle,

@@ -1,4 +1,3 @@
-import { TableSort } from '../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -20,6 +19,7 @@ import { ENTITY_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { Column, DataTable } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
+import { resourceFilterState } from '../../shared/components/resource-filters/resource-filter-state';
 import { SHARED } from '../../shared/components/ui';
 import { requestState } from '../../shared/utils/request-state';
 import { Customer } from './customers.models';
@@ -51,12 +51,10 @@ export class Customers {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly sort = signal<TableSort>({});
-  private readonly sortChanges = toObservable(this.sort);
-  readonly columnFilter = signal('');
+  readonly resourceFilters = resourceFilterState('customers');
   private readonly filtersQuery = computed(() => ({
-    ...{ search: this.query(), status: this.status() },
-    columnFilters: this.columnFilter(),
+    ...{ search: this.query() },
+    ...this.resourceFilters.query(),
   }));
   private readonly filters$ = toObservable(this.filtersQuery).pipe(
     debounceTime(350),
@@ -66,14 +64,12 @@ export class Customers {
   readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
   private readonly refreshChanges = toObservable(this.refreshTick);
   readonly listState = toSignal(
-    combineLatest([this.filters$, this.companyChanges, this.sortChanges]).pipe(
-      switchMap(([query, , sort]) =>
+    combineLatest([this.filters$, this.companyChanges]).pipe(
+      switchMap(([query]) =>
         combineLatest([
           this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
           this.refreshChanges,
-        ]).pipe(
-          switchMap(([page]) => requestState(this.data.list({ ...query, ...sort, ...page }))),
-        ),
+        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
       ),
     ),
   );

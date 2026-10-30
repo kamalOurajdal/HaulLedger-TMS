@@ -1,8 +1,4 @@
 import {
-  trailerLifecycle,
-  trailerLifecycleInclude,
-} from './trailers.lifecycle.js';
-import {
   columnFilterWhere,
   type FilterKind,
 } from '../../common/query/column-filters.js';
@@ -14,9 +10,14 @@ import {
   type RecordRow,
 } from '../../common/query/read-model.js';
 import { financialReportFields } from '../../common/query/table-sorting.js';
+import { AssetStatus as FilterAssetStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { activeTrip, tripAssets } from '../trips/trips.includes.js';
 import { AssetStatus } from './fleet.enums.js';
+import {
+  trailerLifecycle,
+  trailerLifecycleInclude,
+} from './trailers.lifecycle.js';
 
 const config: ReadConfig = {
   deleted: true,
@@ -28,7 +29,11 @@ export const columns: Record<string, FilterKind> = {
   vin: { kind: 'string', path: ['vin'] },
   plate: { kind: 'string', path: ['plate'] },
   plateNumber: { kind: 'string', path: ['plate'] },
-  status: { kind: 'enum', path: ['status'] },
+  status: {
+    kind: 'enum',
+    path: ['status'],
+    values: Object.values(FilterAssetStatus),
+  },
 };
 export const trailerReadOptions: ReadOptions = {
   lifecycle: trailerLifecycle,

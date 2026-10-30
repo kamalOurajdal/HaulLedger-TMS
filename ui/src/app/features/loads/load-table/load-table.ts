@@ -1,39 +1,38 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { MenuModule } from 'primeng/menu';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
-import { Table, TableFilterEvent, TableModule } from 'primeng/table';
+import { SkeletonModule } from 'primeng/skeleton';
+import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
 import { ActionsService } from '../../../core/services/actions.service';
+import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
 import { Page } from '../../../data-access/http/api-client';
-import { TableColumnFilter } from '../../../shared/components/table-column-filter';
+import { Column } from '../../../shared/components/data-table';
+import { ResourceFilterValue } from '../../../shared/components/resource-filters/resource-filter-registry';
 import {
-  FilterableColumn,
-  activeColumnFilters,
-  buildColumnFilters,
-  prepareTableRows,
-  serializeColumnFilters,
-} from '../../../shared/components/table-filtering';
+  filterQuery,
+  valueFromFilterQuery,
+} from '../../../shared/components/resource-filters/resource-filter-state';
+import { ResourceFiltersComponent } from '../../../shared/components/resource-filters/resource-filters';
+import { TableSort } from '../../../shared/components/table-sorting';
 import { EmptyState, StatusBadge } from '../../../shared/components/ui';
 import { loadView } from '../../../shared/utils/view-rows';
 import { Load, LoadStatus } from '../loads.models';
-import { SkeletonModule } from 'primeng/skeleton';
-import { TableSort, tableSort, tableSortField } from '../../../shared/components/table-sorting';
-import { MenuItem } from 'primeng/api';
-import { MenuModule } from 'primeng/menu';
-import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
 import { LoadsService } from '../loads.service';
 
 @Component({
   selector: 'app-load-table',
   imports: [
+    ResourceFiltersComponent,
     CommonModule,
     RouterLink,
     ButtonModule,
     TableModule,
     PaginatorModule,
-    TableColumnFilter,
     TooltipModule,
     StatusBadge,
     EmptyState,
@@ -43,6 +42,10 @@ import { LoadsService } from '../loads.service';
   templateUrl: './load-table.html',
 })
 export class LoadTable {
+  readonly resourceFilterValue = computed(() => valueFromFilterQuery('loads', this.sort()));
+  applyResourceFilters(value: ResourceFilterValue) {
+    this.sortChange.emit(filterQuery('loads', value));
+  }
   loading = input(false);
   skeletonRowCount = input(10);
   protected readonly skeletonRows = computed(() =>
@@ -53,11 +56,7 @@ export class LoadTable {
   serverSorted = input(false);
   sort = input<TableSort>({});
   sortChange = output<TableSort>();
-  sortField = computed(() => tableSortField(this.sort(), this.columns()));
-  filterOptions = input<Record<string, string[]>>({});
   pageChange = output<{ page: number; pageSize: number }>();
-  columnFilters = output<string>();
-  filterOpened = output<string>();
   actionsService = inject(ActionsService);
   lifecycleService = inject(LifecycleActionsService);
   loadService = inject(LoadsService);
@@ -65,9 +64,7 @@ export class LoadTable {
   router = inject(Router);
   loads = input<Load[]>([]);
   paginate = input(true);
-  table = viewChild(Table);
-  activeFilters = signal(0);
-  columns = computed<FilterableColumn[]>(() => [
+  columns = computed<Column[]>(() => [
     { field: 'loadNumber', label: 'Load #' },
     { field: 'customer', label: 'Customer' },
     { field: 'origin', label: 'Origin' },
@@ -76,7 +73,7 @@ export class LoadTable {
     { field: 'miles', label: 'Est. miles', type: 'number' },
     { field: 'rpm', label: 'Est. RPM', type: 'money' },
     { field: 'status', label: 'Status', type: 'status' },
-    { field: 'dispatch', label: 'Dispatch', filter: { type: 'select' } },
+    { field: 'dispatch', label: 'Dispatch' },
   ]);
 
   menuItems(load: Load): MenuItem[] {
@@ -101,15 +98,19 @@ export class LoadTable {
       {
         label: 'Delete',
         icon: 'pi pi-trash',
-        command: () => this.actionsService.confirm(
-          'Are you sure you want to delete this load?', 
-          () => this.loadService.delete(load.id).subscribe({
-            next: (res) => this.actionsService.notify('Load deleted successfully'),
-            error: (res) => {
-              this.actionsService.notify(res.message || 'Failed to delete load', 'Error', 'error')
-              
-            },
-          })),
+        command: () =>
+          this.actionsService.confirm('Are you sure you want to delete this load?', () =>
+            this.loadService.delete(load.id).subscribe({
+              next: (res) => this.actionsService.notify('Load deleted successfully'),
+              error: (res) => {
+                this.actionsService.notify(
+                  res.message || 'Failed to delete load',
+                  'Error',
+                  'error',
+                );
+              },
+            }),
+          ),
         linkClass: '!text-(--danger)',
       },
     ];
@@ -118,38 +119,13 @@ export class LoadTable {
   rows = computed(() =>
     this.loads().map((load) => {
       const row = loadView(load);
-      return { ...row, rpm: Number(row.rate) / (row.miles || 1) };
-    }),
-  );
-  filters = computed(() =>
-    buildColumnFilters(this.columns(), this.rows(), {
-      resource: 'loads',
-      records: this.filterOptions(),
+      return { ...row, rpm: load.rpm == null ? null : Number(load.rpm) };
     }),
   );
   listLoading = computed(() => this.loading());
-  tableRows = computed(() => prepareTableRows(this.rows(), this.columns()));
-
-  onFilter(event: TableFilterEvent) {
-    this.activeFilters.set(activeColumnFilters(event.filters));
-    if (!this.serverPaged()) return;
-    const filters = serializeColumnFilters(event.filters, this.columns());
-    this.columnFilters.emit(filters.length ? JSON.stringify(filters) : '');
-  }
-
-  clearFilters() {
-    this.table()?.clear();
-    this.activeFilters.set(0);
-    if (this.serverPaged()) this.columnFilters.emit('');
-    if (this.serverPaged() || this.serverSorted()) this.sortChange.emit({});
-  }
-
-  onSort(event: { field?: string; order?: number }) {
-    if (!this.serverPaged() && !this.serverSorted()) return;
-    const sort = tableSort(event, this.columns());
-    if (sort.sortBy !== this.sort().sortBy || sort.sortOrder !== this.sort().sortOrder)
-      this.sortChange.emit(sort);
-  }
+  tableRows = computed(() =>
+    this.rows().map((row, index) => ({ ...row, __source: this.loads()[index] })),
+  );
 
   open(id: string, event: Event) {
     if ((event.target as HTMLElement).closest('button,a,p-button')) return;

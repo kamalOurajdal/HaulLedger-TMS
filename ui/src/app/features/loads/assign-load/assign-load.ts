@@ -19,7 +19,7 @@ export class AssignLoadForm extends RecordForm {
     const { s, n, optionalNumber, date } = formValues(values);
     await firstValueFrom(
       this.service
-        .dispatchLoadToTrip(s('loadId'), this.a.context)
+        .dispatchToTrip(s('loadId'), this.a.context)
         .pipe(takeUntilDestroyed(this.commandDestroy)),
     );
   }

@@ -210,6 +210,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  resource="trips"
                   [loading]="tripsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="tripsSort()"
@@ -322,6 +323,7 @@
                   <h2>Settlement history</h2>
                 </div>
                 <app-data-table
+                  resource="settlements"
                   [loading]="settlementsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="settlementsSort()"
@@ -346,6 +348,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  resource="expenses"
                   [loading]="expensesState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="expensesSort()"
@@ -388,6 +391,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  resource="documents"
                   [loading]="documentsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="documentsSort()"

@@ -1,4 +1,3 @@
-import { expenseLifecycle } from './expenses.lifecycle.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -16,9 +15,11 @@ import {
   text,
   type Row,
 } from '../../common/query/table-sorting.js';
+import { PaidBy as FilterPaidBy } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { expenseInclude } from '../expenses/expenses.includes.js';
 import { AdjustmentType, ExpenseStatus } from './expenses.enums.js';
+import { expenseLifecycle } from './expenses.lifecycle.js';
 
 const config: ReadConfig = {
   statuses: Object.values(ExpenseStatus),
@@ -35,6 +36,8 @@ const config: ReadConfig = {
   date: 'date',
 };
 export const columns: Record<string, FilterKind> = {
+  trailer: { kind: 'string', path: ['trailer', 'unitNumber'] },
+  driver: { kind: 'driverName', nested: true },
   description: { kind: 'string', path: ['description'] },
   date: { kind: 'date', path: ['date'] },
   category: { kind: 'string', path: ['category', 'name'] },
@@ -42,8 +45,16 @@ export const columns: Record<string, FilterKind> = {
   trip: { kind: 'string', path: ['trip', 'tripNumber'] },
   truck: { kind: 'string', path: ['truck', 'unitNumber'] },
   amount: { kind: 'number', path: ['amount'] },
-  paidByType: { kind: 'enum', path: ['paidBy'] },
-  paidBy: { kind: 'enum', path: ['paidBy'] },
+  paidByType: {
+    kind: 'enum',
+    path: ['paidBy'],
+    values: Object.values(FilterPaidBy),
+  },
+  paidBy: {
+    kind: 'enum',
+    path: ['paidBy'],
+    values: Object.values(FilterPaidBy),
+  },
   status: {
     kind: 'recordStatus',
     field: 'voidedAt',

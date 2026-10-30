@@ -214,6 +214,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  resource="trips"
                   [loading]="tripsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="tripsSort()"
@@ -260,6 +261,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  resource="expenses"
                   [loading]="expensesState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="expensesSort()"
@@ -286,6 +288,7 @@
                 <h2>Recorded fuel purchases</h2>
 
                 <app-data-table
+                  resource="fuel"
                   [loading]="fuelsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="fuelsSort()"
@@ -310,6 +313,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  resource="maintenance"
                   [loading]="maintenanceState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="maintenanceSort()"
@@ -334,6 +338,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  resource="documents"
                   [loading]="documentsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="documentsSort()"

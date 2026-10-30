@@ -1,6 +1,6 @@
-import { TableSort } from '../../shared/components/table-sorting';
+import { map } from 'rxjs';
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -11,23 +11,17 @@ import {
   debounceTime,
   distinctUntilChanged,
   shareReplay,
-  skip,
   startWith,
   switchMap,
-  takeUntil,
-  tap,
 } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
-import { SETTLEMENT_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { Column, DataTable } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
+import { resourceFilterState } from '../../shared/components/resource-filters/resource-filter-state';
 import { SHARED } from '../../shared/components/ui';
-import { RemoteSelect } from '../../shared/forms/remote-select';
 import { requestState } from '../../shared/utils/request-state';
 import { recordLabel } from '../../shared/utils/view-rows';
-import { Driver } from '../drivers/drivers.models';
-import { DriversService } from '../drivers/drivers.service';
 import { DriverSettlement } from './settlements.models';
 import { SettlementsService } from './settlements.service';
 
@@ -35,7 +29,6 @@ import { SettlementsService } from './settlements.service';
   selector: 'app-settlements',
   imports: [
     RemotePageState,
-    RemoteSelect,
     CommonModule,
     FormsModule,
     ButtonModule,
@@ -58,21 +51,10 @@ export class Settlements {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  private readonly resetChoices = effect(() => {
-    this.auth.company();
-    this.driversOptionRows.set([]);
-    this.filterOptions.set({});
-    this.openedFilters.clear();
-  });
-  readonly sort = signal<TableSort>({});
-  private readonly sortChanges = toObservable(this.sort);
-  readonly columnFilter = signal('');
+  readonly resourceFilters = resourceFilterState('settlements');
   private readonly filtersQuery = computed(() => ({
-    ...{
-      driverId: this.driver(),
-      status: this.status(),
-    },
-    columnFilters: this.columnFilter(),
+    ...{},
+    ...this.resourceFilters.query(),
   }));
   private readonly filters$ = toObservable(this.filtersQuery).pipe(
     debounceTime(350),
@@ -82,19 +64,21 @@ export class Settlements {
   readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
   private readonly refreshChanges = toObservable(this.refreshTick);
   readonly listState = toSignal(
-    combineLatest([this.filters$, this.companyChanges, this.sortChanges]).pipe(
-      switchMap(([query, , sort]) =>
+    combineLatest([this.filters$, this.companyChanges]).pipe(
+      switchMap(([query]) =>
         combineLatest([
           this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
           this.refreshChanges,
-        ]).pipe(
-          switchMap(([page]) => requestState(this.data.list({ ...query, ...sort, ...page }))),
-        ),
+        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
       ),
     ),
   );
+  private readonly dataFilters$ = this.filters$.pipe(
+    map(({ sortBy, sortOrder, ...filters }) => filters),
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+  );
   readonly statsState = toSignal(
-    combineLatest([this.filters$, toObservable(this.refreshTick), this.companyChanges]).pipe(
+    combineLatest([this.dataFilters$, toObservable(this.refreshTick), this.companyChanges]).pipe(
       switchMap(([query]) => requestState(this.data.stats(query))),
     ),
   );
@@ -107,46 +91,11 @@ export class Settlements {
   readonly statsError = computed(() => this.statsState()?.error ?? '');
   readonly statsLoading = computed(() => this.statsState()?.loading ?? true);
   readonly financials = computed(() => this.listState()?.value?.financials ?? {});
-  private readonly driversService = inject(DriversService);
-  readonly driversOptionRows = signal<Driver[]>([]);
-  readonly readDrivers = computed<Driver[]>(() => this.driversOptionRows());
   readonly readSettlements = computed<DriverSettlement[]>(
     () => this.listState()?.value?.data ?? [],
   );
-  readonly driversOptionsRequest = (search: string) =>
-    this.driversService.list({ search, pageSize: 100 }).pipe(
-      takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.driversOptionRows.set(page.data)),
-    );
-  readonly filterOptions = signal<Record<string, string[]>>({});
-  private readonly driverFilterService = inject(DriversService);
-  private readonly openedFilters = new Set<string>();
-  openFilter(field: string) {
-    if (this.openedFilters.has(field)) return;
-    this.openedFilters.add(field);
-    switch (field) {
-      case 'driver':
-        this.driverFilterService
-          .list({ pageSize: 100 })
-          .pipe(takeUntil(this.companyChanges.pipe(skip(1))), takeUntilDestroyed(this.destroyRef))
-          .subscribe({
-            next: (page) =>
-              this.filterOptions.update((options) => ({
-                ...options,
-                [field]: page.data.map((row) => [row.firstName, row.lastName].join(' ')),
-              })),
-            error: () => {
-              this.openedFilters.delete(field);
-            },
-          });
-        break;
-    }
-  }
 
   a = inject(ActionsService);
-  driver = signal('');
-  status = signal('');
-  statuses = [...SETTLEMENT_STATUSES];
   rows = computed(() =>
     this.readSettlements().map((s) => ({
       ...s,

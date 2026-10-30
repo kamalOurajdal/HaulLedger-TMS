@@ -1,8 +1,4 @@
 import {
-  invoiceLifecycle,
-  invoiceLifecycleInclude,
-} from './invoices.lifecycle.js';
-import {
   columnFilterWhere,
   type FilterKind,
 } from '../../common/query/column-filters.js';
@@ -14,7 +10,12 @@ import {
   type RecordRow,
 } from '../../common/query/read-model.js';
 import { field, number, text } from '../../common/query/table-sorting.js';
+import { InvoiceStatus as FilterInvoiceStatus } from '../../generated/prisma/enums.js';
 import { InvoiceStatus } from './invoices.enums.js';
+import {
+  invoiceLifecycle,
+  invoiceLifecycleInclude,
+} from './invoices.lifecycle.js';
 
 import type { Actor } from '../auth/actor.js';
 import { invoiceInclude } from '../invoices/invoices.includes.js';
@@ -33,7 +34,11 @@ export const columns: Record<string, FilterKind> = {
   invoiceDate: { kind: 'date', path: ['invoiceDate'] },
   dueDate: { kind: 'date', path: ['dueDate'] },
   total: { kind: 'number', path: ['total'] },
-  status: { kind: 'enum', path: ['status'] },
+  status: {
+    kind: 'enum',
+    path: ['status'],
+    values: Object.values(FilterInvoiceStatus),
+  },
 };
 export const invoiceReadOptions: ReadOptions = {
   include: { ...invoiceInclude, ...invoiceLifecycleInclude },

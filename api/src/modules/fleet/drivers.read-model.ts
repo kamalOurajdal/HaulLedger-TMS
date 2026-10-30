@@ -1,8 +1,4 @@
 import {
-  driverLifecycle,
-  driverLifecycleInclude,
-} from './drivers.lifecycle.js';
-import {
   columnFilterWhere,
   type FilterKind,
 } from '../../common/query/column-filters.js';
@@ -20,8 +16,16 @@ import {
   metric,
   text,
 } from '../../common/query/table-sorting.js';
+import {
+  DriverStatus as FilterDriverStatus,
+  EngagementType as FilterEngagementType,
+} from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { activeTrip, tripAssets } from '../trips/trips.includes.js';
+import {
+  driverLifecycle,
+  driverLifecycleInclude,
+} from './drivers.lifecycle.js';
 import { DriverStatus } from './fleet.enums.js';
 
 const config: ReadConfig = {
@@ -32,8 +36,16 @@ const config: ReadConfig = {
 export const columns: Record<string, FilterKind> = {
   name: { kind: 'driverName' },
   fullName: { kind: 'driverName' },
-  status: { kind: 'enum', path: ['status'] },
-  engagement: { kind: 'enum', path: ['engagementType'] },
+  status: {
+    kind: 'enum',
+    path: ['status'],
+    values: Object.values(FilterDriverStatus),
+  },
+  engagement: {
+    kind: 'enum',
+    path: ['engagementType'],
+    values: Object.values(FilterEngagementType),
+  },
   currentTrip: { kind: 'string', path: ['trip_driver', 'some', 'tripNumber'] },
   currentTruck: {
     kind: 'string',

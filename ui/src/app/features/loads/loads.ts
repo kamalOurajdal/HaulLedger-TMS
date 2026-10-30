@@ -1,5 +1,6 @@
+import { map } from 'rxjs';
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -16,23 +17,17 @@ import {
   debounceTime,
   distinctUntilChanged,
   shareReplay,
-  skip,
   startWith,
   switchMap,
-  takeUntil,
 } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
-import { LOAD_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
-import { TableSort } from '../../shared/components/table-sorting';
+import { resourceFilterState } from '../../shared/components/resource-filters/resource-filter-state';
 import { SHARED } from '../../shared/components/ui';
 import { requestState } from '../../shared/utils/request-state';
-import { CustomersService } from '../customers/customers.service';
-import { TripsService } from '../trips/trips.service';
 import { LoadTable } from './load-table/load-table';
 import { Load } from './loads.models';
 import { LoadsService } from './loads.service';
-import { DataTable } from '../../shared/components/data-table';
 
 @Component({
   selector: 'app-loads',
@@ -57,33 +52,20 @@ export class Loads {
   actionsService = inject(ActionsService);
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
-  private readonly customerFilterService = inject(CustomersService);
-  private readonly dispatchFilterService = inject(TripsService);
 
   search = signal('');
-  origin = signal('');
-  destination = signal('');
-  dates = signal<Date[] | null>(null);
-  statuses = [...LOAD_STATUSES];
   readonly refreshTick = signal(0);
 
   readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
   private readonly refreshChanges = toObservable(this.refreshTick);
 
   filtered = computed(() => this.readLoads());
-  readonly filterOptions = signal<Record<string, string[]>>({});
 
   readonly loading = computed(() => this.listState()?.loading ?? true);
   readonly error = computed(() => this.listState()?.error ?? '');
   readonly meta = computed(
     () => this.listState()?.value?.meta ?? { page: 1, pageSize: 10, total: 0, totalPages: 0 },
   );
-
-  private readonly resetChoices = effect(() => {
-    this.auth.company();
-    this.filterOptions.set({});
-    this.openedFilters.clear();
-  });
 
   refresh() {
     this.refreshTick.update((n) => n + 1);
@@ -97,18 +79,12 @@ export class Loads {
 
   private readonly companyChanges = toObservable(this.auth.company);
 
-  readonly sort = signal<TableSort>({});
-  private readonly sortChanges = toObservable(this.sort);
-  readonly columnFilter = signal('');
+  readonly resourceFilters = resourceFilterState('loads');
   private readonly filtersQuery = computed(() => ({
     ...{
       search: this.search(),
-      origin: this.origin(),
-      destination: this.destination(),
-      dateFrom: this.dates()?.[0]?.toISOString(),
-      dateTo: this.dates()?.[1]?.toISOString(),
     },
-    columnFilters: this.columnFilter(),
+    ...this.resourceFilters.query(),
   }));
 
   private readonly filters$ = toObservable(this.filtersQuery).pipe(
@@ -118,22 +94,22 @@ export class Loads {
   );
 
   readonly listState = toSignal(
-    combineLatest([this.filters$, this.companyChanges, this.sortChanges]).pipe(
-      switchMap(([query, , sort]) =>
+    combineLatest([this.filters$, this.companyChanges]).pipe(
+      switchMap(([query]) =>
         combineLatest([
           this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
           this.refreshChanges,
-        ]).pipe(
-          switchMap(([page]) =>
-            requestState(this.loadService.list({ ...query, ...sort, ...page })),
-          ),
-        ),
+        ]).pipe(switchMap(([page]) => requestState(this.loadService.list({ ...query, ...page })))),
       ),
     ),
   );
 
+  private readonly dataFilters$ = this.filters$.pipe(
+    map(({ sortBy, sortOrder, ...filters }) => filters),
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+  );
   readonly statsState = toSignal(
-    combineLatest([this.filters$, toObservable(this.refreshTick), this.companyChanges]).pipe(
+    combineLatest([this.dataFilters$, toObservable(this.refreshTick), this.companyChanges]).pipe(
       switchMap(([query]) => requestState(this.loadService.stats(query))),
     ),
   );
@@ -142,49 +118,4 @@ export class Loads {
   readonly statsError = computed(() => this.statsState()?.error ?? '');
   readonly statsLoading = computed(() => this.statsState()?.loading ?? true);
   readonly readLoads = computed<Load[]>(() => this.listState()?.value?.data ?? []);
-
-  private readonly openedFilters = new Set<string>();
-  openFilter(field: string) {
-    if (this.openedFilters.has(field)) return;
-    this.openedFilters.add(field);
-    switch (field) {
-      case 'customer':
-        this.customerFilterService
-          .list({ pageSize: 100 })
-          .pipe(takeUntil(this.companyChanges.pipe(skip(1))), takeUntilDestroyed(this.destroyRef))
-          .subscribe({
-            next: (page) =>
-              this.filterOptions.update((options) => ({
-                ...options,
-                [field]: page.data.map((row) => row.name),
-              })),
-            error: () => {
-              this.openedFilters.delete(field);
-            },
-          });
-        break;
-      case 'dispatch':
-        this.dispatchFilterService
-          .list({ pageSize: 100 })
-          .pipe(takeUntil(this.companyChanges.pipe(skip(1))), takeUntilDestroyed(this.destroyRef))
-          .subscribe({
-            next: (page) =>
-              this.filterOptions.update((options) => ({
-                ...options,
-                [field]: page.data.map((row) => row.tripNumber),
-              })),
-            error: () => {
-              this.openedFilters.delete(field);
-            },
-          });
-        break;
-    }
-  }
-
-  reset() {
-    this.search.set('');
-    this.origin.set('');
-    this.destination.set('');
-    this.dates.set(null);
-  }
 }

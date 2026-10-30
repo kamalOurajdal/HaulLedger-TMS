@@ -1,6 +1,4 @@
-import { MenuModule } from 'primeng/menu';
-import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
-import { LifecycleRecord } from '../../domain/models/lifecycle';
+import { map } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -8,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { MenuModule } from 'primeng/menu';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import {
@@ -22,7 +21,10 @@ import {
 import { AuthStore } from '../../core/auth/auth-store';
 import { ASSET_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
+import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../domain/models/lifecycle';
 import { RemotePageState } from '../../shared/components/remote-page-state';
+import { resourceFilterState } from '../../shared/components/resource-filters/resource-filter-state';
 import { SHARED } from '../../shared/components/ui';
 import { requestState } from '../../shared/utils/request-state';
 import { truckRow } from '../../shared/utils/view-rows';
@@ -61,7 +63,7 @@ export class Trucks {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly columnFilter = signal('');
+  readonly resourceFilters = resourceFilterState('trucks');
   private readonly filtersQuery = computed(() => ({
     ...{
       search: this.query(),
@@ -71,7 +73,7 @@ export class Trucks {
           : this.status()?.toUpperCase().replaceAll(' ', '_'),
       purpose: this.status() === 'ACTIVE_FLEET' ? 'active' : undefined,
     },
-    columnFilters: this.columnFilter(),
+    ...this.resourceFilters.query(),
   }));
   private readonly filters$ = toObservable(this.filtersQuery).pipe(
     debounceTime(350),
@@ -90,8 +92,12 @@ export class Trucks {
       ),
     ),
   );
+  private readonly dataFilters$ = this.filters$.pipe(
+    map(({ sortBy, sortOrder, ...filters }) => filters),
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+  );
   readonly statsState = toSignal(
-    combineLatest([this.filters$, toObservable(this.refreshTick), this.companyChanges]).pipe(
+    combineLatest([this.dataFilters$, toObservable(this.refreshTick), this.companyChanges]).pipe(
       switchMap(([query]) => requestState(this.data.stats(query))),
     ),
   );

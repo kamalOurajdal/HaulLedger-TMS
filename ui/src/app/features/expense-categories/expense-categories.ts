@@ -1,6 +1,3 @@
-import { MenuModule } from 'primeng/menu';
-import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
-import { LifecycleRecord } from '../../domain/models/lifecycle';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -8,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { MenuModule } from 'primeng/menu';
 import {
   Subject,
   combineLatest,
@@ -20,7 +18,10 @@ import {
 } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
+import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../domain/models/lifecycle';
 import { RemotePageState } from '../../shared/components/remote-page-state';
+import { resourceFilterState } from '../../shared/components/resource-filters/resource-filter-state';
 import { SHARED } from '../../shared/components/ui';
 import { requestState } from '../../shared/utils/request-state';
 import { CategoryDraft, ExpenseCategory } from './expense-categories.models';
@@ -58,8 +59,8 @@ export class ExpenseCategories {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly columnFilter = signal('');
-  private readonly filtersQuery = computed(() => ({ ...{}, columnFilters: this.columnFilter() }));
+  readonly resourceFilters = resourceFilterState('expense-categories');
+  private readonly filtersQuery = computed(() => ({ ...{}, ...this.resourceFilters.query() }));
   private readonly filters$ = toObservable(this.filtersQuery).pipe(
     debounceTime(350),
     distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),

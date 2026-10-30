@@ -1,0 +1,186 @@
+<button
+  pButton
+  type="button"
+  variant="outlined"
+  severity="secondary"
+  icon="pi pi-filter"
+  (click)="open()"
+  [attr.aria-expanded]="visible"
+>
+  {{ sortOnly() ? 'Sort' : 'Filters' }}{{ active().length ? ' (' + active().length + ')' : '' }}
+</button>
+@if (active().length) {
+  <div class="flex flex-wrap gap-2 mt-3" aria-label="Active filters">
+    @for (filter of active(); track filter.field) {
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 max-w-full border border-(--p-content-border-color) bg-(--p-content-background) text-(--p-text-color) rounded-md py-1.5 px-2.5 text-sm cursor-pointer text-left"
+        (click)="remove(filter.field)"
+        [attr.aria-label]="'Remove ' + chip(filter)"
+      >
+        <span class="wrap-anywhere min-w-0">{{ chip(filter) }}</span
+        ><i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    }
+    <button pButton type="button" variant="text" size="small" (click)="clearAll()">
+      Clear All
+    </button>
+  </div>
+}
+<p-drawer
+  [(visible)]="visible"
+  position="right"
+  [header]="sortOnly() ? 'Sort records' : 'Filter ' + config().label"
+  styleClass="w-[min(30rem,100vw)]"
+  appendTo="body"
+>
+  <form (ngSubmit)="commit()" id="resource-filter-form-{{ resource() }}">
+    @if (!sortOnly()) {
+      <div class="grid gap-5">
+        @for (def of config().filters; track def.key; let index = $index) {
+          @let item = draft[index];
+          @if (item) {
+            <div class="flex flex-col gap-2 min-w-0">
+              <label [for]="resource() + '-' + def.key">{{ def.label }}</label>
+              @if (def.operators.length > 1) {
+                <p-select
+                  [options]="operators(def)"
+                  optionLabel="label"
+                  optionValue="value"
+                  [(ngModel)]="item.operator"
+                  [ngModelOptions]="{ standalone: true }"
+                  [ariaLabel]="def.label + ' operator'"
+                  appendTo="body"
+                  fluid
+                />
+              }
+              @switch (def.type) {
+                @case ('multi-select') {
+                  <p-select
+                    [multiple]="true"
+                    [inputId]="resource() + '-' + def.key"
+                    [options]="def.options ?? []"
+                    optionLabel="label"
+                    optionValue="value"
+                    [(ngModel)]="item.value"
+                    [ngModelOptions]="{ standalone: true }"
+                    [showClear]="true"
+                    placeholder="Any"
+                    appendTo="body"
+                    fluid
+                  />
+                }
+                @case ('entity-select') {
+                  @if (def.lookup; as lookup) {
+                    <app-resource-entity-select
+                      [inputId]="resource() + '-' + def.key"
+                      [resource]="lookup"
+                      [value]="text(item.value)"
+                      (valueChange)="item.value = $event"
+                    />
+                  }
+                }
+                @case ('number') {
+                  <div [class]="item.operator === 'between' ? 'grid grid-cols-2 gap-2' : ''">
+                    <p-inputnumber
+                      [inputId]="resource() + '-' + def.key"
+                      [(ngModel)]="item.value"
+                      [ngModelOptions]="{ standalone: true }"
+                      [maxFractionDigits]="6"
+                      [placeholder]="item.operator === 'between' ? 'Min' : 'Value'"
+                      [ariaLabel]="def.label + ' value or minimum'"
+                      fluid
+                    />
+                    @if (item.operator === 'between') {
+                      <p-inputnumber
+                        [(ngModel)]="item.end"
+                        [ngModelOptions]="{ standalone: true }"
+                        [maxFractionDigits]="6"
+                        placeholder="Max"
+                        [ariaLabel]="def.label + ' maximum'"
+                        fluid
+                      />
+                    }
+                  </div>
+                }
+                @case ('date') {
+                  <div [class]="item.operator === 'between' ? 'grid grid-cols-2 gap-2' : ''">
+                    <p-datepicker
+                      [inputId]="resource() + '-' + def.key"
+                      [ngModel]="date(item.value)"
+                      (ngModelChange)="item.value = day($event)"
+                      [ngModelOptions]="{ standalone: true }"
+                      dateFormat="mm/dd/yy"
+                      [showClear]="true"
+                      placeholder="From"
+                      appendTo="body"
+                      fluid
+                    />
+                    @if (item.operator === 'between') {
+                      <p-datepicker
+                        [ngModel]="date(item.end)"
+                        (ngModelChange)="item.end = day($event)"
+                        [ngModelOptions]="{ standalone: true }"
+                        dateFormat="mm/dd/yy"
+                        [showClear]="true"
+                        placeholder="To"
+                        [ariaLabel]="def.label + ' end date'"
+                        appendTo="body"
+                        fluid
+                      />
+                    }
+                  </div>
+                }
+                @default {
+                  <input
+                    pInputText
+                    [id]="resource() + '-' + def.key"
+                    [(ngModel)]="item.value"
+                    [ngModelOptions]="{ standalone: true }"
+                    maxlength="200"
+                    placeholder="Any"
+                  />
+                }
+              }
+            </div>
+          }
+        }
+      </div>
+    }
+    <div class="border-t border-(--p-content-border-color) pt-5 mt-6 grid gap-3">
+      <label [for]="resource() + '-sort'">Sort By</label>
+      <p-select
+        [inputId]="resource() + '-sort'"
+        [options]="sorts()"
+        optionLabel="label"
+        optionValue="value"
+        [(ngModel)]="sortBy"
+        [ngModelOptions]="{ standalone: true }"
+        appendTo="body"
+        fluid
+      />
+      <label [for]="resource() + '-direction'">Direction</label>
+      <p-select
+        [inputId]="resource() + '-direction'"
+        [options]="directions"
+        optionLabel="label"
+        optionValue="value"
+        [(ngModel)]="sortOrder"
+        [ngModelOptions]="{ standalone: true }"
+        appendTo="body"
+        fluid
+      />
+    </div>
+    @if (error) {
+      <p role="alert" class="text-(--danger) mt-4">{{ error }}</p>
+    }
+  </form>
+  <ng-template #footer>
+    <div class="flex flex-wrap justify-between gap-3 w-full">
+      <button pButton type="button" severity="secondary" variant="outlined" (click)="clear()">
+        Reset
+      </button>
+      <button pButton type="button" (click)="commit()">Apply Filters</button>
+    </div>
+  </ng-template>
+</p-drawer>

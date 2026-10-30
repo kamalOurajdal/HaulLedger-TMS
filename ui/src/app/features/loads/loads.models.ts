@@ -36,6 +36,7 @@ export interface Load extends LifecycleRecord {
   weightLb?: string | null;
   equipmentRequired?: EquipmentType | null;
   estimatedRouteMiles?: string | null;
+  readonly rpm?: string | null;
   status: LoadStatus;
   notes?: string | null;
   deletedAt?: string | null;

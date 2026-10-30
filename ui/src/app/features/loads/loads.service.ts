@@ -51,42 +51,40 @@ export class LoadsService {
     });
   }
 
-  createLoad(input: CreateLoadInput) {
+  create(input: CreateLoadInput) {
     return this.api.post<Load>('loads', input);
   }
 
-  saveLoad(input: UpdateLoadInput, id: string) {
+  save(input: UpdateLoadInput, id: string) {
     return this.api.patch<Load>('loads/' + id, input);
   }
   
-  updateLoad(id: string, status: LoadStatus, tripId?: string) {
+  update(id: string, status: LoadStatus, tripId?: string) {
     if ([LoadStatus.DELIVERED].includes(status)) {
       if (!tripId) return throwError(() => Error('Dispatch this load before recording delivery.'));
       return this.api.post<Load>(`trips/${tripId}/loads/${id}/deliver`, {});
     }
     return this.api.patch<Load>('loads/' + id, { status });
   }
-  
-  dispatchLoadToTrip(loadId: string, tripId: string) {
+
+  dispatchToTrip(loadId: string, tripId: string) {
     return this.api.post<Load>(`loads/${loadId}/dispatch`, { tripId });
   }
-  reassignLoad(loadId: string, tripId: string) {
-    return this.dispatchLoadToTrip(loadId, tripId);
+
+  reassign(loadId: string, tripId: string) {
+    return this.dispatchToTrip(loadId, tripId);
   }
-  createTripAndDispatchLoad(loadId: string, input: CreateTripInput) {
+
+  createTripAndDispatch(loadId: string, input: CreateTripInput) {
     return this.api.post<Load>(`loads/${loadId}/dispatch`, {
       newTrip: input,
     });
   }
-  removeLoadFromTrip(loadId: string, tripId: string) {
+
+  removeFromTrip(loadId: string, tripId: string) {
     return this.api.delete<Load>(`trips/${tripId}/loads/${loadId}`);
   }
-  create(input: CreateLoadInput) {
-    return this.createLoad(input);
-  }
-  update(id: string, input: UpdateLoadInput) {
-    return this.saveLoad(input, id);
-  }
+
   delete(id: string) {
     return this.api.delete<Load>('loads/' + id);
   }

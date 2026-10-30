@@ -2,17 +2,17 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { providePrimeNG } from 'primeng/config';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { providePrimeNG } from 'primeng/config';
 import { Menu } from 'primeng/menu';
 import { of } from 'rxjs';
-import { LifecycleRepository } from '../../data-access/http/lifecycle.repository';
-import { ColumnFilter, Table } from 'primeng/table';
 import { AuthStore } from '../../core/auth/auth-store';
+import { LifecycleRepository } from '../../data-access/http/lifecycle.repository';
 import { DataTable } from './data-table';
+import { ResourceFiltersComponent } from './resource-filters/resource-filters';
 
-// Exercise the actual PrimeNG table so filtering and the shared wrapper stay compatible.
-describe('DataTable column menus', () => {
+// Exercise the actual PrimeNG table and the shared resource filter contract.
+describe('DataTable resource controls', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [DataTable],
@@ -57,7 +57,7 @@ describe('DataTable column menus', () => {
     await fixture.whenStable();
     const menus = fixture.debugElement.queryAll(By.directive(Menu));
     expect(menus).toHaveLength(1);
-    const items = (menus[0].componentInstance as Menu).model!;
+    const items = (menus[0].componentInstance as Menu).model()!;
     expect(items.map((item) => item.label)).toEqual(['Edit', 'Delete', 'Cancel']);
     items[0].command?.({});
     expect(activate).toHaveBeenCalledWith(row);
@@ -71,74 +71,60 @@ describe('DataTable column menus', () => {
     expect(execute).toHaveBeenCalledWith('loads', 'load-1', 'delete', {});
   });
 
-  it('combines local text, numeric, status and date filters, then clears them', async () => {
+  it('renders plain headers and preserves server row order', async () => {
     const fixture = TestBed.createComponent(DataTable);
-    fixture.componentRef.setInput('columns', [
-      { field: 'name', label: 'Name' },
-      { field: 'amount', label: 'Amount', type: 'money' },
-      { field: 'status', label: 'Status', type: 'status' },
-      { field: 'invoiceDate', label: 'Date', type: 'link', route: '/invoices', idField: 'id' },
-      { field: 'note', label: 'Note', filter: false },
-    ]);
-    fixture.componentRef.setInput('rows', [
-      { id: '1', name: 'Alpha', amount: '150', status: 'PAID', invoiceDate: '2026-10-23' },
-      { id: '2', name: 'Alpha', amount: 50, status: 'PAID', invoiceDate: '2026-10-24' },
-      { id: '3', name: 'Beta', amount: 200, status: 'DRAFT', invoiceDate: '2026-10-23' },
-    ]);
+    fixture.componentRef.setInput('columns', [{ field: 'amount', label: 'Amount', type: 'money' }]);
+    fixture.componentRef.setInput('rows', [{ amount: 150 }, { amount: 50 }]);
     fixture.detectChanges();
     await fixture.whenStable();
-    const table = fixture.debugElement.query(By.directive(Table)).componentInstance as Table;
-    expect(fixture.debugElement.queryAll(By.directive(ColumnFilter))).toHaveLength(0);
-    const fields = fixture.componentInstance.filters().map((filter) => filter.field);
-    table.filter('Alpha', fields[0], 'contains');
-    table.filter(100, fields[1], 'gte');
-    table.filter(['PAID'], fields[2], 'in');
-    table.filter(new Date(2026, 9, 23), fields[3], 'dateIs');
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    fixture.detectChanges();
-    expect(table.filteredValue?.map((row: any) => row.id)).toEqual(['1']);
-    expect(fixture.componentInstance.activeFilters()).toBe(4);
-    fixture.componentInstance.clearFilters();
-    fixture.detectChanges();
-    expect(table.filteredValue).toBeNull();
-    expect(fixture.componentInstance.activeFilters()).toBe(0);
+    fixture.nativeElement.querySelector('th').click();
+    expect(fixture.nativeElement.querySelector('p-sorticon, p-column-filter')).toBeNull();
+    expect(
+      [...fixture.nativeElement.querySelectorAll('tbody tr')].map((row: HTMLElement) =>
+        row.textContent?.trim(),
+      ),
+    ).toEqual(['$150.00', '$50.00']);
   });
 
-  it('renders column menus for server-filtered lists', async () => {
+  it('keeps drafts local until Apply and emits the server query', async () => {
     const fixture = TestBed.createComponent(DataTable);
-    fixture.componentRef.setInput('serverFiltered', true);
-    const filtered = vi.fn();
-    fixture.componentInstance.columnFilters.subscribe(filtered);
-    fixture.componentRef.setInput('columns', [
-      { field: 'name', label: 'Name' },
-      { field: 'amount', label: 'Amount', type: 'money' },
-      { field: 'status', label: 'Status', type: 'status' },
-      { field: 'invoiceDate', label: 'Date', type: 'date' },
-      { field: 'note', label: 'Note', filter: false },
-    ]);
+    fixture.componentRef.setInput('resource', 'expenses');
+    fixture.componentRef.setInput('serverSorted', true);
+    const changed = vi.fn();
+    fixture.componentInstance.sortChange.subscribe(changed);
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(fixture.debugElement.queryAll(By.directive(ColumnFilter))).toHaveLength(4);
-    const table = fixture.debugElement.query(By.directive(Table)).componentInstance as Table;
-    table.filter('Alpha', '__columnFilters.c0', 'contains');
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    expect(filtered).toHaveBeenCalledWith(expect.stringContaining('Alpha'));
+    const filters = fixture.debugElement.query(By.directive(ResourceFiltersComponent))
+      .componentInstance as ResourceFiltersComponent;
+    filters.open();
+    const amount = filters.draft.find((f) => f.field === 'amount')!;
+    amount.value = 100;
+    amount.end = 200;
+    expect(changed).not.toHaveBeenCalled();
+    filters.commit();
+    expect(changed).toHaveBeenCalledWith({
+      sortBy: 'createdAt',
+      sortOrder: 'desc',
+      filters: JSON.stringify([
+        { field: 'amount', matchMode: 'gte', value: 100 },
+        { field: 'amount', matchMode: 'lte', value: 200 },
+      ]),
+    });
+    filters.clear();
+    expect(changed).toHaveBeenLastCalledWith({});
   });
 
-  it('clears stale filters when a table changes its columns', async () => {
+  it('changes visible columns without changing the resource query', async () => {
     const fixture = TestBed.createComponent(DataTable);
     fixture.componentRef.setInput('columns', [{ field: 'name', label: 'Name' }]);
     fixture.componentRef.setInput('rows', [{ name: 'Alpha', amount: 12 }]);
+    const changed = vi.fn();
+    fixture.componentInstance.sortChange.subscribe(changed);
     fixture.detectChanges();
-    await fixture.whenStable();
-    const table = fixture.debugElement.query(By.directive(Table)).componentInstance as Table;
-    table.filter('Missing', '__columnFilters.c0', 'contains');
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    expect(table.filteredValue).toHaveLength(0);
     fixture.componentRef.setInput('columns', [{ field: 'amount', label: 'Amount', type: 'money' }]);
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(fixture.componentInstance.activeFilters()).toBe(0);
-    expect(table.filteredValue).toBeNull();
+    expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('$12.00');
+    expect(changed).not.toHaveBeenCalled();
   });
 });

@@ -5,20 +5,26 @@ export type Row = Record<string, any>;
 export type Direction = 'asc' | 'desc';
 export type Value = (row: Row, financials: Row, warningDays: number) => unknown;
 export type SortDefinition =
+  // Option 1: Sort directly using database column paths (e.g., ['customer', 'name'])
   | { paths: string[] }
+  // Option 2: Sort using a custom calculated value
   | {
       value: Value;
       kind: 'text' | 'number' | 'date';
       financials?: boolean;
       compliance?: boolean;
     };
+
 export const field = (...paths: string[]): SortDefinition => ({ paths });
+
 export const text = (value: Value): SortDefinition => ({ value, kind: 'text' });
+
 export const number = (value: Value, financials = false): SortDefinition => ({
   value,
   kind: 'number',
   financials,
 });
+
 export const date = (value: Value): SortDefinition => ({ value, kind: 'date' });
 export const label = (row?: Row) =>
   row?.name ??
@@ -26,9 +32,12 @@ export const label = (row?: Row) =>
   row?.loadNumber ??
   row?.tripNumber ??
   [row?.firstName, row?.lastName].filter(Boolean).join(' ');
+
 export const equipment = (r: Row) => label(r.truck ?? r.trailer);
+
 export const metric = (prefix: string, key: string) =>
   number((r, f) => f[`${prefix}:${r.id}`]?.[key] ?? 0, true);
+
 export const driver = field('driver.firstName', 'driver.lastName');
 
 export function financialReportFields(
@@ -55,6 +64,7 @@ export function financialReportFields(
     miles: metric(prefix, 'totalMiles'),
   };
 }
+
 export function tableSort(
   fields: Record<string, SortDefinition>,
   reports: Record<string, SortDefinition> = {},

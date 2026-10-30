@@ -12,9 +12,10 @@ import { TableModule } from 'primeng/table';
 import { TabsModule } from 'primeng/tabs';
 import { TooltipModule } from 'primeng/tooltip';
 import { statusMetadata } from '../../core/config/domain-metadata';
+import { LoadingContent } from './loading-content';
 import { ErrorState, LoadingSkeleton } from './presentation-state';
 import { RelatedPanel } from './related-panel';
-import { LoadingContent } from './loading-content';
+import { ResourceFiltersComponent } from './resource-filters/resource-filters';
 export const UI = [
   CommonModule,
   FormsModule,
@@ -253,6 +254,7 @@ export class RevenueChart {
   }
 }
 export const SHARED = [
+  ResourceFiltersComponent,
   LoadingContent,
   RelatedPanel,
   LoadingSkeleton,

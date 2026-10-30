@@ -1,4 +1,3 @@
-import { tripLifecycle, tripLifecycleInclude } from './trips.lifecycle.js';
 import { calculateTripMiles } from '../../common/domain/trip-mileage.js';
 import {
   columnFilterWhere,
@@ -17,9 +16,11 @@ import {
   financialReportFields,
   metric,
 } from '../../common/query/table-sorting.js';
+import { TripStatus as FilterTripStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { tripInclude } from '../trips/trips.includes.js';
 import { TripStatus } from './trips.enums.js';
+import { tripLifecycle, tripLifecycleInclude } from './trips.lifecycle.js';
 
 const config: ReadConfig = {
   deleted: true,
@@ -36,7 +37,11 @@ export const columns: Record<string, FilterKind> = {
   trailer: { kind: 'string', path: ['trailer', 'unitNumber'] },
   driver: { kind: 'driverName', nested: true },
   loadCount: { kind: 'relationCount', relation: 'tripLoad_trip' },
-  status: { kind: 'enum', path: ['status'] },
+  status: {
+    kind: 'enum',
+    path: ['status'],
+    values: Object.values(FilterTripStatus),
+  },
 };
 export const tripReadOptions: ReadOptions = {
   include: { ...tripInclude, ...tripLifecycleInclude },

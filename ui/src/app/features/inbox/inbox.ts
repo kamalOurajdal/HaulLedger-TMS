@@ -1,12 +1,10 @@
-import { MenuModule } from 'primeng/menu';
-import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
-import { LifecycleRecord } from '../../domain/models/lifecycle';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { MenuModule } from 'primeng/menu';
 import { SkeletonModule } from 'primeng/skeleton';
 import {
   combineLatest,
@@ -21,7 +19,10 @@ import {
 } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
+import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
+import { LifecycleRecord } from '../../domain/models/lifecycle';
 import { RemotePageState } from '../../shared/components/remote-page-state';
+import { resourceFilterState } from '../../shared/components/resource-filters/resource-filter-state';
 import { SHARED } from '../../shared/components/ui';
 import { requestState } from '../../shared/utils/request-state';
 import { InboxItem } from './inbox.models';
@@ -59,10 +60,10 @@ export class Inbox {
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
   readonly showArchived = signal(false);
-  readonly columnFilter = signal('');
+  readonly resourceFilters = resourceFilterState('inbox');
   private readonly filtersQuery = computed(() => ({
     purpose: this.showArchived() ? 'archived' : undefined,
-    columnFilters: this.columnFilter(),
+    ...this.resourceFilters.query(),
   }));
   private readonly filters$ = toObservable(this.filtersQuery).pipe(
     debounceTime(350),

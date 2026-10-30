@@ -1,4 +1,5 @@
-import { TableSort } from '../../shared/components/table-sorting';
+import { map } from 'rxjs';
+import { Driver } from './drivers.models';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -17,15 +18,15 @@ import {
   switchMap,
 } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
-import { DRIVER_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { driverCompliance, formatPayConfig } from '../../core/utils/driver';
 import { Column, DataTable } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
+import { resourceFilterState } from '../../shared/components/resource-filters/resource-filter-state';
 import { SHARED } from '../../shared/components/ui';
 import { requestState } from '../../shared/utils/request-state';
 import { recordLabel } from '../../shared/utils/view-rows';
-import { Driver, DriverDefaults } from './drivers.models';
+import { DriverDefaults } from './drivers.models';
 import { DriversService } from './drivers.service';
 
 @Component({
@@ -56,15 +57,12 @@ export class Drivers {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly sort = signal<TableSort>({});
-  private readonly sortChanges = toObservable(this.sort);
-  readonly columnFilter = signal('');
+  readonly resourceFilters = resourceFilterState('drivers');
   private readonly filtersQuery = computed(() => ({
     ...{
       search: this.query(),
-      status: this.status(),
     },
-    columnFilters: this.columnFilter(),
+    ...this.resourceFilters.query(),
   }));
   private readonly filters$ = toObservable(this.filtersQuery).pipe(
     debounceTime(350),
@@ -74,19 +72,21 @@ export class Drivers {
   readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
   private readonly refreshChanges = toObservable(this.refreshTick);
   readonly listState = toSignal(
-    combineLatest([this.filters$, this.companyChanges, this.sortChanges]).pipe(
-      switchMap(([query, , sort]) =>
+    combineLatest([this.filters$, this.companyChanges]).pipe(
+      switchMap(([query]) =>
         combineLatest([
           this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
           this.refreshChanges,
-        ]).pipe(
-          switchMap(([page]) => requestState(this.data.list({ ...query, ...sort, ...page }))),
-        ),
+        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
       ),
     ),
   );
+  private readonly dataFilters$ = this.filters$.pipe(
+    map(({ sortBy, sortOrder, ...filters }) => filters),
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+  );
   readonly statsState = toSignal(
-    combineLatest([this.filters$, toObservable(this.refreshTick), this.companyChanges]).pipe(
+    combineLatest([this.dataFilters$, toObservable(this.refreshTick), this.companyChanges]).pipe(
       switchMap(([query]) => requestState(this.data.stats(query))),
     ),
   );
@@ -131,8 +131,6 @@ export class Drivers {
 
   a = inject(ActionsService);
   query = signal('');
-  status = signal('ACTIVE');
-  statuses = [...DRIVER_STATUSES];
   rows = computed(() =>
     this.readDrivers().map((driver) => {
       const trip = this.readGetActiveTripForDriver(driver.id);

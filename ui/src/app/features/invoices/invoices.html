@@ -52,29 +52,16 @@
       placeholder="Search invoice or customer…"
       [ngModel]="query()"
       (ngModelChange)="query.set($event)"
-    /><p-select
-      [options]="statuses"
-      optionLabel="label"
-      optionValue="value"
-      [ngModel]="status()"
-      (ngModelChange)="status.set($event)"
-      placeholder="All statuses"
-      ariaLabel="Invoice status"
-      [showClear]="true"
     />
   </div>
-  <app-data-table
+  <app-resource-filters
+    class="block px-5 pb-4"
     resource="invoices"
-    [sort]="sort()"
-    (sortChange)="sort.set($event)"
-    [loading]="loading()"
-    [serverFiltered]="true"
-    [filterOptions]="filterOptions()"
-    (filterOpened)="openFilter($event)"
-    (columnFilters)="columnFilter.set($event)"
-    [rows]="rows()"
-    [columns]="columns"
+    [value]="resourceFilters.value()"
+    (apply)="resourceFilters.apply($event)"
+    (reset)="resourceFilters.reset()"
   />
+  <app-data-table resource="invoices" [loading]="loading()" [rows]="rows()" [columns]="columns" />
 </section>
 
 <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

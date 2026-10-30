@@ -279,7 +279,7 @@ export class DispatchLoad {
           this.load
             ? await firstValueFrom(
                 this.data
-                  .createTripAndDispatchLoad(this.load.id, input)
+                  .createTripAndDispatch(this.load.id, input)
                   .pipe(takeUntilDestroyed(this.commandDestroy)),
               )
             : await firstValueFrom(
@@ -295,7 +295,7 @@ export class DispatchLoad {
       if (!this.load || !this.selectedTripId) throw Error('Select a trip.');
       await firstValueFrom(
         this.data
-          .dispatchLoadToTrip(this.load.id, this.selectedTripId)
+          .dispatchToTrip(this.load.id, this.selectedTripId)
           .pipe(takeUntilDestroyed(this.commandDestroy)),
       );
       this.actions.finish(

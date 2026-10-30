@@ -72,6 +72,14 @@
     ariaLabel="Trailer status"
   />
 </div>
+<app-resource-filters
+  class="block px-5 pb-4"
+  resource="trailers"
+  [value]="resourceFilters.value()"
+  (apply)="resourceFilters.apply($event)"
+  (reset)="resourceFilters.reset()"
+/>
+
 @if (loading()) {
   <app-loading-skeleton layout="card-grid" />
 } @else {

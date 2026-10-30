@@ -13,6 +13,6 @@ export class ListQuery extends OmitType(PageQuery, ['sortBy'] as const) {
   @Id() categoryId?: string;
   @Id() invoiceId?: string;
   @Id() vendorId?: string;
-  @Text(false, 4000) filters?: string;
+  @Text(false, 16000) filters?: string;
   @Text(false, 4000) columnFilters?: string;
 }

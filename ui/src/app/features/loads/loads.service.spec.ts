@@ -64,7 +64,7 @@ describe('LoadsService HTTP ownership', () => {
   });
   it('removes a load using the supplied trip id without reading a cache or refreshing lists', () => {
     const http = TestBed.inject(HttpTestingController);
-    const command = TestBed.inject(LoadsService).removeLoadFromTrip('load-1', 'trip-1');
+    const command = TestBed.inject(LoadsService).removeFromTrip('load-1', 'trip-1');
     http.expectNone(() => true);
     command.subscribe();
     const req = http.expectOne((request) => request.url.endsWith('/trips/trip-1/loads/load-1'));

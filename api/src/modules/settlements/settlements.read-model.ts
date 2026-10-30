@@ -1,8 +1,4 @@
 import {
-  settlementLifecycle,
-  settlementLifecycleInclude,
-} from './settlements.lifecycle.js';
-import {
   columnFilterWhere,
   type FilterKind,
 } from '../../common/query/column-filters.js';
@@ -14,9 +10,14 @@ import {
   type RecordRow,
 } from '../../common/query/read-model.js';
 import { driver, field } from '../../common/query/table-sorting.js';
+import { SettlementStatus as FilterSettlementStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { loadNumber } from '../loads/loads.includes.js';
 import { SettlementStatus } from './settlements.enums.js';
+import {
+  settlementLifecycle,
+  settlementLifecycleInclude,
+} from './settlements.lifecycle.js';
 
 const config: ReadConfig = {
   deleted: true,
@@ -35,7 +36,11 @@ export const columns: Record<string, FilterKind> = {
   perDiem: { kind: 'number', path: ['perDiem'] },
   deductions: { kind: 'number', path: ['deductions'] },
   netPay: { kind: 'number', path: ['netPay'] },
-  status: { kind: 'enum', path: ['status'] },
+  status: {
+    kind: 'enum',
+    path: ['status'],
+    values: Object.values(FilterSettlementStatus),
+  },
 };
 export const settlementReadOptions: ReadOptions = {
   lifecycle: settlementLifecycle,

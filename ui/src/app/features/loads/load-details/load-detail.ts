@@ -196,7 +196,7 @@ export class LoadDetail {
     this.actionService.confirm('Mark this commercial load delivered?', async () => {
       await firstValueFrom(
         this.loadService
-          .updateLoad(this.load()!.id, LoadStatus.DELIVERED, this.view()?.tripId)
+          .update(this.load()!.id, LoadStatus.DELIVERED, this.view()?.tripId)
           .pipe(
             tap(() => this.refresh()),
             takeUntilDestroyed(this.destroyRef),
@@ -214,7 +214,7 @@ export class LoadDetail {
       `Remove ${loadId} from Trip ${tripId}? The load will become available for dispatch again.`,
       async () => {
         await firstValueFrom(
-          this.loadService.removeLoadFromTrip(loadId, tripId).pipe(
+          this.loadService.removeFromTrip(loadId, tripId).pipe(
             tap(() => this.refresh()),
             takeUntilDestroyed(this.destroyRef),
           ),

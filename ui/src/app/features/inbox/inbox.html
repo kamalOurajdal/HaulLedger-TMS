@@ -21,8 +21,15 @@
     (click)="showArchived.set(!showArchived())"
   >
     {{ showArchived() ? 'Show inbox' : 'Show archived' }}
-  </button>
-</app-page-header>
+  </button> </app-page-header
+><app-resource-filters
+  class="block px-5 pb-4"
+  resource="inbox"
+  [value]="resourceFilters.value()"
+  (apply)="resourceFilters.apply($event)"
+  (reset)="resourceFilters.reset()"
+/>
+
 @if (loading()) {
   <app-loading-skeleton layout="inbox" label="Loading inbox…" />
 } @else {

@@ -1,3 +1,4 @@
+import { VendorType as FilterVendorType } from '../../generated/prisma/enums.js';
 import { VendorStatus } from './vendors.enums.js';
 import {
   vendorLifecycle,
@@ -25,9 +26,17 @@ const config: ReadConfig = {
 };
 export const columns: Record<string, FilterKind> = {
   name: { kind: 'string', path: ['name'] },
-  type: { kind: 'enum', path: ['type'] },
+  type: {
+    kind: 'enum',
+    path: ['type'],
+    values: Object.values(FilterVendorType),
+  },
   phone: { kind: 'string', path: ['phone'] },
-  status: { kind: 'enum', path: ['status'] },
+  status: {
+    kind: 'enum',
+    path: ['status'],
+    values: Object.values(VendorStatus),
+  },
 };
 export const vendorReadOptions: ReadOptions = {
   lifecycle: vendorLifecycle,

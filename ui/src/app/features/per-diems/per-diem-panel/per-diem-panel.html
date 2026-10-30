@@ -25,91 +25,26 @@
   </div>
 }
 <section class="rounded-xl border border-(--border) bg-(--surface) min-w-0 overflow-hidden">
-  <form
-    (ngSubmit)="load(true)"
-    class="flex flex-wrap items-end gap-3 p-5 border-b border-(--border)"
-  >
-    @if (!driverId()) {
-      <div class="flex flex-col gap-1">
-        <label for="per-diem-driver">Driver</label
-        ><p-select
-          inputId="per-diem-driver"
-          name="driver"
-          [remoteOptions]="driverOptionsRequest"
-          [filter]="true"
-          [options]="driverOptions()"
-          optionLabel="label"
-          optionValue="id"
-          [(ngModel)]="driver"
-          placeholder="All drivers"
-          [showClear]="true"
-        />
-      </div>
-    }
-    @if (!tripId()) {
-      <div class="flex flex-col gap-1">
-        <label for="per-diem-trip">Trip</label
-        ><p-select
-          inputId="per-diem-trip"
-          name="trip"
-          [remoteOptions]="tripOptionsRequest"
-          [filter]="true"
-          [options]="trips()"
-          optionLabel="tripNumber"
-          optionValue="id"
-          [(ngModel)]="trip"
-          placeholder="All trips"
-          [showClear]="true"
-        />
-      </div>
-    }
-    <div class="flex flex-col gap-1">
-      <label for="per-diem-status">Status</label
-      ><p-select
-        inputId="per-diem-status"
-        name="status"
-        [options]="statuses"
-        optionLabel="label"
-        optionValue="value"
-        [(ngModel)]="status"
-        placeholder="All statuses"
-        [showClear]="true"
-      />
-    </div>
-    <div class="flex flex-col gap-1">
-      <label for="per-diem-from">From</label
-      ><p-datepicker
-        inputId="per-diem-from"
-        name="from"
-        [(ngModel)]="from"
-        dateFormat="mm/dd/yy"
-        [showIcon]="true"
-        [showClear]="true"
-      />
-    </div>
-    <div class="flex flex-col gap-1">
-      <label for="per-diem-to">To</label
-      ><p-datepicker
-        inputId="per-diem-to"
-        name="to"
-        [(ngModel)]="to"
-        dateFormat="mm/dd/yy"
-        [showIcon]="true"
-        [showClear]="true"
-      />
-    </div>
+  <div class="flex flex-wrap items-end gap-3 p-4">
     <div class="flex flex-col gap-1">
       <label for="per-diem-search">Search</label
       ><input
         pInputText
         id="per-diem-search"
-        name="search"
         [(ngModel)]="search"
+        (ngModelChange)="load(true)"
         placeholder="Driver or trip"
       />
     </div>
-    <button pButton type="submit" severity="secondary" [disabled]="loading()">Apply filters</button>
-  </form>
+  </div>
+  <app-resource-filters
+    class="block px-4 pb-4"
+    resource="per-diems"
+    [value]="resourceFilters.value()"
+    (apply)="resourceFilters.apply($event)"
+    (reset)="resourceFilters.reset()"
+  />
+
   <div class="flex flex-wrap gap-3 items-center p-4">
     <button
       pButton

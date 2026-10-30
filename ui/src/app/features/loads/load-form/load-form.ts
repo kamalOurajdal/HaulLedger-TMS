@@ -252,12 +252,12 @@ export class LoadForm {
       });
       if (this.existing)
         await firstValueFrom(
-          this.data.saveLoad(draft, this.existing.id).pipe(takeUntilDestroyed(this.commandDestroy)),
+          this.data.save(draft, this.existing.id).pipe(takeUntilDestroyed(this.commandDestroy)),
         );
       else
         await firstValueFrom(
           this.data
-            .createLoad({
+            .create({
               ...draft,
               sourceInboxId: this.actions.values['sourceInboxId']
                 ? String(this.actions.values['sourceInboxId'])

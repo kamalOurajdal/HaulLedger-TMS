@@ -1,11 +1,16 @@
+@if (serverSorted()) {
+  <app-resource-filters
+    class="block p-4"
+    [resource]="filterResource() ?? 'loads'"
+    [sortOnly]="!filterResource()"
+    [sortOptions]="filterResource() ? undefined : standaloneSortOptions()"
+    [value]="resourceFilterValue()"
+    (apply)="applyResourceFilters($event)"
+    (reset)="sortChange.emit({})"
+  />
+}
 <p-table
   [value]="listLoading() ? skeletonRows() : tableRows()"
-  [lazy]="serverFiltered() || serverSorted()"
-  [lazyLoadOnInit]="false"
-  [sortField]="sortField()"
-  [sortOrder]="sort().sortOrder === 'desc' ? -1 : 1"
-  (onSort)="onSort($event)"
-  (onFilter)="onFilter($event)"
   [paginator]="false"
   [rows]="10"
   [rowsPerPageOptions]="[10, 20, 30, 50]"
@@ -15,49 +20,10 @@
   class="[&_table]:min-w-190"
   [attr.aria-busy]="listLoading()"
 >
-  <ng-template #caption>
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <span class="text-xs text-(--muted)"
-        >{{
-          activeFilters()
-            ? activeFilters() + ' column filters active'
-            : 'Filter records using the column menus'
-        }}<span class="hidden max-[760.01px]:inline"> · Swipe to see more columns</span></span
-      >
-      @if (activeFilters()) {
-        <button
-          pButton
-          type="button"
-          variant="text"
-          severity="secondary"
-          size="small"
-          icon="pi pi-filter-slash"
-          (click)="clearFilters()"
-        >
-          Clear filters
-        </button>
-      }
-    </div>
-  </ng-template>
   <ng-template #header>
     <tr>
-      @for (c of columns(); track c.field; let index = $index) {
-        <th
-          [pSortableColumn]="filters()[index].field"
-          [class.numeric]="c.type === 'money' || c.type === 'number'"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <span class="flex items-center gap-1"
-              >{{ c.label }}<p-sorticon [field]="filters()[index].field"
-            /></span>
-            @if (serverFiltered()) {
-              <app-table-column-filter
-                [config]="filters()[index]"
-                (opened)="filterOpened.emit(c.field)"
-              />
-            }
-          </div>
-        </th>
+      @for (c of columns(); track c.field) {
+        <th [class.numeric]="c.type === 'money' || c.type === 'number'">{{ c.label }}</th>
       }
       @if (action() || hasLifecycle()) {
         <th>Actions</th>
@@ -126,15 +92,13 @@
         }
         @if (action() || hasLifecycle()) {
           <td>
-            @let items = menuItems(row.__source);
+            @let items = menuItems(row);
             @if (items.length) {
               <p-menu #menu [model]="items" [popup]="true" appendTo="body" />
               <button
                 pButton
                 type="button"
-                [attr.aria-label]="
-                  'Actions for ' + lifecycleActions.recordLabel(resource(), row.__source)
-                "
+                [attr.aria-label]="'Actions for ' + lifecycleActions.recordLabel(resource(), row)"
                 variant="outlined"
                 severity="secondary"
                 [disabled]="lifecycleActions.busy()"
@@ -152,14 +116,8 @@
     <tr>
       <td [attr.colspan]="columns().length + (action() || hasLifecycle() ? 1 : 0)">
         <app-empty
-          [title]="activeFilters() ? 'No matching records' : 'No results found'"
-          [description]="
-            activeFilters()
-              ? 'Try another column filter or clear the filters.'
-              : 'No records to show.'
-          "
-          [action]="activeFilters() ? 'Clear filters' : ''"
-          (activate)="clearFilters()"
+          title="No matching records"
+          description="Try adjusting or resetting the filters above."
         />
       </td>
     </tr>

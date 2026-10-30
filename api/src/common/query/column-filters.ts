@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { LoadStopType } from '../../modules/loads/loads.enums.js';
 import { TripLoadStatus } from '../../modules/trips/trips.enums.js';
 export type ColumnFilterInput = {
@@ -10,13 +11,14 @@ export type FilterKind =
   | { kind: 'string'; path: string[] }
   | { kind: 'number'; path: string[] }
   | { kind: 'date'; path: string[] }
-  | { kind: 'enum'; path: string[] }
+  | { kind: 'enum'; path: string[]; values?: readonly string[] }
   | { kind: 'driverName'; nested?: boolean }
   | { kind: 'loadOrigin' }
   | { kind: 'loadDestination' }
   | { kind: 'loadPickup' }
   | { kind: 'loadDelivery' }
   | { kind: 'loadDispatch' }
+  | { kind: 'loadAssignment'; field: 'truck' | 'driver' | 'trailer' }
   | { kind: 'fuelLocation' }
   | {
       kind: 'recordStatus';
@@ -153,6 +155,8 @@ function dayRange(value: unknown) {
 function dated(mode: string, value: unknown) {
   const range = dayRange(value);
   if (!range) return;
+  if (mode === 'gte') return { gte: range.start };
+  if (mode === 'lte') return { lt: range.end };
   if (mode === 'dateBefore' || mode === 'lt') return { lt: range.start };
   if (mode === 'dateAfter' || mode === 'gt') return { gte: range.end };
   if (mode === 'dateIsNot' || mode === 'notEquals')
@@ -263,7 +267,8 @@ function clause(
   const spec = Object.hasOwn(fields, filter.field)
     ? fields[filter.field]
     : undefined;
-  if (!spec || !modes.has(filter.matchMode)) return;
+  if (!spec) throw new BadRequestException('Unsupported filter field.');
+  validateValue(spec, filter);
   if (spec.kind === 'string') {
     const value = texts(filter.matchMode, filter.value);
     return value ? nest(spec.path, value) : undefined;
@@ -295,6 +300,20 @@ function clause(
     return stopDate(LoadStopType.PICKUP, filter.matchMode, filter.value);
   if (spec.kind === 'loadDelivery')
     return stopDate(LoadStopType.DELIVERY, filter.matchMode, filter.value);
+  if (spec.kind === 'loadAssignment') {
+    const value =
+      spec.field === 'driver'
+        ? driverName(filter.matchMode, filter.value)
+        : { unitNumber: texts(filter.matchMode, filter.value) };
+    return {
+      tripLoad_load: {
+        some: {
+          status: { not: TripLoadStatus.REMOVED },
+          trip: { [spec.field]: value },
+        },
+      },
+    };
+  }
   if (spec.kind === 'loadDispatch')
     return loadDispatch(filter.matchMode, filter.value);
   if (spec.kind === 'relationCount')
@@ -327,13 +346,79 @@ function clause(
   }
 }
 
+function validateValue(spec: FilterKind, filter: ColumnFilterInput) {
+  const numericKind = spec.kind === 'number' || spec.kind === 'relationCount';
+  const dateKind = ['date', 'loadPickup', 'loadDelivery'].includes(spec.kind);
+  const enumKind = spec.kind === 'enum' || spec.kind === 'recordStatus';
+  const allowed = numericKind
+    ? ['equals', 'notEquals', 'gt', 'gte', 'lt', 'lte', 'in']
+    : dateKind
+      ? [
+          'dateIs',
+          'dateIsNot',
+          'dateBefore',
+          'dateAfter',
+          'equals',
+          'notEquals',
+          'gt',
+          'gte',
+          'lt',
+          'lte',
+        ]
+      : enumKind
+        ? ['equals', 'notEquals', 'in']
+        : [
+            'startsWith',
+            'contains',
+            'notContains',
+            'endsWith',
+            'equals',
+            'notEquals',
+            'in',
+          ];
+  const values =
+    filter.matchMode === 'in' && Array.isArray(filter.value)
+      ? filter.value
+      : [filter.value];
+  if (
+    !allowed.includes(filter.matchMode) ||
+    !values.length ||
+    values.length > 100 ||
+    (filter.matchMode === 'in' && !Array.isArray(filter.value))
+  )
+    throw new BadRequestException('Unsupported filter operator or values.');
+  for (const value of values) {
+    const valid = numericKind
+      ? (typeof value === 'number' || typeof value === 'string') &&
+        String(value).trim() !== '' &&
+        Number.isFinite(Number(value))
+      : dateKind
+        ? typeof value === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+          !Number.isNaN(Date.parse(value)) &&
+          new Date(value).toISOString().slice(0, 10) === value
+        : typeof value === 'string' &&
+          value.trim().length > 0 &&
+          value.length <= 200;
+    if (
+      !valid ||
+      (spec.kind === 'enum' &&
+        spec.values &&
+        !spec.values.includes(String(value))) ||
+      (spec.kind === 'recordStatus' &&
+        ![spec.active, spec.removed].includes(String(value)))
+    )
+      throw new BadRequestException('Invalid filter value.');
+  }
+}
+
 export function parseColumnFilters(raw?: string): ColumnFilterInput[] {
   if (!raw) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .slice(0, 20)
+      .slice(0, 64)
       .filter((item): item is ColumnFilterInput => {
         if (!item || typeof item !== 'object') return false;
         const row = item as ColumnFilterInput;
@@ -358,6 +443,28 @@ export function columnFilterWhere(
   fields: Record<string, FilterKind>,
   raw?: string,
 ): Record<string, unknown>[] {
+  if (raw) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw new BadRequestException('Invalid filters JSON.');
+    }
+    if (
+      !Array.isArray(parsed) ||
+      parsed.length > 64 ||
+      parsed.some(
+        (item) =>
+          !item ||
+          typeof item !== 'object' ||
+          typeof item.field !== 'string' ||
+          item.field.length > 40 ||
+          typeof item.matchMode !== 'string' ||
+          !modes.has(item.matchMode),
+      )
+    )
+      throw new BadRequestException('Invalid filter fields or operators.');
+  }
   return parseColumnFilters(raw)
     .map((filter) => clause(fields, filter))
     .filter((item): item is Record<string, unknown> => !!item);

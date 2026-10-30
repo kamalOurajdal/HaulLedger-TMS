@@ -1,4 +1,3 @@
-import { TableSort } from '../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -20,10 +19,11 @@ import {
   tap,
 } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
-import { DOCUMENT_STATUSES, DOCUMENT_TYPES } from '../../core/config/domain-options';
+import { DOCUMENT_TYPES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { Column, DataTable } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
+import { resourceFilterState } from '../../shared/components/resource-filters/resource-filter-state';
 import { SHARED } from '../../shared/components/ui';
 import { requestState } from '../../shared/utils/request-state';
 import { recordLabel } from '../../shared/utils/view-rows';
@@ -60,15 +60,12 @@ export class Documents {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly sort = signal<TableSort>({});
-  private readonly sortChanges = toObservable(this.sort);
-  readonly columnFilter = signal('');
+  readonly resourceFilters = resourceFilterState('documents');
   private readonly filtersQuery = computed(() => ({
     ...{
       search: this.query(),
-      status: this.status(),
     },
-    columnFilters: this.columnFilter(),
+    ...this.resourceFilters.query(),
   }));
   private readonly filters$ = toObservable(this.filtersQuery).pipe(
     debounceTime(350),
@@ -78,14 +75,12 @@ export class Documents {
   readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
   private readonly refreshChanges = toObservable(this.refreshTick);
   readonly listState = toSignal(
-    combineLatest([this.filters$, this.companyChanges, this.sortChanges]).pipe(
-      switchMap(([query, , sort]) =>
+    combineLatest([this.filters$, this.companyChanges]).pipe(
+      switchMap(([query]) =>
         combineLatest([
           this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
           this.refreshChanges,
-        ]).pipe(
-          switchMap(([page]) => requestState(this.data.list({ ...query, ...sort, ...page }))),
-        ),
+        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
       ),
     ),
   );
@@ -100,14 +95,12 @@ export class Documents {
   a = inject(ActionsService);
   mode = 'List';
   query = signal('');
-  status = signal('');
   reviewOpen = false;
   current: DocumentRecord | null = null;
   editType: DocumentRecord['type'] = 'OTHER';
   saving = signal(false);
   commandError = signal('');
   types = [...DOCUMENT_TYPES];
-  statuses = [...DOCUMENT_STATUSES];
   needsReview = computed(() => this.readDocuments().filter((d) => d.status === 'UPLOADED').length);
   filtered = computed(() => this.readDocuments());
   columns: Column[] = [
@@ -120,7 +113,6 @@ export class Documents {
       label: 'Trip',
       type: 'link',
       route: '/trips',
-      filter: false,
     },
     {
       field: 'loadId',
@@ -128,7 +120,6 @@ export class Documents {
       label: 'Load',
       type: 'link',
       route: '/loads',
-      filter: false,
     },
     { field: 'status', label: 'Status', type: 'status' },
   ];

@@ -1,3 +1,4 @@
+import { CustomerType as FilterCustomerType } from '../../generated/prisma/enums.js';
 import { CustomerStatus } from './customers.enums.js';
 import {
   customerLifecycle,
@@ -25,9 +26,17 @@ const config: ReadConfig = {
 };
 export const columns: Record<string, FilterKind> = {
   name: { kind: 'string', path: ['name'] },
-  type: { kind: 'enum', path: ['type'] },
+  type: {
+    kind: 'enum',
+    path: ['type'],
+    values: Object.values(FilterCustomerType),
+  },
   mcNumber: { kind: 'string', path: ['mcNumber'] },
-  status: { kind: 'enum', path: ['status'] },
+  status: {
+    kind: 'enum',
+    path: ['status'],
+    values: Object.values(CustomerStatus),
+  },
 };
 export const customerReadOptions: ReadOptions = {
   lifecycle: customerLifecycle,

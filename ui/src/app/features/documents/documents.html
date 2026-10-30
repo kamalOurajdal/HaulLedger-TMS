@@ -50,25 +50,18 @@
         (ngModelChange)="query.set($event)"
       />
     </div>
-    <p-select
-      [options]="statuses"
-      optionLabel="label"
-      optionValue="value"
-      [ngModel]="status()"
-      (ngModelChange)="status.set($event)"
-      placeholder="All statuses"
-      [showClear]="true"
-      ariaLabel="Document status"
-    />
   </div>
   @if (mode === 'List') {
+    <app-resource-filters
+      class="block px-5 pb-4"
+      resource="documents"
+      [value]="resourceFilters.value()"
+      (apply)="resourceFilters.apply($event)"
+      (reset)="resourceFilters.reset()"
+    />
     <app-data-table
       resource="documents"
-      [sort]="sort()"
-      (sortChange)="sort.set($event)"
       [loading]="loading()"
-      [serverFiltered]="true"
-      (columnFilters)="columnFilter.set($event)"
       [rows]="filtered()"
       [columns]="columns"
       action="Review"

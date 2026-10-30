@@ -1,4 +1,3 @@
-import { paymentLifecycle } from './payments.lifecycle.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -11,9 +10,11 @@ import {
   type RecordRow,
 } from '../../common/query/read-model.js';
 import { field, text, type Row } from '../../common/query/table-sorting.js';
+import { PaymentMethod as FilterPaymentMethod } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { invoiceInclude } from '../invoices/invoices.includes.js';
 import { PaymentStatus } from './payments.enums.js';
+import { paymentLifecycle } from './payments.lifecycle.js';
 
 const config: ReadConfig = {
   statuses: Object.values(PaymentStatus),
@@ -32,8 +33,16 @@ export const columns: Record<string, FilterKind> = {
   paymentDate: { kind: 'date', path: ['paymentDate'] },
   date: { kind: 'date', path: ['paymentDate'] },
   amount: { kind: 'number', path: ['amount'] },
-  paymentMethod: { kind: 'enum', path: ['method'] },
-  method: { kind: 'enum', path: ['method'] },
+  paymentMethod: {
+    kind: 'enum',
+    path: ['method'],
+    values: Object.values(FilterPaymentMethod),
+  },
+  method: {
+    kind: 'enum',
+    path: ['method'],
+    values: Object.values(FilterPaymentMethod),
+  },
   status: {
     kind: 'recordStatus',
     field: 'reversedAt',

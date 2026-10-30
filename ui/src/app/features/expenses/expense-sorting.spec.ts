@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { BehaviorSubject, of, Subject } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
@@ -23,12 +23,17 @@ describe('expense list and detail sort requests', () => {
     );
     TestBed.configureTestingModule({
       providers: [
+        { provide: Router, useValue: { navigate: vi.fn(() => Promise.resolve(true)) } },
         { provide: ApiClient, useValue: { get } },
         { provide: AuthStore, useValue: { company: signal({ id: 'company-1' }) } },
         { provide: ActionsService, useValue: { saved: new Subject<void>() } },
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: new BehaviorSubject(convertToParamMap({ id: 'load-1' })) },
+          useValue: {
+            paramMap: new BehaviorSubject(convertToParamMap({ id: 'load-1' })),
+            queryParamMap: new BehaviorSubject(convertToParamMap({})),
+            snapshot: { queryParamMap: convertToParamMap({}) },
+          },
         },
       ],
     });
@@ -40,8 +45,9 @@ describe('expense list and detail sort requests', () => {
     TestBed.tick();
     await vi.advanceTimersByTimeAsync(350);
     screen.pageChanges.next({ page: 3, pageSize: 10 });
-    screen.sort.set({ sortBy: 'amount', sortOrder: 'asc' });
+    screen.resourceFilters.apply({ filters: [], sortBy: 'amount', sortOrder: 'asc' });
     TestBed.tick();
+    await vi.advanceTimersByTimeAsync(350);
     expect(get).toHaveBeenLastCalledWith(
       'expenses',
       expect.objectContaining({ page: 1, sortBy: 'amount', sortOrder: 'asc' }),
