@@ -30,6 +30,7 @@ import { Invoice } from '../../invoices/invoices.models';
 import { Load, LoadStatus } from '../loads.models';
 import { LoadsService } from '../loads.service';
 import { LoadRoute } from './route/route';
+import { AppRessource } from '../../../core/config/domain-options';
 
 @Component({
   selector: 'app-load-detail',
@@ -55,6 +56,8 @@ export class LoadDetail {
   private readonly destroyRef = inject(DestroyRef);
   readonly authStore = inject(AuthStore);
   readonly activatedRoute = inject(ActivatedRoute);
+
+  appResource = AppRessource;
 
   invoiceColumns = invoiceColumns;
   documentColumns = documentColumns;
@@ -195,12 +198,10 @@ export class LoadDetail {
     if (!this.load()) return;
     this.actionService.confirm('Mark this commercial load delivered?', async () => {
       await firstValueFrom(
-        this.loadService
-          .update(this.load()!.id, LoadStatus.DELIVERED, this.view()?.tripId)
-          .pipe(
-            tap(() => this.refresh()),
-            takeUntilDestroyed(this.destroyRef),
-          ),
+        this.loadService.update(this.load()!.id, LoadStatus.DELIVERED, this.view()?.tripId).pipe(
+          tap(() => this.refresh()),
+          takeUntilDestroyed(this.destroyRef),
+        ),
       );
       this.actionService.notify('Load marked delivered. Add a POD to complete the paperwork.');
     });

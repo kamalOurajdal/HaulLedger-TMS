@@ -147,14 +147,17 @@
               ><section
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
-                <app-load-table
+                <app-data-table
+                  [resource]="appResource.LOADS"
                   [loading]="loadsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="loadsSort()"
                   (sortChange)="loadsSort.set($event)"
-                  [paginate]="false"
-                  [loads]="loads()"
-                /></section></ng-template
+                  [rows]="loads()"
+                  [columns]="loadColumns"
+                />
+              
+              </section></ng-template
           ></app-related-panel>
         }</p-tabpanel
       ><p-tabpanel value="Invoices">
@@ -170,7 +173,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
-                  resource="invoices"
+                  [resource]="appResource.INVOICES"
                   [loading]="invoicesState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="invoicesSort()"
@@ -193,7 +196,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
-                  resource="payments"
+                  [resource]="appResource.PAYMENTS"
                   [loading]="paymentsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="paymentsSort()"
@@ -216,7 +219,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
-                  resource="documents"
+                  [resource]="appResource.DOCUMENTS"
                   [loading]="documentsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="documentsSort()"

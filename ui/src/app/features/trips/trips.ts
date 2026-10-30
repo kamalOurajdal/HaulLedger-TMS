@@ -26,6 +26,7 @@ import { requestState } from '../../shared/utils/request-state';
 import { tripRow } from '../../shared/utils/view-rows';
 import { Trip } from './trips.models';
 import { TripsService } from './trips.service';
+import { AppRessource } from '../../core/config/domain-options';
 
 @Component({
   selector: 'app-trips',
@@ -46,6 +47,7 @@ export class Trips {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  resource = AppRessource.TRIPS;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -53,7 +55,7 @@ export class Trips {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState('trips');
+  readonly resourceFilters = resourceFilterState(this.resource);
   readonly query = signal('');
   private readonly filtersQuery = computed(() => ({
     search: this.query(),

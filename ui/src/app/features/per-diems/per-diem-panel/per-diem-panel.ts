@@ -34,7 +34,7 @@ import {
   tap,
 } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
-import { PER_DIEM_STATUSES } from '../../../core/config/domain-options';
+import { AppRessource, PER_DIEM_STATUSES } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
 import { LifecycleRecord } from '../../../domain/models/lifecycle';
@@ -103,6 +103,7 @@ export class PerDiemPanel {
   showSummary = input(false);
   changed = output<void>();
   store = inject(PerDiemsService);
+  resource = AppRessource.PER_DIEMS;
   private readonly lifecycleSaved = inject(ActionsService)
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => {
@@ -155,10 +156,10 @@ export class PerDiemPanel {
   search = '';
   from: Date | null = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   to: Date | null = new Date();
-  readonly resourceFilters = resourceFilterState('per-diems', {
+  readonly resourceFilters = resourceFilterState(this.resource, {
     url: inject(ActivatedRoute).snapshot.routeConfig?.path === 'per-diems',
     defaults: {
-      ...defaultFilterValue('per-diems'),
+      ...defaultFilterValue(this.resource),
       filters:
         inject(ActivatedRoute).snapshot.routeConfig?.path === 'per-diems'
           ? [

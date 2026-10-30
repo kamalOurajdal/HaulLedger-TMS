@@ -24,6 +24,7 @@ import { requestState } from '../../shared/utils/request-state';
 import { recordLabel } from '../../shared/utils/view-rows';
 import { DriverSettlement } from './settlements.models';
 import { SettlementsService } from './settlements.service';
+import { AppRessource } from '../../core/config/domain-options';
 
 @Component({
   selector: 'app-settlements',
@@ -44,6 +45,7 @@ export class Settlements {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  resource = AppRessource.SETTLEMENTS;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -51,7 +53,7 @@ export class Settlements {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState('settlements');
+  readonly resourceFilters = resourceFilterState(this.resource);
   private readonly filtersQuery = computed(() => ({
     ...{},
     ...this.resourceFilters.query(),

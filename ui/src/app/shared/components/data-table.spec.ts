@@ -1,12 +1,15 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
+import { DatePicker } from 'primeng/datepicker';
 import { Menu } from 'primeng/menu';
 import { of } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
+import { ApiClient } from '../../data-access/http/api-client';
 import { LifecycleRepository } from '../../data-access/http/lifecycle.repository';
 import { DataTable } from './data-table';
 import { ResourceFiltersComponent } from './resource-filters/resource-filters';
@@ -20,6 +23,7 @@ describe('DataTable resource controls', () => {
         ConfirmationService,
         MessageService,
         { provide: AuthStore, useValue: { company: signal(null), user: signal(null) } },
+        { provide: ApiClient, useValue: { get: vi.fn(() => of({ data: [] })) } },
         provideRouter([]),
         providePrimeNG({ unstyled: true }),
       ],
@@ -100,9 +104,44 @@ describe('DataTable resource controls', () => {
     const amount = filters.draft.find((f) => f.field === 'amount')!;
     amount.value = 100;
     amount.end = 200;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const pickers = fixture.debugElement.queryAll(By.directive(DatePicker));
+    expect(pickers).toHaveLength(2);
+    pickers[0].injector.get(NgModel).viewToModelUpdate(new Date(2026, 9, 1));
+    pickers[1].injector.get(NgModel).viewToModelUpdate(new Date(2026, 9, 31));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const startDate = pickers[0].injector.get(NgModel).model;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(pickers[0].injector.get(NgModel).model).toBe(startDate);
     expect(changed).not.toHaveBeenCalled();
     filters.commit();
     expect(changed).toHaveBeenCalledWith({
+      sortBy: 'createdAt',
+      sortOrder: 'desc',
+      filters: JSON.stringify([
+        { field: 'date', matchMode: 'gte', value: '2026-10-01' },
+        { field: 'date', matchMode: 'lte', value: '2026-10-31' },
+        { field: 'amount', matchMode: 'gte', value: 100 },
+        { field: 'amount', matchMode: 'lte', value: 200 },
+      ]),
+    });
+    fixture.componentRef.setInput('sort', changed.mock.calls[0][0]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    filters.open();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const reopened = fixture.debugElement.queryAll(By.directive(DatePicker));
+    expect(reopened[0].injector.get(NgModel).model).toEqual(new Date(2026, 9, 1));
+    reopened[0].injector.get(NgModel).viewToModelUpdate(null);
+    reopened[1].injector.get(NgModel).viewToModelUpdate(null);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    filters.commit();
+    expect(changed).toHaveBeenLastCalledWith({
       sortBy: 'createdAt',
       sortOrder: 'desc',
       filters: JSON.stringify([

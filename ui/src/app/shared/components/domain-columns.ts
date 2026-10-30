@@ -67,3 +67,15 @@ export const maintenanceColumns: Column[] = [
     route: '/expenses',
   },
 ];
+
+export const loadColumns: Column[] = [
+  { field: 'loadNumber', label: 'Load #', idField: 'id', type: 'link', route: '/loads' },
+  { field: 'customer', label: 'Customer', idField: 'id', type: 'link', route: '/customers', maxLength: 10 },
+  { field: 'origin', label: 'Origin' },
+  { field: 'destination', label: 'Destination' },
+  { field: 'rate', label: 'Rate', type: 'money' },
+  { field: 'miles', label: 'Est. miles', type: 'number' },
+  { field: 'rpm', label: 'Est. RPM', type: 'money' },
+  { field: 'status', label: 'Status', type: 'status' },
+  { field: 'dispatch', label: 'Dispatch' },
+];

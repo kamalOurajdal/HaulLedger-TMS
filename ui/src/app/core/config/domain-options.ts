@@ -9,6 +9,7 @@ const titleCase = (value: string) =>
     .replaceAll('_', ' ')
     .replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
 
+
 export const labeledOptions = (values: readonly string[]) =>
   values.map((value) => {
     const label = statusMetadata(value).label;
@@ -17,6 +18,14 @@ export const labeledOptions = (values: readonly string[]) =>
       label: label === value && /^[A-Z0-9]+(_[A-Z0-9]+)*$/.test(value) ? titleCase(value) : label,
     };
   });
+
+
+
+export interface Option {
+  label: string;
+  value: string;
+}
+
 
 export const LOAD_STATUSES = [
   { value: LoadStatus.DRAFT, label: 'Draft' },
@@ -28,14 +37,17 @@ export const LOAD_STATUSES = [
   { value: LoadStatus.INVOICED, label: 'Invoiced' },
   { value: LoadStatus.PAID, label: 'Paid' },
   { value: LoadStatus.CANCELLED, label: 'Cancelled' },
-] as const;
+];
+
+
 export const TRIP_STATUSES = [
   { value: 'PLANNED', label: 'Planned' },
   { value: 'DISPATCHED', label: 'Dispatched' },
   { value: 'IN_PROGRESS', label: 'In progress' },
   { value: 'COMPLETED', label: 'Completed' },
   { value: 'CANCELLED', label: 'Cancelled' },
-] as const;
+];
+
 export const INVOICE_STATUSES = [
   { value: 'DRAFT', label: 'Draft' },
   { value: 'SENT', label: 'Sent' },
@@ -44,54 +56,64 @@ export const INVOICE_STATUSES = [
   { value: 'PARTIALLY_PAID', label: 'Partially paid' },
   { value: 'PAID', label: 'Paid' },
   { value: 'VOID', label: 'Void' },
-] as const;
+];
+
 export const ASSET_STATUSES = [
   { value: 'AVAILABLE', label: 'Available' },
   { value: 'IN_TRANSIT', label: 'In transit' },
   { value: 'MAINTENANCE', label: 'Maintenance' },
   { value: 'OUT_OF_SERVICE', label: 'Out of service' },
-] as const;
+];
+
 export const DRIVER_STATUSES = [
   { value: 'ACTIVE', label: 'Active' },
   { value: 'INACTIVE', label: 'Inactive' },
   { value: 'ON_LEAVE', label: 'On leave' },
-] as const;
+];
+
 export const ENTITY_STATUSES = [
   { value: 'ACTIVE', label: 'Active' },
   { value: 'INACTIVE', label: 'Inactive' },
-] as const;
+];
+
 export const SETTLEMENT_STATUSES = [
   { value: 'DRAFT', label: 'Draft' },
   { value: 'APPROVED', label: 'Approved' },
   { value: 'PAID', label: 'Paid' },
   { value: 'VOID', label: 'Void' },
-] as const;
+];
+
 export const PER_DIEM_STATUSES = [
   { value: 'SUGGESTED', label: 'Suggested' },
   { value: 'APPROVED', label: 'Approved' },
   { value: 'REJECTED', label: 'Rejected' },
   { value: 'SETTLED', label: 'Settled' },
-] as const;
+];
+
 export const DOCUMENT_STATUSES = [
   { value: 'UPLOADED', label: 'Uploaded' },
   { value: 'VERIFIED', label: 'Verified' },
   { value: 'ARCHIVED', label: 'Archived' },
-] as const;
+];
+
 export const INBOX_STATUSES = [
   { value: 'NEW', label: 'New' },
   { value: 'PROCESSING', label: 'Processing' },
   { value: 'NEEDS_REVIEW', label: 'Needs review' },
   { value: 'PROCESSED', label: 'Processed' },
   { value: 'IGNORED', label: 'Ignored' },
-] as const;
+];
+
 export const EXPENSE_STATUSES = [
   { value: 'RECORDED', label: 'Recorded' },
   { value: 'VOID', label: 'Void' },
-] as const;
+];
+
 export const PAYMENT_STATUSES = [
   { value: 'COMPLETED', label: 'Completed' },
   { value: 'REVERSED', label: 'Reversed' },
-] as const;
+];
+
 
 export const EQUIPMENT_TYPES = [
   { value: EquipmentType.DRY_VAN, label: 'Dry van' },
@@ -108,13 +130,15 @@ export const EQUIPMENT_TYPES = [
   { value: EquipmentType.OTHER, label: 'Other' },
 ];
 
+
 export const CUSTOMER_TYPES = [
   { value: CustomerType.BROKER, label: 'Broker' },
   { value: CustomerType.SHIPPER, label: 'Shipper' },
   { value: CustomerType.DIRECT_CUSTOMER, label: 'Direct customer' },
   { value: CustomerType.FREIGHT_FORWARDER, label: 'Freight forwarder' },
   { value: CustomerType.OTHER, label: 'Other' },
-] as const;
+];
+
 export const VENDOR_TYPES = [
   'FUEL',
   'MAINTENANCE',
@@ -123,8 +147,10 @@ export const VENDOR_TYPES = [
   'TOLL',
   'FACTORING',
   'OTHER',
-] as const;
-export const PAID_BY = ['COMPANY', 'DRIVER', 'OTHER'] as const;
+];
+
+export const PAID_BY = ['COMPANY', 'DRIVER', 'OTHER'];
+
 export const PAYMENT_METHODS = [
   'ACH',
   'CHECK',
@@ -133,8 +159,10 @@ export const PAYMENT_METHODS = [
   'CARD',
   'FACTORING',
   'OTHER',
-] as const;
-export const ENGAGEMENT_TYPES = ['EMPLOYEE', 'OWNER_OPERATOR', 'CONTRACTOR'] as const;
+];
+
+export const ENGAGEMENT_TYPES = ['EMPLOYEE', 'OWNER_OPERATOR', 'CONTRACTOR'];
+
 export const DOCUMENT_TYPES = [
   'RATE_CONFIRMATION',
   'BOL',
@@ -146,30 +174,59 @@ export const DOCUMENT_TYPES = [
   'INVOICE',
   'LOAD_OFFER',
   'OTHER',
-] as const;
-export const FUEL_TYPES = ['DIESEL', 'DEF', 'REEFER_FUEL', 'OTHER'] as const;
-export const LOAD_STOP_TYPES = ['PICKUP', 'DELIVERY', 'STOP'] as const;
-export const SALARY_PERIODS = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'YEARLY'] as const;
+];
 
-const resourceStatuses = {
-  loads: LOAD_STATUSES,
-  trips: TRIP_STATUSES,
-  trucks: ASSET_STATUSES,
-  trailers: ASSET_STATUSES,
-  drivers: DRIVER_STATUSES,
-  customers: ENTITY_STATUSES,
-  vendors: ENTITY_STATUSES,
-  invoices: INVOICE_STATUSES,
-  settlements: SETTLEMENT_STATUSES,
-  'per-diems': PER_DIEM_STATUSES,
-  documents: DOCUMENT_STATUSES,
-  inbox: INBOX_STATUSES,
-  expenses: EXPENSE_STATUSES,
-  fuel: EXPENSE_STATUSES,
-  maintenance: EXPENSE_STATUSES,
-  payments: PAYMENT_STATUSES,
-  'maintenance-schedules': ENTITY_STATUSES,
+export const FUEL_TYPES = ['DIESEL', 'DEF', 'REEFER_FUEL', 'OTHER'];
+
+export const LOAD_STOP_TYPES = ['PICKUP', 'DELIVERY', 'STOP'];
+
+export const SALARY_PERIODS = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'YEARLY'];
+
+
+
+export enum AppRessource {
+  LOADS = 'LOADS',
+  TRIPS = 'TRIPS',
+  TRUCKS = 'TRUCKS',
+  TRAILERS = 'TRAILERS',
+  DRIVERS = 'DRIVERS',
+  CUSTOMERS = 'CUSTOMERS',
+  VENDORS = 'VENDORS',
+  INVOICES = 'INVOICES',
+  SETTLEMENTS = 'SETTLEMENTS',
+  PER_DIEMS = 'PER_DIEMS',
+  DOCUMENTS = 'DOCUMENTS',
+  INBOX = 'INBOX',
+  EXPENSES = 'EXPENSES',
+  FUEL = 'FUEL',
+  MAINTENANCE = 'MAINTENANCE',
+  PAYMENTS = 'PAYMENTS',
+  MAINTENANCE_SCHEDULES = 'MAINTENANCE_SCHEDULES',
+  EXPENCE_CATEGORIES = "EXPENCE_CATEGORIES"
+}
+
+
+const resourceStatuses: Record<AppRessource, Option[]> = {
+  [AppRessource.LOADS]: LOAD_STATUSES,
+  [AppRessource.TRIPS]: TRIP_STATUSES,
+  [AppRessource.TRUCKS]: ASSET_STATUSES,
+  [AppRessource.TRAILERS]: ASSET_STATUSES,
+  [AppRessource.DRIVERS]: DRIVER_STATUSES,
+  [AppRessource.CUSTOMERS]: ENTITY_STATUSES,
+  [AppRessource.VENDORS]: ENTITY_STATUSES,
+  [AppRessource.INVOICES]: INVOICE_STATUSES,
+  [AppRessource.SETTLEMENTS]: SETTLEMENT_STATUSES,
+  [AppRessource.PER_DIEMS]: PER_DIEM_STATUSES,
+  [AppRessource.DOCUMENTS]: DOCUMENT_STATUSES,
+  [AppRessource.INBOX]: INBOX_STATUSES,
+  [AppRessource.EXPENSES]: EXPENSE_STATUSES,
+  [AppRessource.FUEL]: EXPENSE_STATUSES,
+  [AppRessource.MAINTENANCE]: EXPENSE_STATUSES,
+  [AppRessource.PAYMENTS]: PAYMENT_STATUSES,
+  [AppRessource.MAINTENANCE_SCHEDULES]: ENTITY_STATUSES,
+  [AppRessource.EXPENCE_CATEGORIES]: []
 };
+
 
 const fieldEnums: Record<string, readonly string[]> = {
   equipment: EQUIPMENT_TYPES.map((type) => type.value),
@@ -187,6 +244,7 @@ const resourceTypes: Record<string, readonly string[]> = {
   documents: DOCUMENT_TYPES,
   trailers: EQUIPMENT_TYPES.map((type) => type.value),
 };
+
 
 export function enumFilterOptions(resource: string, field: string) {
   if (field === 'status')

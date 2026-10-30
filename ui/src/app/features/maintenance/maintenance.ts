@@ -24,6 +24,7 @@ import { requestState } from '../../shared/utils/request-state';
 import { maintenanceRow, recordLabel } from '../../shared/utils/view-rows';
 import { MaintenanceRecord } from './maintenance.models';
 import { MaintenanceService } from './maintenance.service';
+import { AppRessource } from '../../core/config/domain-options';
 
 @Component({
   selector: 'app-maintenance',
@@ -36,6 +37,7 @@ export class MaintenancePage {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  AppRessource = AppRessource;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -43,7 +45,7 @@ export class MaintenancePage {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState('maintenance');
+  readonly resourceFilters = resourceFilterState(AppRessource.MAINTENANCE);
   private readonly filtersQuery = computed(() => ({ ...{}, ...this.resourceFilters.query() }));
   private readonly filters$ = toObservable(this.filtersQuery).pipe(
     debounceTime(350),
@@ -84,7 +86,7 @@ export class MaintenancePage {
     () => this.listState()?.value?.data ?? [],
   );
   readonly schedulePages = new Subject<{ page: number; pageSize: number }>();
-  readonly scheduleFilters = resourceFilterState('maintenance-schedules');
+  readonly scheduleFilters = resourceFilterState(AppRessource.MAINTENANCE_SCHEDULES);
   readonly scheduleState = toSignal(
     combineLatest([
       toObservable(this.refreshTick),

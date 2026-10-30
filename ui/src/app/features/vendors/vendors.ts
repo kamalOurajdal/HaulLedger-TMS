@@ -15,7 +15,7 @@ import {
   switchMap,
 } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
-import { ENTITY_STATUSES } from '../../core/config/domain-options';
+import { AppRessource, ENTITY_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { Column, DataTable } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
@@ -44,6 +44,7 @@ export class Vendors {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  resource = AppRessource.VENDORS;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -51,7 +52,7 @@ export class Vendors {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState('vendors');
+  readonly resourceFilters = resourceFilterState(this.resource);
   private readonly filtersQuery = computed(() => ({
     ...{
       search: this.query(),

@@ -19,7 +19,7 @@ import {
   tap,
 } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
-import { DOCUMENT_TYPES } from '../../core/config/domain-options';
+import { AppRessource, DOCUMENT_TYPES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { Column, DataTable } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
@@ -53,6 +53,7 @@ export class Documents {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  resource = AppRessource.DOCUMENTS;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -60,7 +61,7 @@ export class Documents {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState('documents');
+  readonly resourceFilters = resourceFilterState(this.resource);
   private readonly filtersQuery = computed(() => ({
     ...{
       search: this.query(),

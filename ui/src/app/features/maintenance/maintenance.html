@@ -45,7 +45,7 @@
   <app-remote-page-state [error]="scheduleState()?.error || ''" (retry)="refresh()" />
   <app-resource-filters
     class="block px-5 pb-4"
-    resource="maintenance-schedules"
+    [resource]="AppRessource.MAINTENANCE_SCHEDULES"
     [value]="scheduleFilters.value()"
     (apply)="scheduleFilters.apply($event)"
     (reset)="scheduleFilters.reset()"
@@ -74,7 +74,7 @@
   </div>
   <app-resource-filters
     class="block px-5 pb-4"
-    resource="maintenance"
+    [resource]="AppRessource.MAINTENANCE"
     [value]="resourceFilters.value()"
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"

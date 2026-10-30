@@ -7,10 +7,10 @@ import {
   FilterOperator,
   RESOURCE_FILTERS,
   ResourceFilterValue,
-  ResourceName,
 } from './resource-filter-registry';
+import { AppRessource } from '../../../core/config/domain-options';
 
-export function defaultFilterValue(resource: ResourceName): ResourceFilterValue {
+export function defaultFilterValue(resource: AppRessource): ResourceFilterValue {
   return {
     filters: RESOURCE_FILTERS[resource].defaultFilters.map((f) => ({
       ...f,
@@ -46,7 +46,7 @@ export function validFilter(def: FilterDefinition, filter: AppliedFilter): boole
     );
   return valid(filter.value);
 }
-export function sanitizeFilterValue(resource: ResourceName, raw: unknown): ResourceFilterValue {
+export function sanitizeFilterValue(resource: AppRessource, raw: unknown): ResourceFilterValue {
   const defaults = defaultFilterValue(resource);
   if (!raw || typeof raw !== 'object') return defaults;
   const value = raw as Partial<ResourceFilterValue>;
@@ -71,7 +71,7 @@ export function sanitizeFilterValue(resource: ResourceName, raw: unknown): Resou
     sortOrder: value.sortOrder === 'asc' ? 'asc' : 'desc',
   };
 }
-export function filterQuery(resource: ResourceName, value: ResourceFilterValue) {
+export function filterQuery(resource: AppRessource, value: ResourceFilterValue) {
   const config = RESOURCE_FILTERS[resource];
   const filters = value.filters.flatMap((f) => {
     const date = config.filters.find((d) => d.key === f.field)?.type === 'date';
@@ -96,7 +96,7 @@ export function filterQuery(resource: ResourceName, value: ResourceFilterValue) 
 
 /** One applied state drives the request and URL; drafts live only in the drawer. */
 export function resourceFilterState(
-  resource: ResourceName,
+  resource: AppRessource,
   options: { url?: boolean; defaults?: ResourceFilterValue } = {},
 ) {
   const route = inject(ActivatedRoute);
@@ -141,7 +141,7 @@ export function resourceFilterState(
 
 /** Adapt existing related-list query signals without introducing another request stream. */
 export function valueFromFilterQuery(
-  resource: ResourceName,
+  resource: AppRessource,
   query: { filters?: string; sortBy?: string; sortOrder?: 'asc' | 'desc' },
 ): ResourceFilterValue {
   const result = { ...defaultFilterValue(resource), ...query, filters: [] as AppliedFilter[] };

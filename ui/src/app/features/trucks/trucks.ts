@@ -19,7 +19,7 @@ import {
   switchMap,
 } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
-import { ASSET_STATUSES } from '../../core/config/domain-options';
+import { AppRessource, ASSET_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
 import { LifecycleRecord } from '../../domain/models/lifecycle';
@@ -56,6 +56,7 @@ export class Trucks {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  resource = AppRessource.TRUCKS;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -63,7 +64,7 @@ export class Trucks {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState('trucks');
+  readonly resourceFilters = resourceFilterState(this.resource);
   private readonly filtersQuery = computed(() => ({
     ...{
       search: this.query(),

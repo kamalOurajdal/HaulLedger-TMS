@@ -27,6 +27,7 @@ import { requestState } from '../../shared/utils/request-state';
 import { invoiceRow } from '../../shared/utils/view-rows';
 import { Invoice } from './invoices.models';
 import { InvoicesService } from './invoices.service';
+import { AppRessource } from '../../core/config/domain-options';
 
 @Component({
   selector: 'app-invoices',
@@ -48,6 +49,7 @@ export class Invoices {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  resource = AppRessource.INVOICES;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -55,7 +57,7 @@ export class Invoices {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState('invoices');
+  readonly resourceFilters = resourceFilterState(this.resource);
   private readonly filtersQuery = computed(() => ({
     ...{
       search: this.query(),

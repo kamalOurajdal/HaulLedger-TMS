@@ -12,18 +12,19 @@ import { lifecycleResource } from '../../domain/models/lifecycle';
 import {
   RESOURCE_FILTERS,
   ResourceFilterValue,
-  ResourceName,
 } from './resource-filters/resource-filter-registry';
 import { filterQuery, valueFromFilterQuery } from './resource-filters/resource-filter-state';
 
 import { TableSort } from './table-sorting';
 import { SHARED } from './ui';
+import { AppRessource } from '../../core/config/domain-options';
 export interface Column {
   field: string;
   label: string;
   type?: 'money' | 'date' | 'status' | 'load' | 'truck' | 'number' | 'link';
   route?: string;
   idField?: string;
+  maxLength?: number
 }
 @Component({
   selector: 'app-data-table',
@@ -57,27 +58,14 @@ export class DataTable {
       ...this.lifecycleActions.menuItems(this.resource(), row),
     ];
   }
-  readonly filterResource = computed(() =>
-    Object.hasOwn(RESOURCE_FILTERS, this.resource()) ? (this.resource() as ResourceName) : null,
-  );
+
   readonly resourceFilterValue = computed(() =>
-    this.filterResource()
-      ? valueFromFilterQuery(this.filterResource()!, this.sort())
-      : ({
-          filters: [],
-          sortBy: this.sort().sortBy ?? '',
-          sortOrder: this.sort().sortOrder ?? 'desc',
-        } as ResourceFilterValue),
+    valueFromFilterQuery(this.resource()!, this.sort())
   );
-  readonly standaloneSortOptions = computed(() => [
-    { value: '', label: 'Default order' },
-    ...this.columns().map((c) => ({ value: c.field, label: c.label })),
-  ]);
+
   applyResourceFilters(value: ResourceFilterValue) {
     this.sortChange.emit(
-      this.filterResource()
-        ? filterQuery(this.filterResource()!, value)
-        : { sortBy: value.sortBy || undefined, sortOrder: value.sortOrder },
+      filterQuery(this.resource()!, value)
     );
   }
   loading = input(false);
@@ -85,7 +73,7 @@ export class DataTable {
   serverSorted = input(false);
   sort = input<TableSort>({});
   sortChange = output<TableSort>();
-  resource = input('');
+  resource = input.required<AppRessource>()
   rows = input<any[]>([]);
   columns = input<Column[]>([]);
   action = input('');

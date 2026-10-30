@@ -51,12 +51,12 @@
   </div>
   <app-resource-filters
     class="block px-5 pb-4"
-    resource="customers"
+    [resource]="appResource.CUSTOMERS"
     [value]="resourceFilters.value()"
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"
   />
-  <app-data-table resource="customers" [loading]="loading()" [rows]="rows()" [columns]="columns" />
+  <app-data-table [resource]="appResource.CUSTOMERS" [loading]="loading()" [rows]="rows()" [columns]="columns" />
 </section>
 
 <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

@@ -27,6 +27,7 @@ import { SHARED } from '../../shared/components/ui';
 import { requestState } from '../../shared/utils/request-state';
 import { InboxItem } from './inbox.models';
 import { InboxService } from './inbox.service';
+import { AppRessource } from '../../core/config/domain-options';
 
 @Component({
   selector: 'app-inbox',
@@ -52,6 +53,7 @@ export class Inbox {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  resource = AppRessource.INBOX;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -60,7 +62,7 @@ export class Inbox {
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
   readonly showArchived = signal(false);
-  readonly resourceFilters = resourceFilterState('inbox');
+  readonly resourceFilters = resourceFilterState(this.resource);
   private readonly filtersQuery = computed(() => ({
     purpose: this.showArchived() ? 'archived' : undefined,
     ...this.resourceFilters.query(),

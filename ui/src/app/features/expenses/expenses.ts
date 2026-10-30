@@ -26,6 +26,7 @@ import { requestState } from '../../shared/utils/request-state';
 import { expenseRow } from '../../shared/utils/view-rows';
 import { Expense } from './expenses.models';
 import { ExpensesService } from './expenses.service';
+import { AppRessource } from '../../core/config/domain-options';
 
 @Component({
   selector: 'app-expenses',
@@ -46,6 +47,7 @@ export class Expenses {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  resource = AppRessource.EXPENSES;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -53,7 +55,7 @@ export class Expenses {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState('expenses');
+  readonly resourceFilters = resourceFilterState(this.resource);
   private readonly filtersQuery = computed(() => ({
     ...{
       search: this.query(),

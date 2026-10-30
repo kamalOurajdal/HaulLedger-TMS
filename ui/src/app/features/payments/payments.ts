@@ -25,6 +25,7 @@ import { requestState } from '../../shared/utils/request-state';
 import { recordLabel } from '../../shared/utils/view-rows';
 import { Payment } from './payments.models';
 import { PaymentsService } from './payments.service';
+import { AppRessource } from '../../core/config/domain-options';
 
 @Component({
   selector: 'app-payments',
@@ -46,6 +47,7 @@ export class Payments {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  resource = AppRessource.PAYMENTS;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -53,7 +55,7 @@ export class Payments {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState('payments');
+  readonly resourceFilters = resourceFilterState(this.resource);
   private readonly filtersQuery = computed(() => ({
     ...{ search: this.query() },
     ...this.resourceFilters.query(),

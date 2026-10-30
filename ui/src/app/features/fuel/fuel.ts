@@ -27,6 +27,7 @@ import { requestState } from '../../shared/utils/request-state';
 import { fuelRow } from '../../shared/utils/view-rows';
 import { FuelTransaction } from './fuel.models';
 import { FuelService } from './fuel.service';
+import { AppRessource } from '../../core/config/domain-options';
 
 @Component({
   selector: 'app-fuel',
@@ -48,6 +49,7 @@ export class Fuel {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  resource = AppRessource.FUEL;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -55,7 +57,7 @@ export class Fuel {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState('fuel');
+  readonly resourceFilters = resourceFilterState(this.resource);
   private readonly filtersQuery = computed(() => ({
     ...{
       search: this.query(),

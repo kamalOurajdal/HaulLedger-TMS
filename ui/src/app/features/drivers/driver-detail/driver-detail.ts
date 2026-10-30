@@ -23,14 +23,13 @@ import {
   formatPayConfig,
 } from '../../../core/utils/driver';
 import { Column, DataTable } from '../../../shared/components/data-table';
-import { tripColumns } from '../../../shared/components/domain-columns';
+import { loadColumns, tripColumns } from '../../../shared/components/domain-columns';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { SHARED } from '../../../shared/components/ui';
 import { requestState } from '../../../shared/utils/request-state';
-import { recordLabel, tripRow, expenseRow } from '../../../shared/utils/view-rows';
+import { recordLabel, tripRow, expenseRow, loadView } from '../../../shared/utils/view-rows';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Expense } from '../../expenses/expenses.models';
-import { LoadTable } from '../../loads/load-table/load-table';
 import { Load } from '../../loads/loads.models';
 import { PerDiemPanel } from '../../per-diems/per-diem-panel/per-diem-panel';
 import { DriverPerDiemSummary } from '../../per-diems/policy-summary/policy-summary';
@@ -38,6 +37,7 @@ import { DriverSettlement } from '../../settlements/settlements.models';
 import { Trip } from '../../trips/trips.models';
 import { Driver, DriverDefaults } from '../drivers.models';
 import { DriversService } from '../drivers.service';
+import { AppRessource } from '../../../core/config/domain-options';
 
 @Component({
   selector: 'app-driver-detail',
@@ -54,7 +54,6 @@ import { DriversService } from '../drivers.service';
     TabsModule,
     ...SHARED,
     DataTable,
-    LoadTable,
   ],
   templateUrl: './driver-detail.html',
 })
@@ -68,6 +67,7 @@ export class DriverDetail {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  appResource = AppRessource;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -358,7 +358,7 @@ export class DriverDetail {
       tripRow(trip, this.tripsState()?.value?.financials ?? {}),
     ),
   );
-  loads = computed(() => this.readLoads());
+  loads = computed(() => this.readLoads().map(loadView));
   expenses = computed(() =>
     this.readGetDriverExpenses(this.driver()?.id || '')
       .map((expense) => ({
@@ -390,6 +390,7 @@ export class DriverDetail {
     },
   ];
   tripColumns = tripColumns;
+  loadColumns =loadColumns;
   expenseColumns: Column[] = [
     { field: 'date', label: 'Date', type: 'date' },
     { field: 'category', label: 'Category' },

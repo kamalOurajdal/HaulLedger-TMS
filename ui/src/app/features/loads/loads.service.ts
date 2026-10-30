@@ -58,7 +58,7 @@ export class LoadsService {
   save(input: UpdateLoadInput, id: string) {
     return this.api.patch<Load>('loads/' + id, input);
   }
-  
+
   update(id: string, status: LoadStatus, tripId?: string) {
     if ([LoadStatus.DELIVERED].includes(status)) {
       if (!tripId) return throwError(() => Error('Dispatch this load before recording delivery.'));

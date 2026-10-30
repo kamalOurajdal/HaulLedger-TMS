@@ -37,14 +37,14 @@
   <form (ngSubmit)="commit()" id="resource-filter-form-{{ resource() }}">
     @if (!sortOnly()) {
       <div class="grid gap-5">
-        @for (def of config().filters; track def.key; let index = $index) {
+        @for (def of fields(); track def.key; let index = $index) {
           @let item = draft[index];
           @if (item) {
             <div class="flex flex-col gap-2 min-w-0">
               <label [for]="resource() + '-' + def.key">{{ def.label }}</label>
               @if (def.operators.length > 1) {
                 <p-select
-                  [options]="operators(def)"
+                  [options]="def.operatorOptions"
                   optionLabel="label"
                   optionValue="value"
                   [(ngModel)]="item.operator"
@@ -107,8 +107,8 @@
                   <div [class]="item.operator === 'between' ? 'grid grid-cols-2 gap-2' : ''">
                     <p-datepicker
                       [inputId]="resource() + '-' + def.key"
-                      [ngModel]="date(item.value)"
-                      (ngModelChange)="item.value = day($event)"
+                      [ngModel]="item.dateValue"
+                      (ngModelChange)="setDate(item, 'value', $event)"
                       [ngModelOptions]="{ standalone: true }"
                       dateFormat="mm/dd/yy"
                       [showClear]="true"
@@ -118,8 +118,8 @@
                     />
                     @if (item.operator === 'between') {
                       <p-datepicker
-                        [ngModel]="date(item.end)"
-                        (ngModelChange)="item.end = day($event)"
+                        [ngModel]="item.dateEnd"
+                        (ngModelChange)="setDate(item, 'end', $event)"
                         [ngModelOptions]="{ standalone: true }"
                         dateFormat="mm/dd/yy"
                         [showClear]="true"

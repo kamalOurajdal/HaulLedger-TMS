@@ -214,7 +214,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
-                  resource="trips"
+                  [resource]="appResource.TRIPS"
                   [loading]="tripsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="tripsSort()"
@@ -236,14 +236,7 @@
               <section
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
-                <app-load-table
-                  [loading]="loadsState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="loadsSort()"
-                  (sortChange)="loadsSort.set($event)"
-                  [paginate]="false"
-                  [loads]="loads()"
-                />
+                <app-data-table [resource]="appResource.LOADS" [loading]="loading()" [rows]="loads()" [columns]="loadColumns" />
               </section> </ng-template
           ></app-related-panel>
         }
@@ -261,7 +254,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
-                  resource="expenses"
+                  [resource]="appResource.EXPENSES"
                   [loading]="expensesState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="expensesSort()"
@@ -288,7 +281,7 @@
                 <h2>Recorded fuel purchases</h2>
 
                 <app-data-table
-                  resource="fuel"
+                  [resource]="appResource.FUEL"
                   [loading]="fuelsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="fuelsSort()"
@@ -313,7 +306,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
-                  resource="maintenance"
+                  [resource]="appResource.MAINTENANCE"
                   [loading]="maintenanceState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="maintenanceSort()"
@@ -338,7 +331,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
-                  resource="documents"
+                  [resource]="appResource.DOCUMENTS"
                   [loading]="documentsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="documentsSort()"

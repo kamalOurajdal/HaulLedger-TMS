@@ -28,6 +28,7 @@ import { requestState } from '../../shared/utils/request-state';
 import { recordLabel } from '../../shared/utils/view-rows';
 import { DriverDefaults } from './drivers.models';
 import { DriversService } from './drivers.service';
+import { AppRessource } from '../../core/config/domain-options';
 
 @Component({
   selector: 'app-drivers',
@@ -50,6 +51,7 @@ export class Drivers {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  resource = AppRessource.DRIVERS;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -57,7 +59,7 @@ export class Drivers {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState('drivers');
+  readonly resourceFilters = resourceFilterState(this.resource);
   private readonly filtersQuery = computed(() => ({
     ...{
       search: this.query(),

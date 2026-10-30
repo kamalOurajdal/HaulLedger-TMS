@@ -16,6 +16,7 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { Column, DataTable } from '../../../shared/components/data-table';
 import {
   expenseColumns,
+  loadColumns,
   maintenanceColumns,
   tripColumns,
 } from '../../../shared/components/domain-columns';
@@ -24,14 +25,14 @@ import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { SHARED } from '../../../shared/components/ui';
 import { financialSummary } from '../../../shared/utils/financial-summary';
 import { requestState } from '../../../shared/utils/request-state';
-import { maintenanceRow, recordLabel, tripRow, expenseRow } from '../../../shared/utils/view-rows';
+import { maintenanceRow, recordLabel, tripRow, expenseRow, loadView } from '../../../shared/utils/view-rows';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Expense } from '../../expenses/expenses.models';
-import { LoadTable } from '../../loads/load-table/load-table';
 import { Load } from '../../loads/loads.models';
 import { MaintenanceRecord } from '../../maintenance/maintenance.models';
 import { Trip } from '../../trips/trips.models';
 import { TrailersService } from '../trailers.service';
+import { AppRessource } from '../../../core/config/domain-options';
 
 @Component({
   selector: 'app-trailer-detail',
@@ -45,7 +46,6 @@ import { TrailersService } from '../trailers.service';
     ButtonModule,
     TabsModule,
     ...SHARED,
-    LoadTable,
     DataTable,
     RelationshipStrip,
   ],
@@ -61,6 +61,7 @@ export class TrailerDetail {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  appResource = AppRessource;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -231,7 +232,7 @@ export class TrailerDetail {
   finance = computed(() =>
     this.trailer() ? this.readEntityFinance('trailer', this.trailer()!.id) : null,
   );
-  loads = computed(() => this.readLoads());
+  loads = computed(() => this.readLoads().map(loadView));
   expenses = computed(() =>
     this.readExpenses()
       .filter((expense) => expense.trailerId === this.trailer()?.id)
@@ -253,6 +254,7 @@ export class TrailerDetail {
   );
   tripColumns = tripColumns;
   expenseColumns = expenseColumns;
+  loadColumns = loadColumns;
   maintenanceColumns = maintenanceColumns;
   documentColumns: Column[] = [
     { field: 'fileName', label: 'Document' },

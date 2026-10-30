@@ -24,7 +24,7 @@
   </button> </app-page-header
 ><app-resource-filters
   class="block px-5 pb-4"
-  resource="inbox"
+  [resource]="resource"
   [value]="resourceFilters.value()"
   (apply)="resourceFilters.apply($event)"
   (reset)="resourceFilters.reset()"

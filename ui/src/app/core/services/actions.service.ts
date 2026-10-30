@@ -37,11 +37,11 @@ export class ActionsService {
       message,
       icon: 'pi pi-exclamation-circle',
       acceptLabel: 'Confirm',
-      acceptButtonProps: "danger",
+      acceptButtonProps: 'danger',
       rejectButtonProps: {
         label: 'Cancel',
         severity: 'secondary',
-        outlined: true
+        outlined: true,
       },
       rejectLabel: 'Cancel',
       accept: () => this.run(accept),

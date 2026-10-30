@@ -18,7 +18,7 @@ import {
   switchMap,
 } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
-import { ASSET_STATUSES } from '../../core/config/domain-options';
+import { AppRessource, ASSET_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
 import { LifecycleRecord } from '../../domain/models/lifecycle';
@@ -51,6 +51,7 @@ export class Trailers {
   lifecycleMenuItems(record: LifecycleRecord) {
     return this.lifecycleActions.menuItems('trailers', record);
   }
+  resource = AppRessource.TRAILERS;
   readonly recordLabel = recordLabel;
   data = inject(TrailersService);
   private readonly destroyRef = inject(DestroyRef);
@@ -63,7 +64,7 @@ export class Trailers {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState('trailers');
+  readonly resourceFilters = resourceFilterState(this.resource);
   private readonly filtersQuery = computed(() => ({
     ...{
       search: this.query(),

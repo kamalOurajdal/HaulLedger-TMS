@@ -27,6 +27,7 @@ import { requestState } from '../../shared/utils/request-state';
 import { CategoryDraft, ExpenseCategory } from './expense-categories.models';
 import { ExpenseCategoriesService } from './expense-categories.service';
 import { ExpenseCategoryForm } from './expense-category-form/expense-category-form';
+import { AppRessource } from '../../core/config/domain-options';
 
 @Component({
   selector: 'app-expense-categories',
@@ -49,6 +50,7 @@ export class ExpenseCategories {
     return this.lifecycleActions.menuItems('expense-categories', record);
   }
   data = inject(ExpenseCategoriesService);
+  resource = AppRessource.EXPENCE_CATEGORIES
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
@@ -59,7 +61,7 @@ export class ExpenseCategories {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState('expense-categories');
+  readonly resourceFilters = resourceFilterState(this.resource);
   private readonly filtersQuery = computed(() => ({ ...{}, ...this.resourceFilters.query() }));
   private readonly filters$ = toObservable(this.filtersQuery).pipe(
     debounceTime(350),

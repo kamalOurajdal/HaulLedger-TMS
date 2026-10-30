@@ -210,7 +210,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
-                  resource="trips"
+                  [resource]="appResource.TRIPS"
                   [loading]="tripsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="tripsSort()"
@@ -239,13 +239,14 @@
               <section
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
-                <app-load-table
+                <app-data-table
+                  [resource]="appResource.LOADS"
                   [loading]="loadsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="loadsSort()"
                   (sortChange)="loadsSort.set($event)"
-                  [paginate]="false"
-                  [loads]="loads()"
+                  [rows]="loads()"
+                  [columns]="loadColumns"
                 />
               </section> </ng-template
           ></app-related-panel>
@@ -323,7 +324,7 @@
                   <h2>Settlement history</h2>
                 </div>
                 <app-data-table
-                  resource="settlements"
+                  [resource]="appResource.SETTLEMENTS"
                   [loading]="settlementsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="settlementsSort()"
@@ -348,7 +349,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
-                  resource="expenses"
+                  [resource]="appResource.EXPENCE_CATEGORIES"
                   [loading]="expensesState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="expensesSort()"
@@ -391,7 +392,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
-                  resource="documents"
+                  [resource]="appResource.DOCUMENTS"
                   [loading]="documentsState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="documentsSort()"

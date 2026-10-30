@@ -22,19 +22,19 @@ import {
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
 import { Column, DataTable } from '../../../shared/components/data-table';
-import { documentColumns, invoiceColumns } from '../../../shared/components/domain-columns';
+import { documentColumns, invoiceColumns, loadColumns } from '../../../shared/components/domain-columns';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { TableSort } from '../../../shared/components/table-sorting';
 import { SHARED } from '../../../shared/components/ui';
 import { requestState } from '../../../shared/utils/request-state';
-import { invoiceRow } from '../../../shared/utils/view-rows';
+import { invoiceRow, loadView } from '../../../shared/utils/view-rows';
 import { DetailLoading } from '../../detail-loading';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Invoice } from '../../invoices/invoices.models';
-import { LoadTable } from '../../loads/load-table/load-table';
 import { Load } from '../../loads/loads.models';
 import { Payment } from '../../payments/payments.models';
 import { CustomersService } from '../customers.service';
+import { AppRessource } from '../../../core/config/domain-options';
 
 @Component({
   selector: 'app-customer-detail',
@@ -50,7 +50,6 @@ import { CustomersService } from '../customers.service';
     TextareaModule,
     ...SHARED,
     DataTable,
-    LoadTable,
   ],
   templateUrl: './customer-detail.html',
 })
@@ -64,6 +63,7 @@ export class CustomerDetail {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  appResource = AppRessource;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -212,9 +212,7 @@ export class CustomerDetail {
   );
   tabs = ['Overview', 'Loads', 'Invoices', 'Payments', 'Documents', 'Notes'];
   loads = computed(() =>
-    this.readLoads().filter((l) =>
-      this.kind === 'customers' ? l.customerId === this.id() : false,
-    ),
+    this.readLoads().map(loadView)
   );
   invoices = computed(() =>
     this.readInvoices()
@@ -259,6 +257,7 @@ export class CustomerDetail {
   }
   invoiceColumns = invoiceColumns;
   documentColumns = documentColumns;
+  loadColumns = loadColumns;
   paymentColumns: Column[] = [
     { field: 'paymentDate', label: 'Date', type: 'date' },
     { field: 'amount', label: 'Amount', type: 'money' },

@@ -42,7 +42,7 @@
   ></div>
   <app-resource-filters
     class="block px-5 pb-4"
-    resource="settlements"
+    [resource]="resource"
     [value]="resourceFilters.value()"
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"

@@ -1,9 +1,8 @@
 @if (serverSorted()) {
   <app-resource-filters
     class="block p-4"
-    [resource]="filterResource() ?? 'loads'"
-    [sortOnly]="!filterResource()"
-    [sortOptions]="filterResource() ? undefined : standaloneSortOptions()"
+    [resource]="resource()"
+    [sortOnly]="!resource()"
     [value]="resourceFilterValue()"
     (apply)="applyResourceFilters($event)"
     (reset)="sortChange.emit({})"
@@ -55,25 +54,18 @@
               @case ('link') {
                 @if (row[c.idField || c.field] && row[c.idField || c.field] !== '—') {
                   <a
-                    class="table-id text-sm font-[550] whitespace-nowrap [&:hover]:text-(--accent) [&:hover]:[text-decoration:underline]"
+                    class="text-sm font-[550] [&:hover]:text-(--accent) [&:hover]:[text-decoration:underline]"
                     [routerLink]="(c.route || '') + '/' + (row[c.idField || c.field] || '')"
-                    >{{
-                      c.field === 'loadId'
-                        ? row[c.field]
-                        : c.field === 'tripId'
-                          ? row[c.field]
-                          : c.field === 'date' || c.field.endsWith('Date')
-                            ? (row[c.field] | date: 'MMM d, y')
-                            : row[c.field] || '—'
-                    }}</a
-                  >
+                    >
+                    {{row[c.field] || '—'}}
+                  </a>
                 } @else {
                   —
                 }
               }
               @case ('load') {
                 <a
-                  class="table-id text-sm font-[550] whitespace-nowrap [&:hover]:text-(--accent) [&:hover]:[text-decoration:underline]"
+                  class="text-sm font-[550] whitespace-nowrap [&:hover]:text-(--accent) [&:hover]:[text-decoration:underline]"
                   [routerLink]="'/loads/' + row[c.field]"
                   >{{ row[c.field] }}</a
                 >

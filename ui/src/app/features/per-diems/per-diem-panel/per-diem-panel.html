@@ -39,7 +39,7 @@
   </div>
   <app-resource-filters
     class="block px-4 pb-4"
-    resource="per-diems"
+    [resource]="resource"
     [value]="resourceFilters.value()"
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"

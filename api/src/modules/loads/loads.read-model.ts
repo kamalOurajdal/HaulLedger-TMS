@@ -78,19 +78,11 @@ export const loadReadOptions: ReadOptions = {
   sorts: {
     loadNumber: field('loadNumber'),
     customer: field('customer.name'),
-    origin: text((r) => location(stops(r)[0])),
-    destination: text((r) => location(stops(r).at(-1))),
-    pickup: date((r) => stops(r)[0]?.appointmentStart),
-    delivery: date((r) => stops(r).at(-1)?.appointmentStart),
     stopCount: field('loadStop_load._count'),
     rate: field('rate'),
     rpm: field('rpm'),
     miles: field('estimatedRouteMiles'),
     status: field('status'),
-    dispatch: text((r) => {
-      const trip = assignment(r)?.trip;
-      return trip ? `${trip.tripNumber} · ${label(trip.truck)}` : '';
-    }),
   },
   reports: {
     name: field('loadNumber'),

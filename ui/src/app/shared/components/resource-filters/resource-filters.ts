@@ -10,15 +10,19 @@ import { SelectModule } from 'primeng/select';
 import { ResourceEntitySelect } from './resource-entity-select';
 import {
   AppliedFilter,
-  FilterDefinition,
   FilterOperator,
   FilterOption,
   FilterValue,
   RESOURCE_FILTERS,
   ResourceFilterValue,
-  ResourceName,
 } from './resource-filter-registry';
 import { validFilter } from './resource-filter-state';
+import { AppRessource } from '../../../core/config/domain-options';
+
+interface DraftFilter extends AppliedFilter {
+  dateValue: Date | null;
+  dateEnd: Date | null;
+}
 
 @Component({
   selector: 'app-resource-filters',
@@ -37,23 +41,25 @@ import { validFilter } from './resource-filter-state';
   host: { class: 'block min-w-0' },
 })
 export class ResourceFiltersComponent {
-  resource = input.required<ResourceName>();
+  resource = input.required<AppRessource>();
   value = input.required<ResourceFilterValue>();
   sortOnly = input(false);
   sortOptions = input<readonly FilterOption[]>();
   apply = output<ResourceFilterValue>();
   reset = output<void>();
-  readonly config = computed(() => RESOURCE_FILTERS[this.resource()]);
-  readonly sorts = computed(() => [...(this.sortOptions() ?? this.config().sorts)]);
-  readonly active = computed(() => this.value().filters);
+
   visible = false;
-  draft: AppliedFilter[] = [];
+  draft: DraftFilter[] = [];
   sortBy = 'createdAt';
   sortOrder: 'asc' | 'desc' = 'desc';
   error = '';
+  
+  readonly config = computed(() => RESOURCE_FILTERS[this.resource()]);
+  readonly sorts = computed(() => [...(this.sortOptions() ?? this.config().sorts)]);
+  readonly active = computed(() => this.value().filters);
   readonly directions = [
-    { label: 'Ascending · Lowest / A–Z / Oldest first', value: 'asc' },
-    { label: 'Descending · Highest / Z–A / Newest first', value: 'desc' },
+    { label: 'Ascending', value: 'asc' },
+    { label: 'Descending', value: 'desc' },
   ];
   readonly operatorLabels: Record<FilterOperator, string> = {
     contains: 'Contains',
@@ -63,28 +69,46 @@ export class ResourceFiltersComponent {
     between: 'Between',
     in: 'Any of',
   };
+  readonly fields = computed(() =>
+    this.config().filters.map((def) => ({
+      ...def,
+      operatorOptions: def.operators.map((value) => ({
+        value,
+        label: this.operatorLabels[value],
+      })),
+    })),
+  );
   open() {
     this.draft = this.config().filters.map((def) => {
       const applied = this.value().filters.find((f) => f.field === def.key);
-      return applied
+      const filter: AppliedFilter = applied
         ? { ...applied, value: Array.isArray(applied.value) ? [...applied.value] : applied.value }
         : { field: def.key, operator: def.operators[0], value: null };
+      return {
+        ...filter,
+        dateValue: def.type === 'date' ? this.date(filter.value) : null,
+        dateEnd: def.type === 'date' ? this.date(filter.end) : null,
+      };
     });
     this.sortBy = this.value().sortBy;
     this.sortOrder = this.value().sortOrder;
     this.error = '';
     this.visible = true;
   }
-  operators(def: FilterDefinition) {
-    return def.operators.map((value) => ({ value, label: this.operatorLabels[value] }));
-  }
-  date(value: FilterValue | undefined): Date | null {
+  private date(value: FilterValue | undefined): Date | null {
     return typeof value === 'string' ? new Date(`${value}T00:00:00`) : null;
   }
-  day(value: Date | null): string | null {
+  private day(value: Date | null): string | null {
     return value
       ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
       : null;
+  }
+  setDate(filter: DraftFilter, bound: 'value' | 'end', date: Date | null) {
+    // Keep the DatePicker model reference stable between user edits. Creating a
+    // Date in a template binding makes NgModel schedule another check forever.
+    if (bound === 'value') filter.dateValue = date;
+    else filter.dateEnd = date;
+    filter[bound] = this.day(date);
   }
   text(value: FilterValue) {
     return typeof value === 'string' ? value : null;
@@ -112,7 +136,12 @@ export class ResourceFiltersComponent {
       return;
     }
     this.apply.emit({
-      filters: filters.map((f) => ({ ...f, end: f.operator === 'between' ? f.end : undefined })),
+      filters: filters.map((f) => ({
+        field: f.field,
+        operator: f.operator,
+        value: f.value,
+        end: f.operator === 'between' ? f.end : undefined,
+      })),
       sortBy: this.sortBy,
       sortOrder: this.sortOrder,
     });

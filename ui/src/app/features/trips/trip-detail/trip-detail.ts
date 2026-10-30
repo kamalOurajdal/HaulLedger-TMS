@@ -43,6 +43,7 @@ import { TripPerDiem } from '../../per-diems/trip-per-diem/trip-per-diem';
 import { TripExecutionDialog } from './trip-execution-dialog';
 import { Trip, TripLoad } from '../trips.models';
 import { TripsService } from '../trips.service';
+import { AppRessource } from '../../../core/config/domain-options';
 
 @Component({
   selector: 'app-trip-detail',
@@ -75,6 +76,7 @@ export class TripDetail {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  appResource = AppRessource;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }

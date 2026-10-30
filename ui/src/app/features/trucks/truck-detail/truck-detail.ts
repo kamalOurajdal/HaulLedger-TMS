@@ -17,6 +17,7 @@ import { Column, DataTable } from '../../../shared/components/data-table';
 import {
   expenseColumns,
   fuelColumns,
+  loadColumns,
   maintenanceColumns,
   tripColumns,
 } from '../../../shared/components/domain-columns';
@@ -30,16 +31,17 @@ import {
   tripRow,
   truckRow,
   expenseRow,
+  loadView,
 } from '../../../shared/utils/view-rows';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Expense } from '../../expenses/expenses.models';
 import { FuelTransaction } from '../../fuel/fuel.models';
-import { LoadTable } from '../../loads/load-table/load-table';
 import { Load } from '../../loads/loads.models';
 import { MaintenanceRecord } from '../../maintenance/maintenance.models';
 import { Trip } from '../../trips/trips.models';
 import { Truck } from '../trucks.models';
 import { TrucksService } from '../trucks.service';
+import { AppRessource } from '../../../core/config/domain-options';
 
 @Component({
   selector: 'app-truck-detail',
@@ -53,7 +55,6 @@ import { TrucksService } from '../trucks.service';
     ButtonModule,
     TabsModule,
     ...SHARED,
-    LoadTable,
     DataTable,
   ],
   templateUrl: './truck-detail.html',
@@ -72,6 +73,7 @@ export class TruckDetail {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
+  appResource = AppRessource;
   refresh() {
     this.refreshTick.update((n) => n + 1);
   }
@@ -270,7 +272,9 @@ export class TruckDetail {
       .map((row) => truckRow(row, this.financials()))
       .find((truck) => truck.id === this.readDetail()?.id),
   );
-  loads = computed(() => this.readLoads());
+  loads = computed(() => 
+    this.readLoads().map(loadView)
+);
   expenses = computed(() =>
     this.readExpenses()
       .filter((e) => e.truckId === this.truck()?.id)
@@ -297,6 +301,7 @@ export class TruckDetail {
   expenseColumns = expenseColumns;
   fuelColumns = fuelColumns;
   maintenanceColumns = maintenanceColumns;
+  loadColumns = loadColumns;
   documentColumns: Column[] = [
     { field: 'fileName', label: 'Document' },
     { field: 'type', label: 'Type' },

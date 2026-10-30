@@ -95,16 +95,19 @@
   </div>
   <app-resource-filters
     class="block px-5 pb-4"
-    resource="loads"
+    [resource]="resource"
     [value]="resourceFilters.value()"
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"
   />
-  <app-load-table
+  <!-- <app-load-table
     [loading]="loading()"
     [serverPaged]="true"
     [meta]="meta()"
     (pageChange)="pageChanges.next($event)"
     [loads]="filtered()"
-  />
+  /> -->
+
+  <app-data-table [resource]="resource" [loading]="loading()" [rows]="rows()" [columns]="loadColumns" />
+
 </section>

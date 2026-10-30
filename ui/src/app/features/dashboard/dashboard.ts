@@ -16,7 +16,6 @@ import { SHARED } from '../../shared/components/ui';
 import { financialSummary } from '../../shared/utils/financial-summary';
 import { requestState } from '../../shared/utils/request-state';
 import { loadView, tripRow } from '../../shared/utils/view-rows';
-import { LoadTable } from '../loads/load-table/load-table';
 import { Load } from '../loads/loads.models';
 import { LoadsService } from '../loads/loads.service';
 import { Trip } from '../trips/trips.models';
@@ -32,8 +31,6 @@ import { DashboardService } from './dashboard.service';
     RouterLink,
     ButtonModule,
     ...SHARED,
-    DataTable,
-    LoadTable,
     MetricBars,
     SkeletonModule,
   ],

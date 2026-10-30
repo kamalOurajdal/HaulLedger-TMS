@@ -1,6 +1,6 @@
 <app-resource-filters
   class="block px-5 pb-4"
-  resource="expense-categories"
+  [resource]="resource"
   [value]="resourceFilters.value()"
   (apply)="resourceFilters.apply($event)"
   (reset)="resourceFilters.reset()"
