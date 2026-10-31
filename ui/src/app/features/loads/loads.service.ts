@@ -4,6 +4,8 @@ import { ApiClient, Page } from '../../data-access/http/api-client';
 import { ApiRecord } from '../../data-access/http/api-types';
 import { CreateTripInput } from '../trips/trips.models';
 import { CreateLoadInput, Load, LoadStatus, UpdateLoadInput } from './loads.models';
+import { DocumentRecord } from '../documents/documents.models';
+import { Invoice } from '../invoices/invoices.models';
 
 @Injectable({ providedIn: 'root' })
 export class LoadsService {
@@ -23,14 +25,12 @@ export class LoadsService {
     );
   }
 
-  get(id: string): Observable<Load & { financials: Record<string, ApiRecord> }> {
-    return this.api
-      .get<{ data: Load; financials: Record<string, ApiRecord> }>('loads/' + id)
-      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+  get(id: string): Observable<Load> {
+    return this.api.get<{ data: Load }>('loads/' + id).pipe(map((response) => response.data));
   }
 
-  invoices(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('invoices', {
+  invoices(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<Invoice>> {
+    return this.api.get<Page<Invoice>>('invoices', {
       ...query,
       loadId: id,
       page,
@@ -42,8 +42,8 @@ export class LoadsService {
     id: string,
     page = 1,
     query: Record<string, unknown> = {},
-  ): Observable<Page<ApiRecord>> {
-    return this.api.get<Page<ApiRecord>>('documents', {
+  ): Observable<Page<DocumentRecord>> {
+    return this.api.get<Page<DocumentRecord>>('documents', {
       ...query,
       loadId: id,
       page,

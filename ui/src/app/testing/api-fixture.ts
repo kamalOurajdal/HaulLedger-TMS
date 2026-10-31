@@ -10,7 +10,10 @@ export function apiFixture() {
     return (source[key === 'tripLoadLinks' ? 'tripLoads' : key] ?? []).map((row) => ({
       ...row,
       ...(key === 'loads'
-        ? { loadStop_load: rows('loadStops').filter((stop) => stop['loadId'] === row['id']) }
+        ? {
+            assignment: null,
+            loadStop_load: rows('loadStops').filter((stop) => stop['loadId'] === row['id']),
+          }
         : {}),
     }));
   };
@@ -55,7 +58,7 @@ export function apiFixture() {
     }
     const data = rows(resource).find((row) => row['id'] === id);
     if (!data) throw Object.assign(new Error('Record not found'), { status: 404 });
-    return { data, financials: {} };
+    return { data };
   };
   return {
     get: vi.fn((url: string) => {

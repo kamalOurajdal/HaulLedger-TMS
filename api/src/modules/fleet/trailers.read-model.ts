@@ -14,6 +14,7 @@ import { AssetStatus as FilterAssetStatus } from '../../generated/prisma/enums.j
 import type { Actor } from '../auth/actor.js';
 import { activeTrip, tripAssets } from '../trips/trips.includes.js';
 import { AssetStatus } from './fleet.enums.js';
+import { trailerReadRow } from './trailers.response.js';
 import {
   trailerLifecycle,
   trailerLifecycleInclude,
@@ -36,6 +37,7 @@ export const columns: Record<string, FilterKind> = {
   },
 };
 export const trailerReadOptions: ReadOptions = {
+  map: trailerReadRow,
   lifecycle: trailerLifecycle,
   include: {
     ...trailerLifecycleInclude,

@@ -17,6 +17,7 @@ export enum CustomerStatus {
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
 export interface Customer extends LifecycleRecord {
+  financials?: Record<string, any>;
   id: string;
   companyId: string;
   name: string;

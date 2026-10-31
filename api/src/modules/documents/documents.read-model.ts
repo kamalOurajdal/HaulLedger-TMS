@@ -1,3 +1,4 @@
+import { loadReadRow } from '../loads/loads.response.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -50,6 +51,10 @@ export const columns: Record<string, FilterKind> = {
 };
 export const documentReadOptions: ReadOptions = {
   lifecycle: documentLifecycle,
+  map: (row) => ({
+    ...row,
+    ...(row.load ? { load: loadReadRow(row.load) } : {}),
+  }),
   include: {
     ...documentLifecycleInclude,
     load: {

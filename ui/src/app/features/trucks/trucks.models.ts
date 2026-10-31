@@ -5,6 +5,7 @@ import type { MaintenanceRecord, MaintenanceSchedule } from '../maintenance/main
 import type { Trip } from '../trips/trips.models';
 /** JSON record returned by the API. Decimal and date values remain strings. */
 export interface Truck extends LifecycleRecord {
+  financials?: Record<string, any>;
   id: string;
   companyId: string;
   unitNumber: string;
@@ -23,7 +24,7 @@ export interface Truck extends LifecycleRecord {
   currentLocation?: string | null;
   createdAt: string;
   updatedAt: string;
-  trip_truck?: Trip[];
+  currentTrip?: Trip | null;
   expense_truck?: Expense[];
   fuelTransaction_truck?: FuelTransaction[];
   maintenanceRecord_truck?: MaintenanceRecord[];

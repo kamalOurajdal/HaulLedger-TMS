@@ -1,27 +1,14 @@
+import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import {
-  Subject,
-  combineLatest,
-  debounceTime,
-  distinctUntilChanged,
-  shareReplay,
-  startWith,
-  switchMap,
-} from 'rxjs';
-import { AuthStore } from '../../core/auth/auth-store';
 import { AppRessource, ENTITY_STATUSES } from '../../core/config/domain-options';
-import { ActionsService } from '../../core/services/actions.service';
-import { Column, DataTable } from '../../shared/components/data-table';
+import { DataTable } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
-import { resourceFilterState } from '../../shared/components/resource-filters/resource-filter-state';
 import { SHARED } from '../../shared/components/ui';
-import { requestState } from '../../shared/utils/request-state';
 import { Customer } from './customers.models';
 import { CustomersService } from './customers.service';
 
@@ -39,70 +26,21 @@ import { CustomersService } from './customers.service';
   ],
   templateUrl: './customers.html',
 })
-export class Customers {
-  data = inject(CustomersService);
-  private readonly destroyRef = inject(DestroyRef);
-  readonly auth = inject(AuthStore);
-  readonly refreshTick = signal(0);
-  appResource = AppRessource;
-  refresh() {
-    this.refreshTick.update((n) => n + 1);
+export class Customers extends ResourcePageBase<
+  Customer,
+  ObservableValue<ReturnType<CustomersService['stats']>>
+> {
+  constructor() {
+    super(AppRessource.CUSTOMERS, inject(CustomersService), { loadStats: false });
   }
-  private readonly savedSubscription = inject(ActionsService)
-    .saved.pipe(takeUntilDestroyed())
-    .subscribe(() => this.refresh());
-  private readonly companyChanges = toObservable(this.auth.company);
-  readonly resourceFilters = resourceFilterState(AppRessource.CUSTOMERS);
-  private readonly filtersQuery = computed(() => ({
-    ...{ search: this.query() },
-    ...this.resourceFilters.query(),
-  }));
-  private readonly filters$ = toObservable(this.filtersQuery).pipe(
-    debounceTime(350),
-    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
-  readonly pageChanges = new Subject<{ page: number; pageSize: number }>();
-  private readonly refreshChanges = toObservable(this.refreshTick);
-  readonly listState = toSignal(
-    combineLatest([this.filters$, this.companyChanges]).pipe(
-      switchMap(([query]) =>
-        combineLatest([
-          this.pageChanges.pipe(startWith({ page: 1, pageSize: 10 })),
-          this.refreshChanges,
-        ]).pipe(switchMap(([page]) => requestState(this.data.list({ ...query, ...page })))),
-      ),
-    ),
-  );
-  readonly loading = computed(() => this.listState()?.loading ?? true);
-  readonly error = computed(() => this.listState()?.error ?? '');
-  readonly meta = computed(
-    () => this.listState()?.value?.meta ?? { page: 1, pageSize: 10, total: 0, totalPages: 0 },
-  );
-  readonly financials = computed(() => this.listState()?.value?.financials ?? {});
-  readonly readCustomers = computed<Customer[]>(() => this.listState()?.value?.data ?? []);
 
-  a = inject(ActionsService);
+  appResource = AppRessource;
   kind: 'customers' | 'vendors' = 'customers';
-  query = signal('');
   status = signal('ACTIVE');
   title = this.kind.charAt(0).toUpperCase() + this.kind.slice(1);
   action = 'Add Customer';
   subtitle = 'The relationships that turn your miles into revenue.';
-  all = computed(() =>
-    this.readCustomers().map((c) => ({ ...c, ...this.financials()['customer:' + c.id] })),
-  );
-  rows = computed(() => this.all());
   statuses() {
     return [...ENTITY_STATUSES];
   }
-  columns: Column[] = [
-    { field: 'name', label: 'Customer', type: 'link', route: '/customers', idField: 'id' },
-    { field: 'type', label: 'Type', type: 'status' },
-    { field: 'mcNumber', label: 'MC #' },
-    { field: 'loads', label: 'Loads', type: 'number' },
-    { field: 'revenue', label: 'Revenue', type: 'money' },
-    { field: 'outstanding', label: 'Outstanding', type: 'money' },
-    { field: 'status', label: 'Status', type: 'status' },
-  ];
 }

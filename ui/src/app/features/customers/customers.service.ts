@@ -14,10 +14,10 @@ export class CustomersService {
     const { page, pageSize, ...filters } = query;
     return this.api.get<Record<string, number>>('customers/stats', filters);
   }
-  get(id: string): Observable<Customer & { financials: Record<string, ApiRecord> }> {
+  get(id: string): Observable<Customer> {
     return this.api
-      .get<{ data: Customer; financials: Record<string, ApiRecord> }>('customers/' + id)
-      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+      .get<{ data: Customer }>('customers/' + id)
+      .pipe(map((response) => response.data));
   }
   loads(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
     return this.api.get<Page<ApiRecord>>('loads', {

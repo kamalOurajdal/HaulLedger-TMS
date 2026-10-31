@@ -15,7 +15,7 @@ describe('expense list and detail sort requests', () => {
     get = vi.fn((path: string) =>
       of(
         path.endsWith('/load-1')
-          ? { data: { id: 'load-1', companyId: 'company-1' }, financials: {} }
+          ? { data: { id: 'load-1', companyId: 'company-1' } }
           : path.endsWith('/stats')
             ? {}
             : emptyPage,

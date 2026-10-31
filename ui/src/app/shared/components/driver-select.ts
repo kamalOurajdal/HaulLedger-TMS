@@ -51,9 +51,7 @@ export class DriverSelect {
   valueChange = output<string>();
   options() {
     return this.drivers().map((driver) => {
-      const trip = driver.trip_driver?.find((trip) =>
-        ['PLANNED', 'DISPATCHED', 'IN_PROGRESS'].includes(trip.status),
-      );
+      const trip = driver.currentTrip;
       const available = driver.status === 'ACTIVE' && !trip;
       return {
         ...driver,
@@ -67,9 +65,7 @@ export class DriverSelect {
   selectedHint() {
     const driver = this.drivers().find((driver) => driver.id === this.value());
     if (!driver) return '';
-    const trip = driver.trip_driver?.find((trip) =>
-      ['PLANNED', 'DISPATCHED', 'IN_PROGRESS'].includes(trip.status),
-    );
+    const trip = driver.currentTrip;
     return trip ? `Driver currently assigned to Trip ${trip.tripNumber}.` : '';
   }
   selectedPay() {

@@ -9,7 +9,7 @@ import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { isoDate } from '../../../shared/forms/input-values';
-import { recordLabel } from '../../../shared/utils/view-rows';
+import { recordLabel } from '../../../shared/utils/record-label';
 import { Driver } from '../../drivers/drivers.models';
 import { DriversService } from '../../drivers/drivers.service';
 import { Trailer } from '../../trailers/trailers.models';
@@ -58,9 +58,7 @@ export class TripForm {
   readonly trucksOptionRows = signal<Truck[]>([]);
   readonly readTrucks = computed<Truck[]>(() => this.trucksOptionRows());
   readGetActiveTripForDriver(id: string) {
-    return this.readDrivers()
-      .find((d) => d.id === id)
-      ?.trip_driver?.find((t) => ['PLANNED', 'DISPATCHED', 'IN_PROGRESS'].includes(t.status));
+    return this.readDrivers().find((d) => d.id === id)?.currentTrip;
   }
   readIsDriverAvailable(id: string) {
     return (

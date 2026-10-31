@@ -1,22 +1,17 @@
-import { MenuModule } from 'primeng/menu';
-import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
-import { LifecycleRecord } from '../../../domain/models/lifecycle';
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { MenuModule } from 'primeng/menu';
 import { SelectModule } from 'primeng/select';
-import { combineLatest, switchMap } from 'rxjs';
-import { AuthStore } from '../../../core/auth/auth-store';
-import { ActionsService } from '../../../core/services/actions.service';
+import { AppRessource } from '../../../core/config/domain-options';
 import { RelationshipStrip } from '../../../shared/components/relationship-strip';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
+import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
-import { requestState } from '../../../shared/utils/request-state';
-import { expenseRow, recordLabel } from '../../../shared/utils/view-rows';
+import { recordLabel } from '../../../shared/utils/record-label';
 import { DetailLoading } from '../../detail-loading';
 import { Expense } from '../expenses.models';
 import { ExpensesService } from '../expenses.service';
@@ -38,55 +33,31 @@ import { ExpensesService } from '../expenses.service';
   ],
   templateUrl: './expense-detail.html',
 })
-export class ExpenseDetail {
-  readonly lifecycleActions = inject(LifecycleActionsService);
-  lifecycleMenuItems(record: LifecycleRecord) {
-    return this.lifecycleActions.menuItems('expenses', record);
-  }
+export class ExpenseDetail extends ResourceDetailBase<Expense, ExpensesService> {
+  // Template compatibility
+  readonly a = this.actionService;
+  readonly id = this.recordId;
   readonly recordLabel = recordLabel;
-  number = Number;
-  data = inject(ExpensesService);
-  private readonly destroyRef = inject(DestroyRef);
-  readonly auth = inject(AuthStore);
-  readonly refreshTick = signal(0);
-  refresh() {
-    this.refreshTick.update((n) => n + 1);
-  }
-  private readonly savedSubscription = inject(ActionsService)
-    .saved.pipe(takeUntilDestroyed())
-    .subscribe(() => this.refresh());
-  private readonly companyChanges = toObservable(this.auth.company);
-  private readonly routeParams = toSignal(inject(ActivatedRoute).paramMap);
-  readonly recordId = computed(() => this.routeParams()?.get('id') ?? '');
-  readonly detailState = toSignal(
-    combineLatest([
-      toObservable(this.recordId),
-      toObservable(this.refreshTick),
-      this.companyChanges,
-    ]).pipe(switchMap(([id]) => requestState(this.data.get(id)))),
-  );
-  readonly readDetail = computed(() => this.detailState()?.value);
-  readonly financials = computed(() => this.readDetail()?.financials ?? {});
-  readonly loading = computed(() => this.detailState()?.loading ?? true);
-  readonly error = computed(() => this.detailState()?.error ?? '');
-  readonly readExpenses = computed<Expense[]>(() =>
-    this.readDetail() ? [this.readDetail()!] : [],
-  );
-  readonly readFuels = computed(() => this.readDetail()?.fuelTransaction_expense ?? []);
-  readonly readMaintenance = computed(() => this.readDetail()?.maintenanceRecord_expense ?? []);
-  readExpenseAdjustment(expense: { id: string }) {
-    return this.readExpenses()
-      .find((e) => e.id === expense.id)
-      ?.driverExpenseAdjustment_expense?.find((a) => a.type !== 'NONE');
+
+  // Detail
+  readonly expense = this.readDetail;
+
+  // Relationships
+  readonly readFuels = computed(() => this.expense()?.fuelTransaction_expense ?? []);
+
+  readonly readMaintenance = computed(() => this.expense()?.maintenanceRecord_expense ?? []);
+
+  readonly fuel = computed(() => this.readFuels()[0]);
+
+  readonly maintenance = computed(() => this.readMaintenance()[0]);
+
+  constructor() {
+    super(AppRessource.EXPENSES, inject(ExpensesService));
   }
 
-  a = inject(ActionsService);
-  id = this.recordId;
-  expense = computed(() =>
-    this.readExpenses()
-      .map(expenseRow)
-      .find((e) => e.id === this.id()),
-  );
-  fuel = computed(() => this.readFuels().find((f) => f.expenseId === this.id()));
-  maintenance = computed(() => this.readMaintenance().find((m) => m.expenseId === this.id()));
+  readExpenseAdjustment(expense: Expense) {
+    return expense.driverExpenseAdjustment_expense?.find(
+      (adjustment) => adjustment.type !== 'NONE',
+    );
+  }
 }

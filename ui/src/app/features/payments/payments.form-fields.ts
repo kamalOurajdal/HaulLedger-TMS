@@ -3,7 +3,7 @@ import { map } from 'rxjs';
 import { PAYMENT_METHODS } from '../../core/config/domain-options';
 import { FormSection, options } from '../../shared/forms/form-fields';
 import { field, select } from '../../shared/forms/form-schema';
-import { recordLabel } from '../../shared/utils/view-rows';
+import { recordLabel } from '../../shared/utils/record-label';
 import { InvoicesService } from '../invoices/invoices.service';
 export function paymentsFormSections(): FormSection[] {
   const invoiceIdService = inject(InvoicesService);

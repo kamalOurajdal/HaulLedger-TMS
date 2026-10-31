@@ -1,7 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
-import { ApiRecord } from '../../data-access/http/api-types';
 import {
   CreatePaymentInput,
   InvoicePaymentInput,
@@ -19,10 +18,8 @@ export class PaymentsService {
     const { page, pageSize, ...filters } = query;
     return this.api.get<Record<string, number>>('payments/stats', filters);
   }
-  get(id: string): Observable<Payment & { financials: Record<string, ApiRecord> }> {
-    return this.api
-      .get<{ data: Payment; financials: Record<string, ApiRecord> }>('payments/' + id)
-      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+  get(id: string): Observable<Payment> {
+    return this.api.get<{ data: Payment }>('payments/' + id).pipe(map((response) => response.data));
   }
 
   create(input: CreatePaymentInput) {

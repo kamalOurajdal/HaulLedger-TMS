@@ -3,7 +3,7 @@ import { map } from 'rxjs';
 import { DOCUMENT_TYPES } from '../../core/config/domain-options';
 import { FormSection, options } from '../../shared/forms/form-fields';
 import { field, select } from '../../shared/forms/form-schema';
-import { recordLabel } from '../../shared/utils/view-rows';
+import { recordLabel } from '../../shared/utils/record-label';
 import { LoadsService } from '../loads/loads.service';
 import { TripsService } from '../trips/trips.service';
 export function documentsFormSections(): FormSection[] {

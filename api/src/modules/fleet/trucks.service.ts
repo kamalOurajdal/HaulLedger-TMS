@@ -104,6 +104,7 @@ export class TrucksService {
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.truck, truckWhere(a, q), q, {
       ...truckReadOptions,
+      financialKey: 'truck',
       financials: (rows: RecordRow[]) => this.financials(a, rows, q),
     });
   }
@@ -113,6 +114,7 @@ export class TrucksService {
       { ...truckWhere(a, new ListQuery()), id },
       {
         ...truckReadOptions,
+        financialKey: 'truck',
         financials: (rows: RecordRow[]) => this.financials(a, rows),
       },
     );

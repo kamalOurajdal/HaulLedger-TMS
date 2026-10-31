@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import { FormSection } from '../../shared/forms/form-fields';
 import { field, select } from '../../shared/forms/form-schema';
-import { recordLabel } from '../../shared/utils/view-rows';
+import { recordLabel } from '../../shared/utils/record-label';
 import { DriversService } from '../drivers/drivers.service';
 import { TripsService } from '../trips/trips.service';
 export function perDiemsFormSections(): FormSection[] {

@@ -1,7 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
-import { ApiRecord } from '../../data-access/http/api-types';
 import { CreateFuelInput, FuelTransaction, UpdateFuelInput } from './fuel.models';
 
 @Injectable({ providedIn: 'root' })
@@ -14,10 +13,10 @@ export class FuelService {
     const { page, pageSize, ...filters } = query;
     return this.api.get<Record<string, number>>('fuel/stats', filters);
   }
-  get(id: string): Observable<FuelTransaction & { financials: Record<string, ApiRecord> }> {
+  get(id: string): Observable<FuelTransaction> {
     return this.api
-      .get<{ data: FuelTransaction; financials: Record<string, ApiRecord> }>('fuel/' + id)
-      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+      .get<{ data: FuelTransaction }>('fuel/' + id)
+      .pipe(map((response) => response.data));
   }
 
   create(input: CreateFuelInput) {

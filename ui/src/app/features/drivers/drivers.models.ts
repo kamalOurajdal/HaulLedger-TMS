@@ -16,6 +16,7 @@ export type ExpirationStatus = 'VALID' | 'EXPIRING_SOON' | 'EXPIRED' | 'MISSING'
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
 export interface Driver extends LifecycleRecord {
+  financials?: Record<string, any>;
   perDiemConfig?: DriverPerDiemConfig | null;
   id: string;
   companyId: string;
@@ -42,7 +43,7 @@ export interface Driver extends LifecycleRecord {
   userId?: string | null;
   createdAt: string;
   updatedAt: string;
-  trip_driver?: Trip[];
+  currentTrip?: Trip | null;
   expense_driver?: Expense[];
   driverExpenseAdjustment_driver?: DriverExpenseAdjustment[];
   fuelTransaction_driver?: FuelTransaction[];

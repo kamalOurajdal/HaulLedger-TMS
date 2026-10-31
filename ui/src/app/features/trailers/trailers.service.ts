@@ -14,10 +14,8 @@ export class TrailersService {
     const { page, pageSize, ...filters } = query;
     return this.api.get<Record<string, number>>('trailers/stats', filters);
   }
-  get(id: string): Observable<Trailer & { financials: Record<string, ApiRecord> }> {
-    return this.api
-      .get<{ data: Trailer; financials: Record<string, ApiRecord> }>('trailers/' + id)
-      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+  get(id: string): Observable<Trailer> {
+    return this.api.get<{ data: Trailer }>('trailers/' + id).pipe(map((response) => response.data));
   }
   trips(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
     return this.api.get<Page<ApiRecord>>('trips', {

@@ -1,13 +1,15 @@
 @if (serverSorted()) {
   <app-resource-filters
     class="block p-4"
-    [resource]="resource()"
+    [resource]="filterResource()"
+    [sortOptions]="sortOptions()"
     [sortOnly]="!resource()"
     [value]="resourceFilterValue()"
     (apply)="applyResourceFilters($event)"
     (reset)="sortChange.emit({})"
   />
 }
+
 <p-table
   [value]="listLoading() ? skeletonRows() : tableRows()"
   [paginator]="false"
@@ -22,13 +24,16 @@
   <ng-template #header>
     <tr>
       @for (c of columns(); track c.field) {
-        <th [class.numeric]="c.type === 'money' || c.type === 'number'">{{ c.label }}</th>
+        <th [class.numeric]="c.type === 'money' || c.type === 'number'">
+          {{ c.label }}
+        </th>
       }
-      @if (action() || hasLifecycle()) {
+      @if (actions() || hasLifecycle()) {
         <th>Actions</th>
       }
     </tr>
   </ng-template>
+
   <ng-template #body let-row>
     <tr>
       @if (listLoading()) {
@@ -40,51 +45,53 @@
         }
       } @else {
         @for (c of columns(); track c.field) {
+          @let cellValue = row | columnValue: c;
+
           <td [class.numeric]="c.type === 'money' || c.type === 'number'">
             @switch (c.type) {
               @case ('money') {
-                <span [class.negative]="row[c.field] < 0">{{ row[c.field] | currency }}</span>
+                <span [class.negative]="cellValue < 0">
+                  {{ cellValue | currency }}
+                </span>
               }
+
               @case ('date') {
-                {{ row[c.field] | date: 'MMM d, y' }}
+                {{ cellValue | date: 'MMM d, y' }}
               }
+
               @case ('status') {
-                <app-status [value]="row[c.field]" />
+                <app-status [value]="cellValue" />
               }
+
               @case ('link') {
-                @if (row[c.idField || c.field] && row[c.idField || c.field] !== '—') {
+                @let linkId = row | columnValue: c.idField || c.field;
+
+                @if (linkId && linkId !== '—') {
                   <a
                     class="text-sm font-[550] [&:hover]:text-(--accent) [&:hover]:[text-decoration:underline]"
-                    [routerLink]="(c.route || '') + '/' + (row[c.idField || c.field] || '')"
-                    >
-                    {{row[c.field] || '—'}}
+                    [routerLink]="(c.route || '') + '/' + linkId"
+                  >
+                    {{ cellValue ?? '—' }}
                   </a>
                 } @else {
                   —
                 }
               }
-              @case ('load') {
-                <a
-                  class="text-sm font-[550] whitespace-nowrap [&:hover]:text-(--accent) [&:hover]:[text-decoration:underline]"
-                  [routerLink]="'/loads/' + row[c.field]"
-                  >{{ row[c.field] }}</a
-                >
-              }
-              @case ('truck') {
-                <a [routerLink]="'/trucks/' + row[c.field]">{{ row[c.field] }}</a>
-              }
+              
               @case ('number') {
-                {{ row[c.field] | number }}
+                {{ cellValue | number }}
               }
+
               @default {
-                {{ row[c.field] }}
+                {{ cellValue ?? '—' }}
               }
             }
           </td>
         }
-        @if (action() || hasLifecycle()) {
+
+        @if (actions() || hasLifecycle()) {
           <td>
-            @let items = menuItems(row);
+            @let items = actions();
             @if (items.length) {
               <p-menu #menu [model]="items" [popup]="true" appendTo="body" />
               <button
@@ -104,6 +111,7 @@
       }
     </tr>
   </ng-template>
+
   <ng-template #emptymessage>
     <tr>
       <td [attr.colspan]="columns().length + (action() || hasLifecycle() ? 1 : 0)">
@@ -115,6 +123,7 @@
     </tr>
   </ng-template>
 </p-table>
+
 @if (listLoading()) {
   <span class="sr-only" role="status">Loading records…</span>
 }

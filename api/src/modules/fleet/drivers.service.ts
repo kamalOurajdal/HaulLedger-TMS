@@ -195,6 +195,7 @@ export class DriversService {
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.driver, driverWhere(a, q), q, {
       ...driverReadOptions,
+      financialKey: 'driver',
       financials: (rows: RecordRow[]) => this.financials(a, rows, q),
       warningDays: async () =>
         (
@@ -211,6 +212,7 @@ export class DriversService {
       { ...driverWhere(a, new ListQuery()), id },
       {
         ...driverReadOptions,
+        financialKey: 'driver',
         financials: (rows: RecordRow[]) => this.financials(a, rows),
         warningDays: async () =>
           (

@@ -11,7 +11,7 @@ import { FormField, FormFields, FormSection, options } from '../../../shared/for
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { compact, decimalString, isoDate } from '../../../shared/forms/input-values';
-import { recordLabel } from '../../../shared/utils/view-rows';
+import { recordLabel } from '../../../shared/utils/record-label';
 import { Driver } from '../../drivers/drivers.models';
 import { DriversService } from '../../drivers/drivers.service';
 import { ExpenseCategory } from '../../expense-categories/expense-categories.models';

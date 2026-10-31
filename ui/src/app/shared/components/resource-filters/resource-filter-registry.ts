@@ -110,8 +110,8 @@ export const RESOURCE_FILTERS = {
       { key: 'trip', label: 'Trip', type: 'entity-select', lookup: 'trips', operators: ['equals'] },
       { key: 'truck', label: 'Truck', type: 'entity-select', lookup: 'trucks', operators: ['equals'] },
       { key: 'amount', label: 'Amount', type: 'number', operators: ['between', 'equals', 'gt', 'lt'] },
-      { key: 'paidBy', label: 'Paid By', type: 'multi-select', options: enumFilterOptions('expenses', 'paidBy')?.map((o) => ({ ...o })), operators: ['in'] },
-      { key: 'status', label: 'Status', type: 'multi-select', options: enumFilterOptions('expenses', 'status')?.map((o) => ({ ...o })), operators: ['in'] },
+      { key: 'paidBy', label: 'Paid By', type: 'multi-select', options: enumFilterOptions(AppRessource.EXPENSES, 'paidBy'), operators: ['in'] },
+      { key: 'status', label: 'Status', type: 'multi-select', options: enumFilterOptions(AppRessource.EXPENSES, 'status'), operators: ['in'] },
     ],
     sorts: [
       { value: 'createdAt', label: 'Created At' },

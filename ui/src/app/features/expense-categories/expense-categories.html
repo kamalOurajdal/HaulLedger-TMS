@@ -97,9 +97,9 @@
 >
   @if (draft; as d) {
     <app-expense-category-form
-      [readExpenseCategories]="readExpenseCategories()"
+      [readExpenseCategories]="rows()"
       [draft]="d"
-      (saved)="visible = false; a.notify('Expense category saved.')"
+      (saved)="visible = false; actionsService.notify('Expense category saved.')"
       (cancelled)="visible = false"
     />
   }

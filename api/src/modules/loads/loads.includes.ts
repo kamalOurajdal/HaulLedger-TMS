@@ -6,6 +6,7 @@ export const loadInclude = {
   customer: true,
   loadStop_load: { orderBy: { sequence: 'asc' } },
   tripLoad_load: {
+    orderBy: [{ dispatchedAt: 'desc' }, { id: 'desc' }],
     where: { status: { not: TripLoadStatus.REMOVED } },
     include: { trip: { include: tripAssets } },
   },

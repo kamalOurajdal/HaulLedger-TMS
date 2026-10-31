@@ -319,13 +319,10 @@
           >
             <h2>Assignment history</h2>
             @for (link of readTripLoadLinks(); track link.id) {
-              @if (link.tripId === trip.id) {
-                <p>
-                  {{ link.dispatchedAt | date: 'medium' }} ·
-                  {{ loadFor(link.loadId)?.loadNumber }} ·
-                  {{ link.status }}
-                </p>
-              }
+              <p>
+                {{ link.dispatchedAt | date: 'medium' }} · {{ link.load?.loadNumber }} ·
+                {{ link.status }}
+              </p>
             }
           </section>
         }

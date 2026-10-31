@@ -31,7 +31,9 @@ describe('CustomersService HTTP ownership', () => {
     for (const [key, value] of Object.entries(query))
       expect(request.request.params.get(key)).toBe(String(value));
     const page = {
-      data: [{ id: 'record-1', amount: '123.450', notes: null }],
+      data: [
+        { id: 'record-1', amount: '123.450', notes: null, financials: { revenue: '1200.50' } },
+      ],
       meta: { page: 2, pageSize: 25, total: 26, totalPages: 2 },
     };
     request.flush(page);
@@ -53,13 +55,12 @@ describe('CustomersService HTTP ownership', () => {
       request.url.endsWith('/customers/record-1'),
     );
     request.flush({
-      data: { id: 'record-1', notes: null },
-      financials: { 'customers:record-1': { revenue: '1200.50' } },
+      data: { id: 'record-1', notes: null, financials: { revenue: '1200.50' } },
     });
     expect(next).toHaveBeenCalledWith({
       id: 'record-1',
       notes: null,
-      financials: { 'customers:record-1': { revenue: '1200.50' } },
+      financials: { revenue: '1200.50' },
     });
   });
 });

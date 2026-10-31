@@ -1,36 +1,23 @@
 import { MenuModule } from 'primeng/menu';
-import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
-import { LifecycleRecord } from '../../../domain/models/lifecycle';
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TabsModule } from 'primeng/tabs';
-import {
-  combineLatest,
-  filter,
-  firstValueFrom,
-  startWith,
-  Subject,
-  switchMap,
-  take,
-  tap,
-} from 'rxjs';
-import { AuthStore } from '../../../core/auth/auth-store';
-import { ActionsService } from '../../../core/services/actions.service';
+import { firstValueFrom, tap } from 'rxjs';
 import { Column, DataTable } from '../../../shared/components/data-table';
 import { documentColumns, invoiceColumns } from '../../../shared/components/domain-columns';
-import { TableSort } from '../../../shared/components/table-sorting';
 import { SHARED } from '../../../shared/components/ui';
-import { requestState } from '../../../shared/utils/request-state';
-import { invoiceRow, loadView } from '../../../shared/utils/view-rows';
+import { loadView } from '../load-presentation';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Invoice } from '../../invoices/invoices.models';
 import { Load, LoadStatus } from '../loads.models';
 import { LoadsService } from '../loads.service';
 import { LoadRoute } from './route/route';
 import { AppRessource } from '../../../core/config/domain-options';
+import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
+import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
 
 @Component({
   selector: 'app-load-detail',
@@ -46,150 +33,70 @@ import { AppRessource } from '../../../core/config/domain-options';
   ],
   templateUrl: './load-detail.html',
 })
-export class LoadDetail {
-  readonly lifecycleActions = inject(LifecycleActionsService);
-  lifecycleMenuItems(record: LifecycleRecord) {
-    return this.lifecycleActions.menuItems('loads', record);
-  }
-  protected readonly actionService = inject(ActionsService);
-  loadService = inject(LoadsService);
-  private readonly destroyRef = inject(DestroyRef);
-  readonly authStore = inject(AuthStore);
-  readonly activatedRoute = inject(ActivatedRoute);
+export class LoadDetail extends ResourceDetailBase<Load, LoadsService> {
+  private destroyRef = inject(DestroyRef);
+  // Configuration
+  readonly appResource = AppRessource;
+  readonly loadService = this.data;
+  readonly authStore = this.auth;
 
-  appResource = AppRessource;
+  readonly invoiceColumns = invoiceColumns;
+  readonly documentColumns = documentColumns;
+  readonly stopColumns: Column[] = [];
 
-  invoiceColumns = invoiceColumns;
-  documentColumns = documentColumns;
-  stopColumns: Column[] = [];
-  number = Number;
-  readonly refreshTick = signal(0);
+  // Detail
+  readonly load = this.readDetail;
 
-  private readonly companyChanges = toObservable(this.authStore.company);
-  private readonly routeParams = toSignal(this.activatedRoute.paramMap);
-  readonly recordId = computed(() => this.routeParams()?.get('id') ?? '');
-
-  readonly readDetail = computed(() => this.detailState()?.value);
-  readonly financials = computed(() => this.readDetail()?.financials ?? {});
-  readonly loading = computed(() => this.detailState()?.loading ?? true);
-  readonly error = computed(() => this.detailState()?.error ?? '');
-
-  readonly selectedTab = signal('Overview');
-  private readonly selectedTab$ = toObservable(this.selectedTab);
-  readonly documentsPageChanges = new Subject<number>();
-
-  readonly invoicesPageChanges = new Subject<number>();
-
-  readonly readDocuments = computed<DocumentRecord[]>(
-    () => (this.documentsState()?.value?.data ?? []) as DocumentRecord[],
-  );
-  readonly readInvoices = computed<Invoice[]>(
-    () => (this.invoicesState()?.value?.data ?? []) as Invoice[],
-  );
-
-  load = this.readDetail;
-  view = computed(() => (this.load() ? this.readLoadView(this.load()!) : undefined));
-  // Retain only this record's geometry while refreshing, underneath inert skeletons.
-  readonly displayLoad = linkedSignal<
-    {
-      record: ReturnType<LoadDetail['readDetail']>;
-      loading: boolean;
-      id: string;
-      companyId: string | undefined;
-    },
-    ReturnType<LoadDetail['readDetail']>
-  >({
-    source: () => ({
-      record: this.load(),
-      loading: this.loading(),
-      id: this.recordId(),
-      companyId: this.authStore.company()?.id,
-    }),
-    computation: (source, previous) => {
-      if (source.record?.id === source.id && source.record?.companyId === source.companyId) {
-        return source.record;
-      }
-      return source.loading &&
-        source.id === previous?.source.id &&
-        source.companyId === previous.source.companyId
-        ? previous.value
-        : undefined;
-    },
-  });
-  readonly displayView = computed(() => {
-    const load = this.displayLoad();
+  readonly view = computed(() => {
+    const load = this.load();
     return load ? loadView(load) : undefined;
   });
-  invoices = computed(() => this.readInvoices().map(invoiceRow));
-  documents = computed(() =>
-    this.readDocuments().filter((document) => document.loadId === this.load()?.id),
+
+  // Tabs
+  readonly selectedTab = signal('Overview');
+
+  // Documents tab
+  private readonly documentsTab = createDetailTabState({
+    tab: 'Documents',
+    recordId: this.recordId,
+    refreshTick: this.refreshTick,
+    company: this.auth.company,
+    selectedTab: this.selectedTab,
+    fetch: (id, page, sort) => this.data.documents(id, page, { ...sort }),
+  });
+
+  readonly documentsState = this.documentsTab.state;
+  readonly documentsSort = this.documentsTab.sort;
+  readonly documentsPageChanges = this.documentsTab.pageChanges;
+
+  readonly readDocuments = computed<DocumentRecord[]>(
+    () => this.documentsState()?.value?.data ?? [],
   );
 
-  ngOnInit(): void {
-    this.actionService.saved
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.refresh());
+  // Invoices tab
+  private readonly invoicesTab = createDetailTabState({
+    tab: 'Invoices',
+    recordId: this.recordId,
+    refreshTick: this.refreshTick,
+    company: this.auth.company,
+    selectedTab: this.selectedTab,
+    fetch: (id, page, sort) => this.data.invoices(id, page, { ...sort }),
+  });
+
+  readonly invoicesState = this.invoicesTab.state;
+  readonly invoicesSort = this.invoicesTab.sort;
+  readonly invoicesPageChanges = this.invoicesTab.pageChanges;
+
+  readonly readInvoices = computed<Invoice[]>(() => this.invoicesState()?.value?.data ?? []);
+
+  // Derived data
+  readonly invoices = this.readInvoices;
+
+  readonly documents = this.readDocuments;
+
+  constructor() {
+    super(AppRessource.LOADS, inject(LoadsService));
   }
-
-  refresh() {
-    this.refreshTick.update((n) => n + 1);
-  }
-
-  readonly detailState = toSignal(
-    combineLatest([
-      toObservable(this.recordId),
-      toObservable(this.refreshTick),
-      this.companyChanges,
-    ]).pipe(switchMap(([id]) => requestState(this.loadService.get(id)))),
-  );
-
-  readonly documentsSort = signal<TableSort>({});
-  readonly documentsState = toSignal(
-    combineLatest([
-      toObservable(this.recordId),
-      toObservable(this.refreshTick),
-      this.companyChanges,
-      toObservable(this.documentsSort),
-    ]).pipe(
-      switchMap(([id, , , sort]) =>
-        this.selectedTab$.pipe(
-          filter((tab) => ['Documents'].includes(tab)),
-          take(1),
-          switchMap(() =>
-            this.documentsPageChanges.pipe(
-              startWith(1),
-              switchMap((page) => requestState(this.loadService.documents(id, page, { ...sort }))),
-            ),
-          ),
-          startWith(undefined),
-        ),
-      ),
-    ),
-  );
-
-  readonly invoicesSort = signal<TableSort>({});
-  readonly invoicesState = toSignal(
-    combineLatest([
-      toObservable(this.recordId),
-      toObservable(this.refreshTick),
-      this.companyChanges,
-      toObservable(this.invoicesSort),
-    ]).pipe(
-      switchMap(([id, , , sort]) =>
-        this.selectedTab$.pipe(
-          filter((tab) => ['Invoices'].includes(tab)),
-          take(1),
-          switchMap(() =>
-            this.invoicesPageChanges.pipe(
-              startWith(1),
-              switchMap((page) => requestState(this.loadService.invoices(id, page, { ...sort }))),
-            ),
-          ),
-          startWith(undefined),
-        ),
-      ),
-    ),
-  );
   readLoadView(load: Load) {
     return loadView(load);
   }

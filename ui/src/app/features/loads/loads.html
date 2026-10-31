@@ -100,14 +100,12 @@
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"
   />
-  <!-- <app-load-table
-    [loading]="loading()"
-    [serverPaged]="true"
-    [meta]="meta()"
-    (pageChange)="pageChanges.next($event)"
-    [loads]="filtered()"
-  /> -->
 
-  <app-data-table [resource]="resource" [loading]="loading()" [rows]="rows()" [columns]="loadColumns" />
+  <app-data-table
+    [resource]="resource"
+    [loading]="loading()"
+    [rows]="rows()"
+    [columns]="columns"
+  />
 
 </section>

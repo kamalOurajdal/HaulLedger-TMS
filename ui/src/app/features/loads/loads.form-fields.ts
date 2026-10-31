@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import { FormSection } from '../../shared/forms/form-fields';
 import { select } from '../../shared/forms/form-schema';
-import { recordLabel } from '../../shared/utils/view-rows';
+import { recordLabel } from '../../shared/utils/record-label';
 import { LoadsService } from '../loads/loads.service';
 export function loadsFormSections(): FormSection[] {
   const loadIdService = inject(LoadsService);

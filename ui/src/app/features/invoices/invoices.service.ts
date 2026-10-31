@@ -14,10 +14,8 @@ export class InvoicesService {
     const { page, pageSize, ...filters } = query;
     return this.api.get<Record<string, number>>('invoices/stats', filters);
   }
-  get(id: string): Observable<Invoice & { financials: Record<string, ApiRecord> }> {
-    return this.api
-      .get<{ data: Invoice; financials: Record<string, ApiRecord> }>('invoices/' + id)
-      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+  get(id: string): Observable<Invoice> {
+    return this.api.get<{ data: Invoice }>('invoices/' + id).pipe(map((response) => response.data));
   }
   payments(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
     return this.api.get<Page<ApiRecord>>('payments', {

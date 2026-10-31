@@ -46,7 +46,7 @@ describe('InvoicesService HTTP ownership', () => {
     expect(request.request.params.keys()).toEqual(['search']);
     request.flush({ total: 42 });
   });
-  it('fetches only its parent record and financials, without loading related tabs', () => {
+  it('fetches only its parent record, without loading related tabs', () => {
     const next = vi.fn();
     TestBed.inject(InvoicesService).get('record-1').subscribe(next);
     const request = TestBed.inject(HttpTestingController).expectOne((request) =>
@@ -54,12 +54,10 @@ describe('InvoicesService HTTP ownership', () => {
     );
     request.flush({
       data: { id: 'record-1', notes: null },
-      financials: { 'invoices:record-1': { revenue: '1200.50' } },
     });
     expect(next).toHaveBeenCalledWith({
       id: 'record-1',
       notes: null,
-      financials: { 'invoices:record-1': { revenue: '1200.50' } },
     });
   });
   it('requests sorted invoice payments from the backend', () => {

@@ -7,14 +7,13 @@ import { firstValueFrom, map, skip, takeUntil, tap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { EQUIPMENT_TYPES, LOAD_STOP_TYPES } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
-import { ApiRecord } from '../../../data-access/http/api-types';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { FormField, FormFields, FormSection, options } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { compact, decimalString, iso } from '../../../shared/forms/input-values';
 import { requestState } from '../../../shared/utils/request-state';
-import { recordLabel } from '../../../shared/utils/view-rows';
+import { recordLabel } from '../../../shared/utils/record-label';
 import { Customer } from '../../customers/customers.models';
 import { CustomersService } from '../../customers/customers.service';
 import { EquipmentType } from '../../trailers/trailers.models';
@@ -57,9 +56,6 @@ export class LoadForm {
     this.auth.company();
     this.customersOptionRows.set([]);
   });
-  readonly financials = computed<Record<string, ApiRecord>>(
-    () => this.editRecord?.()?.value?.financials ?? {},
-  );
   private readonly customersService = inject(CustomersService);
   readonly customersOptionRows = signal<Customer[]>([]);
   readonly readCustomers = computed<Customer[]>(() => this.customersOptionRows());

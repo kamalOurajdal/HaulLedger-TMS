@@ -6,7 +6,7 @@
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
     pButton
-    (click)="a.open('Add Expense')"
+    (click)="actionsService.open('Add Expense')"
   >
     <i class="pi pi-plus"></i>Add Expense
   </button></app-page-header
@@ -44,8 +44,8 @@
       pInputText
       aria-label="Search expenses"
       placeholder="Search expenses…"
-      [ngModel]="query()"
-      (ngModelChange)="query.set($event)"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
     />
   </div>
   <app-resource-filters
@@ -58,7 +58,7 @@
   <app-data-table
     resource="expenses"
     [loading]="loading()"
-    [rows]="filtered()"
+    [rows]="rows()"
     [columns]="columns"
   />
 </section>

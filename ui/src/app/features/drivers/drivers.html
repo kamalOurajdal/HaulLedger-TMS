@@ -5,7 +5,7 @@
   eyebrow="YOUR TEAM ON THE ROAD"
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
-  <button pButton type="button" aria-label="Add driver" (click)="a.open('Add Driver')">
+  <button pButton type="button" aria-label="Add driver" (click)="actionsService.open('Add Driver')">
     <i class="pi pi-user-plus" aria-hidden="true"></i>
     Add driver
   </button>
@@ -48,23 +48,8 @@
     />
   </div>
 }
-<div
-  class="table-toolbar standalone-toolbar flex items-center gap-2.5 pt-0 pr-0 pb-5 pl-0 flex-wrap max-[480.01px]:p-3.75 max-[480.01px]:gap-2.5 max-[480.01px]:[&_>_.search-input]:max-w-none max-[480.01px]:[&_>_.search-input]:basis-full max-[480.01px]:[&_>_.p-select]:flex-1 max-[480.01px]:[&_>_.p-select]:min-w-30"
->
-  <div
-    class="search-input flex items-center relative flex-1 min-w-0 max-w-85 [&_>_.pi]:absolute [&_>_.pi]:left-3 [&_>_.pi]:text-(--muted) [&_>_.pi]:text-sm [&_>_.pi]:z-1 [&_>_.p-inputtext]:pl-10! [&_>_.p-inputtext]:bg-(--surface)! [&_>_.p-inputtext]:w-full in-[.p-dialog]:max-w-none"
-  >
-    <i aria-hidden="true" class="pi pi-search"></i>
-    <input
-      pInputText
-      aria-label="Search drivers"
-      placeholder="Search your team..."
-      [ngModel]="query()"
-      (ngModelChange)="query.set($event)"
-    />
-  </div>
-</div>
-<div class="driver-mobile hidden max-[700.01px]:grid max-[700.01px]:gap-3.5">
+
+<!-- <div class="driver-mobile hidden max-[700.01px]:grid max-[700.01px]:gap-3.5">
   @for (d of filtered(); track d.id) {
     <article
       class="driver-card bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.75 [&_.truck-metrics]:grid-cols-4 [&_.truck-metrics]:mt-5.75 [&_.truck-metrics_strong]:text-base max-[1350.01px]:[&_.truck-metrics]:grid-cols-2 max-[480.01px]:p-5"
@@ -89,7 +74,7 @@
             severity="secondary"
             variant="text"
             [attr.aria-label]="'Edit ' + (d.firstName + ' ' + d.lastName)"
-            (click)="a.open('Edit Driver', d.id)"
+            (click)="actionsService.open('Edit Driver', d.id)"
           >
             <i class="pi pi-pencil" aria-hidden="true"></i>
           </button>
@@ -105,7 +90,7 @@
           </div>
           <div>
             <small>Current trip</small>
-            <strong>{{ d.currentTrip }}</strong>
+            <strong>{{ d.currentTripNumber }}</strong>
           </div>
           <div>
             <small>Default pay</small>
@@ -119,10 +104,20 @@
       </a>
     </article>
   }
-</div>
+</div> -->
 <section
   class="driver-desktop bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden max-[700.01px]:hidden"
 >
+  <div class="p-5">
+    <input
+      pInputText
+      aria-label="Search drivers"
+      placeholder="Search drivers..."
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
+      class="w-full"
+    />
+  </div>
   <app-resource-filters
     class="block px-5 pb-4"
     [resource]="resource"
@@ -133,10 +128,10 @@
   <app-data-table
     resource="drivers"
     [loading]="loading()"
-    [rows]="filtered()"
+    [rows]="rows()"
     [columns]="columns"
     action="Edit"
-    (activate)="a.open('Edit Driver', $event.id)"
+    (activate)="actionsService.open('Edit Driver', $event.id)"
   />
 </section>
 

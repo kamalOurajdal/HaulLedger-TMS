@@ -1,0 +1,117 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ListQuery } from './list-query.dto.js';
+import { readDetail, readPage, type ReadDelegate } from './read-model.js';
+import { field, metric, text } from './table-sorting.js';
+
+const rows = [
+  { id: 'a', name: 'Alpha' },
+  { id: 'b', name: 'Bravo' },
+];
+const summaries = {
+  'trip:a': { revenue: '100.50', margin: '20.25', totalMiles: null },
+  'trip:b': { revenue: '200.50', margin: '40.25', totalMiles: '100' },
+};
+const delegate = () =>
+  ({
+    findMany: vi.fn().mockResolvedValue(rows),
+    findFirst: vi.fn().mockResolvedValue(rows[0]),
+    count: vi.fn().mockResolvedValue(rows.length),
+    aggregate: vi.fn(),
+  }) satisfies ReadDelegate;
+const options = () => ({
+  sorts: {
+    name: field('name'),
+    label: text((row) => row.name),
+    margin: metric('trip', 'margin'),
+  },
+  financialKey: 'trip',
+  financials: vi.fn().mockResolvedValue(summaries),
+});
+const query = (extra = {}) =>
+  Object.assign(
+    new ListQuery(),
+    { page: 1, pageSize: 10, sortBy: 'name', sortOrder: 'asc' },
+    extra,
+  );
+
+describe('resource financial summaries', () => {
+  it('embeds only the matching summary in every database-paged item', async () => {
+    const result = await readPage(delegate(), {}, query(), options());
+    expect(result.data).toEqual(
+      rows.map((row) => ({
+        ...row,
+        financials: summaries[`trip:${row.id}` as keyof typeof summaries],
+      })),
+    );
+    expect(result).not.toHaveProperty('financials');
+    expect(result.meta).toMatchObject({ total: 2, page: 1 });
+    expect(rows[0]).not.toHaveProperty('financials');
+  });
+
+  it('retains the selected summary after financial sorting and pagination', async () => {
+    const config = options();
+    const result = await readPage(
+      delegate(),
+      {},
+      query({ sortBy: 'margin', sortOrder: 'desc', pageSize: 1 }),
+      config,
+    );
+    expect(result.data).toEqual([
+      { ...rows[1], financials: summaries['trip:b'] },
+    ]);
+    expect(config.financials).toHaveBeenCalledTimes(1);
+    expect(result.meta).toMatchObject({ total: 2, totalPages: 2 });
+    expect(result).not.toHaveProperty('financials');
+  });
+
+  it('embeds summaries after non-financial computed sorting', async () => {
+    const result = await readPage(
+      delegate(),
+      {},
+      query({ sortBy: 'label', page: 2, pageSize: 1 }),
+      options(),
+    );
+    expect(result.data).toEqual([
+      { ...rows[1], financials: summaries['trip:b'] },
+    ]);
+  });
+
+  it('uses the same financial object for detail responses', async () => {
+    expect(await readDetail(delegate(), {}, options())).toEqual({
+      data: { ...rows[0], financials: summaries['trip:a'] },
+    });
+  });
+
+  it('keeps driver statistics and current period with the matching driver', async () => {
+    const result = await readDetail(
+      delegate(),
+      {},
+      {
+        ...options(),
+        financialKey: 'driver',
+        financials: async () => ({
+          'driver:a': { revenue: '100' },
+          'driver-stats:a': { loads: 3 },
+          'driver-period:a': { estimatedNet: '80' },
+          'driver-stats:b': { loads: 9 },
+        }),
+      },
+    );
+    expect(result.data.financials).toEqual({
+      revenue: '100',
+      stats: { loads: 3 },
+      period: { estimatedNet: '80' },
+    });
+  });
+
+  it('handles empty pages, missing summaries, and resources without financials', async () => {
+    const db = delegate();
+    db.findMany.mockResolvedValueOnce([]);
+    expect((await readPage(db, {}, query(), options())).data).toEqual([]);
+    expect(
+      (await readDetail(db, {}, { ...options(), financials: async () => ({}) }))
+        .data.financials,
+    ).toEqual({});
+    expect(await readDetail(db, {}, { sorts: {} })).toEqual({ data: rows[0] });
+  });
+});

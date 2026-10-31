@@ -46,6 +46,7 @@ export interface TripLoad {
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
 export interface Trip extends LifecycleRecord {
+  financials?: Record<string, any>;
   actualMiles?: string | null;
   id: string;
   companyId: string;

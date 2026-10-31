@@ -14,10 +14,8 @@ export class VendorsService {
     const { page, pageSize, ...filters } = query;
     return this.api.get<Record<string, number>>('vendors/stats', filters);
   }
-  get(id: string): Observable<Vendor & { financials: Record<string, ApiRecord> }> {
-    return this.api
-      .get<{ data: Vendor; financials: Record<string, ApiRecord> }>('vendors/' + id)
-      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+  get(id: string): Observable<Vendor> {
+    return this.api.get<{ data: Vendor }>('vendors/' + id).pipe(map((response) => response.data));
   }
   expenses(id: string, page = 1, query: Record<string, unknown> = {}): Observable<Page<ApiRecord>> {
     return this.api.get<Page<ApiRecord>>('expenses', {

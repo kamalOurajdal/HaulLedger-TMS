@@ -1,7 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
-import { ApiRecord } from '../../data-access/http/api-types';
 import { CreateExpenseInput, Expense, UpdateExpenseInput } from './expenses.models';
 
 @Injectable({ providedIn: 'root' })
@@ -14,10 +13,8 @@ export class ExpensesService {
     const { page, pageSize, ...filters } = query;
     return this.api.get<Record<string, number>>('expenses/stats', filters);
   }
-  get(id: string): Observable<Expense & { financials: Record<string, ApiRecord> }> {
-    return this.api
-      .get<{ data: Expense; financials: Record<string, ApiRecord> }>('expenses/' + id)
-      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+  get(id: string): Observable<Expense> {
+    return this.api.get<{ data: Expense }>('expenses/' + id).pipe(map((response) => response.data));
   }
 
   create(input: CreateExpenseInput) {

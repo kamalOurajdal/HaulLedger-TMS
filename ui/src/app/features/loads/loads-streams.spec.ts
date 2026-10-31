@@ -123,17 +123,16 @@ describe('Loads component subscriptions', () => {
     const screen = TestBed.runInInjectionContext(() => new Loads());
     TestBed.tick();
     await vi.advanceTimersByTimeAsync(350);
-    expect(screen.readLoads()).toHaveLength(1);
+    expect(screen.rows()).toHaveLength(1);
     get.mockReturnValue(new Observable(() => {}));
     company.set({ id: 'company-2' });
     TestBed.tick();
-    expect(screen.readLoads()).toEqual([]);
+    expect(screen.rows()).toEqual([]);
     expect(screen.loading()).toBe(true);
   });
   it('refreshes only its own service with the current page and filters after a dialog save', async () => {
     const screen = TestBed.runInInjectionContext(() => new Loads());
     screen.search.set('Acme');
-    screen.ngOnInit();
     TestBed.tick();
     await vi.advanceTimersByTimeAsync(350);
     screen.pageChanges.next({ page: 4, pageSize: 25 });

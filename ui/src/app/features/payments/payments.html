@@ -6,7 +6,7 @@
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
     pButton
-    (click)="a.open('Record Payment')"
+    (click)="actionsService.open('Record Payment')"
   >
     Record Payment
   </button></app-page-header
@@ -34,8 +34,8 @@
       pInputText
       aria-label="Search payments"
       placeholder="Search invoices, customers, references…"
-      [ngModel]="query()"
-      (ngModelChange)="query.set($event)"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
     /><a routerLink="/invoices">View invoices and balances <i class="pi pi-arrow-right"></i></a>
   </div>
   <app-resource-filters
@@ -45,7 +45,7 @@
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"
   />
-  <app-data-table resource="payments" [loading]="loading()" [rows]="rows()" [columns]="columns" />
+  <app-data-table resource="payments" [loading]="loading()" [rows]="displayRows()" [columns]="columns" />
 </section>
 
 <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

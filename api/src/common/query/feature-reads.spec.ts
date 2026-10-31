@@ -30,17 +30,42 @@ describe('feature lazy detail reads', () => {
       const record = featureRecord(name, { id: 'record-1' });
       const findFirst = vi.fn().mockResolvedValue(record);
       const reads = featureService(name, { [model]: { findFirst } });
-      const summary = { 'record:record-1': { revenue: '500' } };
+      const summary = {
+        [model + ':record-1']: { revenue: '500' },
+        'driver-stats:record-1': { loads: 3 },
+        'driver-period:record-1': { estimatedNet: '100' },
+      };
       if (name !== 'loads')
         vi.spyOn(reads as any, 'financials').mockResolvedValue(summary);
       const page = vi.spyOn(reads, 'list');
       expect(await reads.detail(actor, 'record-1')).toEqual({
         data: {
-          ...record,
+          ...Object.fromEntries(
+            Object.entries(record).filter(
+              ([key]) =>
+                (name !== 'loads' || key !== 'tripLoad_load') &&
+                (name !== 'drivers' || key !== 'trip_driver') &&
+                (name !== 'trucks' || key !== 'trip_truck') &&
+                (name !== 'trailers' || key !== 'trip_trailer'),
+            ),
+          ),
+          ...(name === 'loads' ? { assignment: null } : {}),
+          ...(['drivers', 'trucks', 'trailers'].includes(name)
+            ? { currentTrip: null }
+            : {}),
           ...(name === 'loads' ? {} : { lifecycle: expect.any(Object) }),
           ...(name === 'trips' ? { actualMiles: null } : {}),
+          ...(name === 'loads'
+            ? {}
+            : {
+                financials: {
+                  revenue: '500',
+                  ...(name === 'drivers'
+                    ? { stats: { loads: 3 }, period: { estimatedNet: '100' } }
+                    : {}),
+                },
+              }),
         },
-        financials: name === 'loads' ? {} : summary,
       });
       expect(page).not.toHaveBeenCalled();
       expect(findFirst.mock.calls[0][0].where).toMatchObject({

@@ -57,6 +57,7 @@ export class TripsService {
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.trip, tripWhere(a, q), q, {
       ...tripReadOptions,
+      financialKey: 'trip',
       financials: (rows: RecordRow[]) => this.financials(a, rows),
     });
   }
@@ -780,6 +781,7 @@ export class TripsService {
       { ...tripWhere(a, new ListQuery()), id },
       {
         ...tripReadOptions,
+        financialKey: 'trip',
         financials: (rows: RecordRow[]) => this.financials(a, rows),
       },
     );

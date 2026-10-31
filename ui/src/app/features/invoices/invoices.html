@@ -10,7 +10,7 @@
     variant="outlined"
     routerLink="/payments"
     >Payments</a
-  ><button pButton (click)="a.open('Create Invoice')">Create Invoice</button></app-page-header
+  ><button pButton (click)="actionsService.open('Create Invoice')">Create Invoice</button></app-page-header
 >
 @if (statsError()) {
   <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
@@ -50,8 +50,8 @@
       pInputText
       aria-label="Search invoices"
       placeholder="Search invoice or customer…"
-      [ngModel]="query()"
-      (ngModelChange)="query.set($event)"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
     />
   </div>
   <app-resource-filters

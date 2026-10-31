@@ -6,7 +6,7 @@
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
     pButton
-    (click)="a.open('Add Maintenance')"
+    (click)="actionsService.open('Add Maintenance')"
   >
     Add Maintenance
   </button></app-page-header
@@ -79,7 +79,7 @@
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"
   />
-  <app-data-table [loading]="loading()" [rows]="history()" [columns]="historyColumns" />
+  <app-data-table [loading]="loading()" [rows]="history()" [columns]="columns" />
 </section>
 
 <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

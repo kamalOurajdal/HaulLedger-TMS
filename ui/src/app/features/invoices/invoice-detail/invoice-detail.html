@@ -25,7 +25,7 @@
 
       @if (i.status === 'DRAFT') {
         <button pButton (click)="send()">Send</button>
-      } @else if (readBalance(i.id) > 0) {
+      } @else if (readBalance() > 0) {
         <button pButton severity="secondary" variant="outlined" (click)="markPaid()">
           Mark Paid</button
         ><button pButton (click)="a.open('Record Payment', i.id)">Record Payment</button>
@@ -52,12 +52,8 @@
   <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
     <app-stat label="Invoice total" [value]="i.total | currency" /><app-stat
       label="Payments received"
-      [value]="readPaidAmount(i.id) | currency"
-    /><app-stat
-      label="Remaining balance"
-      [value]="readBalance(i.id) | currency"
-      [featured]="true"
-    />
+      [value]="readPaidAmount() | currency"
+    /><app-stat label="Remaining balance" [value]="readBalance() | currency" [featured]="true" />
   </div>
   <div
     class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"

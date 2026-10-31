@@ -1,7 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
-import { ApiRecord } from '../../data-access/http/api-types';
 import { CategoryInput, ExpenseCategory } from './expense-categories.models';
 
 @Injectable({ providedIn: 'root' })
@@ -14,12 +13,10 @@ export class ExpenseCategoriesService {
     const { page, pageSize, ...filters } = query;
     return this.api.get<Record<string, number>>('expense-categories/stats', filters);
   }
-  get(id: string): Observable<ExpenseCategory & { financials: Record<string, ApiRecord> }> {
+  get(id: string): Observable<ExpenseCategory> {
     return this.api
-      .get<{ data: ExpenseCategory; financials: Record<string, ApiRecord> }>(
-        'expense-categories/' + id,
-      )
-      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+      .get<{ data: ExpenseCategory }>('expense-categories/' + id)
+      .pipe(map((response) => response.data));
   }
 
   saveCategory(input: CategoryInput, id?: string) {

@@ -22,7 +22,7 @@ import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { decimalString, isoDate } from '../../../shared/forms/input-values';
 import { requestState } from '../../../shared/utils/request-state';
-import { recordLabel } from '../../../shared/utils/view-rows';
+import { recordLabel } from '../../../shared/utils/record-label';
 import { Driver } from '../../drivers/drivers.models';
 import { DriversService } from '../../drivers/drivers.service';
 import { SettlementsService } from '../settlements.service';

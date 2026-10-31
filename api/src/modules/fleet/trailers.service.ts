@@ -98,6 +98,7 @@ export class TrailersService {
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.trailer, trailerWhere(a, q), q, {
       ...trailerReadOptions,
+      financialKey: 'trailer',
       financials: (rows: RecordRow[]) => this.financials(a, rows, q),
     });
   }
@@ -107,6 +108,7 @@ export class TrailersService {
       { ...trailerWhere(a, new ListQuery()), id },
       {
         ...trailerReadOptions,
+        financialKey: 'trailer',
         financials: (rows: RecordRow[]) => this.financials(a, rows),
       },
     );

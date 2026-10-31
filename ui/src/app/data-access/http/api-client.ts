@@ -5,7 +5,6 @@ import { environment } from '../../../environments/environment';
 export interface Page<T> {
   data: T[];
   meta: { page: number; pageSize: number; total: number; totalPages: number };
-  financials?: Record<string, Record<string, any>>;
 }
 @Injectable({ providedIn: 'root' })
 export class ApiClient {

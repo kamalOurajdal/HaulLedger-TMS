@@ -51,6 +51,7 @@ export class CustomerService {
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.customer, customerWhere(a, q), q, {
       ...customerReadOptions,
+      financialKey: 'customer',
       financials: (rows: RecordRow[]) => this.financials(a, rows, q),
     });
   }
@@ -160,6 +161,7 @@ export class CustomerService {
       { ...customerWhere(a, new ListQuery()), id },
       {
         ...customerReadOptions,
+        financialKey: 'customer',
         financials: (rows: RecordRow[]) => this.financials(a, rows),
       },
     );

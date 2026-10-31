@@ -1,3 +1,4 @@
+import { loadReadRow } from '../loads/loads.response.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -54,7 +55,19 @@ export const invoiceReadOptions: ReadOptions = {
     status: text((r) => r.status),
   },
   reports: {},
-  map: invoiceReadRow,
+  map: (row) => ({
+    ...invoiceReadRow(row),
+    ...(row.invoiceLineItem_invoice
+      ? {
+          invoiceLineItem_invoice: row.invoiceLineItem_invoice.map(
+            (line: RecordRow) => ({
+              ...line,
+              ...(line.load ? { load: loadReadRow(line.load) } : {}),
+            }),
+          ),
+        }
+      : {}),
+  }),
 };
 export function invoiceWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);

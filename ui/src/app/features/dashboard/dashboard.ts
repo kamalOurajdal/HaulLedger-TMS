@@ -8,14 +8,12 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { combineLatest, of, switchMap } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
-import { DataTable } from '../../shared/components/data-table';
 import { tripColumns } from '../../shared/components/domain-columns';
 import { MetricBars } from '../../shared/components/metric-bars';
 import { TableSort } from '../../shared/components/table-sorting';
 import { SHARED } from '../../shared/components/ui';
 import { financialSummary } from '../../shared/utils/financial-summary';
 import { requestState } from '../../shared/utils/request-state';
-import { loadView, tripRow } from '../../shared/utils/view-rows';
 import { Load } from '../loads/loads.models';
 import { LoadsService } from '../loads/loads.service';
 import { Trip } from '../trips/trips.models';
@@ -89,11 +87,6 @@ export class Dashboard {
     ),
   );
   readonly dashboard = computed(() => this.dashboardState()?.value ?? {});
-  readonly financials = computed(() => ({
-    company: this.dashboard()['finance'],
-    ...this.dashboard()['recentTrips']?.financials,
-    ...this.dashboard()['recentLoads']?.financials,
-  }));
   readonly loading = computed(() => this.dashboardState()?.loading ?? true);
   readonly error = computed(() => this.dashboardState()?.error ?? '');
   readonly readLoads = computed<Load[]>(
@@ -119,32 +112,25 @@ export class Dashboard {
     ...this.auth.company(),
   }));
   readCompanyFinance() {
-    return financialSummary(this.financials()['company']);
+    return financialSummary(this.dashboard()['finance']);
   }
   readLoadRows() {
-    return this.readLoads().map((load) => this.readLoadView(load));
-  }
-  readLoadView(load: Load) {
-    return loadView(load);
+    return this.readLoads();
   }
 
   a = inject(ActionsService);
   financial = computed(() => this.readCompanyFinance());
   recent = computed(() =>
     this.tripsSort().sortBy
-      ? (this.sortedTrips()?.value?.data ?? []).map((t) =>
-          tripRow(t, this.sortedTrips()?.value?.financials),
-        )
+      ? (this.sortedTrips()?.value?.data ?? [])
       : [...this.readTrips()]
           .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
-          .slice(0, 5)
-          .map((t) => tripRow(t, this.financials())),
+          .slice(0, 5),
   );
   tripColumns = tripColumns;
   topTrips = computed(() =>
-    this.readTrips()
-      .map((t) => tripRow(t, this.financials()))
-      .sort((a, b) => b.margin - a.margin)
+    [...this.readTrips()]
+      .sort((a, b) => Number(b.financials?.['margin'] ?? 0) - Number(a.financials?.['margin'] ?? 0))
       .slice(0, 4),
   );
   outstanding = computed(() => Number(this.dashboard()['outstandingBalance'] ?? 0));

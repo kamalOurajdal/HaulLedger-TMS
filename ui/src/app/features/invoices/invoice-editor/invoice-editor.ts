@@ -17,7 +17,6 @@ import {
 } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
-import { ApiRecord } from '../../../data-access/http/api-types';
 import { money } from '../../../domain/utils/money';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { FormField, FormFields, FormSection } from '../../../shared/forms/form-fields';
@@ -25,7 +24,8 @@ import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { calendarDate, compact, decimalString, isoDate } from '../../../shared/forms/input-values';
 import { requestState } from '../../../shared/utils/request-state';
-import { loadView, recordLabel } from '../../../shared/utils/view-rows';
+import { recordLabel } from '../../../shared/utils/record-label';
+import { loadView } from '../../loads/load-presentation';
 import { Customer } from '../../customers/customers.models';
 import { CustomersService } from '../../customers/customers.service';
 import { Load } from '../../loads/loads.models';
@@ -71,9 +71,6 @@ export class InvoiceEditor {
     this.customersOptionRows.set([]);
     this.loadsOptionRows.set([]);
   });
-  readonly financials = computed<Record<string, ApiRecord>>(
-    () => this.editRecord?.()?.value?.financials ?? {},
-  );
   private readonly customersService = inject(CustomersService);
   readonly customersOptionRows = signal<Customer[]>([]);
   readonly readCustomers = computed<Customer[]>(() => this.customersOptionRows());

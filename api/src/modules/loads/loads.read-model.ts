@@ -21,6 +21,7 @@ import {
 import { LoadStatus as FilterLoadStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { InvoiceStatus } from '../invoices/invoices.enums.js';
+import { loadReadRow } from './loads.response.js';
 import { loadInclude } from '../loads/loads.includes.js';
 import { TripLoadStatus } from '../trips/trips.enums.js';
 import {
@@ -34,15 +35,6 @@ const stops = (r: Row): Row[] =>
   [...(r.loadStop_load ?? [])].sort((a, b) => a.sequence - b.sequence);
 
 const location = (s?: Row) => (s ? `${s.city}, ${s.state}` : '');
-
-const assignment = (r: Row) =>
-  (r.tripLoad_load ?? []).find(
-    (l: Row) =>
-      !isOneOf(l.status, [TripLoadStatus.REMOVED, TripLoadStatus.COMPLETED]),
-  ) ??
-  (r.tripLoad_load ?? []).find(
-    (l: Row) => l.status === TripLoadStatus.COMPLETED,
-  );
 
 const config: ReadConfig = {
   search: ['loadNumber', 'customerLoadNumber', 'poNumber'],
@@ -75,9 +67,12 @@ export const columns: Record<string, FilterKind> = {
 
 export const loadReadOptions: ReadOptions = {
   include: loadInclude,
+  map: loadReadRow,
   sorts: {
     loadNumber: field('loadNumber'),
     customer: field('customer.name'),
+    origin: text((row) => location(stops(row)[0])),
+    destination: text((row) => location(stops(row).at(-1))),
     stopCount: field('loadStop_load._count'),
     rate: field('rate'),
     rpm: field('rpm'),

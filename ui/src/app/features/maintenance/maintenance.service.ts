@@ -1,7 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
-import { ApiRecord } from '../../data-access/http/api-types';
 import {
   CreateMaintenanceInput,
   MaintenanceRecord,
@@ -22,10 +21,10 @@ export class MaintenanceService {
     const { page, pageSize, ...filters } = query;
     return this.api.get<Record<string, number>>('maintenance/stats', filters);
   }
-  get(id: string): Observable<MaintenanceRecord & { financials: Record<string, ApiRecord> }> {
+  get(id: string): Observable<MaintenanceRecord> {
     return this.api
-      .get<{ data: MaintenanceRecord; financials: Record<string, ApiRecord> }>('maintenance/' + id)
-      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+      .get<{ data: MaintenanceRecord }>('maintenance/' + id)
+      .pipe(map((response) => response.data));
   }
 
   create(input: CreateMaintenanceInput) {

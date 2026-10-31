@@ -11,7 +11,6 @@ import {
 } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { PAY_METHOD_LABELS } from '../../../core/utils/driver';
-import { ApiRecord } from '../../../data-access/http/api-types';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { FormFields, FormSection, options } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
@@ -68,9 +67,6 @@ export class DriverForm {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly financials = computed<Record<string, ApiRecord>>(
-    () => this.editRecord?.()?.value?.financials ?? {},
-  );
   readonly readDrivers = computed<Driver[]>(() =>
     this.editRecord?.()?.value ? [this.editRecord?.()?.value as Driver] : [],
   );

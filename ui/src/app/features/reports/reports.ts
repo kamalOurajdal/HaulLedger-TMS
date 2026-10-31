@@ -235,7 +235,7 @@ export class Reports {
         if (['trucks', 'drivers', 'customers', 'loads', 'trips'].includes(resource)) {
           const kind = resource.slice(0, -1);
           this.reportRows = response.data.map((row) => {
-            const f = financialSummary(response.financials?.[kind + ':' + row['id']]);
+            const f = financialSummary(row['financials']);
             return {
               id: row['id'],
               name:

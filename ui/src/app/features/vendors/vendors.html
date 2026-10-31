@@ -4,7 +4,7 @@
     [label]="action"
     [ariaLabel]="action"
     icon="pi pi-plus"
-    (onClick)="a.open(action)"
+    (onClick)="actionsService.open(action)"
 /></app-page-header>
 <div
   class="entity-intro flex items-center gap-4 bg-(--surface) border border-(--border) rounded-xl shadow-(--shadow) min-w-0 p-5 max-[480.01px]:items-start max-[480.01px]:gap-3.5 max-[480.01px]:p-4"
@@ -18,7 +18,7 @@
     <app-loading-content [loading]="loading()">
       <h2 class="text-lg font-semibold leading-snug">
         {{ meta().total }} {{ kind }}
-        {{ query() || status() ? 'match your filters' : 'in your workspace' }}
+        {{ search() || status() ? 'match your filters' : 'in your workspace' }}
       </h2>
     </app-loading-content>
     <p class="muted mt-1 text-sm leading-relaxed">
@@ -44,8 +44,8 @@
         pInputText
         [placeholder]="'Search ' + kind + '...'"
         [attr.aria-label]="'Search ' + kind"
-        [ngModel]="query()"
-        (ngModelChange)="query.set($event)"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
       />
     </div>
   </div>

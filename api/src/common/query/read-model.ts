@@ -48,12 +48,37 @@ export interface ReadOptions {
   sorts: Record<string, SortDefinition>;
   reports?: Record<string, SortDefinition>;
   map?: (row: RecordRow) => RecordRow;
+  financialKey?: string;
   financials?: (rows: RecordRow[]) => Promise<Record<string, unknown>>;
   warningDays?: () => Promise<number>;
 }
-function readRow(row: RecordRow, options: ReadOptions) {
+function rowFinancials(
+  row: RecordRow,
+  options: ReadOptions,
+  summaries: RecordRow,
+) {
+  const key = options.financialKey;
+  const financials = key
+    ? {
+        ...(summaries[key + ':' + row.id] ?? {}),
+        ...(key === 'driver'
+          ? {
+              stats: summaries['driver-stats:' + row.id] ?? {},
+              period: summaries['driver-period:' + row.id] ?? {},
+            }
+          : {}),
+      }
+    : undefined;
+  return financials ? { financials } : {};
+}
+function readRow(
+  row: RecordRow,
+  options: ReadOptions,
+  summaries: RecordRow = {},
+) {
   return {
     ...(options.map ? options.map(row) : row),
+    ...rowFinancials(row, options, summaries),
     ...(options.lifecycle ? { lifecycle: options.lifecycle(row) } : {}),
   };
 }
@@ -83,10 +108,17 @@ export async function readPage(
     const data = sorting
       .sort(records, summaries, warningDays)
       .slice((q.page - 1) * q.pageSize, q.page * q.pageSize);
-    return {
-      ...paged(data, rows.length, q),
-      financials: await financials(data),
-    };
+    const pageSummaries = sorting.financials
+      ? summaries
+      : await financials(data);
+    return paged(
+      data.map((row) => ({
+        ...row,
+        ...rowFinancials(row, options, pageSummaries),
+      })),
+      rows.length,
+      q,
+    );
   }
   const [rows, total] = await Promise.all([
     delegate.findMany({
@@ -97,14 +129,12 @@ export async function readPage(
     }),
     delegate.count({ where }),
   ]);
-  return {
-    ...paged(
-      rows.map((row) => readRow(row, options)),
-      total,
-      q,
-    ),
-    financials: await financials(rows),
-  };
+  const summaries = await financials(rows);
+  return paged(
+    rows.map((row) => readRow(row, options, summaries)),
+    total,
+    q,
+  );
 }
 export async function readDetail(
   delegate: ReadDelegate,
@@ -116,8 +146,7 @@ export async function readDetail(
     'Record',
   );
   return {
-    data: readRow(row, options),
-    financials: (await options.financials?.([row])) ?? {},
+    data: readRow(row, options, (await options.financials?.([row])) ?? {}),
   };
 }
 export function aggregateMetrics(delegate: ReadDelegate, where: RecordRow) {

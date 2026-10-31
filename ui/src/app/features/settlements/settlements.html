@@ -6,7 +6,7 @@
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
     pButton
-    (click)="a.open('Create Settlement')"
+    (click)="actionsService.open('Create Settlement')"
   >
     Create Settlement
   </button></app-page-header
@@ -50,7 +50,7 @@
   <app-data-table
     resource="settlements"
     [loading]="loading()"
-    [rows]="rows()"
+    [rows]="displayRows()"
     [columns]="columns"
   />
 </section>

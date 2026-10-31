@@ -6,8 +6,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
-import { ApiRecord } from '../../../data-access/http/api-types';
-import { recordLabel } from '../../../shared/utils/view-rows';
+import { recordLabel } from '../../../shared/utils/record-label';
 import { CategoryDraft, ExpenseCategory } from '../expense-categories.models';
 import { ExpenseCategoriesService } from '../expense-categories.service';
 
@@ -31,7 +30,6 @@ export class ExpenseCategoryForm {
     .saved.pipe(takeUntilDestroyed())
     .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  readonly financials = computed<Record<string, ApiRecord>>(() => ({}));
   readonly readExpenseCategories = input<ExpenseCategory[]>([]);
 
   draft = input.required<CategoryDraft>();

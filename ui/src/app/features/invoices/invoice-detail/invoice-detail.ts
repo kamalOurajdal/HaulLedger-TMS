@@ -1,13 +1,14 @@
+import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
+import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
+import { AppRessource } from '../../../core/config/domain-options';
 import { MenuModule } from 'primeng/menu';
-import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
-import { LifecycleRecord } from '../../../domain/models/lifecycle';
 import { DetailLoading } from '../../detail-loading';
 import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import {
   combineLatest,
@@ -20,15 +21,13 @@ import {
   take,
   tap,
 } from 'rxjs';
-import { AuthStore } from '../../../core/auth/auth-store';
-import { ActionsService } from '../../../core/services/actions.service';
 import { Column, DataTable } from '../../../shared/components/data-table';
 import { documentColumns } from '../../../shared/components/domain-columns';
 import { RelationshipStrip } from '../../../shared/components/relationship-strip';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { SHARED } from '../../../shared/components/ui';
 import { requestState } from '../../../shared/utils/request-state';
-import { recordLabel } from '../../../shared/utils/view-rows';
+import { recordLabel } from '../../../shared/utils/record-label';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Payment } from '../../payments/payments.models';
 import { PaymentsService } from '../../payments/payments.service';
@@ -51,38 +50,14 @@ import { InvoicesService } from '../invoices.service';
   ],
   templateUrl: './invoice-detail.html',
 })
-export class InvoiceDetail {
-  readonly lifecycleActions = inject(LifecycleActionsService);
-  lifecycleMenuItems(record: LifecycleRecord) {
-    return this.lifecycleActions.menuItems('invoices', record);
+export class InvoiceDetail extends ResourceDetailBase<Invoice, InvoicesService> {
+  constructor() {
+    super(AppRessource.INVOICES, inject(InvoicesService));
   }
+
   readonly recordLabel = recordLabel;
   private readonly commandDestroy = inject(DestroyRef);
   private paymentsService = inject(PaymentsService);
-  data = inject(InvoicesService);
-  private readonly destroyRef = inject(DestroyRef);
-  readonly auth = inject(AuthStore);
-  readonly refreshTick = signal(0);
-  refresh() {
-    this.refreshTick.update((n) => n + 1);
-  }
-  private readonly savedSubscription = inject(ActionsService)
-    .saved.pipe(takeUntilDestroyed())
-    .subscribe(() => this.refresh());
-  private readonly companyChanges = toObservable(this.auth.company);
-  private readonly routeParams = toSignal(inject(ActivatedRoute).paramMap);
-  readonly recordId = computed(() => this.routeParams()?.get('id') ?? '');
-  readonly detailState = toSignal(
-    combineLatest([
-      toObservable(this.recordId),
-      toObservable(this.refreshTick),
-      this.companyChanges,
-    ]).pipe(switchMap(([id]) => requestState(this.data.get(id)))),
-  );
-  readonly readDetail = computed(() => this.detailState()?.value);
-  readonly financials = computed(() => this.readDetail()?.financials ?? {});
-  readonly loading = computed(() => this.detailState()?.loading ?? true);
-  readonly error = computed(() => this.detailState()?.error ?? '');
   readonly selectedTab = signal('Overview');
   private readonly selectedTab$ = toObservable(this.selectedTab);
   readonly documentLoad = signal('');
@@ -112,7 +87,7 @@ export class InvoiceDetail {
     combineLatest([
       toObservable(this.recordId),
       toObservable(this.refreshTick),
-      this.companyChanges,
+      toObservable(this.auth.company),
       toObservable(this.documentsSort),
       toObservable(this.documentLoadId),
     ]).pipe(
@@ -137,54 +112,36 @@ export class InvoiceDetail {
       ),
     ),
   );
-  readonly paymentsPageChanges = new Subject<number>();
-  readonly paymentsSort = signal<TableSort>({});
-  readonly paymentsState = toSignal(
-    combineLatest([
-      toObservable(this.recordId),
-      toObservable(this.refreshTick),
-      this.companyChanges,
-      toObservable(this.paymentsSort),
-    ]).pipe(
-      switchMap(([id, , , sort]) =>
-        this.selectedTab$.pipe(
-          filter((tab) => ['Payments'].includes(tab)),
-          take(1),
-          switchMap(() =>
-            this.paymentsPageChanges.pipe(
-              startWith(1),
-              switchMap((page) => requestState(this.data.payments(id, page, { ...sort }))),
-            ),
-          ),
-          startWith(undefined),
-        ),
-      ),
-    ),
-  );
+  private readonly paymentsTab = createDetailTabState({
+    tab: 'Payments',
+    recordId: this.recordId,
+    refreshTick: this.refreshTick,
+    company: this.auth.company,
+    selectedTab: this.selectedTab,
+    fetch: (id, page, sort) => this.data.payments(id, page, { ...sort }),
+  });
+  readonly paymentsState = this.paymentsTab.state;
+  readonly paymentsPageChanges = this.paymentsTab.pageChanges;
+  readonly paymentsSort = this.paymentsTab.sort;
   readonly readDocuments = computed<DocumentRecord[]>(
     () => (this.documentsState()?.value?.data ?? []) as DocumentRecord[],
   );
-  readonly readInvoiceLines = computed<InvoiceLineItem[]>(() =>
-    this.readInvoices().flatMap((row) => row.invoiceLineItem_invoice ?? []),
-  );
-  readonly readInvoices = computed<Invoice[]>(() =>
-    this.readDetail() ? [this.readDetail()!] : [],
+  readonly readInvoiceLines = computed<InvoiceLineItem[]>(
+    () => this.readDetail()?.invoiceLineItem_invoice ?? [],
   );
   readonly readPayments = computed<Payment[]>(
     () => (this.paymentsState()?.value?.data ?? []) as Payment[],
   );
-  readBalance(id: string) {
-    return Number(this.readInvoices().find((i) => i['id'] === id)?.['balance'] ?? 0);
+  readBalance() {
+    return Number(this.readDetail()?.balance ?? 0);
   }
-  readPaidAmount(id: string) {
-    return Number(this.readInvoices().find((i) => i['id'] === id)?.['paidAmount'] ?? 0);
+  readPaidAmount() {
+    return Number(this.readDetail()?.paidAmount ?? 0);
   }
-
-  a = inject(ActionsService);
-  params = toSignal(inject(ActivatedRoute).paramMap);
-  id = computed(() => this.params()?.get('id') || '');
+  readonly a = this.actionService;
+  readonly id = this.recordId;
   invoice = this.readDetail;
-  lines = computed(() => this.readInvoiceLines().filter((l) => l.invoiceId === this.id()));
+  lines = this.readInvoiceLines;
   payments = this.readPayments;
   documents = this.readDocuments;
   documentColumns = documentColumns;
@@ -219,7 +176,7 @@ export class InvoiceDetail {
         await firstValueFrom(
           this.paymentsService
             .recordPayment(this.id(), {
-              amount: this.readBalance(this.id()).toFixed(2),
+              amount: this.readBalance().toFixed(2),
               method: 'OTHER',
               referenceNumber: 'Manual balance payment',
               paymentDate: new Date().toISOString(),

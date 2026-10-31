@@ -10,8 +10,23 @@ export enum TrailerStatus {
   OUT_OF_SERVICE = 'OUT_OF_SERVICE',
 }
 
+interface TrailerFinancials {
+    dieselGallons: number,
+    mpgMiles: number,
+    averageMpg: number | null,
+    lastCompletedTrip?: Trip,
+    trips: number,
+    revenue: number,
+    expenses: number,
+    driverCost: number,
+    margin: number,
+    totalMiles: number
+  
+}
+
 /** JSON record returned by the API. Decimal and date values remain strings. */
 export interface Trailer extends LifecycleRecord {
+  financials?: TrailerFinancials;
   id: string;
   companyId: string;
   unitNumber: string;
@@ -27,7 +42,7 @@ export interface Trailer extends LifecycleRecord {
   inspectionExpiration?: string | null;
   createdAt: string;
   updatedAt: string;
-  trip_trailer?: Trip[];
+  currentTrip?: Trip | null;
   expense_trailer?: Expense[];
   maintenanceRecord_trailer?: MaintenanceRecord[];
   maintenanceSchedule_trailer?: MaintenanceSchedule[];

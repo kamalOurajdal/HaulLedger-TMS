@@ -1,7 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
-import { ApiRecord } from '../../data-access/http/api-types';
 import { CreateDocumentInput, DocumentRecord, UpdateDocumentInput } from './documents.models';
 
 @Injectable({ providedIn: 'root' })
@@ -14,10 +13,10 @@ export class DocumentsService {
     const { page, pageSize, ...filters } = query;
     return this.api.get<Record<string, number>>('documents/stats', filters);
   }
-  get(id: string): Observable<DocumentRecord & { financials: Record<string, ApiRecord> }> {
+  get(id: string): Observable<DocumentRecord> {
     return this.api
-      .get<{ data: DocumentRecord; financials: Record<string, ApiRecord> }>('documents/' + id)
-      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+      .get<{ data: DocumentRecord }>('documents/' + id)
+      .pipe(map((response) => response.data));
   }
 
   create(input: CreateDocumentInput) {

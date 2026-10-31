@@ -29,6 +29,7 @@ export type VendorStatus = (typeof VendorStatus)[keyof typeof VendorStatus];
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
 export interface Vendor extends LifecycleRecord {
+  financials?: Record<string, any>;
   id: string;
   companyId: string;
   name: string;

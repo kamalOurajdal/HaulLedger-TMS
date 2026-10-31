@@ -27,6 +27,7 @@ import {
   driverLifecycleInclude,
 } from './drivers.lifecycle.js';
 import { DriverStatus } from './fleet.enums.js';
+import { driverReadRow } from './drivers.response.js';
 
 const config: ReadConfig = {
   deleted: true,
@@ -53,6 +54,7 @@ export const columns: Record<string, FilterKind> = {
   },
 };
 export const driverReadOptions: ReadOptions = {
+  map: driverReadRow,
   lifecycle: driverLifecycle,
   include: {
     ...driverLifecycleInclude,
@@ -64,10 +66,8 @@ export const driverReadOptions: ReadOptions = {
     name: field('firstName', 'lastName'),
     status: field('status'),
     engagement: field('engagementType'),
-    currentTruck: text((r) => label(r.trip_driver?.[0]?.truck) || 'Available'),
-    currentTrip: text(
-      (r) => r.trip_driver?.[0]?.tripNumber || 'No Active Trip',
-    ),
+    currentTruck: text((r) => label(r.currentTrip?.truck) || 'Available'),
+    currentTrip: text((r) => r.currentTrip?.tripNumber || 'No Active Trip'),
     loadsThisMonth: metric('driver-stats', 'loads'),
     milesThisMonth: metric('driver-stats', 'miles'),
     defaultPay: field('defaultPayRate', 'defaultPayMethod'),

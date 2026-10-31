@@ -64,7 +64,10 @@
   <div
     class="truck-context flex gap-7 flex-wrap mt-0 mr-0 mb-6.25 ml-0 text-sm text-(--muted) [&_span]:flex [&_span]:gap-1.75 [&_span]:items-center [&_.pi]:text-sm max-[480.01px]:gap-3.75"
   >
-    <span> <i aria-hidden="true" class="pi pi-user"> </i> {{ t.driver }}</span>
+    <span>
+      <i aria-hidden="true" class="pi pi-user"> </i>
+      {{ recordLabel(t.currentTrip?.driver) }}</span
+    >
     <span>
       <i aria-hidden="true" class="pi pi-gauge"> </i> {{ t.currentOdometer | number }} mi
       odometer</span
@@ -88,22 +91,30 @@
           >
             <app-stat
               label="Recorded revenue"
-              [value]="t.revenue | currency: 'USD' : 'symbol' : '1.0-0'"
+              [value]="finance().revenue | currency: 'USD' : 'symbol' : '1.0-0'"
             />
             <app-stat
               label="Margin"
-              [value]="t.margin | currency: 'USD' : 'symbol' : '1.0-0'"
+              [value]="finance().margin | currency: 'USD' : 'symbol' : '1.0-0'"
               [featured]="true"
             />
-            <app-stat label="Miles" [value]="t.miles | number" icon="pi-map" />
+            <app-stat label="Miles" [value]="finance().totalMiles | number" icon="pi-map" />
             <app-stat
               label="Fuel economy"
-              [value]="t.averageMpg == null ? '—' : (t.averageMpg | number: '1.1-2') + ' MPG'"
+              [value]="
+                finance()['averageMpg'] == null
+                  ? '—'
+                  : (finance()['averageMpg'] | number: '1.1-2') + ' MPG'
+              "
               icon="pi-gauge"
             />
             <app-stat
               label="Cost / mile"
-              [value]="t.miles ? (t.expenses / t.miles | currency) : '—'"
+              [value]="
+                finance().totalMiles
+                  ? (finance().costs / (finance().totalMiles ?? 1) | currency)
+                  : '—'
+              "
             />
           </div>
           <div
@@ -114,7 +125,7 @@
                 class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
               >
                 <h2>Recorded mileage</h2>
-                @if (t.lastCompletedTrip; as last) {
+                @if (finance()['lastCompletedTrip']; as last) {
                   <p>
                     Last completed trip:
                     <a [routerLink]="['/trips', last.id]">{{ last.tripNumber }}</a>
@@ -179,12 +190,8 @@
                 <div>
                   <dt>Trailer</dt>
                   <dd>
-                    @for (tr of readTrailers(); track tr.id) {
-                      @if (activeTrailerForTruck(t.id) === tr.id) {
-                        <a [routerLink]="'/trailers/' + tr.id"
-                          >{{ tr.unitNumber }} · {{ tr.type }}</a
-                        >
-                      }
+                    @if (t.currentTrip?.trailer; as tr) {
+                      <a [routerLink]="'/trailers/' + tr.id">{{ tr.unitNumber }} · {{ tr.type }}</a>
                     }
                   </dd>
                 </div>
@@ -236,7 +243,12 @@
               <section
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
-                <app-data-table [resource]="appResource.LOADS" [loading]="loading()" [rows]="loads()" [columns]="loadColumns" />
+                <app-data-table
+                  [resource]="appResource.LOADS"
+                  [loading]="loading()"
+                  [rows]="loads()"
+                  [columns]="loadColumns"
+                />
               </section> </ng-template
           ></app-related-panel>
         }

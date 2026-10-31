@@ -167,7 +167,8 @@ describe('HTTP contract and security', () => {
       .auth('owner', { type: 'bearer' })
       .expect(200);
     expect(detail.body.data.id).toBe(f.customer.id);
-    expect(detail.body.financials).toHaveProperty(`customer:${f.customer.id}`);
+    expect(detail.body.data.financials).toHaveProperty('revenue');
+    expect(detail.body).not.toHaveProperty('financials');
     await api()
       .get(`/api/v1/customers/${other.customer.id}`)
       .auth('owner', { type: 'bearer' })

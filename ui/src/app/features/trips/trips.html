@@ -4,12 +4,16 @@
   subtitle="Track truck movement, loads, mileage, expenses, and profitability by trip."
   eyebrow="THE MOVEMENT BEHIND THE MONEY"
 >
-  <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><p-button
-    label="New trip"
+  <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
+  <button
+    pButton
     ariaLabel="New trip"
-    icon="pi pi-plus"
-    (onClick)="a.open('New Trip')"
-/></app-page-header>
+    (click)="actionsService.open('New Trip')"
+  >
+    <i class="pi pi-plus" aria-hidden="true"></i>
+    New trip
+  </button>
+</app-page-header>
 @if (statsError()) {
   <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
 }
@@ -63,8 +67,8 @@
       pInputText
       aria-label="Search trips"
       placeholder="Search trips…"
-      [ngModel]="query()"
-      (ngModelChange)="query.set($event)"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
       class="w-full"
     />
   </div>

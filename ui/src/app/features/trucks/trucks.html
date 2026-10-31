@@ -5,7 +5,7 @@
   eyebrow="THE ENGINES OF YOUR BUSINESS"
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
-  <button pButton type="button" aria-label="Add truck" (click)="a.open('Add Truck')">
+  <button pButton type="button" aria-label="Add truck" (click)="actionsService.open('Add Truck')">
     <i class="pi pi-plus" aria-hidden="true"></i>
     Add truck
   </button>
@@ -59,8 +59,8 @@
       pInputText
       aria-label="Search trucks"
       placeholder="Search trucks or drivers..."
-      [ngModel]="query()"
-      (ngModelChange)="query.set($event)"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
     />
   </div>
   <p-select
@@ -122,7 +122,7 @@
                 severity="secondary"
                 variant="text"
                 [attr.aria-label]="'Edit ' + t.unitNumber"
-                (click)="a.open('Edit Truck', t.id)"
+                (click)="actionsService.open('Edit Truck', t.id)"
               >
                 <i class="pi pi-pencil" aria-hidden="true"></i>
               </button>
@@ -139,7 +139,10 @@
             <div
               class="flex flex-wrap gap-3.75 text-xs text-(--muted) py-4 [&_span]:flex [&_span]:gap-1.5 [&_span]:items-center [&_.pi]:text-xs"
             >
-              <span> <i aria-hidden="true" class="pi pi-user"> </i>{{ t.driver }}</span>
+              <span>
+                <i aria-hidden="true" class="pi pi-user"> </i
+                >{{ recordLabel(t.currentTrip?.driver) }}</span
+              >
               <span>
                 <i aria-hidden="true" class="pi pi-map-marker"> </i>{{ t.currentLocation }}</span
               >
@@ -149,31 +152,35 @@
             >
               <div>
                 <small>Revenue</small>
-                <strong>{{ t.revenue | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
+                <strong>{{ t.finance.revenue | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
               </div>
               <div>
                 <small>Expenses</small>
-                <strong>{{ t.expenses | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
+                <strong>{{ t.finance.costs | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
               </div>
               <div>
                 <small>Margin this month</small>
                 <strong class="positive">{{
-                  t.margin | currency: 'USD' : 'symbol' : '1.0-0'
+                  t.finance.margin | currency: 'USD' : 'symbol' : '1.0-0'
                 }}</strong>
               </div>
               <div>
                 <small>Miles</small>
-                <strong>{{ t.miles | number }}</strong>
+                <strong>{{ t.finance.totalMiles | number }}</strong>
               </div>
               <div>
                 <small>Fuel economy</small>
                 <strong>{{
-                  t.averageMpg == null ? '—' : (t.averageMpg | number: '1.1-2') + ' MPG'
+                  t.finance['averageMpg'] == null
+                    ? '—'
+                    : (t.finance['averageMpg'] | number: '1.1-2') + ' MPG'
                 }}</strong>
               </div>
               <div>
                 <small>Cost / mile</small>
-                <strong>{{ t.miles ? (t.expenses / t.miles | currency) : '—' }}</strong>
+                <strong>{{
+                  t.finance.totalMiles ? (t.finance.costs / t.finance.totalMiles | currency) : '—'
+                }}</strong>
               </div>
             </div>
             <div

@@ -1,7 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
-import { ApiRecord } from '../../data-access/http/api-types';
 import {
   CreateSettlementInput,
   DriverSettlement,
@@ -20,10 +19,10 @@ export class SettlementsService {
     const { page, pageSize, ...filters } = query;
     return this.api.get<Record<string, number>>('settlements/stats', filters);
   }
-  get(id: string): Observable<DriverSettlement & { financials: Record<string, ApiRecord> }> {
+  get(id: string): Observable<DriverSettlement> {
     return this.api
-      .get<{ data: DriverSettlement; financials: Record<string, ApiRecord> }>('settlements/' + id)
-      .pipe(map((response) => ({ ...response.data, financials: response.financials })));
+      .get<{ data: DriverSettlement }>('settlements/' + id)
+      .pipe(map((response) => response.data));
   }
 
   create(input: CreateSettlementInput) {

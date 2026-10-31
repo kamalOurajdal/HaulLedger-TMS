@@ -47,6 +47,7 @@ export class VendorService {
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.vendor, vendorWhere(a, q), q, {
       ...vendorReadOptions,
+      financialKey: 'vendor',
       financials: (rows: RecordRow[]) => this.financials(a, rows),
     });
   }
@@ -155,6 +156,7 @@ export class VendorService {
       { ...vendorWhere(a, new ListQuery()), id },
       {
         ...vendorReadOptions,
+        financialKey: 'vendor',
         financials: (rows: RecordRow[]) => this.financials(a, rows),
       },
     );

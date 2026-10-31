@@ -82,7 +82,6 @@ export class Profitability {
             of({
               data: [] as ApiRecord[],
               meta: { page: 1, pageSize: 25, total: 0, totalPages: 0 },
-              financials: {} as Record<string, ApiRecord>,
             }),
           );
         const service =
@@ -118,7 +117,7 @@ export class Profitability {
     (this.listState()?.value?.data ?? []).map((row) => {
       const r = row as Record<string, any>;
       const key = this.scope().slice(0, -1).toLowerCase();
-      const f = financialSummary(this.listState()?.value?.financials?.[key + ':' + r['id']]);
+      const f = financialSummary(r['financials']);
       return {
         ...f,
         id: r['id'],

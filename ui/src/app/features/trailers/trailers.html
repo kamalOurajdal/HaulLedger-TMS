@@ -5,7 +5,7 @@
   eyebrow="THE EQUIPMENT BEHIND YOUR BUSINESS"
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
-  <button pButton type="button" aria-label="Add trailer" (click)="a.open('Add Trailer')">
+  <button pButton type="button" aria-label="Add trailer" (click)="actionsService.open('Add Trailer')">
     <i class="pi pi-plus" aria-hidden="true"></i>
     Add trailer
   </button>
@@ -57,8 +57,8 @@
       pInputText
       aria-label="Search trailers"
       placeholder="Search trailers, trucks, or drivers..."
-      [ngModel]="query()"
-      (ngModelChange)="query.set($event)"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
     />
   </div>
   <p-select
@@ -120,7 +120,7 @@
               severity="secondary"
               variant="text"
               [attr.aria-label]="'Edit ' + t.unitNumber"
-              (click)="a.open('Edit Trailer', t.id)"
+              (click)="actionsService.open('Edit Trailer', t.id)"
             >
               <i class="pi pi-pencil" aria-hidden="true"></i>
             </button>
