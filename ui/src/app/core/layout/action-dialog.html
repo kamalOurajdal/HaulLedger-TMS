@@ -17,6 +17,13 @@
           <p-skeleton height="20rem" />
         }
       }
+      @case ('Duplicate Load') {
+        @defer (on immediate) {
+          <app-load-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
+      }
       @case ('Edit Load') {
         @defer (on immediate) {
           <app-load-form />
@@ -44,6 +51,9 @@
         } @placeholder {
           <p-skeleton height="20rem" />
         }
+      }
+      @case ('Edit Trip') {
+        @defer (on immediate) { <app-trip-form /> } @placeholder { <p-skeleton height="20rem" /> }
       }
       @case ('New Trip') {
         @defer (on immediate) {
@@ -193,3 +203,29 @@
     }
   }
 </p-dialog>
+
+@if (resourceActions.tripExecution(); as execution) {
+  @defer (on immediate) {
+    <app-trip-execution-dialog
+      [trip]="execution.trip"
+      [initialMode]="execution.mode"
+      [showTrigger]="false"
+      (closed)="resourceActions.tripExecution.set(null)"
+      (changed)="resourceActions.tripExecution.set(null)"
+    />
+  }
+}
+
+@if (resourceActions.tripRemoval(); as trip) {
+  <p-dialog header="Remove load from trip" [visible]="true" [modal]="true"
+    [closable]="!a.mutating()" [closeOnEscape]="!a.mutating()"
+    (visibleChange)="!$event && resourceActions.tripRemoval.set(null)">
+    <p>Select the load to remove from {{ trip.tripNumber }}.</p>
+    @for (link of removableLoads(trip); track link.id) {
+      <button pButton type="button" severity="danger" variant="outlined" class="m-2"
+        [disabled]="a.mutating()" (click)="resourceActions.removeTripLoad(trip, link)">
+        Remove {{ link.load?.loadNumber ?? link.loadId }}
+      </button>
+    }
+  </p-dialog>
+}

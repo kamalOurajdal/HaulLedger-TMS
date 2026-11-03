@@ -1,3 +1,5 @@
+import { AppRessource } from '../config/domain-options';
+import { TripStatus, TripLoadStatus } from '../../features/trips/trips.models';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -5,7 +7,7 @@ import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
-import { lifecycleLabels, lifecycleProgress } from '../../domain/models/lifecycle';
+import { LifecycleAction, lifecycleEligibility, lifecycleLabels, lifecycleProgress } from '../../domain/models/lifecycle';
 import { LifecycleActionsService } from '../services/lifecycle-actions.service';
 
 @Component({
@@ -24,16 +26,6 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
       <form (ngSubmit)="submit()" class="flex flex-col gap-4">
         @if (selected.action) {
           <p>{{ description() }}</p>
-        }
-        @if (
-          selected.action === 'delete' &&
-          selected.record.lifecycle?.delete?.allowed &&
-          !actions.reasons().length
-        ) {
-          <p>
-            No blocking active or protected dependencies remain. Previously deleted disposable
-            records stay in history.
-          </p>
         }
         @if (
           selected.record.voidedAt || selected.record.reversedAt || selected.record.cancelledAt
@@ -59,7 +51,7 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
             }}
           </p>
         }
-        @if (selected.resource === 'trips' && selected.action === 'cancel') {
+        @if (selected.resource === resource.TRIPS && selected.action === action.CANCEL) {
           <p>
             {{ activeLoads() }} uncompleted load(s) will become available for dispatch.
             {{ selected.record._count?.['expense_trip'] ?? 0 }} active or protected expense(s) and
@@ -81,7 +73,7 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
             }
           </ul>
         }
-        @if (requiresReason() && !actions.reasons().length) {
+        @if (requiresReason()) {
           <label for="lifecycle-reason">Reason *</label>
           <textarea
             pInputText
@@ -95,7 +87,7 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
             (ngModelChange)="reason.set($event)"
           ></textarea>
         }
-        @if (startedCancellation() && !actions.reasons().length) {
+        @if (startedCancellation()) {
           <p>
             Start: {{ selected.record.startDate | date: 'medium' }} ·
             {{ selected.record.startOdometer | number }} mi
@@ -143,15 +135,11 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
           >
             {{ selected.action ? 'Back' : 'Close' }}
           </button>
-          @if (
-            selected.action &&
-            !actions.reasons().length &&
-            selected.record.lifecycle?.[selected.action]?.allowed
-          ) {
+          @if (selected.action) {
             <button
               pButton
               type="submit"
-              [severity]="selected.action === 'activate' ? 'primary' : 'danger'"
+              [severity]="selected.action === action.ACTIVATE ? 'primary' : 'danger'"
               [loading]="actions.busy()"
               [disabled]="actions.busy() || !ready()"
             >
@@ -175,6 +163,8 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
   </p-dialog>`,
 })
 export class LifecycleDialog {
+  readonly action = LifecycleAction;
+  readonly resource = AppRessource;
   readonly actions = inject(LifecycleActionsService);
   readonly labels = lifecycleLabels;
   readonly progress = lifecycleProgress;
@@ -194,26 +184,27 @@ export class LifecycleDialog {
     }
   });
   readonly requiresReason = computed(() =>
-    ['cancel', 'void', 'reverse'].includes(this.actions.selection()?.action ?? ''),
+    ([LifecycleAction.CANCEL, LifecycleAction.VOID, LifecycleAction.REVERSE] as readonly (LifecycleAction | undefined)[]).includes(this.actions.selection()?.action),
   );
   readonly alternative = computed(() => {
     const selected = this.actions.selection();
     if (
       !selected ||
-      (selected.action && selected.action !== 'delete') ||
+      (selected.action && selected.action !== LifecycleAction.DELETE) ||
       selected.record.lifecycle?.delete?.allowed
     )
       return undefined;
-    return (['deactivate', 'archive', 'void', 'cancel'] as const).find(
-      (action) => selected.record.lifecycle?.[action]?.allowed,
+    return [LifecycleAction.DEACTIVATE, LifecycleAction.ARCHIVE, LifecycleAction.VOID, LifecycleAction.CANCEL].find(
+      (action) => lifecycleEligibility(selected.record, action)?.allowed,
     );
   });
   readonly startedCancellation = computed(() => {
     const s = this.actions.selection();
     return (
-      s?.resource === 'trips' &&
-      s.action === 'cancel' &&
-      (!!s.record.startedAt || s.record.startOdometer != null || s.record.status === 'IN_PROGRESS')
+      s?.resource === AppRessource.TRIPS &&
+      s.action === LifecycleAction.CANCEL &&
+      [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS].some((status) => status === s.record.status) &&
+      (!!s.record.startedAt || s.record.startOdometer != null || s.record.status === TripStatus.IN_PROGRESS)
     );
   });
   readonly activeLoads = computed(
@@ -221,7 +212,7 @@ export class LifecycleDialog {
       this.actions
         .selection()
         ?.record.tripLoad_trip?.filter((link) =>
-          ['ASSIGNED', 'DISPATCHED', 'IN_PROGRESS'].includes(link.status),
+          [TripLoadStatus.ASSIGNED, TripLoadStatus.DISPATCHED, TripLoadStatus.IN_PROGRESS].some((status) => status === link.status),
         ).length ?? 0,
   );
   readonly miles = computed(() => {
@@ -257,32 +248,32 @@ export class LifecycleDialog {
   readonly description = computed(() => {
     const s = this.actions.selection();
     if (!s?.action) return '';
-    if (s.action === 'reverse')
+    if (s.action === LifecycleAction.REVERSE)
       return 'This reverses the internal payment and its invoice allocations. Invoice balances will be recalculated. This does not send a bank refund. The original payment remains in history.';
-    if (s.action === 'cancel')
-      return s.resource === 'trips'
+    if (s.action === LifecycleAction.CANCEL)
+      return s.resource === AppRessource.TRIPS
         ? 'Cancel this trip and preserve its expenses, fuel, mileage, documents, and completed deliveries.'
         : 'Cancel this load and retain its operational and financial history. This does not cancel a trip.';
-    if (s.action === 'deactivate')
+    if (s.action === LifecycleAction.DEACTIVATE)
       return 'This record will be excluded from new assignments and selections. Existing trips, costs, invoices, and driver obligations remain unchanged.';
-    if (s.action === 'activate')
+    if (s.action === LifecycleAction.ACTIVATE)
       return 'Make this record available for new assignments and selections again.';
-    if (s.action === 'void')
-      return s.resource === 'settlements'
-        ? 'Void this unpaid settlement and release eligible pay sources and per diems. The original amounts and line items remain in history.'
-        : s.resource === 'invoices'
-          ? 'Void this issued invoice. Its number, amounts, line items, and loads remain in history; it will no longer be collectible.'
-          : 'Void this erroneous cost. The expense and any linked fuel or maintenance record remain in history and no longer count as effective costs. Existing maintenance schedules are retained.';
-    if (s.action === 'remove-adjustment')
+    if (s.action === LifecycleAction.VOID)
+      return s.resource === AppRessource.INVOICES
+        ? 'Void this issued invoice. Its number, amounts, line items, and loads remain in history; it will no longer be collectible.'
+        : 'Void this erroneous cost. The expense and any linked fuel or maintenance record remain in history and no longer count as effective costs. Existing maintenance schedules are retained.';
+    if (s.action === LifecycleAction.REMOVE_ADJUSTMENT)
       return 'Remove this unsettled reimbursement or deduction. The original business expense remains unchanged.';
-    if (s.action === 'archive' || s.action === 'dismiss')
+    if (s.action === LifecycleAction.ARCHIVE || s.action === LifecycleAction.DISMISS)
       return 'Keep this item and its source history. Its documents and any created loads, expenses, or fuel purchases remain unchanged.';
-    if (s.resource === 'documents')
+    if (s.resource === AppRessource.DOCUMENTS)
       return 'Remove this document from active views. This does not delete its parent business record. The stored file is retained.';
-    if (s.resource === 'fuel' || s.resource === 'maintenance')
+    if (s.resource === AppRessource.FUEL || s.resource === AppRessource.MAINTENANCE)
       return 'Remove this erroneous record and its linked expense together. Retained history is preserved; the cost will no longer count in totals.';
-    if (s.resource === 'settlements')
-      return 'Delete this unpaid draft and release its eligible source reservations. Expenses, per diems, and pay source records are retained.';
+    if (s.resource === AppRessource.SETTLEMENTS)
+      return 'Permanently delete this settlement and its line items. Linked per diems return to approved and become available for another settlement.';
+    if (s.resource === AppRessource.PER_DIEMS)
+      return 'Permanently delete this per diem. Its settlement line will also be removed and the settlement totals adjusted.';
     return 'Remove this unused or safely removable record from active views. Retained business relationships and audit history are preserved.';
   });
   submit() {

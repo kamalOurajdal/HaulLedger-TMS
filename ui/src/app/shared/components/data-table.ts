@@ -7,8 +7,9 @@ import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
+import { ResourceActionsService } from '../../core/services/resource-actions.service';
 import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
-import { lifecycleResource, LifecycleResource } from '../../domain/models/lifecycle';
+import { ApiRecord } from '../../data-access/http/api-types';
 import { ResourceFilterValue } from './resource-filters/resource-filter-registry';
 import { filterQuery, valueFromFilterQuery } from './resource-filters/resource-filter-state';
 import { TableSort } from './table-sorting';
@@ -39,11 +40,24 @@ export interface Column<T = any> {
   ],
   templateUrl: './data-table.html',
 })
-export class DataTable {
+export class DataTable<T extends ApiRecord = ApiRecord> {
   readonly lifecycleActions = inject(LifecycleActionsService);
-  actions = input<MenuItem[]>([]);
-  menuItems(row: any): MenuItem[] {
+  readonly resourceActions = inject(ResourceActionsService);
+  actions = input<MenuItem[] | ((row: T) => MenuItem[])>([]);
+  readonly rowActions = input<((row: T) => MenuItem[])>();
+  menuItems(row: T): MenuItem[] {
+    const configured = this.rowActions();
+    if (configured) return configured(row);
+    const custom = this.actions();
+    const extra = typeof custom === 'function' ? custom(row) : custom;
     return [
+      ...extra,
+      ...this.resourceActions
+        .menuItems(this.actionResource(), row)
+        .filter(
+          (item) =>
+            item.label !== this.action() && !extra.some((custom) => custom.label === item.label),
+        ),
       ...(this.action()
         ? [
             {
@@ -55,7 +69,6 @@ export class DataTable {
             },
           ]
         : []),
-      ...this.lifecycleActions.menuItems(this.actionResource(), row),
     ];
   }
 
@@ -97,16 +110,14 @@ export class DataTable {
   serverSorted = input(false);
   sort = input<TableSort>({});
   sortChange = output<TableSort>();
-  resource = input<AppRessource | LifecycleResource | ''>('');
-  rows = input<any[]>([]);
+  resource = input<string>('');
+  rows = input<T[]>([]);
   columns = input<Column[]>([]);
   action = input('');
-  readonly hasLifecycle = computed(
-    () =>
-      !!lifecycleResource(this.actionResource()) &&
-      this.rows().some((row) => this.lifecycleActions.menuItems(this.actionResource(), row).length),
+  readonly hasActions = computed(
+    () => !!this.action() || this.rows().some((row) => this.menuItems(row).length > 0),
   );
-  activate = output<any>();
+  activate = output<T>();
   listLoading = this.loading;
   protected readonly skeletonRows = computed(() =>
     Array.from({ length: this.skeletonRowCount() }, () => ({})),

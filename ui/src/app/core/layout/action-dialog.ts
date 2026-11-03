@@ -1,3 +1,7 @@
+import { ButtonModule } from 'primeng/button';
+import { removableTripLoads } from '../../features/trips/trip-actions';
+import { TripExecutionDialog } from '../../features/trips/trip-detail/trip-execution-dialog';
+import { ResourceActionsService } from '../services/resource-actions.service';
 import { Component, effect, inject } from '@angular/core';
 import { DialogModule } from 'primeng/dialog';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -23,6 +27,8 @@ import { ActionsService } from '../services/actions.service';
 @Component({
   selector: 'app-action-dialog',
   imports: [
+    ButtonModule,
+    TripExecutionDialog,
     MaintenanceForm,
     FuelForm,
     TripForm,
@@ -46,7 +52,9 @@ import { ActionsService } from '../services/actions.service';
   templateUrl: './action-dialog.html',
 })
 export class ActionDialog {
+  readonly removableLoads = removableTripLoads;
   a = inject(ActionsService);
+  readonly resourceActions = inject(ResourceActionsService);
   private readonly auth = inject(AuthStore);
   private companyId = this.auth.company()?.id;
   private readonly companyChange = effect(() => {

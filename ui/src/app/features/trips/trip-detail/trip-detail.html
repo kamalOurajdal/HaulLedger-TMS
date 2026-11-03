@@ -16,58 +16,18 @@
     <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><app-status
       [value]="trip.status"
     />
-    <app-trip-execution-dialog [trip]="trip" (changed)="refresh()" />
-    @if (trip.status === 'PLANNED' || trip.status === 'DISPATCHED') {
-      <button pButton variant="outlined" (click)="a.open('Assign Existing Load', trip.id)">
-        Add Load
-      </button>
-    }
-    <button
-      pButton
-      severity="secondary"
-      variant="outlined"
-      (click)="
-        a.open('Add Expense', trip.id, {
-          tripId: trip.id,
-          truckId: trip.truckId,
-          driverId: trip.driverId,
-          trailerId: trip.trailerId || '',
-        })
-      "
-    >
-      Add Expense</button
-    ><button
-      pButton
-      severity="secondary"
-      variant="outlined"
-      (click)="
-        a.open('Add Fuel', trip.id, {
-          tripId: trip.id,
-          truckId: trip.truckId,
-          driverId: trip.driverId,
-          trailerId: trip.trailerId || '',
-        })
-      "
-    >
-      Add Fuel
-    </button>
-    @if (trip) {
-      @let lifecycleItems = lifecycleMenuItems(trip);
-      @if (lifecycleItems.length) {
-        <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
-        <button
-          pButton
-          type="button"
-          variant="outlined"
-          severity="secondary"
-          [attr.aria-label]="'Actions for ' + lifecycleActions.recordLabel('trips', trip)"
-          [disabled]="lifecycleActions.busy()"
-          (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
-        >
-          <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
-        </button>
+    @for (id of [tripAction.START, tripAction.COMPLETE, tripAction.ADD_LOAD, tripAction.ADD_EXPENSE, tripAction.ADD_FUEL]; track id) {
+      @if (action(id); as item) {
+        <button pButton variant="outlined" [disabled]="item.disabled" (click)="execute(id)">{{ item.label }}</button>
       }
     }
+    <p-menu #resourceMenu [model]="availableActions()" [popup]="true" appendTo="body" />
+    <button pButton type="button" variant="outlined" severity="secondary"
+      [attr.aria-label]="'Actions for ' + trip.tripNumber"
+      [disabled]="lifecycleActions.actionBusy()"
+      (click)="resourceMenu.toggle($event)">
+      <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+    </button>
   </app-page-header>
   <app-relationships
     [truck]="trip.truckId"
@@ -90,13 +50,13 @@
     /><app-stat label="Margin / mile" [value]="(financial().marginPerMile | currency) ?? '—'" />
   </div>
   <p class="mb-6 text-(--muted)">
-    @if (trip.status === 'COMPLETED') {
+    @if (trip.status === tripStatus.COMPLETED) {
       Actual miles: {{ (trip.actualMiles | number: '1.0-2') ?? 'Unavailable' }}
     } @else {
       Actual trip miles are final after completion.
     }
   </p>
-  @if (trip.status === 'COMPLETED') {
+  @if (trip.status === tripStatus.COMPLETED) {
     <button pButton variant="text" (click)="perDiemOpen.set(!perDiemOpen())">
       Manage per diem
     </button>
@@ -125,7 +85,7 @@
                 <div>
                   <dt>
                     {{
-                      trip.status === 'PLANNED' || trip.status === 'DISPATCHED'
+                      trip.status === tripStatus.PLANNED || trip.status === tripStatus.DISPATCHED
                         ? 'Planned start'
                         : 'Start Date'
                     }}
@@ -156,7 +116,7 @@
                     {{
                       trip.actualMiles != null
                         ? (trip.actualMiles | number: '1.0-2') + ' mi'
-                        : trip.status === 'COMPLETED'
+                        : trip.status === tripStatus.COMPLETED
                           ? 'Unavailable'
                           : 'Not final until completion'
                     }}
@@ -231,10 +191,9 @@
                     </div>
                     <app-status [value]="load.status" /><strong>{{ load.rate | currency }}</strong>
                     @if (
-                      ['PLANNED', 'DISPATCHED'].includes(trip.status) &&
-                      ['AVAILABLE', 'DISPATCHED'].includes(load.status)
+                      canRemove(load.id)
                     ) {
-                      <button pButton variant="text" severity="danger" (click)="remove(load.id)">
+                      <button pButton variant="text" severity="danger" [disabled]="lifecycleActions.actionBusy()" (click)="remove(load.id)">
                         Remove
                       </button>
                     }
@@ -244,9 +203,9 @@
                     title="No loads assigned"
                     description="A trip can start without freight."
                     [action]="
-                      trip.status === 'PLANNED' || trip.status === 'DISPATCHED' ? 'Add Load' : ''
+                      action(tripAction.ADD_LOAD) ? 'Add Load' : ''
                     "
-                    (activate)="a.open('Assign Existing Load', trip.id)"
+                    (activate)="execute(tripAction.ADD_LOAD)"
                   />
                 }</section></ng-template
           ></app-related-panel>

@@ -101,7 +101,7 @@
     (reset)="resourceFilters.reset()"
   />
 
-  <app-data-table
+  <app-data-table [rowActions]="rowActions"
     [resource]="resource"
     [loading]="loading()"
     [rows]="rows()"

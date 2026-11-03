@@ -16,7 +16,7 @@ export interface DriverSettlement extends LifecycleRecord {
   bonuses: string;
   deductions: string;
   netPay: string;
-  status: 'DRAFT' | 'APPROVED' | 'PAID' | 'VOID';
+  status: 'DRAFT' | 'APPROVED' | 'PAID';
   paidDate?: string | null;
   driverId: string;
   driver?: Driver;

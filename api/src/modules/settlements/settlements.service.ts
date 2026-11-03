@@ -1,12 +1,4 @@
 import { ErrorCode } from '../../common/domain/error-code.js';
-import {
-  assertEligible,
-  lifecycleReason,
-} from '../../common/domain/lifecycle.js';
-import {
-  settlementLifecycle,
-  settlementLifecycleInclude,
-} from './settlements.lifecycle.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
@@ -91,12 +83,7 @@ export class SettlementsService {
                 ],
               },
               settlementLineItem_load: {
-                none: {
-                  settlement: {
-                    deletedAt: null,
-                    status: { not: SettlementStatus.VOID },
-                  },
-                },
+                none: {},
               },
             },
           },
@@ -124,12 +111,7 @@ export class SettlementsService {
               date: { gte: start, lte: endOfDay },
             },
             settlementLineItem_expenseAdjustment: {
-              none: {
-                settlement: {
-                  deletedAt: null,
-                  status: { not: SettlementStatus.VOID },
-                },
-              },
+              none: {},
             },
           },
           include: { expense: true },
@@ -140,7 +122,6 @@ export class SettlementsService {
             companyId: a.companyId,
             driverId,
             status: PerDiemStatus.APPROVED,
-            deletedAt: null,
             settlementId: null,
             date: { gte: start, lte: endOfDay },
           },
@@ -246,7 +227,7 @@ export class SettlementsService {
   async get(a: Actor, id: string) {
     const settlement = found(
       await this.db.driverSettlement.findFirst({
-        where: { companyId: a.companyId, id, deletedAt: null },
+        where: { companyId: a.companyId, id },
         include: { settlementLineItem_settlement: true, driver: true },
       }),
       'Settlement',
@@ -309,9 +290,8 @@ export class SettlementsService {
     return this.db.transaction(async (tx) => {
       const old = found(
         await tx.driverSettlement.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
           include: {
-            ...settlementLifecycleInclude,
             settlementLineItem_settlement: true,
           },
         }),
@@ -422,10 +402,6 @@ export class SettlementsService {
           where: {
             companyId,
             settlementId: settlementId ? { not: settlementId } : undefined,
-            settlement: {
-              deletedAt: null,
-              status: { not: SettlementStatus.VOID },
-            },
             OR: [
               ...(line.loadId ? [{ loadId: line.loadId }] : []),
               ...(line.expenseAdjustmentId
@@ -553,7 +529,7 @@ export class SettlementsService {
         );
         const entry = found(
           await tx.perDiemEntry.findFirst({
-            where: { companyId, id: line.perDiemId, driverId, deletedAt: null },
+            where: { companyId, id: line.perDiemId, driverId },
           }),
           'Per diem',
         );
@@ -620,40 +596,25 @@ export class SettlementsService {
     id: string,
     status: Exclude<SettlementStatus, typeof SettlementStatus.DRAFT>,
     paidDate?: Date,
-    reason?: string,
   ) {
-    if (status === SettlementStatus.VOID) reason = lifecycleReason(reason!);
     return this.db.transaction(async (tx) => {
       const old = found(
         await tx.driverSettlement.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
           include: {
-            ...settlementLifecycleInclude,
             settlementLineItem_settlement: true,
           },
         }),
         'Settlement',
       );
       invariant(
-        status === SettlementStatus.APPROVED
-          ? old.status === SettlementStatus.DRAFT
-          : status === SettlementStatus.PAID
-            ? old.status === SettlementStatus.APPROVED
-            : isOneOf(old.status, [
-                SettlementStatus.DRAFT,
-                SettlementStatus.APPROVED,
-              ]),
+        (status === SettlementStatus.APPROVED &&
+          old.status === SettlementStatus.DRAFT) ||
+          (status === SettlementStatus.PAID &&
+            old.status === SettlementStatus.APPROVED),
         ErrorCode.INVALID_STATE,
         `Cannot change settlement from ${old.status} to ${status}.`,
       );
-      if (status === SettlementStatus.VOID) {
-        invariant(
-          old.status === SettlementStatus.APPROVED && !old.paidDate,
-          ErrorCode.INVALID_STATE,
-          'Only approved, unpaid settlements can be voided. Delete an unused draft or use a payment correction workflow for paid settlements.',
-        );
-        assertEligible(settlementLifecycle(old).void!);
-      }
       if (status === SettlementStatus.PAID) {
         invariant(
           paidDate,
@@ -673,132 +634,97 @@ export class SettlementsService {
           data: { status: AdjustmentStatus.SETTLED },
         });
       }
-      const allowances = await tx.perDiemEntry.findMany({
-        where: { companyId: a.companyId, settlementId: id },
-      });
       if (status === SettlementStatus.APPROVED) {
+        const allowances = await tx.perDiemEntry.findMany({
+          where: { companyId: a.companyId, settlementId: id },
+        });
         await tx.perDiemEntry.updateMany({
           where: { companyId: a.companyId, settlementId: id },
           data: { status: PerDiemStatus.SETTLED },
         });
-      }
-      if (
-        status === SettlementStatus.APPROVED ||
-        status === SettlementStatus.VOID
-      ) {
         for (const entry of allowances)
           await this.audit.write(
             tx,
             a,
             'PerDiemEntry',
             entry.id,
-            status === SettlementStatus.VOID
-              ? 'SETTLEMENT_VOIDED'
-              : PerDiemStatus.SETTLED,
+            PerDiemStatus.SETTLED,
             {
               oldValue: { status: entry.status, settlementId: id },
               newValue: {
-                status:
-                  status === SettlementStatus.VOID
-                    ? PerDiemStatus.APPROVED
-                    : PerDiemStatus.SETTLED,
-                settlementId: status === SettlementStatus.VOID ? null : id,
+                status: PerDiemStatus.SETTLED,
+                settlementId: id,
               },
             },
           );
-      }
-      if (status === SettlementStatus.VOID) {
-        invariant(
-          allowances.every(
-            (entry) =>
-              entry.status === PerDiemStatus.SETTLED && !entry.deletedAt,
-          ),
-          ErrorCode.COMPENSATION_STATE_CHANGED,
-          'A per diem source no longer matches this approved settlement. Resolve the source before voiding.',
-        );
-        const adjustmentIds = old.settlementLineItem_settlement.flatMap(
-          (line) =>
-            line.expenseAdjustmentId ? [line.expenseAdjustmentId] : [],
-        );
-        const locked = await tx.driverExpenseAdjustment.count({
-          where: {
-            companyId: a.companyId,
-            id: { in: adjustmentIds },
-            status: { not: AdjustmentStatus.PENDING },
-          },
-        });
-        invariant(
-          !locked,
-          ErrorCode.SETTLEMENT_PAYMENT_REVERSAL_REQUIRED,
-          'A compensation source has already been paid. A payment correction workflow is required.',
-        );
-        await tx.perDiemEntry.updateMany({
-          where: {
-            companyId: a.companyId,
-            settlementId: id,
-            status: PerDiemStatus.SETTLED,
-            deletedAt: null,
-          },
-          data: { settlementId: null, status: PerDiemStatus.APPROVED },
-        });
       }
       const result = await tx.driverSettlement.update({
         where: { companyId_id: { companyId: a.companyId, id } },
         data: {
           status,
           paidDate,
-          ...(status === SettlementStatus.VOID
-            ? {
-                voidedAt: new Date(),
-                voidedByUserId: a.id,
-                voidReason: reason,
-                statusBeforeVoid: old.status,
-              }
-            : {}),
         },
       });
-      await this.audit.write(
-        tx,
-        a,
-        'DriverSettlement',
-        id,
-        status === SettlementStatus.VOID ? 'SETTLEMENT_VOIDED' : status,
-        {
-          oldValue: { status: old.status },
-          newValue: { status, ...(reason ? { reason } : {}) },
-        },
-      );
+      await this.audit.write(tx, a, 'DriverSettlement', id, status, {
+        oldValue: { status: old.status },
+        newValue: { status },
+      });
       return result;
     });
   }
-  remove(a: Actor, id: string) {
+
+  delete(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
-      const row = found(
+      const settlement = found(
         await tx.driverSettlement.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
-          include: settlementLifecycleInclude,
+          where: {
+            companyId: a.companyId,
+            id,
+          },
+          select: {
+            id: true,
+            settlementNumber: true,
+            driverId: true,
+            status: true,
+            paidDate: true,
+            netPay: true,
+          },
         }),
         'Settlement',
       );
-      const policy = settlementLifecycle(row);
-      invariant(
-        policy.delete,
-        ErrorCode.INVALID_STATE,
-        'Only unpaid draft settlements can be deleted.',
-      );
-      assertEligible(policy.delete);
-      const sources = await tx.perDiemEntry.findMany({
-        where: { companyId: a.companyId, settlementId: id },
+
+      // Release linked per diems
+      const { count: releasedPerDiems } = await tx.perDiemEntry.updateMany({
+        where: {
+          companyId: a.companyId,
+          settlementId: id,
+        },
+        data: {
+          settlementId: null,
+          status: PerDiemStatus.APPROVED,
+        },
       });
-      await tx.perDiemEntry.updateMany({
-        where: { companyId: a.companyId, settlementId: id },
-        data: { settlementId: null },
+
+      // Delete settlement line items
+      const { count: deletedLineItems } =
+        await tx.settlementLineItem.deleteMany({
+          where: {
+            companyId: a.companyId,
+            settlementId: id,
+          },
+        });
+
+      // Permanently delete settlement
+      const result = await tx.driverSettlement.delete({
+        where: {
+          companyId_id: {
+            companyId: a.companyId,
+            id,
+          },
+        },
       });
-      // Retained line items become historical; reservation queries exclude deleted drafts.
-      const result = await tx.driverSettlement.update({
-        where: { companyId_id: { companyId: a.companyId, id } },
-        data: { deletedAt: new Date(), deletedByUserId: a.id },
-      });
+
+      // Preserve deletion audit
       await this.audit.write(
         tx,
         a,
@@ -806,13 +732,25 @@ export class SettlementsService {
         id,
         'SETTLEMENT_DELETED',
         {
-          oldValue: { status: row.status },
-          newValue: { releasedPerDiems: sources.length },
+          oldValue: {
+            settlementNumber: settlement.settlementNumber,
+            driverId: settlement.driverId,
+            status: settlement.status,
+            paidDate: settlement.paidDate,
+            netPay: settlement.netPay.toString(),
+          },
+          newValue: {
+            permanentlyDeleted: true,
+            releasedPerDiems,
+            deletedLineItems,
+          },
         },
       );
+
       return result;
     });
   }
+
   private period(d: { periodStart: Date; periodEnd: Date }) {
     invariant(
       d.periodStart <= d.periodEnd,

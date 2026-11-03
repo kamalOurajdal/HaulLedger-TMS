@@ -103,7 +103,7 @@
           <strong>{{ (l.startDate | date: 'mediumDate') || 'Not scheduled' }}</strong
           ><span
             class="margin-amount text-sm font-[650] text-(--positive)"
-            [class.negative]="(l.financials?.['margin'] ?? 0) < 0"
+            [class.negative]="number(l.financials?.['margin'] ?? 0) < 0"
             >{{ l.financials?.['margin'] ?? 0 | currency: 'USD' : 'symbol' : '1.0-0' }}</span
           >
         </div>

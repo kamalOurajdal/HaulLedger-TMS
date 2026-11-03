@@ -1,18 +1,13 @@
 import { parseColumnFilters } from '../../common/query/column-filters.js';
 import { ErrorCode } from '../../common/domain/error-code.js';
-import { assertEligible } from '../../common/domain/lifecycle.js';
-import {
-  perDiemLifecycle,
-  perDiemLifecycleInclude,
-} from './per-diems.lifecycle.js';
+import { perDiemSettlementInclude } from './per-diems.includes.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
-import { isOneOf } from '../../common/domain/enum-values.js';
 import { pageArgs, paged } from '../../common/dto/query.dto.js';
 import { tableSort } from '../../common/query/table-sorting.js';
 import { AuditService } from '../../database/audit.service.js';
 import { PrismaService } from '../../database/prisma.service.js';
-import { Prisma } from '../../generated/prisma/client.js';
+import { Prisma, SettlementLineType } from '../../generated/prisma/client.js';
 import type { Actor } from '../auth/actor.js';
 import { calculationSnapshot } from './per-diem-calculator.js';
 import { requirePerDiemManager } from './per-diem-policy.service.js';
@@ -32,7 +27,7 @@ import { perDiemReadOptions, perDiemWhere } from './per-diems.read-model.js';
 const include = {
   driver: { select: { id: true, firstName: true, lastName: true } },
   trip: { select: { id: true, tripNumber: true } },
-  ...perDiemLifecycleInclude,
+  ...perDiemSettlementInclude,
 } satisfies Prisma.PerDiemEntryInclude;
 @Injectable()
 export class PerDiemsService {
@@ -76,11 +71,7 @@ export class PerDiemsService {
       }),
     ]);
     return {
-      ...paged(
-        rows.map((row) => ({ ...row, lifecycle: perDiemLifecycle(row) })),
-        total,
-        q,
-      ),
+      ...paged(rows, total, q),
       summary: Object.fromEntries(
         groups.map((group) => [
           group.status,
@@ -90,14 +81,13 @@ export class PerDiemsService {
     };
   }
   async get(a: Actor, id: string) {
-    const row = found(
+    return found(
       await this.db.perDiemEntry.findFirst({
-        where: { companyId: a.companyId, id, deletedAt: null },
+        where: { companyId: a.companyId, id },
         include,
       }),
       'Per diem',
     );
-    return { ...row, lifecycle: perDiemLifecycle(row) };
   }
   create(a: Actor, input: CreatePerDiemDto) {
     requirePerDiemManager(a);
@@ -169,7 +159,7 @@ export class PerDiemsService {
     return this.db.transaction(async (tx) => {
       const old = found(
         await tx.perDiemEntry.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
         }),
         'Per diem',
       );
@@ -194,27 +184,80 @@ export class PerDiemsService {
       return row;
     });
   }
-  remove(a: Actor, id: string) {
+  delete(a: Actor, id: string) {
     requirePerDiemManager(a);
+
     return this.db.transaction(async (tx) => {
       const row = found(
         await tx.perDiemEntry.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
-          include: perDiemLifecycleInclude,
+          where: {
+            companyId: a.companyId,
+            id,
+          },
+          include: perDiemSettlementInclude,
         }),
         'Per diem',
       );
-      assertEligible(perDiemLifecycle(row).delete);
-      const result = await tx.perDiemEntry.update({
-        where: { companyId_id: { companyId: a.companyId, id } },
-        data: { deletedAt: new Date(), deletedByUserId: a.id },
+
+      // A per diem belongs to at most one settlement line.
+      const lineItem = row.settlementLineItem_perDiem[0] ?? null;
+
+      if (lineItem) {
+        invariant(
+          lineItem.type === SettlementLineType.PER_DIEM,
+          ErrorCode.INVALID_STATE,
+          'Invalid settlement line type for this per diem.',
+        );
+
+        invariant(
+          lineItem.settlement.driverId === row.driverId,
+          ErrorCode.INVALID_STATE,
+          'The per diem and settlement belong to different drivers.',
+        );
+
+        // Remove the associated settlement line.
+        await tx.settlementLineItem.delete({
+          where: {
+            companyId_id: {
+              companyId: a.companyId,
+              id: lineItem.id,
+            },
+          },
+        });
+
+        await tx.driverSettlement.update({
+          where: {
+            companyId_id: {
+              companyId: a.companyId,
+              id: lineItem.settlementId,
+            },
+          },
+          data: {
+            perDiem: {
+              decrement: lineItem.amount,
+            },
+            netPay: {
+              decrement: lineItem.amount,
+            },
+          },
+        });
+      }
+
+      const result = await tx.perDiemEntry.delete({
+        where: {
+          companyId_id: {
+            companyId: a.companyId,
+            id,
+          },
+        },
       });
-      await this.audit.write(tx, a, 'PerDiemEntry', id, 'PER_DIEM_DELETED', {
-        oldValue: { status: row.status, amount: row.amount.toString() },
-      });
+
+      await this.audit.write(tx, a, 'PerDiemEntry', id, 'PER_DIEM_DELETED', {});
+
       return result;
     });
   }
+
   transition(a: Actor, input: BulkPerDiemDto, action: `${PerDiemAction}`) {
     requirePerDiemManager(a);
     return this.db.transaction(async (tx) => {
@@ -222,7 +265,6 @@ export class PerDiemsService {
         where: {
           companyId: a.companyId,
           id: { in: input.ids },
-          deletedAt: null,
         },
       });
       invariant(
@@ -236,14 +278,10 @@ export class PerDiemsService {
         rows.every(
           (row) =>
             !row.settlementId &&
-            (action === PerDiemAction.REVISE
-              ? row.status === PerDiemStatus.APPROVED
-              : action === PerDiemAction.REJECT
-                ? isOneOf(row.status, [
-                    PerDiemStatus.SUGGESTED,
-                    PerDiemStatus.APPROVED,
-                  ])
-                : row.status === PerDiemStatus.SUGGESTED),
+            ((action === PerDiemAction.REVISE &&
+              row.status === PerDiemStatus.APPROVED) ||
+              (action === PerDiemAction.APPROVE &&
+                row.status === PerDiemStatus.SUGGESTED)),
         ),
         ErrorCode.INVALID_STATE,
         'Selected entries are reserved, settled, or no longer in the required state. Refresh and review them again.',
@@ -254,27 +292,16 @@ export class PerDiemsService {
               status: PerDiemStatus.APPROVED,
               approvedAt: new Date(),
               approvedByUserId: a.id,
-              rejectedAt: null,
-              rejectedByUserId: null,
-              rejectionReason: null,
             }
-          : action === PerDiemAction.REJECT
-            ? {
-                status: PerDiemStatus.REJECTED,
-                rejectedAt: new Date(),
-                rejectedByUserId: a.id,
-                rejectionReason: input.reason ?? null,
-              }
-            : {
-                status: PerDiemStatus.SUGGESTED,
-                approvedAt: null,
-                approvedByUserId: null,
-              };
+          : {
+              status: PerDiemStatus.SUGGESTED,
+              approvedAt: null,
+              approvedByUserId: null,
+            };
       await tx.perDiemEntry.updateMany({
         where: {
           companyId: a.companyId,
           id: { in: input.ids },
-          deletedAt: null,
         },
         data,
       });

@@ -11,7 +11,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 export const loadLifecycleInclude = {
   tripLoad_load: {
     include: {
-      trip: { include: { truck: true, driver: true, trailer: true } },
+      trip: true,
     },
   },
   _count: {

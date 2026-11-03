@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { ApiClient } from '../../data-access/http/api-client';
 import { DriverForm } from '../../features/drivers/driver-form/driver-form';
 import { ExpenseForm } from '../../features/expenses/expense-form/expense-form';
@@ -83,6 +83,73 @@ describe('Feature-owned form requests', () => {
     expect(TestBed.inject(ApiClient).get).toHaveBeenCalledExactlyOnceWith('loads/HL-1058');
     expect(fixture.componentInstance.existing?.loadNumber).toBe('HL-1058');
   });
+  it('duplicates any load as a new draft without copying its identity or assignment', async () => {
+    const api = TestBed.inject(ApiClient);
+    vi.mocked(api.get).mockReturnValue(
+      of({
+        data: {
+          id: 'load-paid',
+          loadNumber: 'L-PAID',
+          customerId: 'customer-1',
+          status: 'PAID',
+          rate: '900',
+          assignment: { tripId: 'trip-1' },
+          loadStop_load: [
+            { id: 'stop-1', type: 'PICKUP', city: 'Dallas', state: 'TX' },
+            { id: 'stop-2', type: 'DELIVERY', city: 'Austin', state: 'TX' },
+          ],
+        },
+      }),
+    );
+    await TestBed.inject(ActionsService).open('Duplicate Load', 'load-paid');
+    const fixture = TestBed.createComponent(LoadForm);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.existing).toBeUndefined();
+    expect(fixture.componentInstance.stops.length).toBe(2);
+    await fixture.componentInstance.save();
+    expect(api.patch).not.toHaveBeenCalled();
+    expect(api.post).toHaveBeenCalledWith(
+      'loads',
+      expect.objectContaining({ customerId: 'customer-1', rate: '900.00' }),
+    );
+    const payload = vi.mocked(api.post).mock.calls[0][1] as Record<string, unknown>;
+    for (const key of ['id', 'loadNumber', 'status', 'assignment', 'invoiceLineItem_load'])
+      expect(payload).not.toHaveProperty(key);
+    expect(payload['stops']).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ city: 'Dallas' }),
+        expect.objectContaining({ city: 'Austin' }),
+      ]),
+    );
+  });
+
+  it('starts an invoice with the selected load and customer', async () => {
+    const api = TestBed.inject(ApiClient);
+    vi.mocked(api.get).mockReturnValue(
+      of({
+        data: {
+          id: 'load-1',
+          loadNumber: 'L-1',
+          customerId: 'customer-1',
+          rate: '1250',
+          loadStop_load: [],
+        },
+      }),
+    );
+    await TestBed.inject(ActionsService).open('Create Invoice', 'load-1', {
+      customerId: 'customer-1',
+      loadId: 'load-1',
+    });
+    const fixture = TestBed.createComponent(InvoiceEditor);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.form.controls.customerId.value).toBe('customer-1');
+    expect(fixture.componentInstance.lines.getRawValue()).toEqual([
+      expect.objectContaining({ loadId: 'load-1', rate: 1250 }),
+    ]);
+    fixture.destroy();
+  });
+
   it('loads a dispatch parent without prefetching asset or trip options', async () => {
     await TestBed.inject(ActionsService).open('Dispatch Load', 'HL-1058');
     const fixture = TestBed.createComponent(DispatchLoad);

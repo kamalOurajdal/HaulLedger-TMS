@@ -71,7 +71,7 @@ beforeEach(() => {
     list: vi.fn().mockResolvedValue(page),
     policy: vi.fn().mockResolvedValue(policy),
     savePolicy: vi.fn().mockResolvedValue(policy),
-    review: vi.fn().mockResolvedValue({ count: 1 }),
+    approve: vi.fn().mockResolvedValue({ count: 1 }),
     revise: vi.fn().mockResolvedValue({ count: 1 }),
     create: vi.fn().mockResolvedValue(entry),
     edit: vi.fn().mockResolvedValue(entry),
@@ -91,7 +91,10 @@ beforeEach(() => {
   TestBed.configureTestingModule({
     providers: [
       { provide: ApiClient, useFactory: apiFixture },
-      { provide: ActionsService, useValue: { notify: vi.fn(), saved: new Subject<void>() } },
+      {
+        provide: ActionsService,
+        useValue: { notify: vi.fn(), saved: new Subject<void>(), mutating: signal(false) },
+      },
       provideRouter([]),
       providePrimeNG({ unstyled: true }),
       {
@@ -219,26 +222,27 @@ describe('per diem policy and review UI', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('$60.00');
     expect(c.canApprove()).toBe(true);
-    await c.act('approve');
-    expect(repo['review']).toHaveBeenCalledWith('approve', ['entry-1'], undefined);
+    expect(fixture.nativeElement.textContent).not.toContain('Reject selected');
+    expect(fixture.nativeElement.querySelector('#rejection-reason')).toBeNull();
+    await c.approve();
+    expect(repo['approve']).toHaveBeenCalledWith(['entry-1']);
     expect(c.reviewOpen).toBe(false);
     await new Promise((resolve) => setTimeout(resolve, 360));
     expect(repo['list']).toHaveBeenCalledTimes(2);
   });
-  it('rejects with a reason and keeps the review open after API failure', async () => {
+  it('keeps the review open after approval fails and supports retrying', async () => {
     const fixture = TestBed.createComponent(PerDiemPanel);
     fixture.detectChanges();
     await fixture.whenStable();
     await new Promise((resolve) => setTimeout(resolve, 360));
     const c = fixture.componentInstance;
     c.review([entry]);
-    c.reason = 'Wrong trip dates';
-    repo['review'].mockRejectedValueOnce(new Error('Entry is reserved.'));
-    await c.act('reject');
+    repo['approve'].mockRejectedValueOnce(new Error('Entry is reserved.'));
+    await c.approve();
     expect(c.reviewOpen).toBe(true);
     expect(c.error()).toBe('Entry is reserved.');
-    await c.act('reject');
-    expect(repo['review']).toHaveBeenLastCalledWith('reject', ['entry-1'], 'Wrong trip dates');
+    await c.approve();
+    expect(repo['approve']).toHaveBeenLastCalledWith(['entry-1']);
     expect(c.reviewOpen).toBe(false);
   });
   it('prevents bulk approval of mixed or settled entries and never posts a client amount', async () => {
@@ -249,7 +253,8 @@ describe('per diem policy and review UI', () => {
     const c = fixture.componentInstance;
     c.review([entry, { ...entry, id: 'settled', status: 'SETTLED', settlementId: 's-1' }]);
     expect(c.canApprove()).toBe(false);
-    expect(c.canReject()).toBe(false);
+    await c.approve();
+    expect(repo['approve']).not.toHaveBeenCalled();
     c.manual();
     c.form.patchValue({
       driverId: 'driver-1',

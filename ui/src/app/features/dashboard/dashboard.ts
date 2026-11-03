@@ -35,6 +35,7 @@ import { DashboardService } from './dashboard.service';
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
+  readonly number = Number;
   data = inject(DashboardService);
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);

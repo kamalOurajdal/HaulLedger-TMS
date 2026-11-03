@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
@@ -17,7 +17,6 @@ import { PerDiemsService } from '../per-diems.service';
     LoadingSkeleton,
     ErrorState,
     CommonModule,
-    FormsModule,
     ReactiveFormsModule,
     ButtonModule,
     DialogModule,
@@ -101,10 +100,6 @@ import { PerDiemsService } from '../per-diems.service';
         Use the current policy and recorded actual dates. Existing suggested entries from policy
         will be replaced. Approved, settled, and manual entries keep their saved amounts.
       </p>
-      <label class="flex items-center gap-3 my-5"
-        ><input type="checkbox" [(ngModel)]="includeRejected" /> Also reconsider rejected
-        suggestions</label
-      >
       <p class="text-sm text-(--muted)">All new entries require review before settlement.</p>
       @if (error()) {
         <p class="error-text" role="alert">{{ error() }}</p>
@@ -187,7 +182,6 @@ export class TripPerDiem {
   reviewOpen = false;
   generateOpen = false;
   datesOpen = false;
-  includeRejected = false;
   browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   canRecordDates = ['OWNER', 'ADMIN', 'DISPATCHER'].includes(this.auth.user()?.role ?? '');
   dates = this.fb.group({ start: ['', Validators.required], end: ['', Validators.required] });
@@ -222,12 +216,9 @@ export class TripPerDiem {
     this.error.set('');
     try {
       await firstValueFrom(
-        this.store
-          .generate(this.tripId(), true, this.includeRejected)
-          .pipe(takeUntilDestroyed(this.commandDestroy)),
+        this.store.generate(this.tripId(), true).pipe(takeUntilDestroyed(this.commandDestroy)),
       );
       this.generateOpen = false;
-      this.includeRejected = false;
       await this.load();
     } catch (e) {
       this.error.set((e as Error).message);

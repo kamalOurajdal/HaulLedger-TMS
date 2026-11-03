@@ -37,9 +37,11 @@ export class LoadForm {
   private readonly commandDestroy = inject(DestroyRef);
   private readonly dialogActions = inject(ActionsService);
   data = inject(LoadsService);
-  readonly editRecord = this.dialogActions.title().startsWith('Edit ')
-    ? toSignal(requestState(this.data.get(this.dialogActions.context)))
-    : undefined;
+  readonly duplicating = this.dialogActions.title() === 'Duplicate Load';
+  readonly editRecord =
+    this.dialogActions.title().startsWith('Edit ') || this.duplicating
+      ? toSignal(requestState(this.data.get(this.dialogActions.context)))
+      : undefined;
   readonly initializing = computed(() => this.editRecord?.()?.loading ?? false);
   readonly initializationError = computed(() => this.editRecord?.()?.error ?? '');
   private readonly destroyRef = inject(DestroyRef);
@@ -191,7 +193,11 @@ export class LoadForm {
       this.form.patchValue({
         rate: Number(hints['rate']),
         estimatedRouteMiles: Number(hints['miles'] || 0),
-        customerId: this.readCustomers().find((c) => c.name === hints['customer'])?.id || '',
+        customerId: String(
+          hints['customerId'] ??
+            this.readCustomers().find((c) => c.name === hints['customer'])?.id ??
+            '',
+        ),
       });
       for (const [i, key] of ['origin', 'destination'].entries()) {
         const [city = '', state = ''] = String(hints[key] || '')
@@ -266,7 +272,7 @@ export class LoadForm {
   private readonly hydrate = effect(() => {
     const record = this.editRecord?.()?.value;
     if (record) {
-      this.existing = record;
+      this.existing = this.duplicating ? undefined : record;
       const customerField = this.sections
         .flatMap((section) => section.fields)
         .find((field) => field.key === 'customerId');

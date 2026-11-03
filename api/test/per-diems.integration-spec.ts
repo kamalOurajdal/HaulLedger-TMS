@@ -171,15 +171,11 @@ describe('per diem policy, review and settlement workflow', () => {
     await suggestions.generateForTrip(f.actor, trip.id);
     expect(await list()).toHaveLength(4);
   });
-  it('protects approved and rejected entries on correction and explicit regeneration', async () => {
+  it('protects approved and manual entries while replacing suggestions on regeneration', async () => {
     const trip = await complete();
-    const [approved, rejected] = await list();
+    const [approved, suggested] = await list(trip.id);
+    const manualEntry = await manual();
     await entries.transition(f.actor, { ids: [approved!.id] }, 'approve');
-    await entries.transition(
-      f.actor,
-      { ids: [rejected!.id], reason: 'Reviewed' },
-      'reject',
-    );
     await policies.saveCompanyPolicy(f.actor, {
       ...policy,
       defaultDailyRate: '100',
@@ -193,15 +189,18 @@ describe('per diem policy, review and settlement workflow', () => {
         approved!.amount,
       ),
     ).toBe(true);
-    expect((await entries.get(f.actor, rejected!.id)).status).toBe('REJECTED');
     await suggestions.generateForTrip(f.actor, trip.id, {
       regenerate: true,
-      includeRejected: true,
     });
-    expect((await list()).filter((r) => r.status === 'REJECTED')).toHaveLength(
+    expect(await db.perDiemEntry.count({ where: { id: suggested!.id } })).toBe(
       0,
     );
     expect((await entries.get(f.actor, approved!.id)).status).toBe('APPROVED');
+    expect(
+      (await entries.get(f.actor, manualEntry.id)).amount.equals(
+        manualEntry.amount,
+      ),
+    ).toBe(true);
   });
   it('calculates manual amounts and requires explicit return to review before editing approval', async () => {
     const row = await manual();
@@ -258,12 +257,12 @@ describe('per diem policy, review and settlement workflow', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect((await entries.get(f.actor, row.id)).status).toBe('SUGGESTED');
   });
-  it('settles approved entries once, restores them on void and records the audit trail', async () => {
+  it('settles approved entries once, releases them on deletion and allows a replacement settlement', async () => {
     const row = await manual();
-    const rejected = await manual('2026-10-21');
+    const removed = await manual('2026-10-21');
     const pending = await manual('2026-10-23');
     await entries.transition(f.actor, { ids: [row.id] }, 'approve');
-    await entries.transition(f.actor, { ids: [rejected.id] }, 'reject');
+    await entries.delete(f.actor, removed.id);
     const preview = await settlements.preview(
       f.actor,
       Object.assign(new SettlementPreviewQuery(), {
@@ -288,24 +287,35 @@ describe('per diem policy, review and settlement workflow', () => {
       settlements.create(f.actor, settlementInput(row.id)),
     ).rejects.toThrow();
     await expect(
-      entries.transition(f.actor, { ids: [row.id] }, 'reject'),
+      entries.transition(f.actor, { ids: [row.id] }, 'revise'),
     ).rejects.toMatchObject({ code: 'INVALID_STATE' });
     await settlements.transition(f.actor, settlement.id, 'APPROVED');
     expect((await entries.get(f.actor, row.id)).status).toBe('SETTLED');
     await expect(
       entries.update(f.actor, row.id, { baseRate: '99', percentage: '100' }),
     ).rejects.toMatchObject({ code: 'PER_DIEM_LOCKED' });
-    await settlements.transition(
-      f.actor,
-      settlement.id,
-      'VOID',
-      undefined,
-      'Correct the settlement sources',
-    );
+    await settlements.delete(f.actor, settlement.id);
     expect(await entries.get(f.actor, row.id)).toMatchObject({
       status: 'APPROVED',
       settlementId: null,
     });
+    expect(
+      await db.driverSettlement.count({ where: { id: settlement.id } }),
+    ).toBe(0);
+    expect(
+      await db.settlementLineItem.count({
+        where: { settlementId: settlement.id },
+      }),
+    ).toBe(0);
+    const replacement = await settlements.create(
+      f.actor,
+      settlementInput(row.id),
+    );
+    await settlements.transition(f.actor, replacement.id, 'APPROVED');
+    await settlements.transition(f.actor, replacement.id, 'PAID', end);
+    expect((await settlements.get(f.actor, replacement.id)).status).toBe(
+      'PAID',
+    );
     expect(
       await db.expense.count({ where: { companyId: f.actor.companyId } }),
     ).toBe(0);
@@ -321,7 +331,6 @@ describe('per diem policy, review and settlement workflow', () => {
         'APPROVE',
         'INCLUDED_IN_SETTLEMENT',
         'SETTLED',
-        'SETTLEMENT_VOIDED',
       ]),
     );
   });
@@ -340,7 +349,6 @@ describe('per diem policy, review and settlement workflow', () => {
     });
     await suggestions.generateForTrip(f.actor, trip.id, {
       regenerate: true,
-      includeRejected: true,
     });
     const unchanged = await entries.get(f.actor, row.id);
     expect(unchanged.status).toBe('SETTLED');

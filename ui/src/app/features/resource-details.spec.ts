@@ -95,7 +95,7 @@ describe('resource detail pages', () => {
       expect(screen.error()).toBe('');
       const record = { id: 'record-1' };
       screen.lifecycleMenuItems(record);
-      expect(menuItems).toHaveBeenCalledWith(resource, record);
+      expect(menuItems).toHaveBeenCalledWith(screen.resource, record);
       get.mockClear();
       saved.next();
       TestBed.tick();

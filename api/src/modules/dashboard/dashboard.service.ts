@@ -72,7 +72,6 @@ export class DashboardService {
       }),
       this.db.driverSettlement.aggregate({
         where: {
-          deletedAt: null,
           ...where,
           status: { in: [SettlementStatus.DRAFT, SettlementStatus.APPROVED] },
         },

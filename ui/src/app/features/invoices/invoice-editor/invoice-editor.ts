@@ -54,8 +54,12 @@ export class InvoiceEditor {
   readonly editRecord = this.dialogActions.title().startsWith('Edit ')
     ? toSignal(requestState(this.data.get(this.dialogActions.context)))
     : undefined;
-  readonly initializing = computed(() => this.editRecord?.()?.loading ?? false);
-  readonly initializationError = computed(() => this.editRecord?.()?.error ?? '');
+  readonly initializing = computed(
+    () => (this.editRecord?.()?.loading || this.contextLoadState?.()?.loading) ?? false,
+  );
+  readonly initializationError = computed(
+    () => this.editRecord?.()?.error || this.contextLoadState?.()?.error || '',
+  );
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
@@ -101,12 +105,12 @@ export class InvoiceEditor {
   fb = inject(FormBuilder).nonNullable;
   existing =
     this.a.title() === 'Edit Invoice' ? (this.editRecord?.()?.value ?? undefined) : undefined;
-  contextLoad: Load | undefined = undefined;
+  readonly contextLoadState = this.a.values['loadId']
+    ? toSignal(requestState(this.loadsService.get(String(this.a.values['loadId']))))
+    : undefined;
   form = this.fb.group({
     customerId: [
-      this.existing?.customerId ||
-        this.contextLoad?.customerId ||
-        String(this.a.values['customerId'] ?? this.a.context ?? ''),
+      this.existing?.customerId || String(this.a.values['customerId'] ?? this.a.context ?? ''),
       Validators.required,
     ],
     invoiceDate: [calendarDate(this.existing?.invoiceDate) || new Date(), Validators.required],
@@ -179,8 +183,6 @@ export class InvoiceEditor {
   );
   wizard = new FormWorkflow(this.form, this.sections, this.a);
   constructor() {
-    if (this.contextLoad && this.loads().some((l) => l.id === this.contextLoad!.id))
-      this.add(this.contextLoad.id);
     this.form.controls.customerId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.form.controls.lines.clear());
@@ -274,6 +276,21 @@ export class InvoiceEditor {
         await firstValueFrom(this.data.create(input).pipe(takeUntilDestroyed(this.commandDestroy)));
     }, 'Invoice draft created.');
   }
+  private readonly hydrateContextLoad = effect(() => {
+    const load = this.contextLoadState?.()?.value;
+    if (!load) return;
+    this.form.controls.customerId.setValue(load.customerId);
+    this.lines.push(
+      this.line({
+        loadId: load.id,
+        description: load.loadNumber + ' · ' + this.readLoadView(load).route,
+        rate: load.rate,
+      }),
+    );
+    const customerField = this.sections[0].fields.find((field) => field.key === 'customerId');
+    if (customerField && load.customer)
+      customerField.options = [{ value: load.customerId, label: load.customer.name }];
+  });
   private readonly hydrate = effect(() => {
     const record = this.editRecord?.()?.value;
     if (record) {

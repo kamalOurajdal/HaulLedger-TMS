@@ -68,7 +68,6 @@ model User {
   updatedAt        DateTime       @updatedAt
   auditLog_user    AuditLog[]     @relation("AuditLog_user")
   approvedPerDiems PerDiemEntry[] @relation("PerDiemApprovedBy")
-  rejectedPerDiems PerDiemEntry[] @relation("PerDiemRejectedBy")
   driver_user      Driver[]       @relation("Driver_user")
 
   @@unique([companyId, id])

@@ -176,7 +176,6 @@ export class PerDiemPanel {
   selected: PerDiemEntry[] = [];
   reviewRows: PerDiemEntry[] = [];
   reviewOpen = false;
-  reason = '';
   manualOpen = false;
   editing: PerDiemEntry | null = null;
   dialogError = signal('');
@@ -250,7 +249,6 @@ export class PerDiemPanel {
   }
   review(rows: PerDiemEntry[]) {
     this.reviewRows = rows;
-    this.reason = '';
     this.reviewOpen = true;
   }
   reviewTotal() {
@@ -262,22 +260,9 @@ export class PerDiemPanel {
       this.reviewRows.every((r) => r.status === 'SUGGESTED' && !r.settlementId)
     );
   }
-  canReject() {
-    return (
-      this.reviewRows.length > 0 &&
-      this.reviewRows.every((r) => ['SUGGESTED', 'APPROVED'].includes(r.status) && !r.settlementId)
-    );
-  }
-  async act(action: 'approve' | 'reject') {
-    if (
-      await this.mutate(() =>
-        this.store.review(
-          action,
-          this.reviewRows.map((r) => r.id),
-          this.reason || undefined,
-        ),
-      )
-    ) {
+  async approve() {
+    if (!this.canApprove()) return;
+    if (await this.mutate(() => this.store.approve(this.reviewRows.map((r) => r.id)))) {
       this.reviewOpen = false;
       this.changed.emit();
     }

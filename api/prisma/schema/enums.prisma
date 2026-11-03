@@ -163,7 +163,6 @@ enum SettlementStatus {
   DRAFT
   APPROVED
   PAID
-  VOID
 }
 
 enum SettlementLineType {
@@ -179,7 +178,6 @@ enum SettlementLineType {
 enum PerDiemStatus {
   SUGGESTED
   APPROVED
-  REJECTED
   SETTLED
 }
 

@@ -16,6 +16,5 @@ export enum SuggestionReason {
 }
 export enum PerDiemAction {
   APPROVE = 'approve',
-  REJECT = 'reject',
   REVISE = 'revise',
 }

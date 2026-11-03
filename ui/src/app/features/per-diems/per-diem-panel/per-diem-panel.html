@@ -216,8 +216,8 @@
                     ? 'Driver override'
                     : 'Manual'
               }}</small>
-              @if (row.notes || row.rejectionReason) {
-                <small class="block">{{ row.notes }} {{ row.rejectionReason }}</small>
+              @if (row.notes) {
+                <small class="block">{{ row.notes }}</small>
               }
             </td>
             <td class="p-3"><app-status [value]="row.status" /></td>
@@ -239,17 +239,6 @@
     </table>
   </div>
   <p class="text-right font-semibold my-5">Total {{ reviewTotal() | currency }}</p>
-  @if (canManage() && canReject()) {
-    <label for="rejection-reason" class="block mb-2">Rejection reason (optional)</label
-    ><textarea
-      pTextarea
-      id="rejection-reason"
-      [(ngModel)]="reason"
-      maxlength="2000"
-      class="w-full"
-      rows="2"
-    ></textarea>
-  }
   @if (error()) {
     <p class="error-text" role="alert">{{ error() }}</p>
   }
@@ -258,15 +247,7 @@
       Close
     </button>
     @if (canManage()) {
-      <button
-        pButton
-        severity="danger"
-        variant="outlined"
-        [disabled]="!canReject() || busy()"
-        (click)="act('reject')"
-      >
-        Reject selected</button
-      ><button pButton [disabled]="!canApprove() || busy()" (click)="act('approve')">
+      <button pButton [disabled]="!canApprove() || busy()" (click)="approve()">
         Approve selected
       </button>
     }

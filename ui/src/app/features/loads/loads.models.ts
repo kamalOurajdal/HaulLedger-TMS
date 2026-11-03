@@ -47,6 +47,7 @@ export interface Load extends LifecycleRecord {
   updatedAt: string;
   loadStop_load?: LoadStop[];
   assignment?: TripLoad | null;
+  canInvoice?: boolean;
   invoiceLineItem_load?: InvoiceLineItem[];
   settlementLineItem_load?: SettlementLineItem[];
   document_load?: DocumentRecord[];

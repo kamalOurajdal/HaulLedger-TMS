@@ -1,5 +1,5 @@
 import type { LifecycleRecord } from '../../domain/models/lifecycle';
-export type PerDiemStatus = 'SUGGESTED' | 'APPROVED' | 'REJECTED' | 'SETTLED';
+export type PerDiemStatus = 'SUGGESTED' | 'APPROVED' | 'SETTLED';
 
 export type PerDiemDayType = 'DEPARTURE' | 'FULL' | 'RETURN' | 'MANUAL';
 
@@ -42,9 +42,7 @@ export interface PerDiemEntry extends LifecycleRecord {
   policySource: 'COMPANY_DEFAULT' | 'DRIVER_OVERRIDE' | 'MANUAL';
   settlementId?: string | null;
   notes?: string | null;
-  rejectionReason?: string | null;
   approvedAt?: string | null;
-  rejectedAt?: string | null;
   driver?: { id: string; firstName: string; lastName: string };
   trip?: { id: string; tripNumber: string } | null;
   settlement?: { id: string; settlementNumber: string } | null;

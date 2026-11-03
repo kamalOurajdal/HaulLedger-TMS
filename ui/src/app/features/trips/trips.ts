@@ -1,3 +1,4 @@
+import { ResourceActionsService } from '../../core/services/resource-actions.service';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -32,6 +33,8 @@ export class Trips extends ResourcePageBase<
   Trip,
   ObservableValue<ReturnType<TripsService['stats']>>
 > {
+  private readonly resourceActions = inject(ResourceActionsService);
+  readonly rowActions = (record: Trip) => this.resourceActions.tripMenuItems(record);
   constructor() {
     super(AppRessource.TRIPS, inject(TripsService));
   }

@@ -1,3 +1,4 @@
+import { ResourceActionsService } from '../../core/services/resource-actions.service';
 import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
@@ -15,7 +16,6 @@ import { DataTable } from '../../shared/components/data-table';
 import { SHARED } from '../../shared/components/ui';
 import { Load } from './loads.models';
 import { LoadsService } from './loads.service';
-import { MenuItem } from 'primeng/api';
 
 @Component({
   selector: 'app-loads',
@@ -39,6 +39,8 @@ export class Loads extends ResourcePageBase<
   Load,
   ObservableValue<ReturnType<LoadsService['stats']>>
 > {
+  private readonly resourceActions = inject(ResourceActionsService);
+  readonly rowActions = (record: Load) => this.resourceActions.loadMenuItems(record);
   constructor() {
     super(AppRessource.LOADS, inject(LoadsService));
   }

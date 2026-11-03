@@ -378,6 +378,19 @@ describe('HTTP contract and security', () => {
 });
 
 describe('per diem HTTP policy and review contract', () => {
+  it('no longer exposes per diem rejection or settlement void endpoints', async () => {
+    for (const path of [
+      '/api/v1/per-diems/reject',
+      `/api/v1/per-diems/${f.driver.id}/reject`,
+      `/api/v1/settlements/${f.driver.id}/void`,
+    ]) {
+      await api()
+        .post(path)
+        .auth('owner', { type: 'bearer' })
+        .send({})
+        .expect(404);
+    }
+  });
   const policy = {
     enabled: true,
     defaultDailyRate: '80',

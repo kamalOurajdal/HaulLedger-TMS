@@ -148,7 +148,7 @@ export class DriversService {
   }
   async driverSettlements(a: Actor, id: string, q: PageQuery) {
     await this.driver(a, id);
-    const where = { companyId: a.companyId, driverId: id, deletedAt: null };
+    const where = { companyId: a.companyId, driverId: id };
     const [rows, total] = await Promise.all([
       this.db.driverSettlement.findMany({ where, ...pageArgs(q) }),
       this.db.driverSettlement.count({ where }),
@@ -166,7 +166,7 @@ export class DriversService {
   }
   async driverPerDiems(a: Actor, id: string, q: PageQuery) {
     await this.driver(a, id);
-    const where = { companyId: a.companyId, driverId: id, deletedAt: null };
+    const where = { companyId: a.companyId, driverId: id };
     const [rows, total] = await Promise.all([
       this.db.perDiemEntry.findMany({ where, ...pageArgs(q) }),
       this.db.perDiemEntry.count({ where }),
@@ -248,7 +248,6 @@ export class DriversService {
       this.db.driverSettlement.count({
         where: {
           companyId: a.companyId,
-          deletedAt: null,
           status: { in: [SettlementStatus.DRAFT, SettlementStatus.APPROVED] },
           driver: where,
         },

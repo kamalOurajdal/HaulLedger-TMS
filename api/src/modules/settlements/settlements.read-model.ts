@@ -14,13 +14,8 @@ import { SettlementStatus as FilterSettlementStatus } from '../../generated/pris
 import type { Actor } from '../auth/actor.js';
 import { loadNumber } from '../loads/loads.includes.js';
 import { SettlementStatus } from './settlements.enums.js';
-import {
-  settlementLifecycle,
-  settlementLifecycleInclude,
-} from './settlements.lifecycle.js';
 
 const config: ReadConfig = {
-  deleted: true,
   search: ['settlementNumber'],
   fields: ['driverId'],
   statuses: Object.values(SettlementStatus),
@@ -43,9 +38,7 @@ export const columns: Record<string, FilterKind> = {
   },
 };
 export const settlementReadOptions: ReadOptions = {
-  lifecycle: settlementLifecycle,
   include: {
-    ...settlementLifecycleInclude,
     driver: true,
     settlementLineItem_settlement: { include: { load: loadNumber } },
   },

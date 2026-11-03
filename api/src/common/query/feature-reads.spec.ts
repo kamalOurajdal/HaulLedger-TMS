@@ -43,13 +43,14 @@ describe('feature lazy detail reads', () => {
           ...Object.fromEntries(
             Object.entries(record).filter(
               ([key]) =>
-                (name !== 'loads' || key !== 'tripLoad_load') &&
+                (name !== 'loads' ||
+                  !['tripLoad_load', 'invoiceLineItem_load'].includes(key)) &&
                 (name !== 'drivers' || key !== 'trip_driver') &&
                 (name !== 'trucks' || key !== 'trip_truck') &&
                 (name !== 'trailers' || key !== 'trip_trailer'),
             ),
           ),
-          ...(name === 'loads' ? { assignment: null } : {}),
+          ...(name === 'loads' ? { assignment: null, canInvoice: false } : {}),
           ...(['drivers', 'trucks', 'trailers'].includes(name)
             ? { currentTrip: null }
             : {}),

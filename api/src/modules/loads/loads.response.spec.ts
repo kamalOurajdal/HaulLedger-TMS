@@ -1,3 +1,5 @@
+import { loadReadRow } from './loads.response.js';
+import { loadInclude } from './loads.includes.js';
 import { describe, expect, it, vi } from 'vitest';
 import { featureService } from '../../../test/feature-read-fixtures.js';
 import type { Actor } from '../auth/actor.js';
@@ -82,5 +84,28 @@ describe('load assignment response', () => {
       expect(nested.assignment).toEqual(completed);
       expect(nested).not.toHaveProperty('tripLoad_load');
     }
+  });
+});
+
+describe('load invoice action eligibility', () => {
+  it.each([
+    ['DELIVERED', [], true],
+    ['DELIVERED', [{ id: 'reserved-line' }], false],
+    ['DRAFT', [], false],
+    ['INVOICED', [], false],
+    ['CANCELLED', [], false],
+  ])(
+    'checks status and effective invoice lines for %s',
+    (status, lines, expected) => {
+      expect(
+        loadReadRow({ ...record([]), status, invoiceLineItem_load: lines })
+          .canInvoice,
+      ).toBe(expected);
+    },
+  );
+  it('excludes void and deleted invoices when loading eligibility', () => {
+    expect(loadInclude.invoiceLineItem_load.where).toEqual({
+      invoice: { deletedAt: null, status: { not: 'VOID' } },
+    });
   });
 });

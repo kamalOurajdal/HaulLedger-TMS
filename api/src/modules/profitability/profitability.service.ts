@@ -74,7 +74,6 @@ export class ProfitabilityService {
       }),
       this.db.perDiemEntry.findMany({
         where: {
-          deletedAt: null,
           companyId: a.companyId,
           tripId: { in: ids },
           status: { in: [PerDiemStatus.APPROVED, PerDiemStatus.SETTLED] },
@@ -266,7 +265,6 @@ export class ProfitabilityService {
         }),
         this.db.perDiemEntry.findMany({
           where: {
-            deletedAt: null,
             companyId: a.companyId,
             status: { in: [PerDiemStatus.APPROVED, PerDiemStatus.SETTLED] },
             date: dateRange(period),

@@ -1,3 +1,4 @@
+import type { FinancialSummary } from '../profitability/profitability.models';
 import type { LifecycleRecord } from '../../domain/models/lifecycle';
 import type { DocumentRecord } from '../documents/documents.models';
 import type { Driver } from '../drivers/drivers.models';
@@ -8,32 +9,33 @@ import type { PerDiemEntry } from '../per-diems/per-diems.models';
 import type { Trailer } from '../trailers/trailers.models';
 import type { Truck } from '../trucks/trucks.models';
 
-export const TripStatus = {
-  PLANNED: 'PLANNED',
-  DISPATCHED: 'DISPATCHED',
-  IN_PROGRESS: 'IN_PROGRESS',
-  COMPLETED: 'COMPLETED',
-  CANCELLED: 'CANCELLED',
-} as const;
+export enum TripStatus {
+  PLANNED = 'PLANNED',
+  DISPATCHED = 'DISPATCHED',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+}
 
-export type TripStatus = (typeof TripStatus)[keyof typeof TripStatus];
+export enum TripLoadStatus {
+  ASSIGNED = 'ASSIGNED',
+  DISPATCHED = 'DISPATCHED',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED = 'COMPLETED',
+  REMOVED = 'REMOVED',
+}
 
-export const TripLoadStatus = {
-  ASSIGNED: 'ASSIGNED',
-  DISPATCHED: 'DISPATCHED',
-  IN_PROGRESS: 'IN_PROGRESS',
-  COMPLETED: 'COMPLETED',
-  REMOVED: 'REMOVED',
-} as const;
-
-export type TripLoadStatus = (typeof TripLoadStatus)[keyof typeof TripLoadStatus];
+export enum TripExecutionMode {
+  START = 'START',
+  COMPLETE = 'COMPLETE',
+}
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
 export interface TripLoad {
   id: string;
   companyId: string;
   sequence: number;
-  status: 'ASSIGNED' | 'DISPATCHED' | 'IN_PROGRESS' | 'COMPLETED' | 'REMOVED';
+  status: TripLoadStatus;
   dispatchedAt: string;
   executionStartedAt?: string | null;
   tripId: string;
@@ -46,7 +48,7 @@ export interface TripLoad {
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
 export interface Trip extends LifecycleRecord {
-  financials?: Record<string, any>;
+  financials?: Partial<Record<keyof FinancialSummary, string | number | null>>;
   actualMiles?: string | null;
   id: string;
   companyId: string;
@@ -55,7 +57,7 @@ export interface Trip extends LifecycleRecord {
   endDate?: string | null;
   startOdometer?: string | null;
   endOdometer?: string | null;
-  status: 'PLANNED' | 'DISPATCHED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+  status: TripStatus;
   notes?: string | null;
   truckId: string;
   truck?: Truck;
@@ -81,7 +83,7 @@ export interface CreateTripInput {
   notes?: string;
 }
 export interface UpdateTripInput extends Partial<CreateTripInput> {
-  status?: 'PLANNED' | 'DISPATCHED' | 'CANCELLED';
+  status?: TripStatus.PLANNED | TripStatus.DISPATCHED;
 }
 export interface StartTripInput {
   startDate?: string;

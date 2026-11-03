@@ -10,10 +10,14 @@ import {
   LifecycleRecord,
   LifecycleResource,
   lifecycleLabels,
+  lifecycleEligibility,
+  resourcePath,
   lifecycleResource,
   lifecycleResources,
 } from '../../domain/models/lifecycle';
 import { AuthStore } from '../auth/auth-store';
+import { AppRessource } from '../config/domain-options';
+import { ResourceActionDefinition, ResourceActionHandlers } from '../../domain/models/resource-action';
 import { ActionsService } from './actions.service';
 
 interface Selection {
@@ -30,6 +34,7 @@ export class LifecycleActionsService {
   private readonly router = inject(Router);
   readonly selection = signal<Selection | null>(null);
   readonly busy = signal(false);
+  readonly actionBusy = computed(() => this.busy() || this.actions.mutating());
   readonly error = signal('');
   readonly serverReasons = signal<LifecycleReason[]>([]);
   private readonly tenantChange = effect(() => {
@@ -40,7 +45,7 @@ export class LifecycleActionsService {
     const selected = this.selection();
     return selected
       ? selected.action
-        ? !selected.record.lifecycle?.[selected.action]?.allowed || this.serverReasons().length
+        ? this.error() || this.serverReasons().length
           ? `Cannot ${lifecycleLabels[selected.action].toLowerCase()} ${selected.label}`
           : `${lifecycleLabels[selected.action]} ${selected.label}?`
         : `History and action eligibility · ${selected.label}`
@@ -50,36 +55,56 @@ export class LifecycleActionsService {
     const selected = this.selection();
     if (!selected) return [];
     if (this.serverReasons().length) return this.serverReasons();
-    if (selected.action) {
-      const eligibility = selected.record.lifecycle?.[selected.action];
-      if (eligibility?.reasons.length) return eligibility.reasons;
-      return eligibility?.allowed
-        ? []
-        : [
-            {
-              code: 'ACTION_UNAVAILABLE',
-              message:
-                'This action is not available for the current record. Refresh and try again.',
-            },
-          ];
-    }
-    return Object.entries(selected.record.lifecycle ?? {}).flatMap(([action, value]) =>
-      value?.allowed
-        ? []
-        : (value?.reasons ?? []).map((reason) => ({
-            ...reason,
-            message: `${lifecycleLabels[action as LifecycleAction]}: ${reason.message}`,
-          })),
-    );
+    if (selected.action) return [];
+    return Object.values(LifecycleAction).flatMap((action) => {
+      const value = lifecycleEligibility(selected.record, action);
+      return value?.allowed ? [] : (value?.reasons ?? []).map((reason) => ({
+        ...reason,
+        message: `${lifecycleLabels[action]}: ${reason.message}`,
+      }));
+    });
   });
+
   canManage(resource: LifecycleResource) {
     const role = this.auth.user()?.role;
     if (role === 'OWNER' || role === 'ADMIN') return true;
-    const area = lifecycleResources[resource].area;
+    const area = lifecycleResources[resource]?.area;
     return (
-      (role === 'DISPATCHER' && ['dispatch', 'documents'].includes(area)) ||
-      (role === 'ACCOUNTANT' && ['accounting', 'documents'].includes(area))
+      (role === 'DISPATCHER' && ['dispatch', 'documents'].includes(area ?? '')) ||
+      (role === 'ACCOUNTANT' && ['accounting', 'documents'].includes(area ?? ''))
     );
+  }
+  actionMenuItems<T extends { id: string }, A extends string>(
+    record: T,
+    definitions: readonly ResourceActionDefinition<T, A>[],
+    handlers: ResourceActionHandlers<T, A>,
+  ): MenuItem[] {
+    if (!record.id) return [];
+    const allowed = (definition: ResourceActionDefinition<T, A>) =>
+      (!definition.visible || definition.visible(record)) &&
+      (!definition.permission || this.canManage(definition.permission)) &&
+      (!definition.authorized || definition.authorized(record));
+    return definitions.flatMap((definition) => {
+      const handler = handlers[definition.id];
+      if (!handler || !allowed(definition)) return [];
+      const disabled = () => this.actionBusy() || !!definition.disabled?.(record);
+      return [{
+        id: definition.id,
+        label: definition.label,
+        icon: definition.icon,
+        disabled: disabled(),
+        styleClass: definition.destructive ? '[&_.p-menu-item-link]:text-(--danger)' : '',
+        command: async () => {
+          // Menus can outlive the permission/status snapshot that created them.
+          if (disabled() || !allowed(definition)) return;
+          try {
+            await handler(record);
+          } catch (error) {
+            this.actions.notify(error instanceof Error ? error.message : 'Unable to complete action.', 'Could not save', 'error');
+          }
+        },
+      }];
+    });
   }
   recordLabel(resource: string, record: LifecycleRecord) {
     const row = record as LifecycleRecord & Record<string, unknown>;
@@ -96,38 +121,40 @@ export class LifecycleActionsService {
         (row['firstName']
           ? `${row['firstName']} ${row['lastName'] ?? ''}`
           : key
-            ? lifecycleResources[key].label
+            ? lifecycleResources[key]?.label ?? 'Record'
             : 'Record'),
     );
   }
-  menuItems(resource: string, record: LifecycleRecord): MenuItem[] {
+  menuItems(resource: string, record: LifecycleRecord, excluded: readonly LifecycleAction[] = []): MenuItem[] {
     const key = lifecycleResource(resource);
-    if (!key || !record.lifecycle || !this.canManage(key)) return [];
+    if (!key || !record.id || !this.canManage(key)) return [];
     const label = this.recordLabel(key, record);
-    const items: MenuItem[] = Object.entries(record.lifecycle)
-      .filter(([, eligibility]) => !!eligibility)
-      .map(([value]) => {
-        const action = value as LifecycleAction;
-        return {
-          label: lifecycleLabels[action],
-          icon:
-            action === 'delete'
-              ? 'pi pi-trash'
-              : action === 'activate'
-                ? 'pi pi-refresh'
-                : 'pi pi-ban',
-          disabled: this.busy(),
-          styleClass: action === 'delete' ? '[&_.p-menu-item-link]:text-(--danger)' : '',
-          command: () => {
-            void this.perform(key, record, label, action);
-          },
-        };
-      });
+    const supported = new Set<LifecycleAction>([
+      key === AppRessource.PAYMENTS ? LifecycleAction.REVERSE : LifecycleAction.DELETE,
+      ...Object.values(LifecycleAction).filter((action) => lifecycleEligibility(record, action)),
+    ]);
+    const items: MenuItem[] = [...supported].filter((action) => !excluded.includes(action)).map((action) => {
+      return {
+        id: action,
+        label: lifecycleLabels[action],
+        icon:
+          action === LifecycleAction.DELETE
+            ? 'pi pi-trash'
+            : action === LifecycleAction.ACTIVATE
+              ? 'pi pi-refresh'
+              : 'pi pi-ban',
+        disabled: this.actionBusy(),
+        styleClass: action === LifecycleAction.DELETE ? '[&_.p-menu-item-link]:text-(--danger)' : '',
+        command: () => {
+          void this.perform(key, record, label, action);
+        },
+      };
+    });
     if (record.voidedAt || record.reversedAt || record.cancelledAt)
       items.push({
         label: 'View lifecycle history',
         icon: 'pi pi-history',
-        disabled: this.busy(),
+        disabled: this.actionBusy(),
         command: () => this.open(key, record, label),
       });
     return items;
@@ -138,13 +165,8 @@ export class LifecycleActionsService {
     label: string,
     action: LifecycleAction,
   ) {
-    if (this.busy() || !this.canManage(resource)) return;
-    const eligibility = record.lifecycle?.[action];
-    if (
-      !eligibility?.allowed ||
-      eligibility.reasons.length ||
-      ['cancel', 'void', 'reverse'].includes(action)
-    ) {
+    if (!record.id || this.actionBusy() || !this.canManage(resource)) return;
+    if ([LifecycleAction.DELETE, LifecycleAction.CANCEL, LifecycleAction.VOID, LifecycleAction.REVERSE].includes(action)) {
       this.open(resource, record, label, action);
       return;
     }
@@ -157,7 +179,7 @@ export class LifecycleActionsService {
     label: string,
     action?: LifecycleAction,
   ) {
-    if (this.busy() || !this.canManage(resource)) return;
+    if (!record.id || this.actionBusy() || !this.canManage(resource)) return;
     this.error.set('');
     this.serverReasons.set([]);
     this.selection.set({ resource, record, label, action });
@@ -167,14 +189,7 @@ export class LifecycleActionsService {
   }
   async submit(input: LifecycleInput) {
     const selected = this.selection();
-    if (
-      !selected?.action ||
-      !selected.record.lifecycle?.[selected.action]?.allowed ||
-      this.busy() ||
-      !this.canManage(selected.resource) ||
-      this.reasons().length
-    )
-      return;
+    if (!selected?.action || this.actionBusy() || !this.canManage(selected.resource)) return;
     await this.execute(selected, input);
   }
   private async execute(selected: Selection, input: LifecycleInput) {
@@ -190,10 +205,10 @@ export class LifecycleActionsService {
       if (companyId !== this.auth.company()?.id) return;
       this.selection.set(null);
       if (
-        selected.action === 'delete' &&
-        this.router.url.split('?')[0] === `/${selected.resource}/${selected.record.id}`
+        selected.action === LifecycleAction.DELETE &&
+        this.router.url.split('?')[0] === `/${resourcePath(selected.resource)}/${selected.record.id}`
       )
-        await this.router.navigate(['/', selected.resource]);
+        await this.router.navigate(['/', resourcePath(selected.resource)]);
       this.actions.saved.next();
       this.actions.notify(
         `${selected.label}: ${lifecycleLabels[selected.action].toLowerCase()} completed.`,

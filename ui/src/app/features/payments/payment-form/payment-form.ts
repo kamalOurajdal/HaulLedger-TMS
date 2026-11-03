@@ -17,6 +17,13 @@ import { PaymentsService } from '../payments.service';
 export class PaymentForm extends RecordForm {
   private readonly commandDestroy = inject(DestroyRef);
   private service = inject(PaymentsService);
+  constructor() {
+    super();
+    this.form.patchValue({
+      invoiceId: String(this.a.values['invoiceId'] ?? this.a.context),
+      amount: Number(this.a.values['amount'] ?? 0),
+    });
+  }
   protected override async persist(values: ActionValues) {
     const { s, n } = formValues(values);
     await firstValueFrom(

@@ -71,7 +71,7 @@ export abstract class ResourceDetailBase<
 
   // Lifecycle actions
   lifecycleMenuItems(record: LifecycleRecord) {
-    return this.lifecycleActions.menuItems(this.resource.toLowerCase(), record);
+    return this.lifecycleActions.menuItems(this.resource, record);
   }
 
   // Refresh

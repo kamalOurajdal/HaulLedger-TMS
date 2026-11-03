@@ -1,3 +1,4 @@
+import { TripStatus } from '../../features/trips/trips.models';
 import { CustomerType } from '../../features/customers/customers.models';
 import { LoadStatus } from '../../features/loads/loads.models';
 import { EquipmentType } from '../../features/trailers/trailers.models';
@@ -41,11 +42,11 @@ export const LOAD_STATUSES = [
 
 
 export const TRIP_STATUSES = [
-  { value: 'PLANNED', label: 'Planned' },
-  { value: 'DISPATCHED', label: 'Dispatched' },
-  { value: 'IN_PROGRESS', label: 'In progress' },
-  { value: 'COMPLETED', label: 'Completed' },
-  { value: 'CANCELLED', label: 'Cancelled' },
+  { value: TripStatus.PLANNED, label: 'Planned' },
+  { value: TripStatus.DISPATCHED, label: 'Dispatched' },
+  { value: TripStatus.IN_PROGRESS, label: 'In progress' },
+  { value: TripStatus.COMPLETED, label: 'Completed' },
+  { value: TripStatus.CANCELLED, label: 'Cancelled' },
 ];
 
 export const INVOICE_STATUSES = [
@@ -80,13 +81,11 @@ export const SETTLEMENT_STATUSES = [
   { value: 'DRAFT', label: 'Draft' },
   { value: 'APPROVED', label: 'Approved' },
   { value: 'PAID', label: 'Paid' },
-  { value: 'VOID', label: 'Void' },
 ];
 
 export const PER_DIEM_STATUSES = [
   { value: 'SUGGESTED', label: 'Suggested' },
   { value: 'APPROVED', label: 'Approved' },
-  { value: 'REJECTED', label: 'Rejected' },
   { value: 'SETTLED', label: 'Settled' },
 ];
 

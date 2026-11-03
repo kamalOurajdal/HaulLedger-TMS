@@ -76,6 +76,25 @@ describe('resource page requests', () => {
     await vi.advanceTimersByTimeAsync(350);
   }
 
+  it('opens the document selected from a related table without depending on the current page', () => {
+    const params = TestBed.inject(ActivatedRoute).queryParamMap as BehaviorSubject<
+      ReturnType<typeof convertToParamMap>
+    >;
+    get.mockImplementation((path: string) =>
+      of(
+        path === 'documents/document-42'
+          ? { data: { id: 'document-42', fileName: 'Receipt.pdf', type: 'OTHER' } }
+          : emptyPage,
+      ),
+    );
+    const screen = TestBed.runInInjectionContext(() => new Documents());
+    params.next(convertToParamMap({ documentId: 'document-42' }));
+    TestBed.tick();
+    expect(get).toHaveBeenCalledWith('documents/document-42');
+    expect(screen.current?.id).toBe('document-42');
+    expect(screen.reviewOpen).toBe(true);
+  });
+
   it.each(pages)(
     'preserves pagination, search, refresh and company changes for $resource',
     async ({ resource, create, stats }) => {

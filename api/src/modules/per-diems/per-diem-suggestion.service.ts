@@ -1,7 +1,4 @@
-import {
-  perDiemLifecycle,
-  perDiemLifecycleInclude,
-} from './per-diems.lifecycle.js';
+import { perDiemSettlementInclude } from './per-diems.includes.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found } from '../../common/domain/domain-error.js';
 import { sum } from '../../common/domain/money.js';
@@ -55,8 +52,7 @@ export class PerDiemSuggestionService {
       trip.driverId,
       tx,
     );
-    if (options.regenerate)
-      await this.clearSuggestions(tx, a, tripId, options.includeRejected);
+    if (options.regenerate) await this.clearSuggestions(tx, a, tripId);
     if (trip.status !== TripStatus.COMPLETED)
       return { created: 0, reason: SuggestionReason.TRIP_NOT_COMPLETED };
     if (options.automatic && !policy.autoSuggestOnTripCompletion)
@@ -93,27 +89,17 @@ export class PerDiemSuggestionService {
       });
     return { created: result.count, reason: calculated.reason };
   }
-  async clearSuggestions(
-    tx: Transaction,
-    a: Actor,
-    tripId: string,
-    includeRejected = false,
-  ) {
+  async clearSuggestions(tx: Transaction, a: Actor, tripId: string) {
     const where = {
       companyId: a.companyId,
       tripId,
       settlementId: null,
-      deletedAt: null,
       settlementLineItem_perDiem: { none: {} },
       policySource: { not: PerDiemPolicySource.MANUAL },
-      status: {
-        in: includeRejected
-          ? ([PerDiemStatus.SUGGESTED, PerDiemStatus.REJECTED] as const)
-          : ([PerDiemStatus.SUGGESTED] as const),
-      },
+      status: PerDiemStatus.SUGGESTED,
     };
     const previous = await tx.perDiemEntry.findMany({
-      where: { ...where, status: { in: [...where.status.in] } },
+      where,
     });
     if (!previous.length) return;
     await tx.perDiemEntry.deleteMany({
@@ -142,12 +128,12 @@ export class PerDiemSuggestionService {
     const [policy, entries] = await Promise.all([
       this.policies.resolveEffectivePolicy(a.companyId, trip.driverId),
       this.db.perDiemEntry.findMany({
-        where: { companyId: a.companyId, tripId, deletedAt: null },
+        where: { companyId: a.companyId, tripId },
         orderBy: { date: 'asc' },
         include: {
           driver: { select: { id: true, firstName: true, lastName: true } },
           trip: { select: { id: true, tripNumber: true } },
-          ...perDiemLifecycleInclude,
+          ...perDiemSettlementInclude,
         },
       }),
     ]);
@@ -170,10 +156,7 @@ export class PerDiemSuggestionService {
       timezone: policy.timezone,
       enabled: policy.enabled,
       reason,
-      entries: entries.map((row) => ({
-        ...row,
-        lifecycle: perDiemLifecycle(row),
-      })),
+      entries,
       suggestedDays: suggested.length,
       suggestedTotal: sum(suggested.map((entry) => entry.amount)),
     };

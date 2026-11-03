@@ -50,7 +50,6 @@ const tones: Record<StatusTone, string[]> = {
     'PROCESSING',
   ],
   neutral: [
-    'REJECTED',
     'INACTIVE',
     'CANCELLED',
     'VOID',

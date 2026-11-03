@@ -33,10 +33,9 @@ export class PerDiemsService {
   trip(id: string) {
     return this.api.get<PerDiemSuggestion>(`per-diems/trips/${id}`);
   }
-  generate(id: string, regenerate = false, includeRejected = false) {
+  generate(id: string, regenerate = false) {
     return this.api.post<PerDiemEntry>(`per-diems/trips/${id}/generate`, {
       regenerate,
-      includeRejected,
     });
   }
   create(value: ManualPerDiem) {
@@ -45,8 +44,8 @@ export class PerDiemsService {
   edit(id: string, value: Pick<ManualPerDiem, 'baseRate' | 'percentage' | 'notes'>) {
     return this.api.patch<PerDiemEntry>(`per-diems/${id}`, value);
   }
-  review(action: 'approve' | 'reject', ids: string[], reason?: string) {
-    return this.api.post<PerDiemEntry>(`per-diems/${action}`, { ids, reason });
+  approve(ids: string[]) {
+    return this.api.post<{ count: number }>('per-diems/approve', { ids });
   }
   revise(id: string) {
     return this.api.post<PerDiemEntry>(`per-diems/${id}/revise`, {});

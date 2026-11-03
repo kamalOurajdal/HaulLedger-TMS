@@ -61,10 +61,7 @@ export class UpdatePerDiemDto {
 export class PerDiemQuery extends ListQuery {
   @Choice(PerDiemStatus) declare status?: PerDiemStatus;
 }
-export class RejectPerDiemDto {
-  @Text(false, 2000) reason?: string;
-}
-export class BulkPerDiemDto extends RejectPerDiemDto {
+export class BulkPerDiemDto {
   @ApiProperty({ type: [String], maxItems: 200 })
   @IsArray()
   @ArrayMinSize(1)
@@ -75,5 +72,4 @@ export class BulkPerDiemDto extends RejectPerDiemDto {
 }
 export class GeneratePerDiemDto {
   @Bool() regenerate?: boolean;
-  @Bool() includeRejected?: boolean;
 }

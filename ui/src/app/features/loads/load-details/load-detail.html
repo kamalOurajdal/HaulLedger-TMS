@@ -13,7 +13,7 @@
   eyebrow="CUSTOMER FREIGHT"
 >
   <app-loading-content [loading]="loading()" radius="0.375rem">
-    <app-status [value]="record?.status || 'AVAILABLE'" />
+    <app-status [value]="record?.status || loadStatus.AVAILABLE" />
   </app-loading-content>
   <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
     <button
@@ -28,75 +28,24 @@
       <i class="pi pi-refresh" aria-hidden="true"></i>Refresh
     </button>
   </app-loading-content>
-  @if (record || loading()) {
-    @if (record && ['AVAILABLE', 'DISPATCHED'].includes(record.status) && detail?.tripId) {
-      <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
-        <button
-          pButton
-          severity="secondary"
-          variant="outlined"
-          [disabled]="loading()"
-          (click)="actionService.open('Dispatch Load', record.id)"
-        >
-          Reassign
-        </button>
-      </app-loading-content>
-      <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
-        <button
-          pButton
-          severity="danger"
-          variant="outlined"
-          [disabled]="loading()"
-          (click)="remove()"
-        >
-          Remove From Trip
-        </button>
-      </app-loading-content>
-    }
-
-    <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
-      <button
-        pButton
-        severity="secondary"
-        variant="outlined"
-        [disabled]="loading()"
-        (click)="actionService.open('Edit Load', record!.id)"
-      >
-        Edit Load
-      </button>
-    </app-loading-content>
-    @if (detail?.tripId) {
-      <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
-        <a pButton [routerLink]="'/trips/' + detail?.tripId">View Trip</a>
-      </app-loading-content>
-    } @else if (!record || record.status === 'AVAILABLE' || record.status === 'DRAFT') {
-      <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
-        <button
-          pButton
-          [disabled]="loading()"
-          (click)="actionService.open('Dispatch Load', record!.id)"
-        >
-          <i class="pi pi-send" aria-hidden="true"></i>Dispatch Load
-        </button>
-      </app-loading-content>
-    }
-  }
   @if (record) {
-    @let lifecycleItems = lifecycleMenuItems(record);
-    @if (lifecycleItems.length) {
-      <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
-      <button
-        pButton
-        type="button"
-        variant="outlined"
-        severity="secondary"
-        [attr.aria-label]="'Actions for ' + lifecycleActions.recordLabel('loads', record)"
-        [disabled]="lifecycleActions.busy()"
-        (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
-      >
-        <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
-      </button>
+    @for (id of [loadAction.EDIT, loadAction.ASSIGN, loadAction.MARK_DELIVERED]; track id) {
+      @if (action(id); as item) {
+        <button pButton [disabled]="item.disabled" (click)="execute(id)">
+          <i [class]="item.icon" aria-hidden="true"></i>{{ item.label }}
+        </button>
+      }
     }
+    @if (detail?.tripId) {
+      <a pButton [routerLink]="'/trips/' + detail?.tripId">View Trip</a>
+    }
+    <p-menu #resourceMenu [model]="availableActions()" [popup]="true" appendTo="body" />
+    <button pButton type="button" variant="outlined" severity="secondary"
+      [attr.aria-label]="'Actions for ' + record.loadNumber"
+      [disabled]="lifecycleActions.actionBusy()"
+      (click)="resourceMenu.toggle($event)">
+      <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+    </button>
   }
 </app-page-header>
 
@@ -237,7 +186,7 @@
                     </div>
                     <app-loading-content [loading]="loading()"
                       ><app-status
-                        [value]="detail?.tripLoad?.status || record?.status || 'AVAILABLE'"
+                        [value]="detail?.tripLoad?.status || record?.status || loadStatus.AVAILABLE"
                     /></app-loading-content>
                   </div>
                   @if (detail?.tripId) {
@@ -282,7 +231,7 @@
                       </div>
                     </dl>
                   } @else if (
-                    !record || record.status === 'AVAILABLE' || record.status === 'DRAFT'
+                    !!action(loadAction.ASSIGN)
                   ) {
                     <app-loading-content class="mb-4 w-full" [loading]="loading()"
                       ><p class="text-sm leading-relaxed text-(--muted)">
@@ -296,7 +245,7 @@
                       <button
                         pButton
                         [disabled]="loading()"
-                        (click)="actionService.open('Dispatch Load', record!.id)"
+                        (click)="execute(loadAction.ASSIGN)"
                       >
                         <i class="pi pi-send" aria-hidden="true"></i>Dispatch Load
                       </button>
@@ -353,9 +302,7 @@
                     class="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3 [&_p]:mt-1 [&_p]:text-sm [&_p]:text-(--muted)"
                   >
                     <h2>Load documents</h2>
-                    <button pButton (click)="actionService.open('Upload Document', record!.id)">
-                      Upload
-                    </button>
+
                   </div>
                   <app-data-table
                     [resource]="appResource.DOCUMENTS"

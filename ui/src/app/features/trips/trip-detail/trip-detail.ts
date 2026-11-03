@@ -1,14 +1,14 @@
+import { ResourceActionsService } from '../../../core/services/resource-actions.service';
+import { TripAction, removableTripLoads } from '../trip-actions';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
 import { MenuModule } from 'primeng/menu';
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TabsModule } from 'primeng/tabs';
-import { firstValueFrom, tap } from 'rxjs';
 import { DataTable } from '../../../shared/components/data-table';
 import {
   documentColumns,
@@ -25,10 +25,8 @@ import { DocumentRecord } from '../../documents/documents.models';
 import { Expense } from '../../expenses/expenses.models';
 import { FuelTransaction } from '../../fuel/fuel.models';
 import { Load } from '../../loads/loads.models';
-import { LoadsService } from '../../loads/loads.service';
 import { TripPerDiem } from '../../per-diems/trip-per-diem/trip-per-diem';
-import { TripExecutionDialog } from './trip-execution-dialog';
-import { Trip, TripLoad } from '../trips.models';
+import { Trip, TripLoad, TripStatus, TripLoadStatus } from '../trips.models';
 import { TripsService } from '../trips.service';
 import { AppRessource } from '../../../core/config/domain-options';
 
@@ -39,7 +37,6 @@ import { AppRessource } from '../../../core/config/domain-options';
     DetailLoading,
     RemotePageState,
     TripPerDiem,
-    TripExecutionDialog,
     CommonModule,
     FormsModule,
     RouterLink,
@@ -56,9 +53,25 @@ export class TripDetail extends ResourceDetailBase<Trip, TripsService> {
     super(AppRessource.TRIPS, inject(TripsService));
   }
 
-  private readonly commandDestroy = inject(DestroyRef);
+  private readonly resourceActions = inject(ResourceActionsService);
+  readonly tripStatus = TripStatus;
+  readonly tripAction = TripAction;
+  readonly availableActions = computed(() => {
+    const trip = this.readDetail();
+    return trip ? this.resourceActions.tripMenuItems(trip) : [];
+  });
+  action(id: TripAction) {
+    return this.availableActions().find((item) => item.id === id);
+  }
+  execute(id: TripAction) {
+    this.action(id)?.command?.({});
+  }
+  canRemove(loadId: string) {
+    const trip = this.trip();
+    return !!this.action(TripAction.REMOVE_LOAD) && !!trip &&
+      removableTripLoads(trip).some((link) => link.loadId === loadId);
+  }
   perDiemOpen = signal(false);
-  private loadsService = inject(LoadsService);
   appResource = AppRessource;
   readonly financials = computed(() => this.readDetail()?.financials ?? {});
   readonly selectedTab = signal('Overview');
@@ -125,7 +138,7 @@ export class TripDetail extends ResourceDetailBase<Trip, TripsService> {
   loads = computed(() => this.readLoads());
   assignments = computed(() =>
     this.readTripLoadLinks()
-      .filter((assignment) => assignment.status !== 'REMOVED')
+      .filter((assignment) => assignment.status !== TripLoadStatus.REMOVED)
       .sort((a, b) => a.sequence - b.sequence),
   );
   expenses = this.readExpenses;
@@ -135,17 +148,8 @@ export class TripDetail extends ResourceDetailBase<Trip, TripsService> {
   fuelColumns = fuelColumns;
   documentColumns = documentColumns;
   remove(id: string) {
-    this.a.confirm(
-      `Remove ${id} from Trip ${this.trip()?.id}? The load will become available for dispatch again.`,
-      async () => {
-        await firstValueFrom(
-          this.loadsService.removeFromTrip(id, this.trip()!.id).pipe(
-            tap(() => this.refresh()),
-            takeUntilDestroyed(this.commandDestroy),
-          ),
-        );
-        this.a.notify(`${id} is available for dispatch again.`);
-      },
-    );
+    const trip = this.trip();
+    const link = trip && removableTripLoads(trip).find((item) => item.loadId === id);
+    if (trip && link) this.resourceActions.removeTripLoad(trip, link);
   }
 }

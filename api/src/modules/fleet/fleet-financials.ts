@@ -130,10 +130,8 @@ export async function fleetFinancials(
     const [settlements, tripCounts, loadCounts] = await Promise.all([
       db.driverSettlement.findMany({
         where: {
-          deletedAt: null,
           companyId: a.companyId,
           driverId: { in: ids },
-          status: { not: SettlementStatus.VOID },
         },
         orderBy: { createdAt: 'desc' },
       }),

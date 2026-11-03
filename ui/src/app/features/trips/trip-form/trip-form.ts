@@ -1,193 +1,107 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, effect, inject } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { firstValueFrom, map, skip, takeUntil, tap } from 'rxjs';
+import { Observable, firstValueFrom, map, skip, takeUntil } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
+import { Page } from '../../../data-access/http/api-client';
+import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { isoDate } from '../../../shared/forms/input-values';
 import { recordLabel } from '../../../shared/utils/record-label';
-import { Driver } from '../../drivers/drivers.models';
+import { requestState } from '../../../shared/utils/request-state';
 import { DriversService } from '../../drivers/drivers.service';
-import { Trailer } from '../../trailers/trailers.models';
 import { TrailersService } from '../../trailers/trailers.service';
-import { Truck } from '../../trucks/trucks.models';
 import { TrucksService } from '../../trucks/trucks.service';
-import { Trip } from '../trips.models';
+import { canAssignTrip, canEditTrip } from '../trip-actions';
 import { TripsService } from '../trips.service';
 
 @Component({
   selector: 'app-trip-form',
-  imports: [CommonModule, ReactiveFormsModule, FormFields, FormShell],
+  imports: [ErrorState, LoadingSkeleton, CommonModule, ReactiveFormsModule, FormFields, FormShell],
   templateUrl: './trip-form.html',
 })
 export class TripForm {
-  private readonly commandDestroy = inject(DestroyRef);
-  private readonly dialogActions = inject(ActionsService);
-  data = inject(TripsService);
   private readonly destroyRef = inject(DestroyRef);
-  readonly auth = inject(AuthStore);
-  readonly refreshTick = signal(0);
-  refresh() {
-    this.refreshTick.update((n) => n + 1);
-  }
-  private readonly savedSubscription = inject(ActionsService)
-    .saved.pipe(takeUntilDestroyed())
-    .subscribe(() => this.refresh());
+  readonly actions = inject(ActionsService);
+  readonly data = inject(TripsService);
+  private readonly auth = inject(AuthStore);
+  private readonly drivers = inject(DriversService);
+  private readonly trailers = inject(TrailersService);
+  private readonly trucks = inject(TrucksService);
   private readonly companyChanges = toObservable(this.auth.company);
-  private readonly resetChoices = effect(() => {
-    this.auth.company();
-    this.driversOptionRows.set([]);
-    this.trailersOptionRows.set([]);
-    this.tripsOptionRows.set([]);
-    this.trucksOptionRows.set([]);
-  });
-  private readonly driversService = inject(DriversService);
-  readonly driversOptionRows = signal<Driver[]>([]);
-  readonly readDrivers = computed<Driver[]>(() => this.driversOptionRows());
-  private readonly trailersService = inject(TrailersService);
-  readonly trailersOptionRows = signal<Trailer[]>([]);
-  readonly readTrailers = computed<Trailer[]>(() => this.trailersOptionRows());
-  private readonly tripsService = inject(TripsService);
-  readonly tripsOptionRows = signal<Trip[]>([]);
-  readonly readTrips = computed<Trip[]>(() => this.tripsOptionRows());
-  private readonly trucksService = inject(TrucksService);
-  readonly trucksOptionRows = signal<Truck[]>([]);
-  readonly readTrucks = computed<Truck[]>(() => this.trucksOptionRows());
-  readGetActiveTripForDriver(id: string) {
-    return this.readDrivers().find((d) => d.id === id)?.currentTrip;
-  }
-  readIsDriverAvailable(id: string) {
-    return (
-      this.readDrivers().find((d) => d.id === id)?.status === 'ACTIVE' &&
-      !this.readGetActiveTripForDriver(id)
-    );
-  }
-  readonly driversOptionsRequest = (search: string) =>
-    this.driversService.list({ search, purpose: 'available', pageSize: 100 }).pipe(
-      takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.driversOptionRows.set(page.data)),
-    );
-  readonly trailersOptionsRequest = (search: string) =>
-    this.trailersService.list({ search, purpose: 'available', pageSize: 100 }).pipe(
-      takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.trailersOptionRows.set(page.data)),
-    );
-  readonly tripsOptionsRequest = (search: string) =>
-    this.tripsService.list({ search, pageSize: 100 }).pipe(
-      takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.tripsOptionRows.set(page.data)),
-    );
-  readonly trucksOptionsRequest = (search: string) =>
-    this.trucksService.list({ search, purpose: 'available', pageSize: 100 }).pipe(
-      takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.trucksOptionRows.set(page.data)),
-    );
-
-  actions = inject(ActionsService);
-  fb = inject(FormBuilder).nonNullable;
-  form = this.fb.group({
+  readonly editing = this.actions.title() === 'Edit Trip';
+  readonly editRecord = this.editing
+    ? toSignal(requestState(this.data.get(this.actions.context)))
+    : undefined;
+  readonly initializing = computed(() => this.editRecord?.()?.loading ?? false);
+  readonly initializationError = computed(() => this.editRecord?.()?.error ?? '');
+  private readonly fb = inject(FormBuilder).nonNullable;
+  readonly form = this.fb.group({
     truckId: ['', Validators.required],
     driverId: ['', Validators.required],
     trailerId: [''],
     startDate: this.fb.control<Date | null>(null),
     notes: [''],
   });
-  busy(kind: 'truckId' | 'driverId' | 'trailerId', id: string) {
-    return this.readTrips().some(
-      (t) => t[kind] === id && ['PLANNED', 'DISPATCHED', 'IN_PROGRESS'].includes(t.status),
+
+  private choices<T extends { id: string }>(request: Observable<Page<T>>, current?: T | null) {
+    return request.pipe(
+      takeUntil(this.companyChanges.pipe(skip(1))),
+      map((page) => {
+        // Availability excludes assets reserved by this trip. Keep the current choice.
+        const rows = current && !page.data.some((row) => row.id === current.id)
+          ? [current, ...page.data] : page.data;
+        return rows.map((row) => ({ value: row.id, label: recordLabel(row) }));
+      }),
     );
   }
-  sections: FormSection[] = [
-    {
-      label: 'Details',
-      fields: [
-        {
-          key: 'truckId',
-          label: 'Truck',
-          type: 'select',
-          required: true,
-          options: this.readTrucks().map((t) => ({
-            value: t.id,
-            label: t.unitNumber,
-            detail: `${t.model} · ${t.currentLocation} · ${this.busy('truckId', t.id) ? 'Assigned' : t.status}`,
-            disabled: this.busy('truckId', t.id) || /maintenance/i.test(t.status),
-          })),
-        },
-        {
-          key: 'driverId',
-          label: 'Driver',
-          type: 'select',
-          required: true,
-          options: this.readDrivers().map((d) => ({
-            value: d.id,
-            label: d.firstName + ' ' + d.lastName,
-            detail: `${d.engagementType || 'Company driver'} · ${this.readIsDriverAvailable(d.id) ? 'Available' : d.status === 'ACTIVE' ? 'Assigned' : d.status} · ${d.defaultPayRate || 0} ${d.defaultPayMethod || ''}`,
-            disabled: !this.readIsDriverAvailable(d.id),
-          })),
-        },
-        {
-          key: 'trailerId',
-          label: 'Trailer',
-          type: 'select',
-          options: this.readTrailers().map((t) => ({
-            value: t.id,
-            label: t.unitNumber,
-            detail: `${t.type} · ${this.busy('trailerId', t.id) ? 'Assigned' : t.status}`,
-            disabled: this.busy('trailerId', t.id) || /maintenance/i.test(t.status),
-          })),
-        },
-        { key: 'startDate', label: 'Planned start date', type: 'datetime' },
-        { key: 'notes', label: 'Notes', type: 'textarea' },
-      ],
-    },
-  ];
-  private readonly configureOptions = this.sections.forEach((section) =>
-    section.fields.forEach((field) => {
-      switch (field.key) {
-        case 'driverId':
-          field.loadOptions = (search) =>
-            this.driversOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-          break;
-        case 'trailerId':
-          field.loadOptions = (search) =>
-            this.trailersOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-          break;
-        case 'tripId':
-          field.loadOptions = (search) =>
-            this.tripsOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-          break;
-        case 'truckId':
-          field.loadOptions = (search) =>
-            this.trucksOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-          break;
-      }
-    }),
-  );
-  wizard = new FormWorkflow(this.form, this.sections, this.actions);
+  readonly sections: FormSection[] = [{
+    label: 'Details',
+    fields: [
+      { key: 'truckId', label: 'Truck', type: 'select', required: true,
+        loadOptions: (search) => this.choices(this.trucks.list({ search, purpose: 'available', pageSize: 100 }), this.editRecord?.()?.value?.truck) },
+      { key: 'driverId', label: 'Driver', type: 'select', required: true,
+        loadOptions: (search) => this.choices(this.drivers.list({ search, purpose: 'available', pageSize: 100 }), this.editRecord?.()?.value?.driver) },
+      { key: 'trailerId', label: 'Trailer', type: 'select',
+        loadOptions: (search) => this.choices(this.trailers.list({ search, purpose: 'available', pageSize: 100 }), this.editRecord?.()?.value?.trailer) },
+      { key: 'startDate', label: 'Planned start date', type: 'datetime' },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
+    ],
+  }];
+  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions);
+  private readonly hydrate = effect(() => {
+    const trip = this.editRecord?.()?.value;
+    if (!trip) return;
+    this.form.patchValue({
+      truckId: trip.truckId, driverId: trip.driverId, trailerId: trip.trailerId ?? '',
+      startDate: trip.startDate ? new Date(trip.startDate) : null, notes: trip.notes ?? '',
+    });
+    for (const field of this.sections[0].fields) {
+      const current = field.key === 'truckId' ? trip.truck : field.key === 'driverId' ? trip.driver : field.key === 'trailerId' ? trip.trailer : undefined;
+      if (current) field.options = [{ value: current.id, label: recordLabel(current) }];
+    }
+    if (!canAssignTrip(trip)) {
+      for (const key of ['truckId', 'driverId', 'trailerId', 'startDate'] as const) this.form.controls[key].disable();
+    }
+    this.form.markAsPristine();
+  });
   save() {
+    if (this.initializing() || this.initializationError()) return;
     return this.wizard.submit(async () => {
       const v = this.form.getRawValue();
-      await firstValueFrom(
-        this.data
-          .createTrip({
-            ...v,
-            trailerId: v.trailerId || undefined,
-            startDate: isoDate(v.startDate),
-          })
-          .pipe(takeUntilDestroyed(this.commandDestroy)),
-      );
-    }, 'Trip created.');
+      const trip = this.editRecord?.()?.value;
+      if (this.editing && (!trip || !canEditTrip(trip))) throw new Error('This trip can no longer be edited.');
+      if (trip && canAssignTrip(trip) && ((trip.trailerId && !v.trailerId) || (trip.startDate && !v.startDate)))
+        throw new Error('Select a replacement trailer or planned start date. Clearing existing values is not supported.');
+      const input = { ...v, trailerId: v.trailerId || undefined, startDate: isoDate(v.startDate) };
+      const request = trip
+        ? this.data.update(trip.id, canAssignTrip(trip) ? input : { notes: v.notes })
+        : this.data.createTrip(input);
+      await firstValueFrom(request.pipe(takeUntilDestroyed(this.destroyRef)));
+    }, this.editing ? 'Trip saved.' : 'Trip created.');
   }
 }

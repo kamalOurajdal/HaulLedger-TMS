@@ -1,11 +1,11 @@
+import { ResourceActionsService } from '../../../core/services/resource-actions.service';
+import { LoadAction } from '../load-actions';
 import { MenuModule } from 'primeng/menu';
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TabsModule } from 'primeng/tabs';
-import { firstValueFrom, tap } from 'rxjs';
 import { Column, DataTable } from '../../../shared/components/data-table';
 import { documentColumns, invoiceColumns } from '../../../shared/components/domain-columns';
 import { SHARED } from '../../../shared/components/ui';
@@ -34,7 +34,19 @@ import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
   templateUrl: './load-detail.html',
 })
 export class LoadDetail extends ResourceDetailBase<Load, LoadsService> {
-  private destroyRef = inject(DestroyRef);
+  private readonly resourceActions = inject(ResourceActionsService);
+  readonly loadStatus = LoadStatus;
+  readonly loadAction = LoadAction;
+  readonly availableActions = computed(() => {
+    const load = this.readDetail();
+    return load ? this.resourceActions.loadMenuItems(load) : [];
+  });
+  action(id: LoadAction) {
+    return this.availableActions().find((item) => item.id === id);
+  }
+  execute(id: LoadAction) {
+    this.action(id)?.command?.({});
+  }
   // Configuration
   readonly appResource = AppRessource;
   readonly loadService = this.data;
@@ -102,35 +114,9 @@ export class LoadDetail extends ResourceDetailBase<Load, LoadsService> {
   }
 
   deliver() {
-    if (!this.load()) return;
-    this.actionService.confirm('Mark this commercial load delivered?', async () => {
-      await firstValueFrom(
-        this.loadService.update(this.load()!.id, LoadStatus.DELIVERED, this.view()?.tripId).pipe(
-          tap(() => this.refresh()),
-          takeUntilDestroyed(this.destroyRef),
-        ),
-      );
-      this.actionService.notify('Load marked delivered. Add a POD to complete the paperwork.');
-    });
+    this.execute(LoadAction.MARK_DELIVERED);
   }
-
   remove() {
-    if (!this.load() || !this.view()?.tripId) return;
-    const loadId = this.load()!.id;
-    const tripId = this.view()!.tripId!;
-    this.actionService.confirm(
-      `Remove ${loadId} from Trip ${tripId}? The load will become available for dispatch again.`,
-      async () => {
-        await firstValueFrom(
-          this.loadService.removeFromTrip(loadId, tripId).pipe(
-            tap(() => this.refresh()),
-            takeUntilDestroyed(this.destroyRef),
-          ),
-        );
-        this.actionService.notify(
-          `${loadId} removed from ${tripId} and is available for dispatch.`,
-        );
-      },
-    );
+    this.execute(LoadAction.REMOVE_FROM_TRIP);
   }
 }

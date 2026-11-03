@@ -1,3 +1,5 @@
+import { AppRessource } from '../../core/config/domain-options';
+
 export interface LifecycleReason {
   code: string;
   message: string;
@@ -7,37 +9,34 @@ export interface LifecycleEligibility {
   allowed: boolean;
   reasons: LifecycleReason[];
 }
-export type LifecycleAction =
-  | 'delete'
-  | 'cancel'
-  | 'deactivate'
-  | 'activate'
-  | 'void'
-  | 'reverse'
-  | 'archive'
-  | 'dismiss'
-  | 'remove-adjustment';
-export type LifecycleResource =
-  | 'loads'
-  | 'trips'
-  | 'trucks'
-  | 'trailers'
-  | 'drivers'
-  | 'customers'
-  | 'vendors'
-  | 'invoices'
-  | 'payments'
-  | 'expenses'
-  | 'fuel'
-  | 'maintenance'
-  | 'settlements'
-  | 'per-diems'
-  | 'documents'
-  | 'inbox'
-  | 'expense-categories';
+export enum LifecycleAction {
+  DELETE = 'DELETE',
+  CANCEL = 'CANCEL',
+  DEACTIVATE = 'DEACTIVATE',
+  ACTIVATE = 'ACTIVATE',
+  VOID = 'VOID',
+  REVERSE = 'REVERSE',
+  ARCHIVE = 'ARCHIVE',
+  DISMISS = 'DISMISS',
+  REMOVE_ADJUSTMENT = 'REMOVE_ADJUSTMENT',
+}
+
+/** Lowercase keys are the existing API contract, not UI action identifiers. */
+export const lifecycleWireActions = {
+  [LifecycleAction.DELETE]: 'delete',
+  [LifecycleAction.CANCEL]: 'cancel',
+  [LifecycleAction.DEACTIVATE]: 'deactivate',
+  [LifecycleAction.ACTIVATE]: 'activate',
+  [LifecycleAction.VOID]: 'void',
+  [LifecycleAction.REVERSE]: 'reverse',
+  [LifecycleAction.ARCHIVE]: 'archive',
+  [LifecycleAction.DISMISS]: 'dismiss',
+  [LifecycleAction.REMOVE_ADJUSTMENT]: 'remove-adjustment',
+} as const;
+export type LifecycleResource = AppRessource;
 export interface LifecycleRecord {
   id: string;
-  lifecycle?: Partial<Record<LifecycleAction, LifecycleEligibility>>;
+  lifecycle?: Partial<Record<(typeof lifecycleWireActions)[LifecycleAction], LifecycleEligibility>>;
   status?: string;
   startedAt?: string | null;
   startDate?: string | null;
@@ -57,50 +56,63 @@ export interface LifecycleInput {
   endDate?: string;
   endOdometer?: string;
 }
-export const lifecycleResources: Record<
+export const lifecycleResources: Partial<Record<
   LifecycleResource,
   { label: string; area: 'dispatch' | 'accounting' | 'documents' }
-> = {
-  loads: { label: 'Load', area: 'dispatch' },
-  trips: { label: 'Trip', area: 'dispatch' },
-  trucks: { label: 'Truck', area: 'dispatch' },
-  trailers: { label: 'Trailer', area: 'dispatch' },
-  drivers: { label: 'Driver', area: 'dispatch' },
-  customers: { label: 'Customer', area: 'dispatch' },
-  vendors: { label: 'Vendor', area: 'accounting' },
-  invoices: { label: 'Invoice', area: 'accounting' },
-  payments: { label: 'Payment', area: 'accounting' },
-  expenses: { label: 'Expense', area: 'accounting' },
-  fuel: { label: 'Fuel Purchase', area: 'accounting' },
-  maintenance: { label: 'Maintenance Record', area: 'accounting' },
-  settlements: { label: 'Settlement', area: 'accounting' },
-  'per-diems': { label: 'Per Diem', area: 'accounting' },
-  documents: { label: 'Document', area: 'documents' },
-  inbox: { label: 'Inbox Item', area: 'documents' },
-  'expense-categories': { label: 'Category', area: 'accounting' },
+>> = {
+  [AppRessource.LOADS]: { label: 'Load', area: 'dispatch' },
+  [AppRessource.TRIPS]: { label: 'Trip', area: 'dispatch' },
+  [AppRessource.TRUCKS]: { label: 'Truck', area: 'dispatch' },
+  [AppRessource.TRAILERS]: { label: 'Trailer', area: 'dispatch' },
+  [AppRessource.DRIVERS]: { label: 'Driver', area: 'dispatch' },
+  [AppRessource.CUSTOMERS]: { label: 'Customer', area: 'dispatch' },
+  [AppRessource.VENDORS]: { label: 'Vendor', area: 'accounting' },
+  [AppRessource.INVOICES]: { label: 'Invoice', area: 'accounting' },
+  [AppRessource.PAYMENTS]: { label: 'Payment', area: 'accounting' },
+  [AppRessource.EXPENSES]: { label: 'Expense', area: 'accounting' },
+  [AppRessource.FUEL]: { label: 'Fuel Purchase', area: 'accounting' },
+  [AppRessource.MAINTENANCE]: { label: 'Maintenance Record', area: 'accounting' },
+  [AppRessource.SETTLEMENTS]: { label: 'Settlement', area: 'accounting' },
+  [AppRessource.PER_DIEMS]: { label: 'Per Diem', area: 'accounting' },
+  [AppRessource.DOCUMENTS]: { label: 'Document', area: 'documents' },
+  [AppRessource.INBOX]: { label: 'Inbox Item', area: 'documents' },
+  [AppRessource.EXPENCE_CATEGORIES]: { label: 'Category', area: 'accounting' },
 };
-export function lifecycleResource(value: string): LifecycleResource | undefined {
-  return Object.hasOwn(lifecycleResources, value) ? (value as LifecycleResource) : undefined;
+export function resourcePath(resource: AppRessource): string {
+  return resource === AppRessource.EXPENCE_CATEGORIES
+    ? 'expense-categories'
+    : resource.toLowerCase().replaceAll('_', '-');
+}
+
+/** Accept existing route/template values at the boundary. Internally use AppRessource. */
+export function lifecycleResource(value: string): AppRessource | undefined {
+  return Object.values(AppRessource).find(
+    (resource) => (value === resource || value === resourcePath(resource)) && !!lifecycleResources[resource],
+  );
+}
+
+export function lifecycleEligibility(record: LifecycleRecord, action: LifecycleAction) {
+  return record.lifecycle?.[lifecycleWireActions[action]];
 }
 export const lifecycleLabels: Record<LifecycleAction, string> = {
-  delete: 'Delete',
-  cancel: 'Cancel',
-  deactivate: 'Deactivate',
-  activate: 'Reactivate',
-  void: 'Void',
-  reverse: 'Reverse',
-  archive: 'Archive',
-  dismiss: 'Dismiss',
-  'remove-adjustment': 'Remove driver adjustment',
+  [LifecycleAction.DELETE]: 'Delete',
+  [LifecycleAction.CANCEL]: 'Cancel',
+  [LifecycleAction.DEACTIVATE]: 'Deactivate',
+  [LifecycleAction.ACTIVATE]: 'Reactivate',
+  [LifecycleAction.VOID]: 'Void',
+  [LifecycleAction.REVERSE]: 'Reverse',
+  [LifecycleAction.ARCHIVE]: 'Archive',
+  [LifecycleAction.DISMISS]: 'Dismiss',
+  [LifecycleAction.REMOVE_ADJUSTMENT]: 'Remove driver adjustment',
 };
 export const lifecycleProgress: Record<LifecycleAction, string> = {
-  delete: 'Deleting…',
-  cancel: 'Cancelling…',
-  deactivate: 'Deactivating…',
-  activate: 'Reactivating…',
-  void: 'Voiding…',
-  reverse: 'Reversing…',
-  archive: 'Archiving…',
-  dismiss: 'Dismissing…',
-  'remove-adjustment': 'Removing adjustment…',
+  [LifecycleAction.DELETE]: 'Deleting…',
+  [LifecycleAction.CANCEL]: 'Cancelling…',
+  [LifecycleAction.DEACTIVATE]: 'Deactivating…',
+  [LifecycleAction.ACTIVATE]: 'Reactivating…',
+  [LifecycleAction.VOID]: 'Voiding…',
+  [LifecycleAction.REVERSE]: 'Reversing…',
+  [LifecycleAction.ARCHIVE]: 'Archiving…',
+  [LifecycleAction.DISMISS]: 'Dismissing…',
+  [LifecycleAction.REMOVE_ADJUSTMENT]: 'Removing adjustment…',
 };

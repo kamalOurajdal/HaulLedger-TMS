@@ -26,7 +26,6 @@ import {
   DriverPerDiemConfigDto,
   GeneratePerDiemDto,
   PerDiemQuery,
-  RejectPerDiemDto,
   UpdatePerDiemDto,
 } from './per-diem.dto.js';
 import { PerDiemAction } from './per-diems.enums.js';
@@ -64,12 +63,6 @@ class PerDiemsController {
   ) {
     return this.service.transition(a, d, PerDiemAction.APPROVE);
   }
-  @Post('reject') rejectMany(
-    @CurrentUser() a: Actor,
-    @Body() d: BulkPerDiemDto,
-  ) {
-    return this.service.transition(a, d, PerDiemAction.REJECT);
-  }
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -83,7 +76,7 @@ class PerDiemsController {
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.remove(a, id);
+    return this.service.delete(a, id);
   }
   @Patch(':id') update(
     @CurrentUser() a: Actor,
@@ -97,17 +90,6 @@ class PerDiemsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.service.transition(a, { ids: [id] }, PerDiemAction.APPROVE);
-  }
-  @Post(':id/reject') reject(
-    @CurrentUser() a: Actor,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() d: RejectPerDiemDto,
-  ) {
-    return this.service.transition(
-      a,
-      { ...d, ids: [id] },
-      PerDiemAction.REJECT,
-    );
   }
   @Post(':id/revise') revise(
     @CurrentUser() a: Actor,
