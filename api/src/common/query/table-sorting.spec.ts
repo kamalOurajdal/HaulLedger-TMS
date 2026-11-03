@@ -123,19 +123,19 @@ describe('feature sorting', () => {
           id: 'a',
           total: '9007199254740993.02',
           status: 'PAID',
-          paymentAllocation_invoice: [{ amount: '0.01' }],
+          payments: [{ amount: '0.01' }],
         },
         {
           id: 'b',
           total: '9007199254740993.01',
           status: 'PAID',
-          paymentAllocation_invoice: [{ amount: '0.01' }],
+          payments: [{ amount: '0.01' }],
         },
         {
           id: 'c',
           total: '2.00',
           status: 'PAID',
-          paymentAllocation_invoice: [],
+          payments: [],
         },
       ]),
     };
@@ -188,8 +188,7 @@ describe('feature sorting', () => {
       expect.objectContaining({
         where: {
           companyId: actor.companyId,
-          deletedAt: null,
-          paymentAllocation_payment: { some: { invoiceId: 'invoice-1' } },
+          invoiceId: 'invoice-1',
         },
         orderBy: [{ paymentDate: 'desc' }, { id: 'asc' }],
       }),

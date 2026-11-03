@@ -7,7 +7,12 @@ import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
-import { LifecycleAction, lifecycleEligibility, lifecycleLabels, lifecycleProgress } from '../../domain/models/lifecycle';
+import {
+  LifecycleAction,
+  lifecycleEligibility,
+  lifecycleLabels,
+  lifecycleProgress,
+} from '../../domain/models/lifecycle';
 import { LifecycleActionsService } from '../services/lifecycle-actions.service';
 
 @Component({
@@ -27,28 +32,13 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
         @if (selected.action) {
           <p>{{ description() }}</p>
         }
-        @if (
-          selected.record.voidedAt || selected.record.reversedAt || selected.record.cancelledAt
-        ) {
+        @if (selected.record.voidedAt || selected.record.cancelledAt) {
           <p>
-            {{
-              selected.record.voidedAt
-                ? 'Voided'
-                : selected.record.reversedAt
-                  ? 'Reversed'
-                  : 'Cancelled'
-            }}
-            {{
-              selected.record.voidedAt || selected.record.reversedAt || selected.record.cancelledAt
-                | date: 'medium'
-            }}.
+            {{ selected.record.voidedAt ? 'Voided' : 'Cancelled' }}
+            {{ selected.record.voidedAt || selected.record.cancelledAt | date: 'medium' }}.
           </p>
           <p>
-            {{
-              selected.record.voidReason ||
-                selected.record.reversalReason ||
-                selected.record.cancellationReason
-            }}
+            {{ selected.record.voidReason || selected.record.cancellationReason }}
           </p>
         }
         @if (selected.resource === resource.TRIPS && selected.action === action.CANCEL) {
@@ -184,7 +174,9 @@ export class LifecycleDialog {
     }
   });
   readonly requiresReason = computed(() =>
-    ([LifecycleAction.CANCEL, LifecycleAction.VOID, LifecycleAction.REVERSE] as readonly (LifecycleAction | undefined)[]).includes(this.actions.selection()?.action),
+    (
+      [LifecycleAction.CANCEL, LifecycleAction.VOID] as readonly (LifecycleAction | undefined)[]
+    ).includes(this.actions.selection()?.action),
   );
   readonly alternative = computed(() => {
     const selected = this.actions.selection();
@@ -194,17 +186,24 @@ export class LifecycleDialog {
       selected.record.lifecycle?.delete?.allowed
     )
       return undefined;
-    return [LifecycleAction.DEACTIVATE, LifecycleAction.ARCHIVE, LifecycleAction.VOID, LifecycleAction.CANCEL].find(
-      (action) => lifecycleEligibility(selected.record, action)?.allowed,
-    );
+    return [
+      LifecycleAction.DEACTIVATE,
+      LifecycleAction.ARCHIVE,
+      LifecycleAction.VOID,
+      LifecycleAction.CANCEL,
+    ].find((action) => lifecycleEligibility(selected.record, action)?.allowed);
   });
   readonly startedCancellation = computed(() => {
     const s = this.actions.selection();
     return (
       s?.resource === AppRessource.TRIPS &&
       s.action === LifecycleAction.CANCEL &&
-      [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS].some((status) => status === s.record.status) &&
-      (!!s.record.startedAt || s.record.startOdometer != null || s.record.status === TripStatus.IN_PROGRESS)
+      [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS].some(
+        (status) => status === s.record.status,
+      ) &&
+      (!!s.record.startedAt ||
+        s.record.startOdometer != null ||
+        s.record.status === TripStatus.IN_PROGRESS)
     );
   });
   readonly activeLoads = computed(
@@ -212,7 +211,9 @@ export class LifecycleDialog {
       this.actions
         .selection()
         ?.record.tripLoad_trip?.filter((link) =>
-          [TripLoadStatus.ASSIGNED, TripLoadStatus.DISPATCHED, TripLoadStatus.IN_PROGRESS].some((status) => status === link.status),
+          [TripLoadStatus.ASSIGNED, TripLoadStatus.DISPATCHED, TripLoadStatus.IN_PROGRESS].some(
+            (status) => status === link.status,
+          ),
         ).length ?? 0,
   );
   readonly miles = computed(() => {
@@ -248,8 +249,6 @@ export class LifecycleDialog {
   readonly description = computed(() => {
     const s = this.actions.selection();
     if (!s?.action) return '';
-    if (s.action === LifecycleAction.REVERSE)
-      return 'This reverses the internal payment and its invoice allocations. Invoice balances will be recalculated. This does not send a bank refund. The original payment remains in history.';
     if (s.action === LifecycleAction.CANCEL)
       return s.resource === AppRessource.TRIPS
         ? 'Cancel this trip and preserve its expenses, fuel, mileage, documents, and completed deliveries.'
@@ -259,9 +258,7 @@ export class LifecycleDialog {
     if (s.action === LifecycleAction.ACTIVATE)
       return 'Make this record available for new assignments and selections again.';
     if (s.action === LifecycleAction.VOID)
-      return s.resource === AppRessource.INVOICES
-        ? 'Void this issued invoice. Its number, amounts, line items, and loads remain in history; it will no longer be collectible.'
-        : 'Void this erroneous cost. The expense and any linked fuel or maintenance record remain in history and no longer count as effective costs. Existing maintenance schedules are retained.';
+      return 'Void this erroneous cost. The expense and any linked fuel or maintenance record remain in history and no longer count as effective costs. Existing maintenance schedules are retained.';
     if (s.action === LifecycleAction.REMOVE_ADJUSTMENT)
       return 'Remove this unsettled reimbursement or deduction. The original business expense remains unchanged.';
     if (s.action === LifecycleAction.ARCHIVE || s.action === LifecycleAction.DISMISS)
@@ -270,6 +267,10 @@ export class LifecycleDialog {
       return 'Remove this document from active views. This does not delete its parent business record. The stored file is retained.';
     if (s.resource === AppRessource.FUEL || s.resource === AppRessource.MAINTENANCE)
       return 'Remove this erroneous record and its linked expense together. Retained history is preserved; the cost will no longer count in totals.';
+    if (s.resource === AppRessource.PAYMENTS)
+      return 'Permanently delete this payment. The invoice balance, invoice status, and linked load statuses will be recalculated. This action cannot be undone.';
+    if (s.resource === AppRessource.INVOICES)
+      return 'Permanently delete this invoice, all its line items, and all its payment records. Loads with no other active invoice become available for invoicing again. This action cannot be undone.';
     if (s.resource === AppRessource.SETTLEMENTS)
       return 'Permanently delete this settlement and its line items. Linked per diems return to approved and become available for another settlement.';
     if (s.resource === AppRessource.PER_DIEMS)

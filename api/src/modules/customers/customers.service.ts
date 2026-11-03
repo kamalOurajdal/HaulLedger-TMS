@@ -119,13 +119,9 @@ export class CustomerService {
       where: {
         companyId: a.companyId,
         customerId: { in: ids },
-        deletedAt: null,
-        status: { not: InvoiceStatus.VOID },
       },
       include: {
-        paymentAllocation_invoice: {
-          where: { payment: { deletedAt: null, reversedAt: null } },
-        },
+        payments: true,
       },
     });
     for (const row of rows) {

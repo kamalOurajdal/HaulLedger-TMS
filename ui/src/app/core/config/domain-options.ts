@@ -10,7 +10,6 @@ const titleCase = (value: string) =>
     .replaceAll('_', ' ')
     .replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
 
-
 export const labeledOptions = (values: readonly string[]) =>
   values.map((value) => {
     const label = statusMetadata(value).label;
@@ -20,13 +19,10 @@ export const labeledOptions = (values: readonly string[]) =>
     };
   });
 
-
-
 export interface Option {
   label: string;
   value: string;
 }
-
 
 export const LOAD_STATUSES = [
   { value: LoadStatus.DRAFT, label: 'Draft' },
@@ -39,7 +35,6 @@ export const LOAD_STATUSES = [
   { value: LoadStatus.PAID, label: 'Paid' },
   { value: LoadStatus.CANCELLED, label: 'Cancelled' },
 ];
-
 
 export const TRIP_STATUSES = [
   { value: TripStatus.PLANNED, label: 'Planned' },
@@ -56,7 +51,6 @@ export const INVOICE_STATUSES = [
   { value: 'OVERDUE', label: 'Overdue' },
   { value: 'PARTIALLY_PAID', label: 'Partially paid' },
   { value: 'PAID', label: 'Paid' },
-  { value: 'VOID', label: 'Void' },
 ];
 
 export const ASSET_STATUSES = [
@@ -108,12 +102,6 @@ export const EXPENSE_STATUSES = [
   { value: 'VOID', label: 'Void' },
 ];
 
-export const PAYMENT_STATUSES = [
-  { value: 'COMPLETED', label: 'Completed' },
-  { value: 'REVERSED', label: 'Reversed' },
-];
-
-
 export const EQUIPMENT_TYPES = [
   { value: EquipmentType.DRY_VAN, label: 'Dry van' },
   { value: EquipmentType.REEFER, label: 'Reefer' },
@@ -128,7 +116,6 @@ export const EQUIPMENT_TYPES = [
   { value: EquipmentType.TANKER, label: 'Tanker' },
   { value: EquipmentType.OTHER, label: 'Other' },
 ];
-
 
 export const CUSTOMER_TYPES = [
   { value: CustomerType.BROKER, label: 'Broker' },
@@ -150,15 +137,7 @@ export const VENDOR_TYPES = [
 
 export const PAID_BY = ['COMPANY', 'DRIVER', 'OTHER'];
 
-export const PAYMENT_METHODS = [
-  'ACH',
-  'CHECK',
-  'WIRE',
-  'CASH',
-  'CARD',
-  'FACTORING',
-  'OTHER',
-];
+export const PAYMENT_METHODS = ['ACH', 'CHECK', 'WIRE', 'CASH', 'CARD', 'FACTORING', 'OTHER'];
 
 export const ENGAGEMENT_TYPES = ['EMPLOYEE', 'OWNER_OPERATOR', 'CONTRACTOR'];
 
@@ -181,8 +160,6 @@ export const LOAD_STOP_TYPES = ['PICKUP', 'DELIVERY', 'STOP'];
 
 export const SALARY_PERIODS = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'YEARLY'];
 
-
-
 export enum AppRessource {
   LOADS = 'LOADS',
   TRIPS = 'TRIPS',
@@ -201,9 +178,8 @@ export enum AppRessource {
   MAINTENANCE = 'MAINTENANCE',
   PAYMENTS = 'PAYMENTS',
   MAINTENANCE_SCHEDULES = 'MAINTENANCE_SCHEDULES',
-  EXPENCE_CATEGORIES = "EXPENCE_CATEGORIES"
+  EXPENCE_CATEGORIES = 'EXPENCE_CATEGORIES',
 }
-
 
 const resourceStatuses: Record<AppRessource, Option[]> = {
   [AppRessource.LOADS]: LOAD_STATUSES,
@@ -214,6 +190,7 @@ const resourceStatuses: Record<AppRessource, Option[]> = {
   [AppRessource.CUSTOMERS]: ENTITY_STATUSES,
   [AppRessource.VENDORS]: ENTITY_STATUSES,
   [AppRessource.INVOICES]: INVOICE_STATUSES,
+  [AppRessource.PAYMENTS]: [],
   [AppRessource.SETTLEMENTS]: SETTLEMENT_STATUSES,
   [AppRessource.PER_DIEMS]: PER_DIEM_STATUSES,
   [AppRessource.DOCUMENTS]: DOCUMENT_STATUSES,
@@ -221,11 +198,9 @@ const resourceStatuses: Record<AppRessource, Option[]> = {
   [AppRessource.EXPENSES]: EXPENSE_STATUSES,
   [AppRessource.FUEL]: EXPENSE_STATUSES,
   [AppRessource.MAINTENANCE]: EXPENSE_STATUSES,
-  [AppRessource.PAYMENTS]: PAYMENT_STATUSES,
   [AppRessource.MAINTENANCE_SCHEDULES]: ENTITY_STATUSES,
-  [AppRessource.EXPENCE_CATEGORIES]: []
+  [AppRessource.EXPENCE_CATEGORIES]: [],
 };
-
 
 const fieldEnums: Record<string, readonly string[]> = {
   equipment: EQUIPMENT_TYPES.map((type) => type.value),
@@ -243,7 +218,6 @@ const resourceTypes: Record<string, readonly string[]> = {
   documents: DOCUMENT_TYPES,
   trailers: EQUIPMENT_TYPES.map((type) => type.value),
 };
-
 
 export function enumFilterOptions(resource: string, field: string) {
   if (field === 'status')

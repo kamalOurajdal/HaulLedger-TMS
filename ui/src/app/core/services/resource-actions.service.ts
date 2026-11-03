@@ -207,7 +207,7 @@ export class ResourceActionsService {
               ),
             );
           }
-          if (!['DRAFT', 'VOID', 'PAID'].includes(row['status']) && Number(row['balance']) > 0)
+          if (!['DRAFT', 'PAID'].includes(row['status']) && Number(row['balance']) > 0)
             open('Record payment', 'Record Payment', {
               invoiceId: row['id'],
               amount: Number(row['balance']),

@@ -50,7 +50,7 @@ export class InvoicesService {
   setInvoiceStatus(id: string, status: InvoiceStatus) {
     if (status !== 'SENT')
       throw Error(
-        'Use the lifecycle action menu to void an invoice; payment status is calculated from recorded payments.',
+        'Invoice payment status is calculated from recorded payments.',
       );
     return this.api.post<Invoice>('invoices/' + id + '/send', {});
   }

@@ -157,7 +157,6 @@ export class InvoiceDetail extends ResourceDetailBase<Invoice, InvoicesService> 
     { field: 'amount', label: 'Amount', type: 'money' },
     { field: 'method', label: 'Method' },
     { field: 'referenceNumber', label: 'Reference' },
-    { field: 'reversedAt', label: 'Reversed', type: 'date' },
   ];
   async send() {
     await this.a.run(async () => {

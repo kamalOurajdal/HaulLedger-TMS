@@ -36,27 +36,20 @@ export class Payments extends ResourcePageBase<
   }
 
   readonly recordLabel = recordLabel;
-  readPaymentInvoices(paymentId: string) {
-    return this.rows().find((p) => p.id === paymentId)?.paymentAllocation_payment ?? [];
-  }
   readonly displayRows = computed(() =>
     this.rows().map((p) => ({
       ...p,
       customer: this.recordLabel(p.customer),
-      invoices: this.readPaymentInvoices(p.id)
-        .map((a) => this.recordLabel(a.invoice))
-        .join(', '),
-      status: p.reversedAt ? 'REVERSED' : 'COMPLETED',
+      invoice: this.recordLabel(p.invoice),
     })),
   );
 
   override readonly columns: Column[] = [
-    { field: 'invoices', label: 'Invoices' },
+    { field: 'invoice', label: 'Invoice' },
     { field: 'customer', label: 'Customer' },
     { field: 'paymentDate', label: 'Date', type: 'date' },
     { field: 'amount', label: 'Amount', type: 'money' },
     { field: 'method', label: 'Method' },
     { field: 'referenceNumber', label: 'Reference' },
-    { field: 'status', label: 'Status', type: 'status' },
   ];
 }

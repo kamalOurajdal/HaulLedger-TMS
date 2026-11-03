@@ -1,4 +1,3 @@
-import { isOneOf } from '../../common/domain/enum-values.js';
 import { dateRange } from '../../common/dto/query.dto.js';
 import {
   columnFilterWhere,
@@ -12,15 +11,12 @@ import {
   type RecordRow,
 } from '../../common/query/read-model.js';
 import {
-  date,
   field,
-  label,
   text,
   type Row,
 } from '../../common/query/table-sorting.js';
 import { LoadStatus as FilterLoadStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
-import { InvoiceStatus } from '../invoices/invoices.enums.js';
 import { loadReadRow } from './loads.response.js';
 import { loadInclude } from '../loads/loads.includes.js';
 import { TripLoadStatus } from '../trips/trips.enums.js';
@@ -203,11 +199,7 @@ export function loadWhere(a: Actor, q: ListQuery): RecordRow {
     where.AND = [...(where.AND ?? []), { status: LoadStatus.DELIVERED }];
     where.invoiceLineItem_load = {
       none: {
-        invoice: {
-          deletedAt: null,
-          status: { not: InvoiceStatus.VOID },
-          ...(q.invoiceId ? { id: { not: q.invoiceId } } : {}),
-        },
+        invoice: q.invoiceId ? { id: { not: q.invoiceId } } : {},
       },
     };
   }

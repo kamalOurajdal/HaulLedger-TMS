@@ -1,6 +1,4 @@
-import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, ValidateNested } from 'class-validator';
+import { OmitType, PartialType } from '@nestjs/swagger';
 import {
   Choice,
   DateInput,
@@ -9,28 +7,17 @@ import {
   Text,
 } from '../../common/dto/fields.js';
 import { PaymentMethod } from './payments.enums.js';
-export class PaymentAllocationDto {
-  @Id(true) invoiceId: string;
-  @DecimalInput() amount: string;
-}
 export class CreatePaymentDto {
-  @Id(true) customerId: string;
+  @Id(true) invoiceId: string;
   @DateInput() paymentDate: Date;
   @DecimalInput() amount: string;
   @Choice(PaymentMethod) method?: PaymentMethod;
   @Text(false, 200) referenceNumber?: string;
-  @ApiProperty({ type: [PaymentAllocationDto] })
-  @IsArray()
-  @ArrayMaxSize(100)
-  @ValidateNested({ each: true })
-  @Type(() => PaymentAllocationDto)
-  allocations: PaymentAllocationDto[];
 }
 export class InvoicePaymentDto extends OmitType(CreatePaymentDto, [
-  'customerId',
-  'allocations',
+  'invoiceId',
 ] as const) {}
 export class UpdatePaymentDto extends PartialType(
-  OmitType(CreatePaymentDto, ['customerId', 'allocations', 'amount'] as const),
+  OmitType(CreatePaymentDto, ['invoiceId', 'amount'] as const),
   { skipNullProperties: false },
 ) {}

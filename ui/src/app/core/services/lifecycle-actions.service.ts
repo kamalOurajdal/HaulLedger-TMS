@@ -17,7 +17,10 @@ import {
 } from '../../domain/models/lifecycle';
 import { AuthStore } from '../auth/auth-store';
 import { AppRessource } from '../config/domain-options';
-import { ResourceActionDefinition, ResourceActionHandlers } from '../../domain/models/resource-action';
+import {
+  ResourceActionDefinition,
+  ResourceActionHandlers,
+} from '../../domain/models/resource-action';
 import { ActionsService } from './actions.service';
 
 interface Selection {
@@ -58,10 +61,12 @@ export class LifecycleActionsService {
     if (selected.action) return [];
     return Object.values(LifecycleAction).flatMap((action) => {
       const value = lifecycleEligibility(selected.record, action);
-      return value?.allowed ? [] : (value?.reasons ?? []).map((reason) => ({
-        ...reason,
-        message: `${lifecycleLabels[action]}: ${reason.message}`,
-      }));
+      return value?.allowed
+        ? []
+        : (value?.reasons ?? []).map((reason) => ({
+            ...reason,
+            message: `${lifecycleLabels[action]}: ${reason.message}`,
+          }));
     });
   });
 
@@ -88,22 +93,28 @@ export class LifecycleActionsService {
       const handler = handlers[definition.id];
       if (!handler || !allowed(definition)) return [];
       const disabled = () => this.actionBusy() || !!definition.disabled?.(record);
-      return [{
-        id: definition.id,
-        label: definition.label,
-        icon: definition.icon,
-        disabled: disabled(),
-        styleClass: definition.destructive ? '[&_.p-menu-item-link]:text-(--danger)' : '',
-        command: async () => {
-          // Menus can outlive the permission/status snapshot that created them.
-          if (disabled() || !allowed(definition)) return;
-          try {
-            await handler(record);
-          } catch (error) {
-            this.actions.notify(error instanceof Error ? error.message : 'Unable to complete action.', 'Could not save', 'error');
-          }
+      return [
+        {
+          id: definition.id,
+          label: definition.label,
+          icon: definition.icon,
+          disabled: disabled(),
+          styleClass: definition.destructive ? '[&_.p-menu-item-link]:text-(--danger)' : '',
+          command: async () => {
+            // Menus can outlive the permission/status snapshot that created them.
+            if (disabled() || !allowed(definition)) return;
+            try {
+              await handler(record);
+            } catch (error) {
+              this.actions.notify(
+                error instanceof Error ? error.message : 'Unable to complete action.',
+                'Could not save',
+                'error',
+              );
+            }
+          },
         },
-      }];
+      ];
     });
   }
   recordLabel(resource: string, record: LifecycleRecord) {
@@ -121,36 +132,43 @@ export class LifecycleActionsService {
         (row['firstName']
           ? `${row['firstName']} ${row['lastName'] ?? ''}`
           : key
-            ? lifecycleResources[key]?.label ?? 'Record'
+            ? (lifecycleResources[key]?.label ?? 'Record')
             : 'Record'),
     );
   }
-  menuItems(resource: string, record: LifecycleRecord, excluded: readonly LifecycleAction[] = []): MenuItem[] {
+  menuItems(
+    resource: string,
+    record: LifecycleRecord,
+    excluded: readonly LifecycleAction[] = [],
+  ): MenuItem[] {
     const key = lifecycleResource(resource);
     if (!key || !record.id || !this.canManage(key)) return [];
     const label = this.recordLabel(key, record);
     const supported = new Set<LifecycleAction>([
-      key === AppRessource.PAYMENTS ? LifecycleAction.REVERSE : LifecycleAction.DELETE,
+      LifecycleAction.DELETE,
       ...Object.values(LifecycleAction).filter((action) => lifecycleEligibility(record, action)),
     ]);
-    const items: MenuItem[] = [...supported].filter((action) => !excluded.includes(action)).map((action) => {
-      return {
-        id: action,
-        label: lifecycleLabels[action],
-        icon:
-          action === LifecycleAction.DELETE
-            ? 'pi pi-trash'
-            : action === LifecycleAction.ACTIVATE
-              ? 'pi pi-refresh'
-              : 'pi pi-ban',
-        disabled: this.actionBusy(),
-        styleClass: action === LifecycleAction.DELETE ? '[&_.p-menu-item-link]:text-(--danger)' : '',
-        command: () => {
-          void this.perform(key, record, label, action);
-        },
-      };
-    });
-    if (record.voidedAt || record.reversedAt || record.cancelledAt)
+    const items: MenuItem[] = [...supported]
+      .filter((action) => !excluded.includes(action))
+      .map((action) => {
+        return {
+          id: action,
+          label: lifecycleLabels[action],
+          icon:
+            action === LifecycleAction.DELETE
+              ? 'pi pi-trash'
+              : action === LifecycleAction.ACTIVATE
+                ? 'pi pi-refresh'
+                : 'pi pi-ban',
+          disabled: this.actionBusy(),
+          styleClass:
+            action === LifecycleAction.DELETE ? '[&_.p-menu-item-link]:text-(--danger)' : '',
+          command: () => {
+            void this.perform(key, record, label, action);
+          },
+        };
+      });
+    if (record.voidedAt || record.cancelledAt)
       items.push({
         label: 'View lifecycle history',
         icon: 'pi pi-history',
@@ -166,7 +184,7 @@ export class LifecycleActionsService {
     action: LifecycleAction,
   ) {
     if (!record.id || this.actionBusy() || !this.canManage(resource)) return;
-    if ([LifecycleAction.DELETE, LifecycleAction.CANCEL, LifecycleAction.VOID, LifecycleAction.REVERSE].includes(action)) {
+    if ([LifecycleAction.DELETE, LifecycleAction.CANCEL, LifecycleAction.VOID].includes(action)) {
       this.open(resource, record, label, action);
       return;
     }
@@ -206,7 +224,8 @@ export class LifecycleActionsService {
       this.selection.set(null);
       if (
         selected.action === LifecycleAction.DELETE &&
-        this.router.url.split('?')[0] === `/${resourcePath(selected.resource)}/${selected.record.id}`
+        this.router.url.split('?')[0] ===
+          `/${resourcePath(selected.resource)}/${selected.record.id}`
       )
         await this.router.navigate(['/', resourcePath(selected.resource)]);
       this.actions.saved.next();

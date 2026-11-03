@@ -50,7 +50,6 @@ describe('load action policies', () => {
     expect(canInvoiceLoad({ ...load, customerId: '' })).toBe(false);
     const line = { ...invoiceLines[0], invoice: { ...invoices[0], status: InvoiceStatus.DRAFT } };
     expect(canInvoiceLoad({ ...load, invoiceLineItem_load: [line] })).toBe(false);
-    expect(canInvoiceLoad({ ...load, invoiceLineItem_load: [{ ...line, invoice: { ...line.invoice, status: InvoiceStatus.VOID } }] })).toBe(true);
   });
 });
 

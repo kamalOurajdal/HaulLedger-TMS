@@ -18,7 +18,6 @@ export function effectiveInvoiceStatus(
   if (
     isOneOf(status, [
       InvoiceStatus.DRAFT,
-      InvoiceStatus.VOID,
       InvoiceStatus.PAID,
       InvoiceStatus.PARTIALLY_PAID,
     ])
@@ -50,16 +49,11 @@ export function invoiceStatusFilter(
 }
 
 export function invoiceReadRow(row: RecordRow) {
-  const paid = sum(
-    (row.paymentAllocation_invoice ?? []).map((v: RecordRow) => v.amount),
-  );
+  const paid = sum((row.payments ?? []).map((v: RecordRow) => v.amount));
   return {
     ...row,
     status: effectiveInvoiceStatus(row.status, row.dueDate),
     paidAmount: paid,
-    balance:
-      row.status === InvoiceStatus.VOID
-        ? decimal(0)
-        : decimal(row.total).minus(paid),
+    balance: decimal(row.total).minus(paid),
   };
 }

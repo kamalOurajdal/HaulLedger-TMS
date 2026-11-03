@@ -17,7 +17,6 @@ const tones: Record<StatusTone, string[]> = {
     'ON_LEAVE',
     'ON_HOLD',
     'IN_PREPARATION',
-    'REVERSED',
   ],
   success: [
     'PAID',

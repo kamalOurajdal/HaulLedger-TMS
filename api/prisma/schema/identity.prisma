@@ -40,7 +40,6 @@ model Company {
   invoices                    Invoice[]
   invoiceLineItems            InvoiceLineItem[]
   payments                    Payment[]
-  paymentAllocations          PaymentAllocation[]
   driverSettlements           DriverSettlement[]
   perDiemPolicy               CompanyPerDiemPolicy?
   driverPerDiemConfigs        DriverPerDiemConfig[]

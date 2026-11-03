@@ -15,7 +15,6 @@ export enum LifecycleAction {
   DEACTIVATE = 'DEACTIVATE',
   ACTIVATE = 'ACTIVATE',
   VOID = 'VOID',
-  REVERSE = 'REVERSE',
   ARCHIVE = 'ARCHIVE',
   DISMISS = 'DISMISS',
   REMOVE_ADJUSTMENT = 'REMOVE_ADJUSTMENT',
@@ -28,7 +27,6 @@ export const lifecycleWireActions = {
   [LifecycleAction.DEACTIVATE]: 'deactivate',
   [LifecycleAction.ACTIVATE]: 'activate',
   [LifecycleAction.VOID]: 'void',
-  [LifecycleAction.REVERSE]: 'reverse',
   [LifecycleAction.ARCHIVE]: 'archive',
   [LifecycleAction.DISMISS]: 'dismiss',
   [LifecycleAction.REMOVE_ADJUSTMENT]: 'remove-adjustment',
@@ -43,8 +41,6 @@ export interface LifecycleRecord {
   startOdometer?: string | number | null;
   voidedAt?: string | null;
   voidReason?: string | null;
-  reversedAt?: string | null;
-  reversalReason?: string | null;
   cancelledAt?: string | null;
   cancellationReason?: string | null;
   deletedAt?: string | null;
@@ -56,10 +52,9 @@ export interface LifecycleInput {
   endDate?: string;
   endOdometer?: string;
 }
-export const lifecycleResources: Partial<Record<
-  LifecycleResource,
-  { label: string; area: 'dispatch' | 'accounting' | 'documents' }
->> = {
+export const lifecycleResources: Partial<
+  Record<LifecycleResource, { label: string; area: 'dispatch' | 'accounting' | 'documents' }>
+> = {
   [AppRessource.LOADS]: { label: 'Load', area: 'dispatch' },
   [AppRessource.TRIPS]: { label: 'Trip', area: 'dispatch' },
   [AppRessource.TRUCKS]: { label: 'Truck', area: 'dispatch' },
@@ -87,7 +82,8 @@ export function resourcePath(resource: AppRessource): string {
 /** Accept existing route/template values at the boundary. Internally use AppRessource. */
 export function lifecycleResource(value: string): AppRessource | undefined {
   return Object.values(AppRessource).find(
-    (resource) => (value === resource || value === resourcePath(resource)) && !!lifecycleResources[resource],
+    (resource) =>
+      (value === resource || value === resourcePath(resource)) && !!lifecycleResources[resource],
   );
 }
 
@@ -100,7 +96,6 @@ export const lifecycleLabels: Record<LifecycleAction, string> = {
   [LifecycleAction.DEACTIVATE]: 'Deactivate',
   [LifecycleAction.ACTIVATE]: 'Reactivate',
   [LifecycleAction.VOID]: 'Void',
-  [LifecycleAction.REVERSE]: 'Reverse',
   [LifecycleAction.ARCHIVE]: 'Archive',
   [LifecycleAction.DISMISS]: 'Dismiss',
   [LifecycleAction.REMOVE_ADJUSTMENT]: 'Remove driver adjustment',
@@ -111,7 +106,6 @@ export const lifecycleProgress: Record<LifecycleAction, string> = {
   [LifecycleAction.DEACTIVATE]: 'Deactivating…',
   [LifecycleAction.ACTIVATE]: 'Reactivating…',
   [LifecycleAction.VOID]: 'Voiding…',
-  [LifecycleAction.REVERSE]: 'Reversing…',
   [LifecycleAction.ARCHIVE]: 'Archiving…',
   [LifecycleAction.DISMISS]: 'Dismissing…',
   [LifecycleAction.REMOVE_ADJUSTMENT]: 'Removing adjustment…',

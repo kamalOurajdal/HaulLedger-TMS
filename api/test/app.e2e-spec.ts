@@ -77,6 +77,9 @@ describe('HTTP contract and security', () => {
     expect(res.body.components.schemas.CreateLoadDto).toBeDefined();
     expect(res.body.paths['/api/v1/loads/stats']).toBeDefined();
     expect(res.body.paths['/api/v1/dashboard']).toBeDefined();
+    expect(res.body.paths['/api/v1/payments/{id}'].delete).toBeDefined();
+    expect(res.body.paths['/api/v1/payments/{id}/reverse']).toBeUndefined();
+    expect(res.body.paths['/api/v1/invoices/{id}/void']).toBeUndefined();
     expect(res.body.paths['/api/v1/search']).toBeDefined();
     expect(
       Object.keys(res.body.paths).some((path) => path.includes('/workspace')),

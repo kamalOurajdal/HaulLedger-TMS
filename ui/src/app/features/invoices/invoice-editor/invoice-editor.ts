@@ -131,7 +131,7 @@ export class InvoiceEditor {
   selectedLoad = new FormControl('', { nonNullable: true });
   sections: FormSection[] = [
     {
-      label: 'Customer',
+      label: 'Details',
       fields: [
         {
           key: 'customerId',

@@ -103,9 +103,9 @@ describe('load invoice action eligibility', () => {
       ).toBe(expected);
     },
   );
-  it('excludes void and deleted invoices when loading eligibility', () => {
-    expect(loadInclude.invoiceLineItem_load.where).toEqual({
-      invoice: { deletedAt: null, status: { not: 'VOID' } },
+  it('counts every remaining invoice when determining billing eligibility', () => {
+    expect(loadInclude.invoiceLineItem_load).toEqual({
+      select: { id: true },
     });
   });
 });

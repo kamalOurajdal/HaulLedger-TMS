@@ -17,7 +17,6 @@ export type LifecycleActions = Partial<
     | 'deactivate'
     | 'activate'
     | 'void'
-    | 'reverse'
     | 'archive'
     | 'dismiss'
     | 'remove-adjustment',

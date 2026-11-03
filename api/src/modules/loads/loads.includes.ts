@@ -5,7 +5,6 @@ import { tripAssets } from '../trips/trips.includes.js';
 export const loadInclude = {
   customer: true,
   invoiceLineItem_load: {
-    where: { invoice: { deletedAt: null, status: { not: 'VOID' } } },
     select: { id: true },
   },
   loadStop_load: { orderBy: { sequence: 'asc' } },

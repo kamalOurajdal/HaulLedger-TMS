@@ -1,15 +1,6 @@
 import { ErrorCode } from '../../common/domain/error-code.js';
-import {
-  assertEligible,
-  lifecycleReason,
-} from '../../common/domain/lifecycle.js';
-import {
-  invoiceLifecycle,
-  invoiceLifecycleInclude,
-} from './invoices.lifecycle.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
-import { isOneOf } from '../../common/domain/enum-values.js';
 import { decimal, money, positive, sum } from '../../common/domain/money.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import { readDetail, readPage } from '../../common/query/read-model.js';
@@ -46,14 +37,11 @@ export class InvoicesService {
   async get(a: Actor, id: string) {
     const row = found(
       await this.db.invoice.findFirst({
-        where: { companyId: a.companyId, id, deletedAt: null },
+        where: { companyId: a.companyId, id },
         include: {
           customer: true,
           invoiceLineItem_invoice: true,
-          paymentAllocation_invoice: {
-            where: { payment: { deletedAt: null, reversedAt: null } },
-            include: { payment: true },
-          },
+          payments: true,
         },
       }),
       'Invoice',
@@ -66,23 +54,20 @@ export class InvoicesService {
       total: import('../../generated/prisma/client.js').Prisma.Decimal;
       status: InvoiceStatus;
       dueDate: Date;
-      paymentAllocation_invoice: {
+      payments: {
         amount: import('../../generated/prisma/client.js').Prisma.Decimal;
       }[];
     },
   >(row: T) {
-    const { paymentAllocation_invoice, ...rest } = row;
-    const paidAmount = sum(paymentAllocation_invoice.map((p) => p.amount));
+    const { payments, ...rest } = row;
+    const paidAmount = sum(payments.map((p) => p.amount));
     const status = effectiveInvoiceStatus(row.status, row.dueDate);
     return {
       ...rest,
       status,
-      payments: paymentAllocation_invoice,
+      payments,
       paidAmount,
-      balance:
-        row.status === InvoiceStatus.VOID
-          ? money(0)
-          : row.total.minus(paidAmount),
+      balance: row.total.minus(paidAmount),
     };
   }
   create(a: Actor, d: CreateInvoiceDto) {
@@ -124,7 +109,7 @@ export class InvoicesService {
     return this.db.transaction(async (tx) => {
       const old = found(
         await tx.invoice.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
           include: { invoiceLineItem_invoice: true },
         }),
         'Invoice',
@@ -231,11 +216,10 @@ export class InvoicesService {
               companyId,
               loadId: line.loadId,
               invoiceId: invoiceId ? { not: invoiceId } : undefined,
-              invoice: { deletedAt: null, status: { not: InvoiceStatus.VOID } },
             },
           })),
           ErrorCode.LOAD_ALREADY_INVOICED,
-          'This load already belongs to a non-void invoice.',
+          'This load already belongs to an invoice.',
         );
       }
     }
@@ -248,7 +232,7 @@ export class InvoicesService {
     return this.db.transaction(async (tx) => {
       const invoice = found(
         await tx.invoice.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
           include: { invoiceLineItem_invoice: true },
         }),
         'Invoice',
@@ -277,82 +261,53 @@ export class InvoicesService {
       return updated;
     });
   }
-  void(a: Actor, id: string, reason: string) {
-    reason = lifecycleReason(reason);
-    return this.db.transaction(async (tx) => {
-      const invoice = found(
-        await tx.invoice.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
-          include: {
-            invoiceLineItem_invoice: true,
-            paymentAllocation_invoice: {
-              where: { payment: { deletedAt: null, reversedAt: null } },
-            },
-          },
-        }),
-        'Invoice',
-      );
-      invariant(
-        invoice.status !== InvoiceStatus.VOID &&
-          invoice.status !== InvoiceStatus.DRAFT,
-        ErrorCode.INVALID_STATE,
-        'Only issued invoices can be voided. Delete an unused draft instead.',
-      );
-      invariant(
-        !invoice.paymentAllocation_invoice.length,
-        ErrorCode.INVALID_STATE,
-        'Reverse payments before voiding this invoice.',
-      );
-      await tx.load.updateMany({
-        where: {
-          companyId: a.companyId,
-          id: {
-            in: invoice.invoiceLineItem_invoice.flatMap((l) =>
-              l.loadId ? [l.loadId] : [],
-            ),
-          },
-          status: LoadStatus.INVOICED,
-        },
-        data: { status: LoadStatus.DELIVERED },
-      });
-      const result = await tx.invoice.update({
-        where: { companyId_id: { companyId: a.companyId, id } },
-        data: {
-          status: InvoiceStatus.VOID,
-          voidedAt: new Date(),
-          voidedByUserId: a.id,
-          voidReason: reason,
-          statusBeforeVoid: invoice.status,
-        },
-      });
-      await this.audit.write(tx, a, 'Invoice', id, 'INVOICE_VOIDED', {
-        oldValue: { status: invoice.status },
-        newValue: { status: InvoiceStatus.VOID, reason },
-      });
-      return result;
-    });
-  }
   remove(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
       const invoice = found(
         await tx.invoice.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
-          include: invoiceLifecycleInclude,
+          where: { companyId: a.companyId, id },
+          include: {
+            invoiceLineItem_invoice: true,
+            payments: true,
+          },
         }),
         'Invoice',
       );
-      invariant(
-        invoice.status === InvoiceStatus.DRAFT,
-        ErrorCode.INVALID_STATE,
-        'Only draft invoices can be deleted. Void an issued invoice instead.',
-      );
-      assertEligible(invoiceLifecycle(invoice).delete!);
-      const result = await tx.invoice.update({
+      await tx.payment.deleteMany({
+        where: { companyId: a.companyId, invoiceId: id },
+      });
+      await tx.invoiceLineItem.deleteMany({
+        where: { companyId: a.companyId, invoiceId: id },
+      });
+      const result = await tx.invoice.delete({
         where: { companyId_id: { companyId: a.companyId, id } },
-        data: { deletedAt: new Date(), deletedByUserId: a.id },
+      });
+      await tx.load.updateMany({
+        where: {
+          companyId: a.companyId,
+          id: {
+            in: invoice.invoiceLineItem_invoice.flatMap((line) =>
+              line.loadId ? [line.loadId] : [],
+            ),
+          },
+          status: { in: [LoadStatus.INVOICED, LoadStatus.PAID] },
+          invoiceLineItem_load: {
+            none: {},
+          },
+        },
+        data: { status: LoadStatus.DELIVERED },
       });
       await this.audit.write(tx, a, 'Invoice', id, 'INVOICE_DELETED', {
-        oldValue: { status: invoice.status },
+        oldValue: {
+          invoiceNumber: invoice.invoiceNumber,
+          status: invoice.status,
+          total: invoice.total.toString(),
+          lineItemIds: invoice.invoiceLineItem_invoice.map((line) => line.id),
+          payments: invoice.payments.map((payment) => ({
+            id: payment.id,
+            amount: payment.amount.toString(),
+          })),
+        },
       });
       return result;
     });
@@ -384,11 +339,10 @@ export class InvoicesService {
         status: true,
         dueDate: true,
         total: true,
-        paymentAllocation_invoice: {
-          where: { payment: { deletedAt: null, reversedAt: null } },
+        payments: {
           select: {
             amount: true,
-            payment: { select: { paymentDate: true } },
+            paymentDate: true,
           },
         },
       },
@@ -402,20 +356,16 @@ export class InvoicesService {
     };
     for (const raw of rows) {
       const row = invoiceReadRow(raw);
-      if (!isOneOf(row.status, [InvoiceStatus.DRAFT, InvoiceStatus.VOID]))
+      if (row.status !== InvoiceStatus.DRAFT)
         result.outstanding = result.outstanding.plus(row.balance);
       if (row.status === InvoiceStatus.DUE_SOON)
         result.due = result.due.plus(row.balance);
       if (row.status === InvoiceStatus.OVERDUE)
         result.overdue = result.overdue.plus(row.balance);
-      // Only the portion allocated to matching invoices belongs to this filtered set.
-      for (const allocation of raw.paymentAllocation_invoice)
-        if (
-          new Date(allocation.payment.paymentDate)
-            .toISOString()
-            .startsWith(month)
-        )
-          result.paid = result.paid.plus(allocation.amount);
+      // Count payments belonging to the matching invoices.
+      for (const payment of raw.payments)
+        if (new Date(payment.paymentDate).toISOString().startsWith(month))
+          result.paid = result.paid.plus(payment.amount);
     }
     return Object.fromEntries(
       Object.entries(result).map(([key, value]) => [key, Number(value)]),

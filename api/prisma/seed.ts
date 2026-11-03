@@ -457,15 +457,13 @@ try {
             await tx.payment.create({
               data: {
                 id: paymentId,
+                invoiceId,
                 companyId,
                 customerId: id(`customer-${i % 15}`),
                 paymentDate: day(20),
                 amount: '1000',
                 method: 'ACH',
               },
-            });
-            await tx.paymentAllocation.create({
-              data: { companyId, paymentId, invoiceId, amount: '1000' },
             });
           }
         }

@@ -11,25 +11,23 @@
     <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><app-status
       [value]="i.status"
     />
-    @if (i.status !== 'VOID') {
-      @if (i.status === 'DRAFT') {
-        <button
-          pButton
-          severity="secondary"
-          variant="outlined"
-          (click)="a.open('Edit Invoice', i.id)"
-        >
-          Edit
-        </button>
-      }
+    @if (i.status === 'DRAFT') {
+      <button
+        pButton
+        severity="secondary"
+        variant="outlined"
+        (click)="a.open('Edit Invoice', i.id)"
+      >
+        Edit
+      </button>
+    }
 
-      @if (i.status === 'DRAFT') {
-        <button pButton (click)="send()">Send</button>
-      } @else if (readBalance() > 0) {
-        <button pButton severity="secondary" variant="outlined" (click)="markPaid()">
-          Mark Paid</button
-        ><button pButton (click)="a.open('Record Payment', i.id)">Record Payment</button>
-      }
+    @if (i.status === 'DRAFT') {
+      <button pButton (click)="send()">Send</button>
+    } @else if (readBalance() > 0) {
+      <button pButton severity="secondary" variant="outlined" (click)="markPaid()">
+        Mark Paid</button
+      ><button pButton (click)="a.open('Record Payment', i.id)">Record Payment</button>
     }
     @if (i) {
       @let lifecycleItems = lifecycleMenuItems(i);

@@ -146,7 +146,6 @@ enum InvoiceStatus {
   OVERDUE
   PARTIALLY_PAID
   PAID
-  VOID
 }
 
 enum PaymentMethod {

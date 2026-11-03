@@ -178,9 +178,9 @@ describe('feature filtered list statistics', () => {
     expect(await reads.stats(actor, filters)).toEqual({
       total: 750,
     });
-    expect(payment.aggregate.mock.calls[0][0].where.AND[0]).toEqual({
-      AND: [payment.findMany.mock.calls[0][0].where, { reversedAt: null }],
-    });
+    expect(payment.aggregate.mock.calls[0][0].where.AND[0]).toEqual(
+      payment.findMany.mock.calls[0][0].where,
+    );
   });
   it('preserves fuel-specific filters for both lists and statistics', async () => {
     const fuelTransaction = {
@@ -224,16 +224,14 @@ describe('feature filtered list statistics', () => {
       rpm: 0,
     });
   });
-  it('counts payments allocated to filtered invoices without counting the rest of a split payment', async () => {
+  it('counts payments belonging to the filtered invoices', async () => {
     const invoice = {
       findMany: vi.fn().mockResolvedValue([
         {
           status: 'SENT',
           dueDate: new Date('2099-01-01'),
           total: '500',
-          paymentAllocation_invoice: [
-            { amount: '100', payment: { paymentDate: new Date() } },
-          ],
+          payments: [{ amount: '100', paymentDate: new Date() }],
         },
       ]),
     };
@@ -246,7 +244,6 @@ describe('feature filtered list statistics', () => {
     expect(invoice.findMany.mock.calls[0][0].where).toMatchObject({
       companyId: actor.companyId,
       customerId: 'customer-1',
-      deletedAt: null,
     });
   });
   it.each([
@@ -299,6 +296,42 @@ describe('feature filtered list statistics', () => {
           resource === 'trucks' && key === 'mpg' ? value === null : value === 0,
         ),
       ).toBe(true);
+    },
+  );
+});
+
+describe('invoice-eligible load reads', () => {
+  it.each([undefined, 'invoice-1'])(
+    'uses the current invoice schema and preserves the editing exception (%s)',
+    async (invoiceId) => {
+      const load = {
+        findMany: vi.fn().mockResolvedValue([]),
+        count: vi.fn().mockResolvedValue(0),
+      };
+      await featureService('loads', { load }).list(
+        actor,
+        query({
+          purpose: 'invoice-eligible',
+          customerId: 'customer-1',
+          pageSize: 100,
+          invoiceId,
+        }),
+      );
+      const where = {
+        companyId: actor.companyId,
+        customerId: 'customer-1',
+        deletedAt: null,
+        AND: [{ status: 'DELIVERED' }],
+        invoiceLineItem_load: {
+          none: {
+            invoice: invoiceId ? { id: { not: invoiceId } } : {},
+          },
+        },
+      };
+      expect(load.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where, take: 100 }),
+      );
+      expect(load.count).toHaveBeenCalledWith({ where });
     },
   );
 });

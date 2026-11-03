@@ -130,7 +130,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     subtitle: 'Customer billing · recorded payments',
     eyebrow: 'INVOICE',
     status: true,
-    actions: ['Edit', 'Void', 'Send'],
+    actions: ['Edit', 'Send'],
     relationships: ['Customer'],
     stats: ['Invoice total', 'Payments received', 'Remaining balance'],
     panels: [

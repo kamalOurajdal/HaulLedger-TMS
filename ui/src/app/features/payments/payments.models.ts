@@ -9,42 +9,21 @@ export interface Payment extends LifecycleRecord {
   amount: string;
   method: 'ACH' | 'CHECK' | 'WIRE' | 'CASH' | 'CARD' | 'FACTORING' | 'OTHER';
   referenceNumber?: string | null;
-  deletedAt?: string | null;
-  deletedByUserId?: string | null;
   customerId: string;
   customer?: Customer;
   createdAt: string;
   updatedAt: string;
-  paymentAllocation_payment?: PaymentAllocation[];
-}
-
-/** JSON record returned by the API. Decimal and date values remain strings. */
-export interface PaymentAllocation {
-  id: string;
-  companyId: string;
-  amount: string;
-  paymentId: string;
-  payment?: Payment;
   invoiceId: string;
   invoice?: Invoice;
-  createdAt: string;
-  updatedAt: string;
-}
-
-/** Request body accepted by the payments API. */
-export interface PaymentAllocationInput {
-  invoiceId: string;
-  amount: string;
 }
 
 /** Request body accepted by the payments API. */
 export interface CreatePaymentInput {
-  customerId: string;
+  invoiceId: string;
   paymentDate: string;
   amount: string;
   method?: ('ACH' | 'CHECK' | 'WIRE' | 'CASH' | 'CARD' | 'FACTORING' | 'OTHER') | null;
   referenceNumber?: string | null;
-  allocations: PaymentAllocationInput[];
 }
 
 /** Request body accepted by the payments API. */

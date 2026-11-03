@@ -1,9 +1,7 @@
 import { ErrorCode } from '../../common/domain/error-code.js';
-import { lifecycleReason } from '../../common/domain/lifecycle.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
-import { isOneOf } from '../../common/domain/enum-values.js';
-import { validatePaymentAllocation } from '../../common/domain/finance.js';
+import { validateInvoicePayment } from '../../common/domain/finance.js';
 import { money, sum } from '../../common/domain/money.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import {
@@ -38,120 +36,74 @@ export class PaymentsService {
     });
   }
   async get(a: Actor, id: string) {
-    const payment = found(
+    return found(
       await this.db.payment.findFirst({
-        where: { companyId: a.companyId, id, deletedAt: null },
-        include: { paymentAllocation_payment: true },
+        where: { companyId: a.companyId, id },
+        include: { invoice: true },
       }),
       'Payment',
     );
-    return {
-      ...payment,
-      unallocatedAmount: payment.reversedAt
-        ? money(0)
-        : payment.amount.minus(
-            sum(payment.paymentAllocation_payment.map((p) => p.amount)),
-          ),
-    };
   }
   create(a: Actor, d: CreatePaymentDto) {
     return this.db.transaction((tx) => this.createInTransaction(tx, a, d));
   }
   forInvoice(a: Actor, id: string, d: InvoicePaymentDto) {
-    return this.db.transaction(async (tx) => {
-      const invoice = found(
-        await tx.invoice.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
-        }),
-        'Invoice',
-      );
-      return this.createInTransaction(tx, a, {
-        ...d,
-        customerId: invoice.customerId,
-        allocations: [{ invoiceId: id, amount: d.amount }],
-      });
-    });
+    return this.create(a, { ...d, invoiceId: id });
   }
   private async createInTransaction(
     tx: Transaction,
     a: Actor,
     d: CreatePaymentDto,
   ) {
-    await validateReferences(tx, a.companyId, d, { allowInactive: true });
-    const checks = [];
-    for (const allocation of d.allocations) {
-      const invoice = found(
-        await tx.invoice.findFirst({
-          where: {
-            companyId: a.companyId,
-            id: allocation.invoiceId,
-            deletedAt: null,
-          },
-          include: {
-            paymentAllocation_invoice: {
-              where: { payment: { deletedAt: null, reversedAt: null } },
-            },
-          },
-        }),
-        'Invoice',
-      );
-      invariant(
-        invoice.customerId === d.customerId,
-        ErrorCode.CUSTOMER_MISMATCH,
-        'Payment and invoices must belong to the same customer.',
-        422,
-      );
-      invariant(
-        !isOneOf(invoice.status, [InvoiceStatus.DRAFT, InvoiceStatus.VOID]),
-        ErrorCode.INVALID_STATE,
-        'Payments require an issued invoice.',
-      );
-      checks.push({
-        ...allocation,
-        balance: invoice.total.minus(
-          sum(invoice.paymentAllocation_invoice.map((p) => p.amount)),
-        ),
-      });
-    }
-    validatePaymentAllocation(d.amount, checks);
-    const { allocations, ...values } = d;
+    const invoice = found(
+      await tx.invoice.findFirst({
+        where: { companyId: a.companyId, id: d.invoiceId },
+        include: { payments: true },
+      }),
+      'Invoice',
+    );
+    await validateReferences(
+      tx,
+      a.companyId,
+      { customerId: invoice.customerId },
+      { allowInactive: true },
+    );
+    invariant(
+      invoice.status !== InvoiceStatus.DRAFT,
+      ErrorCode.INVALID_STATE,
+      'Payments require an issued invoice.',
+    );
+    const amount = money(d.amount);
+    validateInvoicePayment(
+      amount,
+      invoice.total.minus(sum(invoice.payments.map((p) => p.amount))),
+    );
     const payment = await tx.payment.create({
-      data: { ...values, companyId: a.companyId, amount: money(d.amount) },
+      data: {
+        ...d,
+        companyId: a.companyId,
+        customerId: invoice.customerId,
+        amount,
+      },
     });
-    if (allocations.length)
-      await tx.paymentAllocation.createMany({
-        data: allocations.map((p) => ({
-          ...p,
-          companyId: a.companyId,
-          paymentId: payment.id,
-        })),
-      });
-    for (const allocation of allocations)
-      await this.refreshInvoice(tx, a.companyId, allocation.invoiceId);
+    await this.refreshInvoice(tx, a.companyId, invoice.id);
     await this.audit.write(tx, a, 'Payment', payment.id, 'CREATE', {
-      newValue: { amount: payment.amount.toString() },
+      newValue: { invoiceId: invoice.id, amount: payment.amount.toString() },
     });
-    return {
-      ...payment,
-      unallocatedAmount: payment.reversedAt
-        ? money(0)
-        : payment.amount.minus(sum(allocations.map((p) => p.amount))),
-    };
+    return payment;
   }
   private async refreshInvoice(tx: Transaction, companyId: string, id: string) {
     const invoice = found(
       await tx.invoice.findFirst({
         where: { companyId, id },
         include: {
-          paymentAllocation_invoice: {
-            where: { payment: { deletedAt: null, reversedAt: null } },
-          },
+          payments: true,
           invoiceLineItem_invoice: true,
         },
       }),
       'Invoice',
     );
-    const paid = sum(invoice.paymentAllocation_invoice.map((p) => p.amount));
+    const paid = sum(invoice.payments.map((p) => p.amount));
     const status = paid.gte(invoice.total)
       ? InvoiceStatus.PAID
       : paid.gt(0)
@@ -183,8 +135,6 @@ export class PaymentsService {
           where: {
             companyId: a.companyId,
             id,
-            deletedAt: null,
-            reversedAt: null,
           },
         }),
         'Payment',
@@ -197,34 +147,24 @@ export class PaymentsService {
       return saved;
     });
   }
-  reverse(a: Actor, id: string, reason: string) {
-    reason = lifecycleReason(reason);
+  delete(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
       const payment = found(
-        await tx.payment.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
-          include: { paymentAllocation_payment: true },
-        }),
+        await tx.payment.findFirst({ where: { companyId: a.companyId, id } }),
         'Payment',
       );
-      invariant(
-        !payment.reversedAt,
-        ErrorCode.ALREADY_REVERSED,
-        'This payment is already reversed. No additional reversal was recorded.',
-      );
-      const result = await tx.payment.update({
+      const result = await tx.payment.delete({
         where: { companyId_id: { companyId: a.companyId, id } },
-        data: {
-          reversedAt: new Date(),
-          reversedByUserId: a.id,
-          reversalReason: reason,
-        },
       });
-      for (const allocation of payment.paymentAllocation_payment)
-        await this.refreshInvoice(tx, a.companyId, allocation.invoiceId);
-      await this.audit.write(tx, a, 'Payment', id, 'PAYMENT_REVERSED', {
-        newValue: { reason, externalRefund: false },
-        oldValue: { amount: payment.amount.toString() },
+      await this.refreshInvoice(tx, a.companyId, payment.invoiceId);
+      await this.audit.write(tx, a, 'Payment', id, 'PAYMENT_DELETED', {
+        oldValue: {
+          invoiceId: payment.invoiceId,
+          amount: payment.amount.toString(),
+          paymentDate: payment.paymentDate.toISOString(),
+          method: payment.method,
+          referenceNumber: payment.referenceNumber,
+        },
       });
       return result;
     });
@@ -241,9 +181,7 @@ export class PaymentsService {
   async stats(a: Actor, q: ListQuery) {
     const where = paymentWhere(a, q),
       delegate = this.db.payment;
-    const { totals } = aggregateMetrics(delegate, {
-      AND: [where, { reversedAt: null }],
-    });
+    const { totals } = aggregateMetrics(delegate, where);
 
     return { total: (await totals(['amount'])).amount };
   }

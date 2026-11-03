@@ -24,7 +24,7 @@ export type FilterKind =
       kind: 'recordStatus';
       active: string;
       removed: string;
-      field?: 'deletedAt' | 'reversedAt' | 'voidedAt';
+      field?: 'deletedAt' | 'voidedAt';
     }
   | { kind: 'relationCount'; relation: string }
   | { kind: 'equipment' };

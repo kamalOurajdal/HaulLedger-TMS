@@ -7,7 +7,7 @@ import { pageArgs, paged } from '../../common/dto/query.dto.js';
 import { tableSort } from '../../common/query/table-sorting.js';
 import { AuditService } from '../../database/audit.service.js';
 import { PrismaService } from '../../database/prisma.service.js';
-import { Prisma, SettlementLineType } from '../../generated/prisma/client.js';
+import { Prisma, SettlementLineType, SettlementStatus } from '../../generated/prisma/client.js';
 import type { Actor } from '../auth/actor.js';
 import { calculationSnapshot } from './per-diem-calculator.js';
 import { requirePerDiemManager } from './per-diem-policy.service.js';
@@ -209,10 +209,20 @@ export class PerDiemsService {
           'Invalid settlement line type for this per diem.',
         );
 
+        // if the settlement is paid, don't allow deletion
+        invariant(
+          lineItem.settlement.status === SettlementStatus.DRAFT,
+          ErrorCode.INVALID_STATE,
+          lineItem.settlement.status === SettlementStatus.PAID
+            ? `This per diem is included in paid settlement '${lineItem.settlement.settlementNumber}' and cannot be deleted.`
+            : `This per diem is included in approved settlement '${lineItem.settlement.settlementNumber}'. Return the settlement to draft before deleting it.`,
+        );
+
+        // if the per diem belongs to a different driver, don't allow deletion
         invariant(
           lineItem.settlement.driverId === row.driverId,
           ErrorCode.INVALID_STATE,
-          'The per diem and settlement belong to different drivers.',
+          'This per diem is associated with a settlement for another driver.',
         );
 
         // Remove the associated settlement line.

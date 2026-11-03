@@ -55,19 +55,12 @@ export class DashboardService {
       this.db.invoice.findMany({
         where: {
           ...where,
-          deletedAt: null,
           status: {
-            notIn: [
-              InvoiceStatus.VOID,
-              InvoiceStatus.PAID,
-              InvoiceStatus.DRAFT,
-            ],
+            notIn: [InvoiceStatus.PAID, InvoiceStatus.DRAFT],
           },
         },
         include: {
-          paymentAllocation_invoice: {
-            where: { payment: { deletedAt: null, reversedAt: null } },
-          },
+          payments: true,
         },
       }),
       this.db.driverSettlement.aggregate({

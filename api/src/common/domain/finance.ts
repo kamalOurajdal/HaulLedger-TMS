@@ -58,33 +58,14 @@ export function driverPay(
       return null; // Hours/period inputs must be confirmed; never invent paid hours.
   }
 }
-export function validatePaymentAllocation(
+export function validateInvoicePayment(
   amount: DecimalValue,
-  allocations: {
-    invoiceId: string;
-    amount: DecimalValue;
-    balance: DecimalValue;
-  }[],
+  balance: DecimalValue,
 ) {
   positive(amount);
   invariant(
-    new Set(allocations.map((a) => a.invoiceId)).size === allocations.length,
-    ErrorCode.INVALID_ALLOCATION,
-    'An invoice can appear only once per payment.',
-    422,
-  );
-  for (const allocation of allocations) {
-    positive(allocation.amount);
-    invariant(
-      decimal(allocation.amount).lte(allocation.balance),
-      ErrorCode.OVERPAYMENT,
-      'Payment allocation exceeds the invoice balance.',
-    );
-  }
-  invariant(
-    sum(allocations.map((a) => a.amount)).lte(amount),
-    ErrorCode.INVALID_ALLOCATION,
-    'Allocations exceed the payment amount.',
-    422,
+    decimal(amount).lte(balance),
+    ErrorCode.OVERPAYMENT,
+    'Payment exceeds the invoice balance.',
   );
 }

@@ -1,7 +1,7 @@
 import {
   driverPay,
   settlementTotals,
-  validatePaymentAllocation,
+  validateInvoicePayment,
 } from './finance.js';
 import { money, percentOf, splitMoney, sum } from './money.js';
 import { validateCommercialStops } from './route.js';
@@ -39,23 +39,12 @@ describe('decimal financial calculations', () => {
     expect(totals.netPay.toString()).toBe('859');
     expect(totals.grossPay.toString()).toBe('1000');
   });
-  it('rejects payment overallocations and duplicated invoices', () => {
-    expect(() =>
-      validatePaymentAllocation('100', [
-        { invoiceId: 'a', amount: '101', balance: '1000' },
-      ]),
-    ).toThrow('exceed');
-    expect(() =>
-      validatePaymentAllocation('100', [
-        { invoiceId: 'a', amount: '100', balance: '99' },
-      ]),
-    ).toThrow('balance');
-    expect(() =>
-      validatePaymentAllocation('100', [
-        { invoiceId: 'a', amount: '50', balance: '100' },
-        { invoiceId: 'a', amount: '50', balance: '100' },
-      ]),
-    ).toThrow('once');
+  it('requires a positive payment within the invoice balance', () => {
+    expect(() => validateInvoicePayment('100', '99')).toThrow('balance');
+    expect(() => validateInvoicePayment('0', '100')).toThrow();
+    expect(() => validateInvoicePayment('-1', '100')).toThrow();
+    expect(() => validateInvoicePayment('40', '100')).not.toThrow();
+    expect(() => validateInvoicePayment('100', '100')).not.toThrow();
   });
   it('requires confirmed hours for hourly pay', () => {
     expect(driverPay('HOURLY', '25', '542', '3000')).toBeNull();

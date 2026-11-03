@@ -45,7 +45,7 @@ Send `Authorization: Bearer <your local token>`, including through Swagger's **A
 | Trips and dispatch        | Asset assignments, retained load assignment history, dates and odometers                                      |
 | Expenses                  | Operating-cost ledger, categories, trip/asset associations, driver adjustments                                |
 | Fuel, maintenance         | Operational detail with exactly one linked ledger expense                                                     |
-| Invoices, payments        | Multiple-load invoices, partial payments, payment allocations and reversal                                    |
+| Invoices, payments        | Multiple-load invoices, partial payments, one invoice per payment, and permanent payment deletion                                    |
 | Settlements, per diems    | Source-linked earnings, reimbursement, recovery, allowances and payment                                       |
 | Documents, inbox          | Metadata, extraction review, and confirmed fields; no binary database storage                                 |
 | Profitability, reports    | Trip/truck margins, customer revenue, and company operating results                                           |
@@ -91,7 +91,7 @@ npm run company:provision -- \
 
 The command atomically creates the tenant, its owner, and system expense categories. Additional users can be provisioned by an authorized tenant administrator through `/users`.
 
-Helmet, explicit CORS origins, strict DTO whitelisting, pagination limits, and 120 requests/minute per client are enabled. Rate-limit storage is process-local; use a shared adapter before running multiple API replicas. Forwarded client addresses are not trusted by default. Financial deletion archives or reverses records; FK restrictions preserve history. Error responses contain safe codes and request IDs. Structured logs contain route, duration, tenant and user IDs, with no bearer tokens or request bodies.
+Helmet, explicit CORS origins, strict DTO whitelisting, pagination limits, and 120 requests/minute per client are enabled. Rate-limit storage is process-local; use a shared adapter before running multiple API replicas. Forwarded client addresses are not trusted by default. Invoice and payment deletion permanently removes the selected records while retaining audit entries and recalculating affected balances. Error responses contain safe codes and request IDs. Structured logs contain route, duration, tenant and user IDs, with no bearer tokens or request bodies.
 
 ## Configuration
 
@@ -136,13 +136,13 @@ Key workflow routes:
 | Confirm one delivery while trip continues   | `POST /trips/:id/loads/:loadId/deliver`                                            |
 | Record linked operational cost              | `POST /fuel`, `POST /maintenance` (`partsOnly` creates only an expense)            |
 | Cancel load/trip with a reason              | `POST /loads/:id/cancel`, `POST /trips/:id/cancel`                                 |
-| Issue draft or void issued invoice          | `POST /invoices/:id/send`, `POST /invoices/:id/void` with a reason                 |
+| Issue or permanently delete an invoice      | `POST /invoices/:id/send`, `DELETE /invoices/:id`                                 |
 | Receive money                               | `POST /payments` or `POST /invoices/:id/payments`                                  |
-| Reverse payment while retaining allocations | `POST /payments/:id/reverse` with a reason                                         |
+| Permanently delete a payment | `DELETE /payments/:id`                                         |
 | Draft/approve/pay/void settlement           | `POST /settlements`, `POST /settlements/:id/approve`, `/pay`, `/void`              |
 | Calculate profitability                     | `GET /profitability/overview`, `/trips/:id`, `/trucks/:id`, `/customers/:id`       |
 
-Deletion soft-deletes only eligible unused records. Deactivation, cancellation, archival, voiding, and reversal use separate audited workflows. Issued invoices cannot be deleted; payments can only be reversed internally. Paid settlements cannot be voided. Per-diem edits are locked once reserved or paid. Document deletion retains stored files. See the [record lifecycle policy and deployment notes](docs/record-lifecycle.md).
+Invoice deletion permanently removes the invoice, its line items, and all its payments in one audited transaction. Other resources follow their own deletion policies. Deactivation, cancellation, archival, and cost voiding use separate audited workflows. Invoices can be deleted in any status after confirmation and have no void state. Payments belong to exactly one invoice; individual payment deletion recalculates invoice balances and load statuses. Per-diem edits are locked once reserved or paid. Document deletion retains stored files. See the [record lifecycle policy and deployment notes](docs/record-lifecycle.md).
 
 ## Migrations, testing, and production build
 

@@ -9,25 +9,21 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { field, text, type Row } from '../../common/query/table-sorting.js';
+import { field } from '../../common/query/table-sorting.js';
 import { PaymentMethod as FilterPaymentMethod } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { invoiceInclude } from '../invoices/invoices.includes.js';
-import { PaymentStatus } from './payments.enums.js';
-import { paymentLifecycle } from './payments.lifecycle.js';
 
 const config: ReadConfig = {
-  statuses: Object.values(PaymentStatus),
   search: ['referenceNumber'],
-  fields: ['customerId'],
-  deleted: true,
+  fields: ['customerId', 'invoiceId'],
   date: 'paymentDate',
 };
 export const columns: Record<string, FilterKind> = {
   referenceNumber: { kind: 'string', path: ['referenceNumber'] },
   invoice: {
     kind: 'string',
-    path: ['paymentAllocation_payment', 'some', 'invoice', 'invoiceNumber'],
+    path: ['invoice', 'invoiceNumber'],
   },
   customer: { kind: 'string', path: ['customer', 'name'] },
   paymentDate: { kind: 'date', path: ['paymentDate'] },
@@ -43,24 +39,11 @@ export const columns: Record<string, FilterKind> = {
     path: ['method'],
     values: Object.values(FilterPaymentMethod),
   },
-  status: {
-    kind: 'recordStatus',
-    field: 'reversedAt',
-    active: PaymentStatus.COMPLETED,
-    removed: PaymentStatus.REVERSED,
-  },
 };
 export const paymentReadOptions: ReadOptions = {
-  lifecycle: paymentLifecycle,
-  map: (row) => ({
-    ...row,
-    status: row.reversedAt ? PaymentStatus.REVERSED : PaymentStatus.COMPLETED,
-  }),
   include: {
     customer: true,
-    paymentAllocation_payment: {
-      include: { invoice: { include: invoiceInclude } },
-    },
+    invoice: { include: invoiceInclude },
   },
   sorts: {
     customer: field('customer.name'),
@@ -69,32 +52,12 @@ export const paymentReadOptions: ReadOptions = {
     amount: field('amount'),
     method: field('method'),
     referenceNumber: field('referenceNumber'),
-    reversedAt: field('reversedAt'),
-    invoices: text((r) =>
-      (r.paymentAllocation_payment ?? [])
-        .map((a: Row) => a.invoice?.invoiceNumber ?? '')
-        .join(', '),
-    ),
-    invoice: text((r) =>
-      (r.paymentAllocation_payment ?? [])
-        .map((a: Row) => a.invoice?.invoiceNumber ?? '')
-        .join(', '),
-    ),
-    status: text((r) =>
-      r.reversedAt ? PaymentStatus.REVERSED : PaymentStatus.COMPLETED,
-    ),
+    invoice: field('invoice.invoiceNumber'),
   },
   reports: {},
 };
 export function paymentWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
-  if (q.status) {
-    delete where.status;
-    where.reversedAt =
-      q.status === PaymentStatus.REVERSED ? { not: null } : null;
-  }
-  if (q.invoiceId)
-    where.paymentAllocation_payment = { some: { invoiceId: q.invoiceId } };
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)
     where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...filters];
