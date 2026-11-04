@@ -78,7 +78,9 @@ describe('DataTable resource controls', () => {
     expect(items.some((item) => item.label === 'Cancel load')).toBe(false);
     items.find((item) => item.label === 'Delete')!.command?.({});
     expect(execute).not.toHaveBeenCalled();
-    expect(fixture.componentInstance.lifecycleActions.selection()?.action).toBe(LifecycleAction.DELETE);
+    expect(fixture.componentInstance.lifecycleActions.selection()?.action).toBe(
+      LifecycleAction.DELETE,
+    );
     await fixture.componentInstance.lifecycleActions.submit({});
     expect(execute).toHaveBeenCalledWith(AppRessource.LOADS, 'load-1', LifecycleAction.DELETE, {});
   });
@@ -109,7 +111,9 @@ describe('DataTable resource controls', () => {
       expect(items.map((item) => item.label)).toEqual(
         expect.arrayContaining(['View details', 'Duplicate load']),
       );
-    expect(menus[1].some((item) => item.label === 'Cancel load' || item.label === 'Delete')).toBe(false);
+    expect(menus[1].some((item) => item.label === 'Cancel load' || item.label === 'Delete')).toBe(
+      false,
+    );
     menus[1].find((item) => item.label === 'Custom')!.command?.({});
     expect(selected).toHaveBeenCalledWith('paid-1');
   });

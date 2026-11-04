@@ -44,7 +44,7 @@ export class DataTable<T extends ApiRecord = ApiRecord> {
   readonly lifecycleActions = inject(LifecycleActionsService);
   readonly resourceActions = inject(ResourceActionsService);
   actions = input<MenuItem[] | ((row: T) => MenuItem[])>([]);
-  readonly rowActions = input<((row: T) => MenuItem[])>();
+  readonly rowActions = input<(row: T) => MenuItem[]>();
   menuItems(row: T): MenuItem[] {
     const configured = this.rowActions();
     if (configured) return configured(row);

@@ -53,7 +53,7 @@ export class ResourceFiltersComponent {
   sortBy = 'createdAt';
   sortOrder: 'asc' | 'desc' = 'desc';
   error = '';
-  
+
   readonly config = computed(() => RESOURCE_FILTERS[this.resource()]);
   readonly sorts = computed(() => [...(this.sortOptions() ?? this.config().sorts)]);
   readonly active = computed(() => this.value().filters);
