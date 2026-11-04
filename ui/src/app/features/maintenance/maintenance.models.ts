@@ -55,8 +55,10 @@ export interface MaintenanceRecord extends LifecycleRecord {
 export type Maintenance = MaintenanceRecord;
 
 /** Individual charges inherit equipment from the maintenance record. */
-export type MaintenanceExpenseInput = Omit<CreateExpenseInput,
-  'sourceInboxId' | 'maintenanceRecordId' | 'truckId' | 'trailerId'>;
+export type MaintenanceExpenseInput = Omit<
+  CreateExpenseInput,
+  'sourceInboxId' | 'maintenanceRecordId' | 'truckId' | 'trailerId'
+>;
 export type MaintenanceExpenseChange = Partial<MaintenanceExpenseInput> & { id?: string };
 
 export interface CreateMaintenanceInput {
@@ -88,6 +90,8 @@ export interface MaintenanceScheduleInput {
   intervalUnit?: MaintenanceIntervalUnit;
   status?: 'ACTIVE' | 'INACTIVE';
 }
-export interface UpdateMaintenanceInput extends Partial<Omit<CreateMaintenanceInput, 'sourceInboxId' | 'scheduleId' | 'expenses'>> {
+export interface UpdateMaintenanceInput extends Partial<
+  Omit<CreateMaintenanceInput, 'sourceInboxId' | 'scheduleId' | 'expenses'>
+> {
   expenses?: MaintenanceExpenseChange[];
 }

@@ -19,7 +19,7 @@ export enum LoadAction {
 export type LoadActionHandlers = Partial<Record<LoadAction, (load: Load) => unknown>>;
 
 export function loadAssignments(load: Load) {
-  return load.assignment
+  return load.assignment;
 }
 
 export function activeLoadAssignment(load: Load) {
@@ -28,9 +28,11 @@ export function activeLoadAssignment(load: Load) {
 
 const live = (load: Load) => !load.deletedAt;
 
-export const canEditLoad = (load: Load) => [LoadStatus.DRAFT, LoadStatus.AVAILABLE].includes(load.status)
+export const canEditLoad = (load: Load) =>
+  [LoadStatus.DRAFT, LoadStatus.AVAILABLE].includes(load.status);
 
-export const canAssignLoad = (load: Load) => [LoadStatus.DRAFT, LoadStatus.AVAILABLE].includes(load.status)
+export const canAssignLoad = (load: Load) =>
+  [LoadStatus.DRAFT, LoadStatus.AVAILABLE].includes(load.status);
 
 export function canRemoveLoad(load: Load) {
   const link = activeLoadAssignment(load);
@@ -57,7 +59,7 @@ export function canDeliverLoad(load: Load) {
   );
 }
 
-export const canDeleteLoad = (load: Load) => live(load)
+export const canDeleteLoad = (load: Load) => live(load);
 
 export const canInvoiceLoad = (load: Load) => load.status === LoadStatus.DELIVERED;
 

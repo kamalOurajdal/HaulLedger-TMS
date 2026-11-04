@@ -33,5 +33,4 @@ export class Drivers extends ResourcePageBase<
   constructor() {
     super(AppRessource.DRIVERS, inject(DriversService));
   }
-
 }

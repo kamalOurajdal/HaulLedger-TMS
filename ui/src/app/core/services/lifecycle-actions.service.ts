@@ -192,7 +192,9 @@ export class LifecycleActionsService {
       } catch (error) {
         this.actions.notify((error as Error).message, 'Could not load maintenance', 'error');
         return;
-      } finally { this.busy.set(false); }
+      } finally {
+        this.busy.set(false);
+      }
       if (companyId !== this.auth.company()?.id) return;
     }
     if ([LifecycleAction.DELETE, LifecycleAction.CANCEL].includes(action)) {

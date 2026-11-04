@@ -55,12 +55,7 @@
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"
   />
-  <app-data-table
-    resource="expenses"
-    [loading]="loading()"
-    [rows]="rows()"
-    [columns]="columns"
-  />
+  <app-data-table resource="expenses" [loading]="loading()" [rows]="rows()" [columns]="columns" />
 </section>
 <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
   Fuel purchases and maintenance services link to this ledger. Each transaction is counted once.

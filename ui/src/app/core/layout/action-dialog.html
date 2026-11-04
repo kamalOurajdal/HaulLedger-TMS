@@ -53,7 +53,11 @@
         }
       }
       @case ('Edit Trip') {
-        @defer (on immediate) { <app-trip-form /> } @placeholder { <p-skeleton height="20rem" /> }
+        @defer (on immediate) {
+          <app-trip-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
       }
       @case ('New Trip') {
         @defer (on immediate) {
@@ -168,16 +172,25 @@
         }
       }
       @case ('Edit Maintenance') {
-        @defer (on immediate) { <app-maintenance-form /> }
-        @placeholder { <p-skeleton height="20rem" /> }
+        @defer (on immediate) {
+          <app-maintenance-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
       }
       @case ('Add Maintenance Schedule') {
-        @defer (on immediate) { <app-maintenance-schedule-form /> }
-        @placeholder { <p-skeleton height="20rem" /> }
+        @defer (on immediate) {
+          <app-maintenance-schedule-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
       }
       @case ('Edit Maintenance Schedule') {
-        @defer (on immediate) { <app-maintenance-schedule-form /> }
-        @placeholder { <p-skeleton height="20rem" /> }
+        @defer (on immediate) {
+          <app-maintenance-schedule-form />
+        } @placeholder {
+          <p-skeleton height="20rem" />
+        }
       }
       @case ('Add Maintenance') {
         @defer (on immediate) {
@@ -229,13 +242,25 @@
 }
 
 @if (resourceActions.tripRemoval(); as trip) {
-  <p-dialog header="Remove load from trip" [visible]="true" [modal]="true"
-    [closable]="!a.mutating()" [closeOnEscape]="!a.mutating()"
-    (visibleChange)="!$event && resourceActions.tripRemoval.set(null)">
+  <p-dialog
+    header="Remove load from trip"
+    [visible]="true"
+    [modal]="true"
+    [closable]="!a.mutating()"
+    [closeOnEscape]="!a.mutating()"
+    (visibleChange)="!$event && resourceActions.tripRemoval.set(null)"
+  >
     <p>Select the load to remove from {{ trip.tripNumber }}.</p>
     @for (link of removableLoads(trip); track link.id) {
-      <button pButton type="button" severity="danger" variant="outlined" class="m-2"
-        [disabled]="a.mutating()" (click)="resourceActions.removeTripLoad(trip, link)">
+      <button
+        pButton
+        type="button"
+        severity="danger"
+        variant="outlined"
+        class="m-2"
+        [disabled]="a.mutating()"
+        (click)="resourceActions.removeTripLoad(trip, link)"
+      >
         Remove {{ link.load?.loadNumber ?? link.loadId }}
       </button>
     }

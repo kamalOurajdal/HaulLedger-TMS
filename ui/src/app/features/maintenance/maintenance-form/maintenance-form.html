@@ -18,15 +18,27 @@
       <section class="my-6 rounded-xl border border-(--border) bg-(--surface-alt) p-5">
         <div class="flex items-center justify-between gap-4">
           <label for="schedule-maintenance" class="flex-1 cursor-pointer">
-            <span class="flex items-center gap-2 font-semibold"><i class="pi pi-calendar-plus text-(--accent)" aria-hidden="true"></i> Schedule the next service</span>
-            <span class="block text-sm text-(--muted) mt-1">Save a reminder along with this completed maintenance.</span>
+            <span class="flex items-center gap-2 font-semibold"
+              ><i class="pi pi-calendar-plus text-(--accent)" aria-hidden="true"></i> Schedule the
+              next service</span
+            >
+            <span class="block text-sm text-(--muted) mt-1"
+              >Save a reminder along with this completed maintenance.</span
+            >
           </label>
-          <p-toggleswitch inputId="schedule-maintenance" [formControl]="form.controls.scheduleEnabled" />
+          <p-toggleswitch
+            inputId="schedule-maintenance"
+            [formControl]="form.controls.scheduleEnabled"
+          />
         </div>
         @if (form.controls.scheduleEnabled.value) {
-          <div class="mt-5"><app-schedule-fields [form]="planning" [completedService]="true" /></div>
+          <div class="mt-5">
+            <app-schedule-fields [form]="planning" [completedService]="true" />
+          </div>
         } @else if (schedule() || record()?.scheduleId) {
-          <p class="text-sm text-(--muted) mt-4">Saving will stop the linked reminder. The completed service and its expenses are kept.</p>
+          <p class="text-sm text-(--muted) mt-4">
+            Saving will stop the linked reminder. The completed service and its expenses are kept.
+          </p>
         }
       </section>
       @if (form.touched && form.hasError('equipment')) {
@@ -86,8 +98,12 @@
       <p class="font-semibold">Total cost: {{ total() | currency }}</p>
       @if (form.controls.scheduleEnabled.value) {
         <p class="mt-3 font-medium text-(--accent)">{{ repeatLabel(planning.getRawValue()) }}</p>
-        @if (planning.controls.nextDueMiles.value != null) { <p>Next due: {{ planning.controls.nextDueMiles.value | number }} mi</p> }
-        @if (planning.controls.nextDueDate.value) { <p>Next due date: {{ planning.controls.nextDueDate.value | date }}</p> }
+        @if (planning.controls.nextDueMiles.value != null) {
+          <p>Next due: {{ planning.controls.nextDueMiles.value | number }} mi</p>
+        }
+        @if (planning.controls.nextDueDate.value) {
+          <p>Next due date: {{ planning.controls.nextDueDate.value | date }}</p>
+        }
       }
       <ul class="mt-3 space-y-2">
         @for (group of charges.controls; track group) {

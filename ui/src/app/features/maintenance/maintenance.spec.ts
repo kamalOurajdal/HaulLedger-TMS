@@ -27,7 +27,12 @@ describe('maintenance page actions', () => {
       ],
       lifecycle: { delete: { allowed: true, reasons: [] } },
     };
-    const schedule = { id: 'schedule-1', serviceType: 'Service', truckId: 'truck-1', status: 'ACTIVE' };
+    const schedule = {
+      id: 'schedule-1',
+      serviceType: 'Service',
+      truckId: 'truck-1',
+      status: 'ACTIVE',
+    };
     const meta = { page: 1, pageSize: 10, total: 1, totalPages: 1 };
     const repository = { get: vi.fn(() => of(record)), execute: vi.fn(() => of({})) };
     TestBed.configureTestingModule({
@@ -71,8 +76,15 @@ describe('maintenance page actions', () => {
       'Add expense',
       'Delete',
     ]);
-    expect(schedules.menuItems(schedule).map((item) => item.label)).toEqual(['Edit schedule', 'Log service', 'Delete']);
-    schedules.menuItems(schedule).find((item) => item.label === 'Log service')!.command?.({});
+    expect(schedules.menuItems(schedule).map((item) => item.label)).toEqual([
+      'Edit schedule',
+      'Log service',
+      'Delete',
+    ]);
+    schedules
+      .menuItems(schedule)
+      .find((item) => item.label === 'Log service')!
+      .command?.({});
     expect(fixture.componentInstance.actionsService.values['scheduleId']).toBe(schedule.id);
     items.find((item) => item.label === 'Delete')!.command?.({});
     await fixture.whenStable();

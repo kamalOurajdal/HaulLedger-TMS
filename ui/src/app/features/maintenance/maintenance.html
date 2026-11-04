@@ -42,7 +42,15 @@
   >
     <h2>Maintenance schedules</h2>
     @if (lifecycle.canManage(AppRessource.MAINTENANCE_SCHEDULES)) {
-      <button pButton type="button" icon="pi pi-calendar-plus" severity="secondary" (click)="actionsService.open('Add Maintenance Schedule')">Add schedule</button>
+      <button
+        pButton
+        type="button"
+        icon="pi pi-calendar-plus"
+        severity="secondary"
+        (click)="actionsService.open('Add Maintenance Schedule')"
+      >
+        Add schedule
+      </button>
     }
   </div>
   <app-remote-page-state [error]="scheduleState()?.error || ''" (retry)="refresh()" />
@@ -80,7 +88,12 @@
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"
   />
-  <app-data-table resource="maintenance" [loading]="loading()" [rows]="history()" [columns]="columns" />
+  <app-data-table
+    resource="maintenance"
+    [loading]="loading()"
+    [rows]="history()"
+    [columns]="columns"
+  />
 </section>
 
 <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

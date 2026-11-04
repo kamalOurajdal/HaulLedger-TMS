@@ -5,7 +5,12 @@
   eyebrow="THE EQUIPMENT BEHIND YOUR BUSINESS"
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
-  <button pButton type="button" aria-label="Add trailer" (click)="actionsService.open('Add Trailer')">
+  <button
+    pButton
+    type="button"
+    aria-label="Add trailer"
+    (click)="actionsService.open('Add Trailer')"
+  >
     <i class="pi pi-plus" aria-hidden="true"></i>
     Add trailer
   </button>

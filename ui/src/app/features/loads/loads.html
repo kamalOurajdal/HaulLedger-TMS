@@ -101,11 +101,11 @@
     (reset)="resourceFilters.reset()"
   />
 
-  <app-data-table [rowActions]="rowActions"
+  <app-data-table
+    [rowActions]="rowActions"
     [resource]="resource"
     [loading]="loading()"
     [rows]="rows()"
     [columns]="columns"
   />
-
 </section>

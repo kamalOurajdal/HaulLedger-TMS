@@ -57,10 +57,13 @@ export class MaintenancePage extends ResourcePageBase<
       ...s,
       equipment: s.truckId ? this.recordLabel(s.truck) : this.recordLabel(s.trailer),
       repeat: repeatLabel(s),
-      due: [
-        s.nextDueMileage == null ? '' : Number(s.nextDueMileage).toLocaleString() + ' mi',
-        s.nextDueDate?.slice(0, 10) ?? '',
-      ].filter(Boolean).join(' or ') || '—',
+      due:
+        [
+          s.nextDueMileage == null ? '' : Number(s.nextDueMileage).toLocaleString() + ' mi',
+          s.nextDueDate?.slice(0, 10) ?? '',
+        ]
+          .filter(Boolean)
+          .join(' or ') || '—',
     })),
   );
   scheduleColumns: Column[] = [

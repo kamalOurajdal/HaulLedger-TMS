@@ -11,17 +11,16 @@ export enum TrailerStatus {
 }
 
 interface TrailerFinancials {
-    dieselGallons: number,
-    mpgMiles: number,
-    averageMpg: number | null,
-    lastCompletedTrip?: Trip,
-    trips: number,
-    revenue: number,
-    expenses: number,
-    driverCost: number,
-    margin: number,
-    totalMiles: number
-  
+  dieselGallons: number;
+  mpgMiles: number;
+  averageMpg: number | null;
+  lastCompletedTrip?: Trip;
+  trips: number;
+  revenue: number;
+  expenses: number;
+  driverCost: number;
+  margin: number;
+  totalMiles: number;
 }
 
 /** JSON record returned by the API. Decimal and date values remain strings. */

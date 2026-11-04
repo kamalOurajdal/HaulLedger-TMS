@@ -18,30 +18,55 @@ import { TripLoadStatus, TripStatus } from './trips/trips.models';
 describe('resource action integration', () => {
   let trip = actionTrip();
   let load = actionLoad();
-  let api: { get: ReturnType<typeof vi.fn>; post: ReturnType<typeof vi.fn>; patch: ReturnType<typeof vi.fn> };
+  let api: {
+    get: ReturnType<typeof vi.fn>;
+    post: ReturnType<typeof vi.fn>;
+    patch: ReturnType<typeof vi.fn>;
+  };
   beforeEach(() => {
-    trip = actionTrip(); load = actionLoad();
+    trip = actionTrip();
+    load = actionLoad();
     api = {
       get: vi.fn((path: string) => of({ data: path.startsWith('loads/') ? load : trip })),
-      post: vi.fn(() => of({})), patch: vi.fn(() => of({})),
+      post: vi.fn(() => of({})),
+      patch: vi.fn(() => of({})),
     };
     const params = convertToParamMap({ id: 'record-1' });
-    TestBed.configureTestingModule({ providers: [
-      ConfirmationService, MessageService,
-      { provide: ApiClient, useValue: api },
-      { provide: AuthStore, useValue: { company: signal({ id: 'company-1' }), user: signal({ role: 'OWNER' }) } },
-      { provide: Router, useValue: { navigate: vi.fn(), url: '/loads/record-1' } },
-      { provide: ActivatedRoute, useValue: { paramMap: of(params), snapshot: { paramMap: params } } },
-    ] });
+    TestBed.configureTestingModule({
+      providers: [
+        ConfirmationService,
+        MessageService,
+        { provide: ApiClient, useValue: api },
+        {
+          provide: AuthStore,
+          useValue: { company: signal({ id: 'company-1' }), user: signal({ role: 'OWNER' }) },
+        },
+        { provide: Router, useValue: { navigate: vi.fn(), url: '/loads/record-1' } },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(params), snapshot: { paramMap: params } },
+        },
+      ],
+    });
   });
   it('refreshes the load detail and recomputes available actions after delivery', async () => {
-    load = actionLoad({ status: LoadStatus.IN_TRANSIT, assignment: actionLink({ status: TripLoadStatus.IN_PROGRESS, trip: actionTrip({ status: TripStatus.IN_PROGRESS }) }) });
+    load = actionLoad({
+      status: LoadStatus.IN_TRANSIT,
+      assignment: actionLink({
+        status: TripLoadStatus.IN_PROGRESS,
+        trip: actionTrip({ status: TripStatus.IN_PROGRESS }),
+      }),
+    });
     const screen = TestBed.runInInjectionContext(() => new LoadDetail());
     TestBed.tick();
     expect(screen.action(LoadAction.MARK_DELIVERED)).toBeDefined();
     const confirmation = vi.spyOn(TestBed.inject(ConfirmationService), 'confirm');
     screen.deliver();
-    load = actionLoad({ status: LoadStatus.DELIVERED, canInvoice: true, assignment: actionLink({ status: TripLoadStatus.COMPLETED }) });
+    load = actionLoad({
+      status: LoadStatus.DELIVERED,
+      canInvoice: true,
+      assignment: actionLink({ status: TripLoadStatus.COMPLETED }),
+    });
     await confirmation.mock.calls[0][0].accept?.();
     TestBed.tick();
     expect(api.get.mock.calls.filter(([path]) => path === 'loads/record-1')).toHaveLength(2);
@@ -56,7 +81,14 @@ describe('resource action integration', () => {
     trip = actionTrip({ status: TripStatus.COMPLETED });
     TestBed.inject(ActionsService).saved.next();
     TestBed.tick();
-    for (const id of [TripAction.EDIT, TripAction.START, TripAction.DISPATCH, TripAction.CANCEL, TripAction.ADD_LOAD, TripAction.ASSIGN_DRIVER])
+    for (const id of [
+      TripAction.EDIT,
+      TripAction.START,
+      TripAction.DISPATCH,
+      TripAction.CANCEL,
+      TripAction.ADD_LOAD,
+      TripAction.ASSIGN_DRIVER,
+    ])
       expect(screen.action(id)).toBeUndefined();
   });
   it('hydrates the existing trip form and saves asset assignment through the update endpoint', async () => {
@@ -66,7 +98,10 @@ describe('resource action integration', () => {
     expect(form.form.controls.driverId.value).toBe('driver-1');
     form.form.controls.driverId.setValue('driver-2');
     await form.save();
-    expect(api.patch).toHaveBeenCalledWith('trips/trip-1', expect.objectContaining({ driverId: 'driver-2', truckId: 'truck-1' }));
+    expect(api.patch).toHaveBeenCalledWith(
+      'trips/trip-1',
+      expect.objectContaining({ driverId: 'driver-2', truckId: 'truck-1' }),
+    );
     expect(api.post).not.toHaveBeenCalled();
   });
   it('saves only notes once a trip has started and rejects editing a finalized trip', async () => {

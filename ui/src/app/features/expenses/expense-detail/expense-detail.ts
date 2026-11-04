@@ -45,7 +45,9 @@ export class ExpenseDetail extends ResourceDetailBase<Expense, ExpensesService> 
   // Relationships
   readonly readFuels = computed(() => this.expense()?.fuelTransaction_expense ?? []);
 
-  readonly readMaintenance = computed(() => this.expense()?.maintenanceRecord ? [this.expense()!.maintenanceRecord!] : []);
+  readonly readMaintenance = computed(() =>
+    this.expense()?.maintenanceRecord ? [this.expense()!.maintenanceRecord!] : [],
+  );
 
   readonly fuel = computed(() => this.readFuels()[0]);
 

@@ -38,16 +38,16 @@
 <section
   class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
 >
-<div class="p-5">
-  <input
-    pInputText
-    aria-label="Search trips"
-    placeholder="Search trips…"
-    [ngModel]="search()"
-    (ngModelChange)="search.set($event)"
-    class="w-full"
-  />
-</div>
+  <div class="p-5">
+    <input
+      pInputText
+      aria-label="Search trips"
+      placeholder="Search trips…"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
+      class="w-full"
+    />
+  </div>
   <app-resource-filters
     class="block px-5 pb-4"
     [resource]="resource"

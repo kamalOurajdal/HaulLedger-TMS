@@ -68,8 +68,11 @@ export class TripDetail extends ResourceDetailBase<Trip, TripsService> {
   }
   canRemove(loadId: string) {
     const trip = this.trip();
-    return !!this.action(TripAction.REMOVE_LOAD) && !!trip &&
-      removableTripLoads(trip).some((link) => link.loadId === loadId);
+    return (
+      !!this.action(TripAction.REMOVE_LOAD) &&
+      !!trip &&
+      removableTripLoads(trip).some((link) => link.loadId === loadId)
+    );
   }
   perDiemOpen = signal(false);
   appResource = AppRessource;

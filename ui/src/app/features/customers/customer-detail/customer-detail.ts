@@ -100,7 +100,7 @@ export class CustomerDetail extends ResourceDetailBase<Customer, CustomersServic
   readonly paymentsState = this.paymentsTab.state;
   readonly paymentsPageChanges = this.paymentsTab.pageChanges;
   readonly paymentsSort = this.paymentsTab.sort;
-  
+
   readonly readDocuments = computed<DocumentRecord[]>(
     () => (this.documentsState()?.value?.data ?? []) as DocumentRecord[],
   );

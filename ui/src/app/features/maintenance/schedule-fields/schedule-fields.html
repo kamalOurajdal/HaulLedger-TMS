@@ -1,45 +1,125 @@
 <div class="space-y-5" [formGroup]="form()">
   <section class="rounded-xl border border-(--border) bg-(--surface) p-5">
     <div class="flex items-center gap-3 mb-5">
-      <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--accent-soft) text-(--accent)"><i class="pi pi-calendar" aria-hidden="true"></i></span>
-      <div><h3 class="font-semibold">Next service</h3><p class="text-sm text-(--muted) mt-1">Set a date, a mileage target, or both. Whichever comes first.</p></div>
+      <span
+        class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--accent-soft) text-(--accent)"
+        ><i class="pi pi-calendar" aria-hidden="true"></i
+      ></span>
+      <div>
+        <h3 class="font-semibold">Next service</h3>
+        <p class="text-sm text-(--muted) mt-1">
+          Set a date, a mileage target, or both. Whichever comes first.
+        </p>
+      </div>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
       <div class="flex flex-col gap-2 min-w-0">
         <label for="schedule-due-date" class="text-sm font-medium">Next due date</label>
-        <p-datepicker inputId="schedule-due-date" formControlName="nextDueDate" [showIcon]="true" [showClear]="true" dateFormat="M d, yy" placeholder="Choose a date" appendTo="body" styleClass="w-full" />
+        <p-datepicker
+          inputId="schedule-due-date"
+          formControlName="nextDueDate"
+          [showIcon]="true"
+          [showClear]="true"
+          dateFormat="M d, yy"
+          placeholder="Choose a date"
+          appendTo="body"
+          styleClass="w-full"
+        />
       </div>
       <div class="flex flex-col gap-2 min-w-0">
         <label for="schedule-due-mileage" class="text-sm font-medium">Due at mileage</label>
-        <p-inputnumber inputId="schedule-due-mileage" formControlName="nextDueMiles" [min]="0" [maxFractionDigits]="2" suffix=" mi" placeholder="e.g. 125,000" styleClass="w-full" inputStyleClass="w-full" />
+        <p-inputnumber
+          inputId="schedule-due-mileage"
+          formControlName="nextDueMiles"
+          [min]="0"
+          [maxFractionDigits]="2"
+          suffix=" mi"
+          placeholder="e.g. 125,000"
+          styleClass="w-full"
+          inputStyleClass="w-full"
+        />
       </div>
     </div>
-    @if (completedService()) { <p class="text-xs text-(--muted) mt-4">Leave a target blank to calculate it from this service and the repeat interval below.</p> }
+    @if (completedService()) {
+      <p class="text-xs text-(--muted) mt-4">
+        Leave a target blank to calculate it from this service and the repeat interval below.
+      </p>
+    }
   </section>
   <section class="rounded-xl border border-(--border) bg-(--surface-alt) p-5">
     <div class="flex items-center gap-3 mb-5">
-      <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--surface) text-(--muted)"><i class="pi pi-refresh" aria-hidden="true"></i></span>
-      <div><h3 class="font-semibold">Repeat <span class="font-normal text-sm text-(--muted)">· Optional</span></h3><p class="text-sm text-(--muted) mt-1">Plan the next reminder each time a service is completed.</p></div>
+      <span
+        class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--surface) text-(--muted)"
+        ><i class="pi pi-refresh" aria-hidden="true"></i
+      ></span>
+      <div>
+        <h3 class="font-semibold">
+          Repeat <span class="font-normal text-sm text-(--muted)">· Optional</span>
+        </h3>
+        <p class="text-sm text-(--muted) mt-1">
+          Plan the next reminder each time a service is completed.
+        </p>
+      </div>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
       <div class="flex flex-col gap-2 min-w-0">
         <label for="schedule-repeat-value" class="text-sm font-medium">Repeat every</label>
         <div class="flex gap-2 min-w-0">
-          <p-inputnumber class="min-w-0 flex-1" inputId="schedule-repeat-value" formControlName="intervalValue" [min]="1" [max]="maxInterval()" [maxFractionDigits]="0" placeholder="e.g. 6" styleClass="w-full" inputStyleClass="w-full" />
-          <p-select class="w-32 shrink-0" inputId="schedule-repeat-unit" ariaLabel="Repeat time unit" formControlName="intervalUnit" [options]="units" optionLabel="label" optionValue="value" appendTo="body" />
+          <p-inputnumber
+            class="min-w-0 flex-1"
+            inputId="schedule-repeat-value"
+            formControlName="intervalValue"
+            [min]="1"
+            [max]="maxInterval()"
+            [maxFractionDigits]="0"
+            placeholder="e.g. 6"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+          <p-select
+            class="w-32 shrink-0"
+            inputId="schedule-repeat-unit"
+            ariaLabel="Repeat time unit"
+            formControlName="intervalUnit"
+            [options]="units"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+          />
         </div>
       </div>
       <div class="flex flex-col gap-2 min-w-0">
         <label for="schedule-repeat-miles" class="text-sm font-medium">Or every</label>
-        <p-inputnumber inputId="schedule-repeat-miles" formControlName="intervalMiles" [min]="1" [max]="1000000" [maxFractionDigits]="0" suffix=" miles" placeholder="e.g. 25,000 miles" styleClass="w-full" inputStyleClass="w-full" />
+        <p-inputnumber
+          inputId="schedule-repeat-miles"
+          formControlName="intervalMiles"
+          [min]="1"
+          [max]="1000000"
+          [maxFractionDigits]="0"
+          suffix=" miles"
+          placeholder="e.g. 25,000 miles"
+          styleClass="w-full"
+          inputStyleClass="w-full"
+        />
       </div>
     </div>
-    <div class="flex items-center gap-2 mt-5 text-sm text-(--accent)"><i class="pi pi-check-circle" aria-hidden="true"></i><span>{{ repeatLabel(form().getRawValue()) }}</span></div>
+    <div class="flex items-center gap-2 mt-5 text-sm text-(--accent)">
+      <i class="pi pi-check-circle" aria-hidden="true"></i
+      ><span>{{ repeatLabel(form().getRawValue()) }}</span>
+    </div>
   </section>
   @if (form().touched && form().invalid) {
     <p class="error-text text-sm" role="alert">
-      @if (form().hasError('missingDue')) { {{ completedService() ? 'Add a due target or repeat interval.' : 'Choose a next due date or mileage target.' }} }
-      @else { Use positive whole numbers for repeat intervals, up to 10 years, and a nonnegative mileage target. }
+      @if (form().hasError('missingDue')) {
+        {{
+          completedService()
+            ? 'Add a due target or repeat interval.'
+            : 'Choose a next due date or mileage target.'
+        }}
+      } @else {
+        Use positive whole numbers for repeat intervals, up to 10 years, and a nonnegative mileage
+        target.
+      }
     </p>
   }
 </div>

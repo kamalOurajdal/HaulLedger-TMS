@@ -53,55 +53,110 @@ export class TripForm {
       takeUntil(this.companyChanges.pipe(skip(1))),
       map((page) => {
         // Availability excludes assets reserved by this trip. Keep the current choice.
-        const rows = current && !page.data.some((row) => row.id === current.id)
-          ? [current, ...page.data] : page.data;
+        const rows =
+          current && !page.data.some((row) => row.id === current.id)
+            ? [current, ...page.data]
+            : page.data;
         return rows.map((row) => ({ value: row.id, label: recordLabel(row) }));
       }),
     );
   }
-  readonly sections: FormSection[] = [{
-    label: 'Details',
-    fields: [
-      { key: 'truckId', label: 'Truck', type: 'select', required: true,
-        loadOptions: (search) => this.choices(this.trucks.list({ search, purpose: 'available', pageSize: 100 }), this.editRecord?.()?.value?.truck) },
-      { key: 'driverId', label: 'Driver', type: 'select', required: true,
-        loadOptions: (search) => this.choices(this.drivers.list({ search, purpose: 'available', pageSize: 100 }), this.editRecord?.()?.value?.driver) },
-      { key: 'trailerId', label: 'Trailer', type: 'select',
-        loadOptions: (search) => this.choices(this.trailers.list({ search, purpose: 'available', pageSize: 100 }), this.editRecord?.()?.value?.trailer) },
-      { key: 'startDate', label: 'Planned start date', type: 'datetime' },
-      { key: 'notes', label: 'Notes', type: 'textarea' },
-    ],
-  }];
+  readonly sections: FormSection[] = [
+    {
+      label: 'Details',
+      fields: [
+        {
+          key: 'truckId',
+          label: 'Truck',
+          type: 'select',
+          required: true,
+          loadOptions: (search) =>
+            this.choices(
+              this.trucks.list({ search, purpose: 'available', pageSize: 100 }),
+              this.editRecord?.()?.value?.truck,
+            ),
+        },
+        {
+          key: 'driverId',
+          label: 'Driver',
+          type: 'select',
+          required: true,
+          loadOptions: (search) =>
+            this.choices(
+              this.drivers.list({ search, purpose: 'available', pageSize: 100 }),
+              this.editRecord?.()?.value?.driver,
+            ),
+        },
+        {
+          key: 'trailerId',
+          label: 'Trailer',
+          type: 'select',
+          loadOptions: (search) =>
+            this.choices(
+              this.trailers.list({ search, purpose: 'available', pageSize: 100 }),
+              this.editRecord?.()?.value?.trailer,
+            ),
+        },
+        { key: 'startDate', label: 'Planned start date', type: 'datetime' },
+        { key: 'notes', label: 'Notes', type: 'textarea' },
+      ],
+    },
+  ];
   readonly wizard = new FormWorkflow(this.form, this.sections, this.actions);
   private readonly hydrate = effect(() => {
     const trip = this.editRecord?.()?.value;
     if (!trip) return;
     this.form.patchValue({
-      truckId: trip.truckId, driverId: trip.driverId, trailerId: trip.trailerId ?? '',
-      startDate: trip.startDate ? new Date(trip.startDate) : null, notes: trip.notes ?? '',
+      truckId: trip.truckId,
+      driverId: trip.driverId,
+      trailerId: trip.trailerId ?? '',
+      startDate: trip.startDate ? new Date(trip.startDate) : null,
+      notes: trip.notes ?? '',
     });
     for (const field of this.sections[0].fields) {
-      const current = field.key === 'truckId' ? trip.truck : field.key === 'driverId' ? trip.driver : field.key === 'trailerId' ? trip.trailer : undefined;
+      const current =
+        field.key === 'truckId'
+          ? trip.truck
+          : field.key === 'driverId'
+            ? trip.driver
+            : field.key === 'trailerId'
+              ? trip.trailer
+              : undefined;
       if (current) field.options = [{ value: current.id, label: recordLabel(current) }];
     }
     if (!canAssignTrip(trip)) {
-      for (const key of ['truckId', 'driverId', 'trailerId', 'startDate'] as const) this.form.controls[key].disable();
+      for (const key of ['truckId', 'driverId', 'trailerId', 'startDate'] as const)
+        this.form.controls[key].disable();
     }
     this.form.markAsPristine();
   });
   save() {
     if (this.initializing() || this.initializationError()) return;
-    return this.wizard.submit(async () => {
-      const v = this.form.getRawValue();
-      const trip = this.editRecord?.()?.value;
-      if (this.editing && (!trip || !canEditTrip(trip))) throw new Error('This trip can no longer be edited.');
-      if (trip && canAssignTrip(trip) && ((trip.trailerId && !v.trailerId) || (trip.startDate && !v.startDate)))
-        throw new Error('Select a replacement trailer or planned start date. Clearing existing values is not supported.');
-      const input = { ...v, trailerId: v.trailerId || undefined, startDate: isoDate(v.startDate) };
-      const request = trip
-        ? this.data.update(trip.id, canAssignTrip(trip) ? input : { notes: v.notes })
-        : this.data.createTrip(input);
-      await firstValueFrom(request.pipe(takeUntilDestroyed(this.destroyRef)));
-    }, this.editing ? 'Trip saved.' : 'Trip created.');
+    return this.wizard.submit(
+      async () => {
+        const v = this.form.getRawValue();
+        const trip = this.editRecord?.()?.value;
+        if (this.editing && (!trip || !canEditTrip(trip)))
+          throw new Error('This trip can no longer be edited.');
+        if (
+          trip &&
+          canAssignTrip(trip) &&
+          ((trip.trailerId && !v.trailerId) || (trip.startDate && !v.startDate))
+        )
+          throw new Error(
+            'Select a replacement trailer or planned start date. Clearing existing values is not supported.',
+          );
+        const input = {
+          ...v,
+          trailerId: v.trailerId || undefined,
+          startDate: isoDate(v.startDate),
+        };
+        const request = trip
+          ? this.data.update(trip.id, canAssignTrip(trip) ? input : { notes: v.notes })
+          : this.data.createTrip(input);
+        await firstValueFrom(request.pipe(takeUntilDestroyed(this.destroyRef)));
+      },
+      this.editing ? 'Trip saved.' : 'Trip created.',
+    );
   }
 }

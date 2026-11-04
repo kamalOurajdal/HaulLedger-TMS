@@ -153,6 +153,12 @@ describe('maintenance schedule form', () => {
     const form = await load();
     form.form.controls.scheduleEnabled.setValue(false);
     await form.save();
-    expect(service.create).toHaveBeenCalledWith(expect.objectContaining({ scheduleId: schedule.id, intervalValue: null, intervalMiles: null }));
+    expect(service.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scheduleId: schedule.id,
+        intervalValue: null,
+        intervalMiles: null,
+      }),
+    );
   });
 });

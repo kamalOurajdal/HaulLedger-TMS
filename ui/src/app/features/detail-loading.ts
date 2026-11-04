@@ -94,10 +94,16 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     ],
   },
   maintenance: {
-    title: 'Maintenance details', subtitle: 'Work performed and individual charges', eyebrow: 'MAINTENANCE',
-    actions: ['Edit Maintenance', 'Add Expense'], stats: ['Total cost'],
+    title: 'Maintenance details',
+    subtitle: 'Work performed and individual charges',
+    eyebrow: 'MAINTENANCE',
+    actions: ['Edit Maintenance', 'Add Expense'],
+    stats: ['Total cost'],
     panels: [
-      { title: 'Work performed', rows: ['Service date', 'Equipment', 'Service provider', 'Odometer'] },
+      {
+        title: 'Work performed',
+        rows: ['Service date', 'Equipment', 'Service provider', 'Odometer'],
+      },
       { title: 'Expenses', rows: ['Description', 'Category', 'Amount'] },
     ],
   },

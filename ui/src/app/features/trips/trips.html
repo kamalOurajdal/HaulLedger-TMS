@@ -5,11 +5,7 @@
   eyebrow="THE MOVEMENT BEHIND THE MONEY"
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
-  <button
-    pButton
-    ariaLabel="New trip"
-    (click)="actionsService.open('New Trip')"
-  >
+  <button pButton ariaLabel="New trip" (click)="actionsService.open('New Trip')">
     <i class="pi pi-plus" aria-hidden="true"></i>
     New trip
   </button>
@@ -79,7 +75,13 @@
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"
   />
-  <app-data-table [rowActions]="rowActions" [resource]="resource" [loading]="loading()" [rows]="rows()" [columns]="columns" />
+  <app-data-table
+    [rowActions]="rowActions"
+    [resource]="resource"
+    [loading]="loading()"
+    [rows]="rows()"
+    [columns]="columns"
+  />
 </section>
 
 <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

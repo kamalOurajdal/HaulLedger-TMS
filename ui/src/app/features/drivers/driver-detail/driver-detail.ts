@@ -57,7 +57,7 @@ import { MessageModule } from 'primeng/message';
     TabsModule,
     ...SHARED,
     DataTable,
-    MessageModule
+    MessageModule,
   ],
   templateUrl: './driver-detail.html',
 })

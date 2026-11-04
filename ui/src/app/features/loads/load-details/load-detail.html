@@ -40,10 +40,15 @@
       <a pButton [routerLink]="'/trips/' + detail?.tripId">View Trip</a>
     }
     <p-menu #resourceMenu [model]="availableActions()" [popup]="true" appendTo="body" />
-    <button pButton type="button" variant="outlined" severity="secondary"
+    <button
+      pButton
+      type="button"
+      variant="outlined"
+      severity="secondary"
       [attr.aria-label]="'Actions for ' + record.loadNumber"
       [disabled]="lifecycleActions.actionBusy()"
-      (click)="resourceMenu.toggle($event)">
+      (click)="resourceMenu.toggle($event)"
+    >
       <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
     </button>
   }
@@ -186,7 +191,9 @@
                     </div>
                     <app-loading-content [loading]="loading()"
                       ><app-status
-                        [value]="detail?.tripLoad?.status || record?.status || loadStatus.AVAILABLE"
+                        [value]="
+                          detail?.tripLoad?.status || record?.status || loadStatus.AVAILABLE
+                        "
                     /></app-loading-content>
                   </div>
                   @if (detail?.tripId) {
@@ -230,9 +237,7 @@
                         </dd>
                       </div>
                     </dl>
-                  } @else if (
-                    !!action(loadAction.ASSIGN)
-                  ) {
+                  } @else if (!!action(loadAction.ASSIGN)) {
                     <app-loading-content class="mb-4 w-full" [loading]="loading()"
                       ><p class="text-sm leading-relaxed text-(--muted)">
                         Equipment and driver will come from the trip you select.
@@ -242,11 +247,7 @@
                       [loading]="loading()"
                       radius="var(--p-button-border-radius)"
                     >
-                      <button
-                        pButton
-                        [disabled]="loading()"
-                        (click)="execute(loadAction.ASSIGN)"
-                      >
+                      <button pButton [disabled]="loading()" (click)="execute(loadAction.ASSIGN)">
                         <i class="pi pi-send" aria-hidden="true"></i>Dispatch Load
                       </button>
                     </app-loading-content>
@@ -302,7 +303,6 @@
                     class="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3 [&_p]:mt-1 [&_p]:text-sm [&_p]:text-(--muted)"
                   >
                     <h2>Load documents</h2>
-
                   </div>
                   <app-data-table
                     [resource]="appResource.DOCUMENTS"

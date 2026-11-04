@@ -21,10 +21,14 @@ import { TripsService } from '../trips.service';
     @if (showTrigger() && canStart()) {
       <button pButton (click)="open(executionMode.START)" [disabled]="busy()">Start Trip</button>
     } @else if (showTrigger() && canComplete()) {
-      <button pButton (click)="open(executionMode.COMPLETE)" [disabled]="busy()">Complete Trip</button>
+      <button pButton (click)="open(executionMode.COMPLETE)" [disabled]="busy()">
+        Complete Trip
+      </button>
     }
     <p-dialog
-      [header]="(mode() === executionMode.START ? 'Start Trip ' : 'Complete Trip ') + trip().tripNumber"
+      [header]="
+        (mode() === executionMode.START ? 'Start Trip ' : 'Complete Trip ') + trip().tripNumber
+      "
       [(visible)]="visible"
       (onHide)="closed.emit()"
       [modal]="true"
@@ -122,8 +126,12 @@ export class TripExecutionDialog {
   readonly executionMode = TripExecutionMode;
   private readonly actions = inject(ActionsService);
   private readonly lifecycle = inject(LifecycleActionsService);
-  readonly canStart = computed(() => this.lifecycle.canManage(AppRessource.TRIPS) && canStartTrip(this.trip()));
-  readonly canComplete = computed(() => this.lifecycle.canManage(AppRessource.TRIPS) && canCompleteTrip(this.trip()));
+  readonly canStart = computed(
+    () => this.lifecycle.canManage(AppRessource.TRIPS) && canStartTrip(this.trip()),
+  );
+  readonly canComplete = computed(
+    () => this.lifecycle.canManage(AppRessource.TRIPS) && canCompleteTrip(this.trip()),
+  );
   readonly trip = input.required<Trip>();
   readonly changed = output<void>();
   readonly closed = output<void>();
@@ -178,7 +186,8 @@ export class TripExecutionDialog {
   });
   readonly ready = computed(() => this.odometer() !== null && !!this.date() && !this.validation());
   async open(mode: TripExecutionMode) {
-    if (this.busy() || !(mode === TripExecutionMode.START ? this.canStart() : this.canComplete())) return;
+    if (this.busy() || !(mode === TripExecutionMode.START ? this.canStart() : this.canComplete()))
+      return;
     this.mode.set(mode);
     this.error.set('');
     this.odometer.set(null);
@@ -205,7 +214,13 @@ export class TripExecutionDialog {
     }
   }
   async submit() {
-    if (this.busy() || this.actions.mutating() || !this.ready() || !(this.mode() === TripExecutionMode.START ? this.canStart() : this.canComplete())) return;
+    if (
+      this.busy() ||
+      this.actions.mutating() ||
+      !this.ready() ||
+      !(this.mode() === TripExecutionMode.START ? this.canStart() : this.canComplete())
+    )
+      return;
     this.busy.set(true);
     this.actions.mutating.set(true);
     this.error.set('');
@@ -219,7 +234,9 @@ export class TripExecutionDialog {
       await firstValueFrom(request.pipe(takeUntilDestroyed(this.destroyRef)));
       this.visible = false;
       this.actions.saved.next();
-      this.actions.notify(this.mode() === TripExecutionMode.START ? 'Trip started.' : 'Trip completed.');
+      this.actions.notify(
+        this.mode() === TripExecutionMode.START ? 'Trip started.' : 'Trip completed.',
+      );
       this.changed.emit();
     } catch (error) {
       this.error.set((error as Error).message);

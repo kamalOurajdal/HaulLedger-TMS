@@ -45,7 +45,12 @@
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"
   />
-  <app-data-table resource="payments" [loading]="loading()" [rows]="displayRows()" [columns]="columns" />
+  <app-data-table
+    resource="payments"
+    [loading]="loading()"
+    [rows]="displayRows()"
+    [columns]="columns"
+  />
 </section>
 
 <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

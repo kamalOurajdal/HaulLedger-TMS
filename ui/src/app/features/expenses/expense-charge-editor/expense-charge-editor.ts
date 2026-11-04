@@ -25,7 +25,10 @@ export function expenseChargeForm(expense?: Expense, date = new Date()) {
     driverId: [expense?.driverId ?? ''],
     paidBy: [expense?.paidBy ?? 'COMPANY'],
     driverAdjustmentType: [adjustment?.type ?? 'NONE'],
-    driverAdjustmentPercent: [Number(adjustment?.percentage ?? 100), [Validators.min(0), Validators.max(100)]],
+    driverAdjustmentPercent: [
+      Number(adjustment?.percentage ?? 100),
+      [Validators.min(0), Validators.max(100)],
+    ],
   });
 }
 export function expenseChargeInput(form: FormGroup): MaintenanceExpenseInput {
@@ -33,10 +36,15 @@ export function expenseChargeInput(form: FormGroup): MaintenanceExpenseInput {
   if ((v.paidBy === 'DRIVER' || v.driverAdjustmentType !== 'NONE') && !v.driverId)
     throw new Error('Select a driver for expenses paid by a driver or with a driver adjustment.');
   return compact({
-    categoryId: v.categoryId, date: isoDate(v.date)!, amount: decimalString(v.amount)!,
+    categoryId: v.categoryId,
+    date: isoDate(v.date)!,
+    amount: decimalString(v.amount)!,
     description: v.description,
-    vendorId: v.vendorId || undefined, tripId: v.tripId || undefined, driverId: v.driverId || undefined,
-    paidBy: v.paidBy, driverAdjustmentType: v.driverAdjustmentType,
+    vendorId: v.vendorId || undefined,
+    tripId: v.tripId || undefined,
+    driverId: v.driverId || undefined,
+    paidBy: v.paidBy,
+    driverAdjustmentType: v.driverAdjustmentType,
     driverAdjustmentPercent: decimalString(v.driverAdjustmentPercent),
   });
 }
@@ -54,23 +62,75 @@ export class ExpenseChargeEditor {
   private vendors = inject(VendorsService);
   private drivers = inject(DriversService);
   private trips = inject(TripsService);
-  private readonly categoryOptions = (search: string) => this.categories.list({ search, purpose: 'available', pageSize: 100 }).pipe(map((p) => p.data.map((r) => ({ value: r.id, label: r.name }))));
-  private readonly vendorOptions = (search: string) => this.vendors.list({ search, purpose: 'available', pageSize: 100 }).pipe(map((p) => p.data.map((r) => ({ value: r.id, label: r.name }))));
-  private readonly driverOptions = (search: string) => this.drivers.list({ search, pageSize: 100 }).pipe(map((p) => p.data.map((r) => ({ value: r.id, label: recordLabel(r) }))));
-  private readonly tripOptions = (search: string) => this.trips.list({ search, pageSize: 100 }).pipe(map((p) => p.data.map((r) => ({ value: r.id, label: r.tripNumber }))));
+  private readonly categoryOptions = (search: string) =>
+    this.categories
+      .list({ search, purpose: 'available', pageSize: 100 })
+      .pipe(map((p) => p.data.map((r) => ({ value: r.id, label: r.name }))));
+  private readonly vendorOptions = (search: string) =>
+    this.vendors
+      .list({ search, purpose: 'available', pageSize: 100 })
+      .pipe(map((p) => p.data.map((r) => ({ value: r.id, label: r.name }))));
+  private readonly driverOptions = (search: string) =>
+    this.drivers
+      .list({ search, pageSize: 100 })
+      .pipe(map((p) => p.data.map((r) => ({ value: r.id, label: recordLabel(r) }))));
+  private readonly tripOptions = (search: string) =>
+    this.trips
+      .list({ search, pageSize: 100 })
+      .pipe(map((p) => p.data.map((r) => ({ value: r.id, label: r.tripNumber }))));
   fields(): FormField[] {
     const row = this.record();
-    const selected = (id?: string | null, label?: string) => id ? [{ value: id, label: label || id }] : [];
+    const selected = (id?: string | null, label?: string) =>
+      id ? [{ value: id, label: label || id }] : [];
     return [
       { key: 'description', label: 'Description', type: 'textarea' },
-      { key: 'categoryId', label: 'Category', type: 'select', required: true, loadOptions: this.categoryOptions, options: selected(row?.categoryId, row?.category?.name) },
+      {
+        key: 'categoryId',
+        label: 'Category',
+        type: 'select',
+        required: true,
+        loadOptions: this.categoryOptions,
+        options: selected(row?.categoryId, row?.category?.name),
+      },
       { key: 'date', label: 'Expense date', type: 'date', required: true },
       { key: 'amount', label: 'Amount ($)', type: 'number', min: 0.01, required: true },
-      { key: 'vendorId', label: 'Vendor', type: 'select', loadOptions: this.vendorOptions, options: selected(row?.vendorId, row?.vendor?.name) },
-      { key: 'tripId', label: 'Trip', type: 'select', loadOptions: this.tripOptions, options: selected(row?.tripId, row?.trip?.tripNumber) },
-      { key: 'paidBy', label: 'Who paid?', type: 'select', options: options(['COMPANY', 'DRIVER', 'OTHER']) },
-      { key: 'driverId', label: 'Driver', type: 'select', loadOptions: this.driverOptions, options: selected(row?.driverId, row?.driver ? recordLabel(row.driver) : undefined) },
-      { key: 'driverAdjustmentType', label: 'Driver adjustment', type: 'select', options: options(this.form().get('paidBy')?.value === 'DRIVER' ? ['NONE', 'REIMBURSE', 'DEDUCT'] : ['NONE', 'DEDUCT']) },
+      {
+        key: 'vendorId',
+        label: 'Vendor',
+        type: 'select',
+        loadOptions: this.vendorOptions,
+        options: selected(row?.vendorId, row?.vendor?.name),
+      },
+      {
+        key: 'tripId',
+        label: 'Trip',
+        type: 'select',
+        loadOptions: this.tripOptions,
+        options: selected(row?.tripId, row?.trip?.tripNumber),
+      },
+      {
+        key: 'paidBy',
+        label: 'Who paid?',
+        type: 'select',
+        options: options(['COMPANY', 'DRIVER', 'OTHER']),
+      },
+      {
+        key: 'driverId',
+        label: 'Driver',
+        type: 'select',
+        loadOptions: this.driverOptions,
+        options: selected(row?.driverId, row?.driver ? recordLabel(row.driver) : undefined),
+      },
+      {
+        key: 'driverAdjustmentType',
+        label: 'Driver adjustment',
+        type: 'select',
+        options: options(
+          this.form().get('paidBy')?.value === 'DRIVER'
+            ? ['NONE', 'REIMBURSE', 'DEDUCT']
+            : ['NONE', 'DEDUCT'],
+        ),
+      },
       { key: 'driverAdjustmentPercent', label: 'Adjustment (%)', type: 'number', min: 0, max: 100 },
     ];
   }

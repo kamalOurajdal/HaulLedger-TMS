@@ -32,17 +32,31 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
     @if (actions.selection(); as selected) {
       <form (ngSubmit)="submit()" class="flex flex-col gap-4">
         @if (maintenanceDeletion(); as maintenance) {
-          <p>Delete this maintenance record and all {{ maintenance.expenses.length }} active linked expenses?</p>
-          <ul class="divide-y divide-(--border) rounded-lg border border-(--border) bg-(--surface-alt) px-4">
+          <p>
+            Delete this maintenance record and all {{ maintenance.expenses.length }} active linked
+            expenses?
+          </p>
+          <ul
+            class="divide-y divide-(--border) rounded-lg border border-(--border) bg-(--surface-alt) px-4"
+          >
             @for (expense of maintenance.expenses; track expense.id) {
               <li class="flex justify-between gap-4 py-3">
-                <span class="min-w-0 break-words">{{ expense.description || expense.category?.name || 'Expense' }}<small class="block text-(--muted)">{{ expense.date | date }}</small></span>
+                <span class="min-w-0 break-words"
+                  >{{ expense.description || expense.category?.name || 'Expense'
+                  }}<small class="block text-(--muted)">{{ expense.date | date }}</small></span
+                >
                 <span class="shrink-0">{{ expense.amount | currency }}</span>
               </li>
-            } @empty { <li class="py-3">No linked expenses.</li> }
+            } @empty {
+              <li class="py-3">No linked expenses.</li>
+            }
           </ul>
           <p class="font-semibold">Total cost being removed: {{ maintenance.cost | currency }}</p>
-          <p class="text-sm text-(--muted)">These charges will no longer count toward costs. The records, receipts, and audit history are kept. If any expense is tied to a settlement, the entire deletion is blocked.</p>
+          <p class="text-sm text-(--muted)">
+            These charges will no longer count toward costs. The records, receipts, and audit
+            history are kept. If any expense is tied to a settlement, the entire deletion is
+            blocked.
+          </p>
         } @else if (deletionConfirmation(); as confirmation) {
           <p class="m-0 leading-relaxed">
             You are about to permanently delete this {{ confirmation.item }}.
@@ -282,8 +296,10 @@ export class LifecycleDialog {
   );
   readonly maintenanceDeletion = computed(() => {
     const selected = this.actions.selection();
-    return selected?.resource === AppRessource.MAINTENANCE && selected.action === LifecycleAction.DELETE
-      ? selected.record as MaintenanceRecord : null;
+    return selected?.resource === AppRessource.MAINTENANCE &&
+      selected.action === LifecycleAction.DELETE
+      ? (selected.record as MaintenanceRecord)
+      : null;
   });
   readonly deletionConfirmation = computed(() => {
     const selected = this.actions.selection();

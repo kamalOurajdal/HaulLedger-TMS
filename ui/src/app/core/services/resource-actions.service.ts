@@ -11,8 +11,25 @@ import { AuthStore } from '../auth/auth-store';
 import { Trip, TripLoad, TripExecutionMode, TripStatus } from '../../features/trips/trips.models';
 import { TripsService } from '../../features/trips/trips.service';
 import { AppRessource } from '../config/domain-options';
-import { LoadAction, LoadActionHandlers, loadActionDefinitions, activeLoadAssignment, canDeliverLoad, canRemoveLoad, canDeleteLoad } from '../../features/loads/load-actions';
-import { TripAction, TripActionHandlers, tripActionDefinitions, canStartTrip, canCompleteTrip, canDispatchTrip, removableTripLoads, canDeleteTrip } from '../../features/trips/trip-actions';
+import {
+  LoadAction,
+  LoadActionHandlers,
+  loadActionDefinitions,
+  activeLoadAssignment,
+  canDeliverLoad,
+  canRemoveLoad,
+  canDeleteLoad,
+} from '../../features/loads/load-actions';
+import {
+  TripAction,
+  TripActionHandlers,
+  tripActionDefinitions,
+  canStartTrip,
+  canCompleteTrip,
+  canDispatchTrip,
+  removableTripLoads,
+  canDeleteTrip,
+} from '../../features/trips/trip-actions';
 import { ActionsService } from './actions.service';
 import { LifecycleActionsService } from './lifecycle-actions.service';
 
@@ -41,7 +58,9 @@ export class ResourceActionsService {
       const allowed = mode === TripExecutionMode.START ? canStartTrip(trip) : canCompleteTrip(trip);
       if (!allowed) {
         this.actions.saved.next();
-        throw new Error('This trip is no longer eligible for that action. Review its current assignments and status.');
+        throw new Error(
+          'This trip is no longer eligible for that action. Review its current assignments and status.',
+        );
       }
       this.tripExecution.set({ trip, mode });
     });
@@ -53,9 +72,14 @@ export class ResourceActionsService {
     [LoadAction.ASSIGN]: (load) => this.actions.open('Dispatch Load', load.id),
     [LoadAction.REMOVE_FROM_TRIP]: (load) => this.removeLoad(load),
     [LoadAction.MARK_DELIVERED]: (load) => this.deliverLoad(load),
-    [LoadAction.CREATE_INVOICE]: (load) => this.actions.open('Create Invoice', load.id, { customerId: load.customerId, loadId: load.id }),
+    [LoadAction.CREATE_INVOICE]: (load) =>
+      this.actions.open('Create Invoice', load.id, {
+        customerId: load.customerId,
+        loadId: load.id,
+      }),
     [LoadAction.DUPLICATE]: (load) => this.actions.open('Duplicate Load', load.id),
-    [LoadAction.CANCEL]: (load) => this.lifecycle.perform(AppRessource.LOADS, load, load.loadNumber, LifecycleAction.CANCEL),
+    [LoadAction.CANCEL]: (load) =>
+      this.lifecycle.perform(AppRessource.LOADS, load, load.loadNumber, LifecycleAction.CANCEL),
   };
   readonly tripHandlers: TripActionHandlers = {
     [TripAction.VIEW]: (trip) => this.router.navigate(['/trips', trip.id]),
@@ -64,11 +88,19 @@ export class ResourceActionsService {
     [TripAction.ASSIGN_EQUIPMENT]: (trip) => this.actions.open('Edit Trip', trip.id),
     [TripAction.ADD_LOAD]: (trip) => this.actions.open('Assign Existing Load', trip.id),
     [TripAction.REMOVE_LOAD]: (trip) => this.tripRemoval.set(trip),
-    [TripAction.DISPATCH]: (trip) => this.confirmCommand(AppRessource.TRIPS, `Dispatch ${trip.tripNumber}?`, () =>
-      canDispatchTrip(trip) ? this.mutate(this.trips.setTripStatus(trip.id, TripStatus.DISPATCHED), 'Trip dispatched.') : undefined),
+    [TripAction.DISPATCH]: (trip) =>
+      this.confirmCommand(AppRessource.TRIPS, `Dispatch ${trip.tripNumber}?`, () =>
+        canDispatchTrip(trip)
+          ? this.mutate(
+              this.trips.setTripStatus(trip.id, TripStatus.DISPATCHED),
+              'Trip dispatched.',
+            )
+          : undefined,
+      ),
     [TripAction.START]: (trip) => this.executeTrip(trip.id, TripExecutionMode.START),
     [TripAction.COMPLETE]: (trip) => this.executeTrip(trip.id, TripExecutionMode.COMPLETE),
-    [TripAction.CANCEL]: (trip) => this.lifecycle.perform(AppRessource.TRIPS, trip, trip.tripNumber, LifecycleAction.CANCEL),
+    [TripAction.CANCEL]: (trip) =>
+      this.lifecycle.perform(AppRessource.TRIPS, trip, trip.tripNumber, LifecycleAction.CANCEL),
     [TripAction.ADD_EXPENSE]: (trip) => this.openTripCost('Add Expense', trip),
     [TripAction.ADD_FUEL]: (trip) => this.openTripCost('Add Fuel', trip),
   };
@@ -76,25 +108,44 @@ export class ResourceActionsService {
   loadMenuItems(load: Load, handlers: LoadActionHandlers = this.loadHandlers): MenuItem[] {
     return [
       ...this.lifecycle.actionMenuItems(load, loadActionDefinitions, handlers),
-      ...this.lifecycle.menuItems(AppRessource.LOADS, load, canDeleteLoad(load) ? [LifecycleAction.CANCEL] : [LifecycleAction.CANCEL, LifecycleAction.DELETE]),
+      ...this.lifecycle.menuItems(
+        AppRessource.LOADS,
+        load,
+        canDeleteLoad(load)
+          ? [LifecycleAction.CANCEL]
+          : [LifecycleAction.CANCEL, LifecycleAction.DELETE],
+      ),
     ];
   }
   tripMenuItems(trip: Trip, handlers: TripActionHandlers = this.tripHandlers): MenuItem[] {
     return [
       ...this.lifecycle.actionMenuItems(trip, tripActionDefinitions, handlers),
-      ...this.lifecycle.menuItems(AppRessource.TRIPS, trip, canDeleteTrip(trip) ? [LifecycleAction.CANCEL] : [LifecycleAction.CANCEL, LifecycleAction.DELETE]),
+      ...this.lifecycle.menuItems(
+        AppRessource.TRIPS,
+        trip,
+        canDeleteTrip(trip)
+          ? [LifecycleAction.CANCEL]
+          : [LifecycleAction.CANCEL, LifecycleAction.DELETE],
+      ),
     ];
   }
   private openTripCost(title: string, trip: Trip) {
     return this.actions.open(title, trip.id, {
-      tripId: trip.id, truckId: trip.truckId, driverId: trip.driverId, trailerId: trip.trailerId ?? '',
+      tripId: trip.id,
+      truckId: trip.truckId,
+      driverId: trip.driverId,
+      trailerId: trip.trailerId ?? '',
     });
   }
   private confirmCommand(resource: AppRessource, message: string, command: () => unknown) {
     if (this.lifecycle.actionBusy() || !this.lifecycle.canManage(resource)) return;
     const companyId = this.auth.company()?.id;
     this.actions.confirm(message, () => {
-      if (companyId === this.auth.company()?.id && !this.lifecycle.busy() && this.lifecycle.canManage(resource))
+      if (
+        companyId === this.auth.company()?.id &&
+        !this.lifecycle.busy() &&
+        this.lifecycle.canManage(resource)
+      )
         return command();
       return undefined;
     });
@@ -103,23 +154,31 @@ export class ResourceActionsService {
     const link = activeLoadAssignment(load);
     if (!load.id || !link?.tripId || !canDeliverLoad(load)) return;
     this.confirmCommand(AppRessource.LOADS, 'Mark this commercial load delivered?', () =>
-      this.mutate(this.loads.update(load.id, LoadStatus.DELIVERED, link.tripId), 'Load marked delivered.'),
+      this.mutate(
+        this.loads.update(load.id, LoadStatus.DELIVERED, link.tripId),
+        'Load marked delivered.',
+      ),
     );
   }
   removeLoad(load: Load) {
     const link = activeLoadAssignment(load);
     if (!load.id || !link?.tripId || !canRemoveLoad(load)) return;
-    this.confirmCommand(AppRessource.LOADS,
+    this.confirmCommand(
+      AppRessource.LOADS,
       `Remove ${load.loadNumber} from its trip? The load will become available for dispatch again.`,
       () => this.mutate(this.loads.removeFromTrip(load.id, link.tripId), 'Load removed from trip.'),
     );
   }
   removeTripLoad(trip: Trip, link: TripLoad) {
     if (!trip.id || !removableTripLoads(trip).some((item) => item.id === link.id)) return;
-    this.confirmCommand(AppRessource.TRIPS,
+    this.confirmCommand(
+      AppRessource.TRIPS,
       `Remove ${link.load?.loadNumber ?? link.loadId} from ${trip.tripNumber}? The load will become available for dispatch again.`,
       async () => {
-        await this.mutate(this.loads.removeFromTrip(link.loadId, trip.id), 'Load removed from trip.');
+        await this.mutate(
+          this.loads.removeFromTrip(link.loadId, trip.id),
+          'Load removed from trip.',
+        );
         this.tripRemoval.set(null);
       },
     );
@@ -239,7 +298,9 @@ export class ResourceActionsService {
         break;
       case 'expenses':
         if (row['maintenanceRecordId'] && can(AppRessource.MAINTENANCE))
-          add('Manage maintenance expenses', () => this.actions.open('Edit Maintenance', row['maintenanceRecordId']));
+          add('Manage maintenance expenses', () =>
+            this.actions.open('Edit Maintenance', row['maintenanceRecordId']),
+          );
         upload({ expenseId: row['id'] });
         break;
       case 'maintenance':
@@ -251,7 +312,8 @@ export class ResourceActionsService {
       case 'maintenance-schedules':
         if (can(AppRessource.MAINTENANCE_SCHEDULES)) {
           open('Edit schedule', 'Edit Maintenance Schedule');
-          if (row['status'] === 'ACTIVE') open('Log service', 'Add Maintenance', { scheduleId: row['id'] });
+          if (row['status'] === 'ACTIVE')
+            open('Log service', 'Add Maintenance', { scheduleId: row['id'] });
         }
         break;
       case 'fuel':

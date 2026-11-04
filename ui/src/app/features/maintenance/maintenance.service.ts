@@ -19,7 +19,8 @@ export class MaintenanceService {
     return this.api.get<Page<MaintenanceSchedule>>('maintenance-schedules', query);
   }
   getSchedule(id: string): Observable<MaintenanceSchedule> {
-    return this.api.get<{ data: MaintenanceSchedule }>('maintenance-schedules/' + id)
+    return this.api
+      .get<{ data: MaintenanceSchedule }>('maintenance-schedules/' + id)
       .pipe(map((response) => response.data));
   }
   createSchedule(input: MaintenanceScheduleInput) {

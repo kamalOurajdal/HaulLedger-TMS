@@ -10,7 +10,9 @@
     variant="outlined"
     routerLink="/payments"
     >Payments</a
-  ><button pButton (click)="actionsService.open('Create Invoice')">Create Invoice</button></app-page-header
+  ><button pButton (click)="actionsService.open('Create Invoice')">
+    Create Invoice
+  </button></app-page-header
 >
 @if (statsError()) {
   <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
