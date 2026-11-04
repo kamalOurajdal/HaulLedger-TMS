@@ -6,7 +6,10 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { MaintenanceScheduleStatus, MaintenanceIntervalUnit } from './maintenance.enums.js';
+import {
+  MaintenanceScheduleStatus,
+  MaintenanceIntervalUnit,
+} from './maintenance.enums.js';
 import {
   Choice,
   Bool,

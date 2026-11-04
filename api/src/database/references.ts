@@ -121,14 +121,18 @@ export async function validateReferences(
         .then((v) => found(v, 'Expense')),
     );
   if (refs.maintenanceRecordId) {
-    const maintenance = found(await tx.maintenanceRecord.findFirst({
-      where: { companyId, id: refs.maintenanceRecordId, deletedAt: null },
-    }), 'Maintenance');
+    const maintenance = found(
+      await tx.maintenanceRecord.findFirst({
+        where: { companyId, id: refs.maintenanceRecordId, deletedAt: null },
+      }),
+      'Maintenance',
+    );
     invariant(
       (refs.truckId ?? null) === maintenance.truckId &&
-      (refs.trailerId ?? null) === maintenance.trailerId,
+        (refs.trailerId ?? null) === maintenance.trailerId,
       ErrorCode.INVALID_ASSOCIATION,
-      'Expense equipment must match its maintenance record.', 422,
+      'Expense equipment must match its maintenance record.',
+      422,
     );
   }
   if (refs.tripId) {

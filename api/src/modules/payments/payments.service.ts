@@ -93,10 +93,10 @@ export class PaymentsService {
     return payment;
   }
   /**
-   * Recalculates and synchronizes the financial status of an invoice 
-   * and its associated loads. This should be called whenever a payment 
+   * Recalculates and synchronizes the financial status of an invoice
+   * and its associated loads. This should be called whenever a payment
    * is applied, modified, or voided against this invoice.
-  */
+   */
   private async refreshInvoice(tx: Transaction, companyId: string, id: string) {
     // 1. Fetch the invoice along with its payment history and line items
     const invoice = found(
@@ -115,10 +115,10 @@ export class PaymentsService {
 
     // 3. Determine the new invoice status based on the total paid vs total billed
     const status = paid.gte(invoice.total)
-      ? InvoiceStatus.PAID             // Paid in full (or overpaid)
+      ? InvoiceStatus.PAID // Paid in full (or overpaid)
       : paid.gt(0)
         ? InvoiceStatus.PARTIALLY_PAID // Some money received, but balance remains
-        : InvoiceStatus.SENT;          // Zero payments received
+        : InvoiceStatus.SENT; // Zero payments received
 
     // 4. Update the invoice with the newly calculated status
     await tx.invoice.update({
@@ -138,7 +138,7 @@ export class PaymentsService {
         },
       },
       data: {
-        // If the invoice is fully paid, the loads are paid. 
+        // If the invoice is fully paid, the loads are paid.
         // Otherwise, they remain in the 'INVOICED' waiting state.
         status:
           status === InvoiceStatus.PAID ? LoadStatus.PAID : LoadStatus.INVOICED,

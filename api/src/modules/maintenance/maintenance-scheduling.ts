@@ -8,7 +8,10 @@ import type {
   Prisma,
 } from '../../generated/prisma/client.js';
 import type { Actor } from '../auth/actor.js';
-import { MaintenanceScheduleStatus, MaintenanceIntervalUnit } from './maintenance.enums.js';
+import {
+  MaintenanceScheduleStatus,
+  MaintenanceIntervalUnit,
+} from './maintenance.enums.js';
 import { nextServiceDate, validateInterval } from './maintenance-interval.js';
 
 type ScheduleInput = {
@@ -40,8 +43,20 @@ export async function syncMaintenanceSchedule(
   previous?: MaintenanceRecord,
 ) {
   if (input.scheduleEnabled === false) {
-    input = { ...input, nextDueMiles: null, nextDueDate: null, intervalMiles: null, intervalValue: null };
-    if (!input.scheduleId) return { nextDueMiles: null, nextDueDate: null, intervalMiles: null, intervalValue: null };
+    input = {
+      ...input,
+      nextDueMiles: null,
+      nextDueDate: null,
+      intervalMiles: null,
+      intervalValue: null,
+    };
+    if (!input.scheduleId)
+      return {
+        nextDueMiles: null,
+        nextDueDate: null,
+        intervalMiles: null,
+        intervalValue: null,
+      };
   }
   const scheduleId = input.scheduleId;
   if (
@@ -53,7 +68,8 @@ export async function syncMaintenanceSchedule(
     day(previous.nextDueDate) === day(input.nextDueDate) &&
     previous.intervalMiles === (input.intervalMiles ?? null) &&
     previous.intervalValue === (input.intervalValue ?? null) &&
-    (previous.intervalUnit ?? MaintenanceIntervalUnit.DAYS) === (input.intervalUnit ?? MaintenanceIntervalUnit.DAYS)
+    (previous.intervalUnit ?? MaintenanceIntervalUnit.DAYS) ===
+      (input.intervalUnit ?? MaintenanceIntervalUnit.DAYS)
   )
     return {};
 
@@ -67,8 +83,18 @@ export async function syncMaintenanceSchedule(
     : null;
   if (schedule) {
     if (schedule.deletedAt && previous && input.scheduleEnabled === false)
-      return { nextDueMiles: null, nextDueDate: null, intervalMiles: null, intervalValue: null };
-    invariant(!schedule.deletedAt, ErrorCode.NOT_FOUND, 'Maintenance schedule was deleted.', 404);
+      return {
+        nextDueMiles: null,
+        nextDueDate: null,
+        intervalMiles: null,
+        intervalValue: null,
+      };
+    invariant(
+      !schedule.deletedAt,
+      ErrorCode.NOT_FOUND,
+      'Maintenance schedule was deleted.',
+      404,
+    );
     invariant(
       previous || schedule.status === MaintenanceScheduleStatus.ACTIVE,
       ErrorCode.INVALID_STATE,
@@ -108,7 +134,10 @@ export async function syncMaintenanceSchedule(
     input.intervalValue !== undefined
       ? input.intervalValue
       : (schedule?.intervalValue ?? null);
-  const intervalUnit = input.intervalUnit ?? schedule?.intervalUnit ?? MaintenanceIntervalUnit.DAYS;
+  const intervalUnit =
+    input.intervalUnit ??
+    schedule?.intervalUnit ??
+    MaintenanceIntervalUnit.DAYS;
   validateInterval(intervalValue, intervalUnit);
   let nextDueMiles =
     input.nextDueMiles == null ? null : decimal(input.nextDueMiles);
@@ -124,12 +153,21 @@ export async function syncMaintenanceSchedule(
       nextDueMiles = decimal(input.odometer).add(intervalMiles);
     }
     if (input.nextDueDate == null && intervalValue) {
-      nextDueDate = nextServiceDate(input.serviceDate, intervalValue, intervalUnit);
+      nextDueDate = nextServiceDate(
+        input.serviceDate,
+        intervalValue,
+        intervalUnit,
+      );
     }
   }
   const hasDue = nextDueMiles != null || nextDueDate != null;
   if (!schedule && !hasDue && !intervalMiles && !intervalValue) {
-    invariant(!input.scheduleEnabled, ErrorCode.VALIDATION_ERROR, 'Add a due target or repeat interval to schedule the next service.', 422);
+    invariant(
+      !input.scheduleEnabled,
+      ErrorCode.VALIDATION_ERROR,
+      'Add a due target or repeat interval to schedule the next service.',
+      422,
+    );
     return {};
   }
   invariant(

@@ -222,9 +222,7 @@ describe('permanent invoice deletion', () => {
     'deletes a %s invoice and its payments and lines with an audit record',
     async (status) => {
       const { invoices, invoice, tx, audit } = setup(status, '100');
-      expect(
-        invoiceLifecycle().delete.allowed,
-      ).toBe(true);
+      expect(invoiceLifecycle().delete.allowed).toBe(true);
       await invoices.remove(actor, invoice.id);
       const where = { companyId: actor.companyId, invoiceId: invoice.id };
       expect(tx.payment.deleteMany).toHaveBeenCalledWith({ where });

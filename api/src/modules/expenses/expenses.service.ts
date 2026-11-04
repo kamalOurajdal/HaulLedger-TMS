@@ -26,9 +26,7 @@ import {
 import { validateReferences } from '../../database/references.js';
 import type { Actor } from '../auth/actor.js';
 import { retainedSettlementWhere } from '../settlements/settlements.retention.js';
-import {
-  retainedFuelOperationWhere,
-} from './expenses.retention.js';
+import { retainedFuelOperationWhere } from './expenses.retention.js';
 import {
   expenseCategoryReadOptions,
   expenseCategoryWhere,

@@ -86,7 +86,10 @@ export class MaintenanceService {
       const row = await tx.maintenanceRecord.create({
         data: {
           ...values,
-          ...await syncMaintenanceSchedule(tx, this.audit, a, { ...values, scheduleEnabled }),
+          ...(await syncMaintenanceSchedule(tx, this.audit, a, {
+            ...values,
+            scheduleEnabled,
+          })),
           companyId: a.companyId,
         },
       });
@@ -161,7 +164,13 @@ export class MaintenanceService {
         where: { companyId_id: { companyId: a.companyId, id } },
         data: {
           ...values,
-          ...await syncMaintenanceSchedule(tx, this.audit, a, { ...next, scheduleEnabled }, old),
+          ...(await syncMaintenanceSchedule(
+            tx,
+            this.audit,
+            a,
+            { ...next, scheduleEnabled },
+            old,
+          )),
         },
       });
       for (const expense of removed)
@@ -265,7 +274,13 @@ export class MaintenanceService {
       const schedule = await tx.maintenanceSchedule.create({
         data: { ...d, companyId: a.companyId },
       });
-      await this.audit.write(tx, a, 'MaintenanceSchedule', schedule.id, 'CREATE');
+      await this.audit.write(
+        tx,
+        a,
+        'MaintenanceSchedule',
+        schedule.id,
+        'CREATE',
+      );
       return schedule;
     });
   }
@@ -280,8 +295,14 @@ export class MaintenanceService {
       const next = { ...old, ...d };
       this.oneAsset(next);
       validateInterval(next.intervalValue, next.intervalUnit);
-      invariant(next.status !== MaintenanceScheduleStatus.ACTIVE || next.nextDueMileage != null || next.nextDueDate,
-        ErrorCode.VALIDATION_ERROR, 'An active schedule requires a next due mileage or date.', 422);
+      invariant(
+        next.status !== MaintenanceScheduleStatus.ACTIVE ||
+          next.nextDueMileage != null ||
+          next.nextDueDate,
+        ErrorCode.VALIDATION_ERROR,
+        'An active schedule requires a next due mileage or date.',
+        422,
+      );
       await validateReferences(tx, a.companyId, d);
       const schedule = await tx.maintenanceSchedule.update({
         where: { companyId_id: { companyId: a.companyId, id } },
@@ -293,12 +314,27 @@ export class MaintenanceService {
   }
   removeSchedule(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
-      found(await tx.maintenanceSchedule.findFirst({ where: { companyId: a.companyId, id, deletedAt: null } }), 'Maintenance schedule');
+      found(
+        await tx.maintenanceSchedule.findFirst({
+          where: { companyId: a.companyId, id, deletedAt: null },
+        }),
+        'Maintenance schedule',
+      );
       const result = await tx.maintenanceSchedule.update({
         where: { companyId_id: { companyId: a.companyId, id } },
-        data: { deletedAt: new Date(), deletedByUserId: a.id, status: MaintenanceScheduleStatus.INACTIVE },
+        data: {
+          deletedAt: new Date(),
+          deletedByUserId: a.id,
+          status: MaintenanceScheduleStatus.INACTIVE,
+        },
       });
-      await this.audit.write(tx, a, 'MaintenanceSchedule', id, 'SCHEDULE_DELETED');
+      await this.audit.write(
+        tx,
+        a,
+        'MaintenanceSchedule',
+        id,
+        'SCHEDULE_DELETED',
+      );
       return result;
     });
   }

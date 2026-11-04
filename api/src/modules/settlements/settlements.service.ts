@@ -671,7 +671,7 @@ export class SettlementsService {
       return result;
     });
   }
-  
+
   async delete(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
       // 1. Find settlement
@@ -692,7 +692,7 @@ export class SettlementsService {
         }),
         'Settlement',
       );
-  
+
       // Get adjustments belonging to the settlement
       const lineItems = await tx.settlementLineItem.findMany({
         where: {
@@ -729,7 +729,7 @@ export class SettlementsService {
           },
         });
       }
-  
+
       // 8. Delete settlement
       const result = await tx.driverSettlement.delete({
         where: {
@@ -739,7 +739,7 @@ export class SettlementsService {
           },
         },
       });
-  
+
       // 9. Preserve deletion audit
       await this.audit.write(
         tx,
@@ -749,7 +749,7 @@ export class SettlementsService {
         'SETTLEMENT_DELETED',
         {},
       );
-  
+
       return result;
     });
   }

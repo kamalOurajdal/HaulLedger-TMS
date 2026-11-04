@@ -10,11 +10,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import {
-  field,
-  text,
-  type Row,
-} from '../../common/query/table-sorting.js';
+import { field, text, type Row } from '../../common/query/table-sorting.js';
 import { LoadStatus as FilterLoadStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { loadReadRow } from './loads.response.js';

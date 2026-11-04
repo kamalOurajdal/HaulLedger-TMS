@@ -1,4 +1,7 @@
-import { eligibility, type LifecycleActions } from '../../common/domain/lifecycle.js';
+import {
+  eligibility,
+  type LifecycleActions,
+} from '../../common/domain/lifecycle.js';
 import { expenseDeletionEligibility } from '../expenses/expenses.lifecycle.js';
 
 export function maintenanceLifecycle(row: {
@@ -7,12 +10,14 @@ export function maintenanceLifecycle(row: {
 }): LifecycleActions {
   if (row.deletedAt) return {};
   return {
-    delete: eligibility(...row.expenses.flatMap((expense) =>
-      expenseDeletionEligibility(expense).reasons.map((reason) => ({
-        ...reason,
-        message: `${expense.description || 'Expense'} (${expense.amount}): ${reason.message}`,
-        href: `/expenses/${expense.id}`,
-      })),
-    )),
+    delete: eligibility(
+      ...row.expenses.flatMap((expense) =>
+        expenseDeletionEligibility(expense).reasons.map((reason) => ({
+          ...reason,
+          message: `${expense.description || 'Expense'} (${expense.amount}): ${reason.message}`,
+          href: `/expenses/${expense.id}`,
+        })),
+      ),
+    ),
   };
 }

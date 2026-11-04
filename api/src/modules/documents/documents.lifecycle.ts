@@ -11,9 +11,7 @@ import {
   retainedSettlementWhere,
 } from '../settlements/settlements.retention.js';
 import { retainedInvoiceWhere } from '../invoices/invoices.retention.js';
-import {
-  retainedFuelOperationWhere,
-} from '../expenses/expenses.retention.js';
+import { retainedFuelOperationWhere } from '../expenses/expenses.retention.js';
 import { executedTripLoadWhere } from '../trips/trips.execution.js';
 export const documentLifecycleInclude = {
   inboxItem_document: {

@@ -51,5 +51,8 @@ export const retainedFuelWhere: Prisma.FuelTransactionWhereInput = {
   OR: [retainedFuelOperationWhere, { expense: retainedCostWhere }],
 };
 export const retainedMaintenanceWhere: Prisma.MaintenanceRecordWhereInput = {
-  OR: [retainedMaintenanceOperationWhere, { expenses: { some: retainedCostWhere } }],
+  OR: [
+    retainedMaintenanceOperationWhere,
+    { expenses: { some: retainedCostWhere } },
+  ],
 };

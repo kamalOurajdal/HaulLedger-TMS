@@ -69,26 +69,27 @@ export function loadLifecycle(load: LifecycleLoad) {
         load._count.invoiceLineItem_load,
         ErrorCode.INVOICE_HISTORY,
         'active or protected invoice line(s) reference this load. Resolve draft invoices or retain issued billing history.',
-        "http://localhost:4200/loads"
+        'http://localhost:4200/loads',
       ),
       dependency(
         load._count.settlementLineItem_load,
         ErrorCode.SETTLEMENT_HISTORY,
         'active or protected settlement line(s) reference this load. Retain its pay history.',
-        "http://localhost:4200/loads"
+        'http://localhost:4200/loads',
       ),
       dependency(
         load._count.document_load,
         ErrorCode.DOCUMENT_RETENTION,
         'active or protected document(s) reference this load. Remove disposable documents first; retain required evidence.',
-        "http://localhost:4200/loads"
+        'http://localhost:4200/loads',
       ),
     ),
     cancel: eligibility(
       assignment,
       load.status === LoadStatus.CANCELLED && {
         code: ErrorCode.INVALID_STATE,
-        message: 'Loads that have already been cancelled cannot be cancelled again.',
+        message:
+          'Loads that have already been cancelled cannot be cancelled again.',
       },
       load.status === LoadStatus.DELIVERED && {
         code: ErrorCode.INVALID_STATE,
@@ -101,7 +102,7 @@ export function loadLifecycle(load: LifecycleLoad) {
       load.status === LoadStatus.PAID && {
         code: ErrorCode.INVALID_STATE,
         message: 'Paid loads cannot be cancelled.',
-      }
+      },
     ),
   };
 }

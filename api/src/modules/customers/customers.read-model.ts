@@ -1,8 +1,6 @@
 import { CustomerType as FilterCustomerType } from '../../generated/prisma/enums.js';
 import { CustomerStatus } from './customers.enums.js';
-import {
-  customerLifecycleInclude,
-} from './customers.lifecycle.js';
+import { customerLifecycleInclude } from './customers.lifecycle.js';
 
 import {
   columnFilterWhere,

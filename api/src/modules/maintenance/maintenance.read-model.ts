@@ -13,7 +13,12 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { equipment, field, text, number } from '../../common/query/table-sorting.js';
+import {
+  equipment,
+  field,
+  text,
+  number,
+} from '../../common/query/table-sorting.js';
 import type { Actor } from '../auth/actor.js';
 import { expenseInclude } from '../expenses/expenses.includes.js';
 
@@ -46,12 +51,23 @@ export const maintenanceReadOptions: ReadOptions = {
     truck: true,
     trailer: true,
     vendor: true,
-    expenses: { where: { deletedAt: null }, include: expenseInclude, orderBy: [{ date: 'asc' }, { id: 'asc' }] },
+    expenses: {
+      where: { deletedAt: null },
+      include: expenseInclude,
+      orderBy: [{ date: 'asc' }, { id: 'asc' }],
+    },
   },
   map: (row) => ({
     ...row,
-    cost: sum(row.expenses.map((expense: RecordRow) => expense.amount)).toFixed(2),
-    expenses: row.expenses.map((expense: RecordRow) => ({ ...expense, lifecycle: expenseLifecycle(expense as Parameters<typeof expenseLifecycle>[0]) })),
+    cost: sum(row.expenses.map((expense: RecordRow) => expense.amount)).toFixed(
+      2,
+    ),
+    expenses: row.expenses.map((expense: RecordRow) => ({
+      ...expense,
+      lifecycle: expenseLifecycle(
+        expense as Parameters<typeof expenseLifecycle>[0],
+      ),
+    })),
   }),
   sorts: {
     serviceDate: field('serviceDate'),
