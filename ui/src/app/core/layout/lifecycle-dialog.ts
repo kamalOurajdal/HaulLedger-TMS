@@ -1,3 +1,5 @@
+import type { MaintenanceRecord } from '../../features/maintenance/maintenance.models';
+import type { Expense } from '../../features/expenses/expenses.models';
 import { AppRessource } from '../config/domain-options';
 import { TripStatus, TripLoadStatus } from '../../features/trips/trips.models';
 import { CommonModule } from '@angular/common';
@@ -29,16 +31,49 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
   >
     @if (actions.selection(); as selected) {
       <form (ngSubmit)="submit()" class="flex flex-col gap-4">
-        @if (selected.action) {
+        @if (maintenanceDeletion(); as maintenance) {
+          <p>Delete this maintenance record and all {{ maintenance.expenses.length }} active linked expenses?</p>
+          <ul class="divide-y divide-(--border) rounded-lg border border-(--border) bg-(--surface-alt) px-4">
+            @for (expense of maintenance.expenses; track expense.id) {
+              <li class="flex justify-between gap-4 py-3">
+                <span class="min-w-0 break-words">{{ expense.description || expense.category?.name || 'Expense' }}<small class="block text-(--muted)">{{ expense.date | date }}</small></span>
+                <span class="shrink-0">{{ expense.amount | currency }}</span>
+              </li>
+            } @empty { <li class="py-3">No linked expenses.</li> }
+          </ul>
+          <p class="font-semibold">Total cost being removed: {{ maintenance.cost | currency }}</p>
+          <p class="text-sm text-(--muted)">These charges will no longer count toward costs. The records, receipts, and audit history are kept. If any expense is tied to a settlement, the entire deletion is blocked.</p>
+        } @else if (deletionConfirmation(); as confirmation) {
+          <p class="m-0 leading-relaxed">
+            You are about to permanently delete this {{ confirmation.item }}.
+          </p>
+          <section
+            aria-labelledby="deletion-effects-heading"
+            class="rounded-lg border border-(--border) bg-(--surface-alt) p-4"
+          >
+            <h3 id="deletion-effects-heading" class="m-0 text-sm font-semibold text-(--heading)">
+              What will happen
+            </h3>
+            <ul class="mt-3 mb-0 list-disc space-y-2 pl-5 leading-relaxed">
+              @for (effect of confirmation.effects; track $index) {
+                <li>{{ effect }}</li>
+              }
+            </ul>
+          </section>
+          <p class="m-0 flex items-center gap-2 font-semibold text-(--danger)">
+            <i class="pi pi-exclamation-triangle shrink-0" aria-hidden="true"></i>
+            This cannot be undone.
+          </p>
+        } @else if (selected.action) {
           <p>{{ description() }}</p>
         }
-        @if (selected.record.voidedAt || selected.record.cancelledAt) {
+        @if (selected.record.cancelledAt) {
           <p>
-            {{ selected.record.voidedAt ? 'Voided' : 'Cancelled' }}
-            {{ selected.record.voidedAt || selected.record.cancelledAt | date: 'medium' }}.
+            Cancelled
+            {{ selected.record.cancelledAt | date: 'medium' }}.
           </p>
           <p>
-            {{ selected.record.voidReason || selected.record.cancellationReason }}
+            {{ selected.record.cancellationReason }}
           </p>
         }
         @if (selected.resource === resource.TRIPS && selected.action === action.CANCEL) {
@@ -114,7 +149,7 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
         @if (actions.error() || validation()) {
           <p class="error-text" role="alert">{{ actions.error() || validation() }}</p>
         }
-        <div class="flex justify-end gap-3 mt-4">
+        <div class="flex flex-wrap justify-end gap-3 mt-4">
           <button
             pButton
             type="button"
@@ -123,7 +158,7 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
             [disabled]="actions.busy()"
             (click)="actions.close()"
           >
-            {{ selected.action ? 'Back' : 'Close' }}
+            {{ deletionConfirmation() ? 'Cancel' : selected.action ? 'Back' : 'Close' }}
           </button>
           @if (selected.action) {
             <button
@@ -133,7 +168,11 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
               [loading]="actions.busy()"
               [disabled]="actions.busy() || !ready()"
             >
-              {{ actions.busy() ? progress[selected.action] : labels[selected.action] }}
+              {{
+                actions.busy()
+                  ? progress[selected.action]
+                  : (deletionConfirmation()?.confirmLabel ?? labels[selected.action])
+              }}
             </button>
           }
           @if (alternative(); as action) {
@@ -173,10 +212,8 @@ export class LifecycleDialog {
       this.selectedId = key;
     }
   });
-  readonly requiresReason = computed(() =>
-    (
-      [LifecycleAction.CANCEL, LifecycleAction.VOID] as readonly (LifecycleAction | undefined)[]
-    ).includes(this.actions.selection()?.action),
+  readonly requiresReason = computed(
+    () => this.actions.selection()?.action === LifecycleAction.CANCEL,
   );
   readonly alternative = computed(() => {
     const selected = this.actions.selection();
@@ -186,12 +223,9 @@ export class LifecycleDialog {
       selected.record.lifecycle?.delete?.allowed
     )
       return undefined;
-    return [
-      LifecycleAction.DEACTIVATE,
-      LifecycleAction.ARCHIVE,
-      LifecycleAction.VOID,
-      LifecycleAction.CANCEL,
-    ].find((action) => lifecycleEligibility(selected.record, action)?.allowed);
+    return [LifecycleAction.DEACTIVATE, LifecycleAction.ARCHIVE, LifecycleAction.CANCEL].find(
+      (action) => lifecycleEligibility(selected.record, action)?.allowed,
+    );
   });
   readonly startedCancellation = computed(() => {
     const s = this.actions.selection();
@@ -246,6 +280,47 @@ export class LifecycleDialog {
       !this.validation() &&
       (!this.startedCancellation() || (!!this.endDate() && this.endOdometer() != null)),
   );
+  readonly maintenanceDeletion = computed(() => {
+    const selected = this.actions.selection();
+    return selected?.resource === AppRessource.MAINTENANCE && selected.action === LifecycleAction.DELETE
+      ? selected.record as MaintenanceRecord : null;
+  });
+  readonly deletionConfirmation = computed(() => {
+    const selected = this.actions.selection();
+    if (selected?.action !== LifecycleAction.DELETE) return null;
+    switch (selected.resource) {
+      case AppRessource.PER_DIEMS:
+        return {
+          item: 'per diem',
+          confirmLabel: 'Delete per diem',
+          effects: [
+            "The driver's daily allowance will be deleted.",
+            'If it is included in a draft settlement, it will also be removed from that settlement. Its per diem total and net pay will decrease.',
+          ],
+        };
+      case AppRessource.SETTLEMENTS:
+        return {
+          item: 'settlement',
+          confirmLabel: 'Delete settlement',
+          effects: [
+            'The settlement and all its pay items will be deleted.',
+            'Per diems included in this settlement will return to Approved and can be added to another settlement.',
+          ],
+        };
+      case AppRessource.INVOICES:
+        return {
+          item: 'invoice',
+          confirmLabel: 'Delete invoice',
+          effects: [
+            'The invoice and all its charges will be deleted.',
+            'All payment records for this invoice will also be deleted.',
+            'Linked loads will be available to invoice again if they have no other active invoice.',
+          ],
+        };
+      default:
+        return null;
+    }
+  });
   readonly description = computed(() => {
     const s = this.actions.selection();
     if (!s?.action) return '';
@@ -257,24 +332,23 @@ export class LifecycleDialog {
       return 'This record will be excluded from new assignments and selections. Existing trips, costs, invoices, and driver obligations remain unchanged.';
     if (s.action === LifecycleAction.ACTIVATE)
       return 'Make this record available for new assignments and selections again.';
-    if (s.action === LifecycleAction.VOID)
-      return 'Void this erroneous cost. The expense and any linked fuel or maintenance record remain in history and no longer count as effective costs. Existing maintenance schedules are retained.';
     if (s.action === LifecycleAction.REMOVE_ADJUSTMENT)
       return 'Remove this unsettled reimbursement or deduction. The original business expense remains unchanged.';
     if (s.action === LifecycleAction.ARCHIVE || s.action === LifecycleAction.DISMISS)
       return 'Keep this item and its source history. Its documents and any created loads, expenses, or fuel purchases remain unchanged.';
     if (s.resource === AppRessource.DOCUMENTS)
       return 'Remove this document from active views. This does not delete its parent business record. The stored file is retained.';
-    if (s.resource === AppRessource.FUEL || s.resource === AppRessource.MAINTENANCE)
+    if (s.resource === AppRessource.FUEL)
       return 'Remove this erroneous record and its linked expense together. Retained history is preserved; the cost will no longer count in totals.';
+    if (s.resource === AppRessource.MAINTENANCE_SCHEDULES)
+      return 'Delete this schedule and stop its reminders. Completed maintenance records and their expenses will be kept.';
+    if (
+      s.resource === AppRessource.EXPENSES &&
+      (s.record as Expense).fuelTransaction_expense?.some((fuel) => !fuel.deletedAt)
+    )
+      return 'Delete this expense and its linked fuel purchase together. Both will be removed from active views and totals. Receipts and audit history are preserved.';
     if (s.resource === AppRessource.PAYMENTS)
       return 'Permanently delete this payment. The invoice balance, invoice status, and linked load statuses will be recalculated. This action cannot be undone.';
-    if (s.resource === AppRessource.INVOICES)
-      return 'Permanently delete this invoice, all its line items, and all its payment records. Loads with no other active invoice become available for invoicing again. This action cannot be undone.';
-    if (s.resource === AppRessource.SETTLEMENTS)
-      return 'Permanently delete this settlement and its line items. Linked per diems return to approved and become available for another settlement.';
-    if (s.resource === AppRessource.PER_DIEMS)
-      return 'Permanently delete this per diem. Its settlement line will also be removed and the settlement totals adjusted.';
     return 'Remove this unused or safely removable record from active views. Retained business relationships and audit history are preserved.';
   });
   submit() {

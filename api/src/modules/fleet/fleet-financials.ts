@@ -50,7 +50,6 @@ export async function fleetFinancials(
   );
   const diesel = await db.fuelTransaction.findMany({
     where: {
-      voidedAt: null,
       companyId: a.companyId,
       tripId: {
         in: summaries
@@ -59,13 +58,12 @@ export async function fleetFinancials(
       },
       fuelType: 'DIESEL',
       deletedAt: null,
-      expense: { deletedAt: null, voidedAt: null },
+      expense: { deletedAt: null },
     },
     select: { tripId: true, gallons: true },
   });
   const overhead = await db.expense.findMany({
     where: {
-      voidedAt: null,
       companyId: a.companyId,
       [field]: { in: ids },
       deletedAt: null,

@@ -16,7 +16,7 @@ export const truckLifecycleInclude = {
       expense_truck: { where: retainedExpenseWhere },
       fuelTransaction_truck: { where: retainedFuelWhere },
       maintenanceRecord_truck: { where: retainedMaintenanceWhere },
-      maintenanceSchedule_truck: true,
+      maintenanceSchedule_truck: { where: { deletedAt: null } },
     },
   },
   trip_truck: {

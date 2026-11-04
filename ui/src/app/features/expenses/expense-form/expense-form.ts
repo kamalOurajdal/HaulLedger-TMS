@@ -470,17 +470,24 @@ export class ExpenseForm {
             })
             .pipe(takeUntilDestroyed(this.commandDestroy)),
         );
-      else if (this.isMaintenance())
+      else if (service)
         await firstValueFrom(
           this.maintenanceService
             .create({
-              ...shared,
+              sourceInboxId: shared.sourceInboxId,
+              truckId: v.truckId || undefined,
+              vendorId: v.vendorId || undefined,
               trailerId: v.trailerId || undefined,
               serviceType: v.serviceType || 'Parts / supplies',
-              partsOnly: v.maintenanceType === 'PARTS',
               description: v.description,
               serviceDate: isoDate(v.date)!,
-              cost: decimalString(v.amount)!,
+              expenses: [{
+                categoryId: v.categoryId, vendorId: v.vendorId || undefined,
+                tripId: v.tripId || undefined, driverId: v.driverId || undefined,
+                paidBy: shared.paidBy, driverAdjustmentType: shared.driverAdjustmentType,
+                driverAdjustmentPercent: shared.driverAdjustmentPercent,
+                description: v.description, date: isoDate(v.date)!, amount: decimalString(v.amount)!,
+              }],
               odometer: decimalString(v.odometer),
               nextDueMiles: v.nextDueMiles ? decimalString(v.nextDueMiles) : undefined,
               nextDueDate: isoDate(v.nextDueDate),

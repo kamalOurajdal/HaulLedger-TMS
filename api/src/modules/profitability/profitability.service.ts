@@ -52,7 +52,6 @@ export class ProfitabilityService {
     const [expenses, pay, perDiems] = await Promise.all([
       this.db.expense.findMany({
         where: {
-          voidedAt: null,
           companyId: a.companyId,
           deletedAt: null,
           tripId: { in: ids },
@@ -163,7 +162,6 @@ export class ProfitabilityService {
       ),
       this.db.expense.findMany({
         where: {
-          voidedAt: null,
           companyId: a.companyId,
           truckId: id,
           tripId: null,
@@ -234,7 +232,6 @@ export class ProfitabilityService {
         }),
         this.db.expense.findMany({
           where: {
-            voidedAt: null,
             companyId: a.companyId,
             deletedAt: null,
             date: dateRange(period),

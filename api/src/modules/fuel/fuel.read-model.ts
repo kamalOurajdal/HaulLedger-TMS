@@ -25,10 +25,8 @@ const config: ReadConfig = {
 };
 export const columns: Record<string, FilterKind> = {
   status: {
-    kind: 'recordStatus',
-    field: 'voidedAt',
-    active: FuelStatus.RECORDED,
-    removed: FuelStatus.VOID,
+    kind: 'constant',
+    value: FuelStatus.RECORDED,
   },
   date: { kind: 'date', path: ['date'] },
   truck: { kind: 'string', path: ['truck', 'unitNumber'] },
@@ -52,12 +50,10 @@ export const fuelReadOptions: ReadOptions = {
   },
   map: (row) => ({
     ...row,
-    status: row.voidedAt ? FuelStatus.VOID : FuelStatus.RECORDED,
+    status: FuelStatus.RECORDED,
   }),
   sorts: {
-    status: text((row) =>
-      row.voidedAt ? FuelStatus.VOID : FuelStatus.RECORDED,
-    ),
+    status: text(() => FuelStatus.RECORDED),
     date: field('date'),
     truck: field('truck.unitNumber'),
     driver,
@@ -84,10 +80,7 @@ export const fuelReadOptions: ReadOptions = {
 };
 export function fuelWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
-  if (q.status) {
-    delete where.status;
-    where.voidedAt = q.status === FuelStatus.VOID ? { not: null } : null;
-  }
+  delete where.status;
 
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)

@@ -163,6 +163,7 @@ export class ResourceActionsService {
         'invoices',
         'expenses',
         'fuel',
+        'maintenance',
         'settlements',
       ].includes(key)
     )
@@ -186,12 +187,10 @@ export class ResourceActionsService {
         if (can(AppRessource.INVOICES)) {
           if (key === 'drivers') open('Create settlement', 'Create Settlement', values);
           if (key === 'customers') open('Create invoice', 'Create Invoice', values);
-          else open('Add expense', 'Add Expense', values);
-          if (['trucks', 'drivers', 'vendors'].includes(key)) open('Add fuel', 'Add Fuel', values);
-          if (['trucks', 'trailers', 'vendors'].includes(key))
+          if (['trucks'].includes(key)) open('Add fuel', 'Add Fuel', values);
+          if (['trucks', 'trailers'].includes(key))
             open('Log maintenance', 'Add Maintenance', values);
         }
-        upload(values);
         break;
       }
       case 'invoices':
@@ -239,10 +238,23 @@ export class ResourceActionsService {
         }
         break;
       case 'expenses':
+        if (row['maintenanceRecordId'] && can(AppRessource.MAINTENANCE))
+          add('Manage maintenance expenses', () => this.actions.open('Edit Maintenance', row['maintenanceRecordId']));
         upload({ expenseId: row['id'] });
         break;
-      case 'fuel':
       case 'maintenance':
+        if (can(AppRessource.MAINTENANCE)) {
+          open('Edit', 'Edit Maintenance');
+          open('Add expense', 'Edit Maintenance', { addExpense: true });
+        }
+        break;
+      case 'maintenance-schedules':
+        if (can(AppRessource.MAINTENANCE_SCHEDULES)) {
+          open('Edit schedule', 'Edit Maintenance Schedule');
+          if (row['status'] === 'ACTIVE') open('Log service', 'Add Maintenance', { scheduleId: row['id'] });
+        }
+        break;
+      case 'fuel':
         if (row['expenseId'])
           add('View expense', () => this.router.navigate(['/expenses', row['expenseId']]));
         if (row['expenseId']) upload({ expenseId: row['expenseId'] });

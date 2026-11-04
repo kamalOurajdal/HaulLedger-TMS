@@ -13,7 +13,6 @@ import {
 import { retainedInvoiceWhere } from '../invoices/invoices.retention.js';
 import {
   retainedFuelOperationWhere,
-  retainedMaintenanceOperationWhere,
 } from '../expenses/expenses.retention.js';
 import { executedTripLoadWhere } from '../trips/trips.execution.js';
 export const documentLifecycleInclude = {
@@ -50,14 +49,10 @@ export const documentLifecycleInclude = {
   expense: {
     select: {
       deletedAt: true,
-      voidedAt: true,
       _count: {
         select: {
           driverExpenseAdjustment_expense: { where: protectedAdjustmentWhere },
           fuelTransaction_expense: { where: retainedFuelOperationWhere },
-          maintenanceRecord_expense: {
-            where: retainedMaintenanceOperationWhere,
-          },
         },
       },
     },
@@ -71,7 +66,6 @@ export function documentHasBusinessHistory(row: Document) {
     isOneOf(row.status, [DocumentStatus.VERIFIED, DocumentStatus.ARCHIVED]) ||
     (row.expense &&
       (!row.expense.deletedAt ||
-        row.expense.voidedAt ||
         Object.values(row.expense._count).some(Boolean))) ||
     (row.trip &&
       (row.trip.startedAt ||

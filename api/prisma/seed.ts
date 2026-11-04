@@ -401,16 +401,18 @@ try {
             data: {
               id: id(`maintenance-${i}`),
               companyId,
-              expenseId,
               truckId: id(`truck-${i}`),
               vendorId: id('vendor-5'),
               serviceType: 'Oil and filter',
               serviceDate: day(2 + i),
-              cost: '350',
               nextDueMiles: 210000 + i * 22000,
             },
           });
-          await tx.maintenanceSchedule.create({
+          await tx.expense.update({
+            where: { id: expenseId },
+            data: { maintenanceRecordId: id(`maintenance-${i}`) },
+          });
+          const schedule = await tx.maintenanceSchedule.create({
             data: {
               companyId,
               truckId: id(`truck-${i}`),
@@ -418,6 +420,10 @@ try {
               intervalMiles: 25000,
               nextDueMileage: 210000 + i * 22000,
             },
+          });
+          await tx.maintenanceRecord.update({
+            where: { id: id(`maintenance-${i}`) },
+            data: { scheduleId: schedule.id, intervalMiles: 25000 },
           });
         }
         for (let i = 0; i < 10; i++) {

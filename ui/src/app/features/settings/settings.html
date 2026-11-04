@@ -79,53 +79,6 @@
           </div>
         </form>
       }
-      @case ('Preferences') {
-        <h2>Preferences</h2>
-        <p class="muted">A familiar view of your operation.</p>
-        <div
-          class="preference-row flex justify-between items-center pt-5.75 pr-0 pb-5.75 pl-0 gap-6.25 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 max-[480.01px]:gap-3.75 max-[480.01px]:[&_h3]:text-base max-[480.01px]:[&_p]:text-sm max-[480.01px]:[&_.p-select]:min-w-25"
-        >
-          <div>
-            <h3>Distance</h3>
-            <p>Used throughout loads and reporting</p>
-          </div>
-          <p-select [options]="['Miles']" [(ngModel)]="distance" ariaLabel="Distance unit" />
-        </div>
-        <div
-          class="preference-row flex justify-between items-center pt-5.75 pr-0 pb-5.75 pl-0 gap-6.25 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 max-[480.01px]:gap-3.75 max-[480.01px]:[&_h3]:text-base max-[480.01px]:[&_p]:text-sm max-[480.01px]:[&_.p-select]:min-w-25"
-        >
-          <div>
-            <h3>Currency</h3>
-            <p>Revenue, expenses, and rates</p>
-          </div>
-          <p-select [options]="['USD']" [(ngModel)]="currency" ariaLabel="Currency" />
-        </div>
-        <div
-          class="preference-row flex justify-between items-center pt-5.75 pr-0 pb-5.75 pl-0 gap-6.25 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 max-[480.01px]:gap-3.75 max-[480.01px]:[&_h3]:text-base max-[480.01px]:[&_p]:text-sm max-[480.01px]:[&_.p-select]:min-w-25"
-        >
-          <div>
-            <h3>Fuel</h3>
-            <p>Volume and efficiency</p>
-          </div>
-          <p-select [options]="['Gallons']" [(ngModel)]="fuel" ariaLabel="Fuel unit" />
-        </div>
-        <div
-          class="preference-row flex justify-between items-center pt-5.75 pr-0 pb-5.75 pl-0 gap-6.25 [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 max-[480.01px]:gap-3.75 max-[480.01px]:[&_h3]:text-base max-[480.01px]:[&_p]:text-sm max-[480.01px]:[&_.p-select]:min-w-25"
-        >
-          <div>
-            <h3>Appearance</h3>
-            <p>Use the sun / moon control in the header to switch themes.</p>
-          </div>
-          <i aria-hidden="true" class="pi pi-palette"> </i>
-        </div>
-        <div
-          class="dialog-footer flex justify-end gap-2.5 pt-6 mt-6 [border-top-width:1px] [border-top-style:solid] border-t-(--border)"
-        >
-          <button pButton type="button" aria-label="Save preferences" disabled>
-            Units are fixed for this workspace
-          </button>
-        </div>
-      }
       @case ('Driver Defaults') {
         <h2>Driver defaults</h2>
         <p class="muted">

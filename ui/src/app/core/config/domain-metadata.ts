@@ -51,7 +51,6 @@ const tones: Record<StatusTone, string[]> = {
   neutral: [
     'INACTIVE',
     'CANCELLED',
-    'VOID',
     'REMOVED',
     'PLANNED',
     'EMPTY',

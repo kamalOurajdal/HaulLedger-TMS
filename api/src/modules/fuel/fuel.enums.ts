@@ -3,5 +3,4 @@ export { FuelType } from '../../generated/prisma/enums.js';
 
 export enum FuelStatus {
   RECORDED = 'RECORDED',
-  VOID = 'VOID',
 }

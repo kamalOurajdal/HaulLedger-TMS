@@ -17,8 +17,8 @@ retries. Authentication, tenant context, and area permissions use the existing g
 | Customer / vendor  | Soft delete without active dependencies or protected commercial or financial history.                                                                                      | Deactivate/reactivate; existing relationships and balances remain.                                          |
 | Invoice | Permanently delete in any status, including its line items and payment records; release loads with no other invoice. | No void action or void status. |
 | Payment | Permanently delete the payment, recalculate invoice/load payment states, and retain an audit entry. | No reversal action or payment status. |
-| Expense            | Soft delete an unsettled erroneous standalone expense without protected documents.                                                                | Void with a reason; reserved/settled compensation blocks both actions.                                      |
-| Fuel / maintenance | Coordinated soft deletion of erroneous records and costs without measurements or protected history.                                                                                   | Coordinated void of both records; preserve maintenance schedules.                                           |
+| Expense            | Soft delete an unsettled erroneous expense and any active linked fuel purchase together; attached receipts remain linked and do not block deletion.                                                                | No void action or status; reserved/settled compensation blocks deletion.                                      |
+| Fuel / maintenance | Coordinated soft deletion of erroneous records and costs without reserved/settled compensation; receipts and odometer readings do not block deletion.                                                                                   | No void action or status; soft deletion preserves readings and maintenance schedules.                                           |
 | Settlement         | Soft delete unpaid drafts, retaining lines and releasing source reservations.                                                                     | Void approved, unpaid settlements; release eligible compensation and restore approved per diems.            |
 | Per diem           | Soft delete unsettled, unreserved entries.                                                                                                        | Existing rejection/review workflow; settled entries require settlement correction.                          |
 | Driver adjustment  | Set an unreserved adjustment to `NONE`, retaining the original expense and audit event.                                                           | Paid/reserved sources require settlement correction.                                                        |
@@ -33,11 +33,15 @@ documents no longer block parents. Removed planning assignments retain their row
 Inactive masters, rejected per diems, archived evidence and maintenance schedules
 remain existing records; these states are not deletion.
 
-Execution markers, actual odometer readings, issued invoices, posted
+Execution markers, trip odometer readings, issued invoices, posted
 payments whose invoices still exist, finalized/voided settlements, and verified/confirmed source
 evidence remain protected even on legacy soft-deleted rows. Fuel and maintenance
-are checked independently of their expenses. Their measured records require voiding;
-coordinated deletion can finish cleanup when an unprotected expense is already deleted.
+are checked independently of their expenses. Odometer readings do not block their
+soft deletion; the stored readings remain retained but do not make deleted fuel or
+maintenance records count as dependencies. Coordinated deletion can finish
+cleanup when an unprotected expense is already deleted. Fuel purchases can be deleted
+from either Fuel or Expenses; both records are soft-deleted in the same transaction,
+with an audit event for each. Settlement locks apply from either module.
 Approved unreserved per diems can be safely removed, but any finalized settlement
 history protects them even after release. Draft settlement deletion releases eligible
 reservations without changing source amounts, status, or deletion metadata.
@@ -51,11 +55,11 @@ universal recycle-bin endpoint.
 
 All routes are under `/api/v1`. `DELETE /{resource}/{id}` performs only the safe
 domain deletion described above. Lifecycle transitions use
-`POST /{resource}/{id}/{cancel|deactivate|activate|void|archive|dismiss}`
+`POST /{resource}/{id}/{cancel|deactivate|activate|archive|dismiss}`
 where supported. Driver adjustment removal is
 `DELETE /expenses/{id}/driver-adjustment`.
 
-Cancel and void requests require `{ "reason": "..." }` (trimmed,
+Cancel requests require `{ "reason": "..." }` (trimmed,
 nonempty, at most 2,000 characters). Cancelling a started trip also requires
 `endDate` (ISO datetime) and `endOdometer` (decimal string). Actual mileage is
 end minus start; the truck odometer advances only when the new reading is higher.
@@ -74,7 +78,7 @@ Swagger includes the explicit transition routes and validated request schemas.
 - Fleet and partner pages default to active records. Assignment selectors exclude
   inactive records. Inactive customers can still be billed for delivered work and
   have existing invoices paid; inactive drivers can still receive settlements.
-- Voided costs remain browsable; financial totals exclude `voidedAt` costs.
+- Expenses, fuel, and maintenance expose only `RECORDED`; financial totals exclude deleted costs.
   Every remaining payment counts toward its invoice. Cancelled-trip costs and actual
   mileage remain included.
 - Source reservations exclude deleted drafts and void settlements. Approved/paid
@@ -108,7 +112,7 @@ index to custom expense categories. Historical expenses and deleted children kee
 their category foreign keys; normal lists, edits and selectors exclude deleted categories.
 
 Apply with `npm run prisma:deploy`, generate the client, and deploy API/UI together.
-Clients use explicit cancellation/void routes and `DELETE /payments/:id` for permanent payment deletion. The payment reversal route is retired.
+Clients use explicit cancellation routes and `DELETE /payments/:id` for permanent payment deletion. The payment reversal route is retired.
 
 ## Deliberate limits
 
@@ -162,3 +166,31 @@ enum value. It stops before schema changes while any void invoice remains, so ea
 legacy record can be resolved explicitly. Invoices use permanent deletion with
 confirmation; deleting one also removes its lines and payments and releases loads
 that have no other invoice. `POST /invoices/:id/void` is retired.
+
+### Expense void removal migration
+
+`20261103004500_remove_expense_void` removes `voidedAt`, `voidedByUserId`,
+`voidReason`, and `statusBeforeVoid` from expenses, fuel transactions, and
+maintenance records. It stops before dropping columns if any voided record remains;
+resolve those records explicitly first so excluded costs are not silently reactivated.
+The three expense workflows expose only `RECORDED`, and their `POST /:id/void`
+routes are retired. Existing coordinated deletion and compensation locks remain in force.
+Odometer readings do not block fuel or maintenance deletion; soft deletion preserves them. Receipt retention does not block expense deletion: soft-deleted costs keep their document links and stored files.
+
+### Maintenance reminders
+
+`20261104140000_maintenance_schedule_link` adds a tenant-scoped schedule link and
+repeat-interval snapshots to maintenance records. Saving next-due mileage or date
+creates a one-time schedule; optional mileage/day intervals calculate missing due
+values from the service odometer/date. Mileage recurrence requires an odometer or
+an explicit next-due mileage. Both thresholds can be present; either makes it due.
+
+Logging service with `scheduleId` reuses an active schedule for the same equipment.
+Recurring reminders advance from the new service; a one-time reminder becomes
+inactive unless another due value is supplied. Editing the latest service updates
+its linked reminder; clearing both due values deactivates it. Older services can
+still be edited without changing scheduling fields, but cannot overwrite the
+latest reminder. Schedule changes, service records, expenses, and audit events
+are saved in the same transaction. Deleting a service retains its schedule.
+Existing unlinked historical records are not matched to schedules by name; saving
+one with due values creates its link. Apply the migration before running the new API.

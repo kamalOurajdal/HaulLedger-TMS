@@ -51,6 +51,11 @@ const featureRoutes: Routes = [
     loadComponent: () => import('./features/drivers/drivers').then((m) => m.Drivers),
   },
   {
+    path: 'maintenance/:id',
+    title: 'Maintenance detail · HaulLedger',
+    loadComponent: () => import('./features/maintenance/maintenance-detail/maintenance-detail').then((m) => m.MaintenanceDetail),
+  },
+  {
     path: 'maintenance',
     title: 'Maintenance · HaulLedger',
     loadComponent: () =>

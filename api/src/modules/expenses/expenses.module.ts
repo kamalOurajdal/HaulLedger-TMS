@@ -1,4 +1,3 @@
-import { LifecycleReasonDto } from '../../common/dto/lifecycle.dto.js';
 import {
   Body,
   Controller,
@@ -57,13 +56,6 @@ export class ExpensesController {
     @Body() d: UpdateExpenseDto,
   ) {
     return this.service.update(a, id, d);
-  }
-  @Post(':id/void') voidExpense(
-    @CurrentUser() a: Actor,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() d: LifecycleReasonDto,
-  ) {
-    return this.service.void(a, id, d.reason);
   }
   @Delete(':id/driver-adjustment') removeAdjustment(
     @CurrentUser() a: Actor,

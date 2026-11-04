@@ -1,82 +1,59 @@
 import { ErrorCode } from '../../common/domain/error-code.js';
 import { AdjustmentStatus, AdjustmentType } from './expenses.enums.js';
 import {
-  dependency,
   eligibility,
   type LifecycleActions,
 } from '../../common/domain/lifecycle.js';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { protectedDocumentWhere } from '../documents/documents.retention.js';
-import { retainedSettlementWhere } from '../settlements/settlements.retention.js';
-import {
-  retainedFuelOperationWhere,
-  retainedMaintenanceOperationWhere,
-} from './expenses.retention.js';
 export const expenseLifecycleInclude = {
-  fuelTransaction_expense: { where: retainedFuelOperationWhere },
-  maintenanceRecord_expense: { where: retainedMaintenanceOperationWhere },
+  fuelTransaction_expense: {
+    where: {
+      deletedAt: null,
+    },
+  },
+  maintenanceRecord: true,
   document_expense: { where: { deletedAt: null } },
-  _count: { select: { document_expense: { where: protectedDocumentWhere } } },
   driverExpenseAdjustment_expense: {
     include: {
-      settlementLineItem_expenseAdjustment: {
-        where: { settlement: retainedSettlementWhere },
-      },
+      settlementLineItem_expenseAdjustment: true,
     },
   },
 } satisfies Prisma.ExpenseInclude;
+
 type Record = Prisma.ExpenseGetPayload<{
   include: typeof expenseLifecycleInclude;
 }>;
-function costBlockers(row: Record, coordinated: boolean) {
-  const fuel = row.fuelTransaction_expense[0],
-    maintenance = row.maintenanceRecord_expense[0];
-  const linked = (!coordinated ||
-    row.fuelTransaction_expense.length + row.maintenanceRecord_expense.length >
-      1) &&
-    (!!fuel || !!maintenance) && {
-      code: ErrorCode.LINKED_OPERATION,
-      message: `Manage this expense through its ${fuel ? 'fuel purchase' : 'maintenance record'} so both records remain consistent.`,
-      href: fuel ? '/fuel' : '/maintenance',
-    };
+
+function costBlockers(row: Record) {
   const reserved = row.driverExpenseAdjustment_expense.some(
     (a) =>
       a.status !== AdjustmentStatus.PENDING ||
       a.settlementLineItem_expenseAdjustment.length,
   );
+
   const settlement = reserved && {
     code: ErrorCode.SETTLEMENT_LOCKED,
     message:
-      'This cost has reserved or settled driver compensation. Resolve its settlement first; paid settlement reversal is not supported.',
+      'This expense is included in a driver settlement or has already been paid. Remove it from the unpaid settlement before deleting it. Expenses already paid cannot be deleted.',
   };
-  return [linked, settlement];
+
+  return [settlement];
 }
 
 // Also used to finish coordinated cleanup when the cost was already deleted.
-export function expenseDeletionEligibility(row: Record, coordinated = false) {
-  return eligibility(
-    row.voidedAt && {
-      code: ErrorCode.VOID_HISTORY,
-      message: 'This cost has void history and must be retained.',
-    },
-    ...costBlockers(row, coordinated),
-    dependency(
-      row._count.document_expense,
-      ErrorCode.PROTECTED_DOCUMENT,
-      'verified, archived, or confirmed source document(s) require retention. Void the erroneous cost instead.',
-    ),
-  );
+export function expenseDeletionEligibility(row: Record) {
+  // Soft deletion preserves the expense and its receipt links.
+  return eligibility(...costBlockers(row));
 }
 
 export function expenseLifecycle(
   row: Record,
   coordinated = false,
 ): LifecycleActions {
-  if (row.voidedAt || row.deletedAt) return {};
-  const [linked, settlement] = costBlockers(row, coordinated);
+  if (row.deletedAt) return {};
+  const [settlement] = costBlockers(row);
   return {
-    delete: expenseDeletionEligibility(row, coordinated),
-    void: eligibility(linked, settlement),
+    delete: expenseDeletionEligibility(row),
     ...(!coordinated &&
     row.driverExpenseAdjustment_expense.some(
       (a) => a.type !== AdjustmentType.NONE,

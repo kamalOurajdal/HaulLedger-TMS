@@ -1,15 +1,17 @@
 import type { LifecycleRecord } from '../../domain/models/lifecycle';
-import type { Expense } from '../expenses/expenses.models';
+import type { Expense, CreateExpenseInput } from '../expenses/expenses.models';
 import type { Trailer } from '../trailers/trailers.models';
 import type { Truck } from '../trucks/trucks.models';
 import type { Vendor } from '../vendors/vendors.models';
+export type MaintenanceIntervalUnit = 'DAYS' | 'MONTHS' | 'YEARS';
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface MaintenanceSchedule {
+export interface MaintenanceSchedule extends LifecycleRecord {
   id: string;
   companyId: string;
   serviceType: string;
   intervalMiles?: number | null;
-  intervalDays?: number | null;
+  intervalValue?: number | null;
+  intervalUnit: MaintenanceIntervalUnit;
   nextDueMileage?: string | null;
   nextDueDate?: string | null;
   status: 'ACTIVE' | 'INACTIVE';
@@ -32,6 +34,11 @@ export interface MaintenanceRecord extends LifecycleRecord {
   description?: string | null;
   nextDueMiles?: string | null;
   nextDueDate?: string | null;
+  scheduleId?: string | null;
+  intervalMiles?: number | null;
+  intervalValue?: number | null;
+  intervalUnit?: MaintenanceIntervalUnit;
+  schedule?: Pick<MaintenanceSchedule, 'id' | 'status' | 'deletedAt'> | null;
   deletedAt?: string | null;
   deletedByUserId?: string | null;
   truckId?: string | null;
@@ -40,50 +47,47 @@ export interface MaintenanceRecord extends LifecycleRecord {
   trailer?: Trailer | null;
   vendorId?: string | null;
   vendor?: Vendor | null;
-  expenseId?: string | null;
-  expense?: Expense | null;
+  expenses: Expense[];
   createdAt: string;
   updatedAt: string;
 }
 
 export type Maintenance = MaintenanceRecord;
 
-/** Request body accepted by the maintenance API. */
+/** Individual charges inherit equipment from the maintenance record. */
+export type MaintenanceExpenseInput = Omit<CreateExpenseInput,
+  'sourceInboxId' | 'maintenanceRecordId' | 'truckId' | 'trailerId'>;
+export type MaintenanceExpenseChange = Partial<MaintenanceExpenseInput> & { id?: string };
+
 export interface CreateMaintenanceInput {
+  scheduleEnabled?: boolean;
   sourceInboxId?: string;
+  scheduleId?: string;
   vendorId?: string | null;
   truckId?: string | null;
   trailerId?: string | null;
-  tripId?: string | null;
-  driverId?: string | null;
-  description?: string | null;
-  paidBy?: ('COMPANY' | 'DRIVER' | 'OTHER') | null;
-  driverAdjustmentType?: ('NONE' | 'REIMBURSE' | 'DEDUCT') | null;
-  driverAdjustmentPercent?: string | null;
   serviceType: string;
   serviceDate: string;
-  cost: string;
+  description?: string | null;
   odometer?: string | null;
   nextDueMiles?: string | null;
   nextDueDate?: string | null;
-  partsOnly?: boolean | null;
+  intervalMiles?: number | null;
+  intervalValue?: number | null;
+  intervalUnit?: MaintenanceIntervalUnit;
+  expenses?: MaintenanceExpenseInput[];
 }
-
-/** Request body accepted by the maintenance API. */
-export interface UpdateMaintenanceInput {
-  vendorId?: string | null;
+export interface MaintenanceScheduleInput {
+  serviceType: string;
   truckId?: string | null;
   trailerId?: string | null;
-  tripId?: string | null;
-  driverId?: string | null;
-  description?: string | null;
-  paidBy?: ('COMPANY' | 'DRIVER' | 'OTHER') | null;
-  driverAdjustmentType?: ('NONE' | 'REIMBURSE' | 'DEDUCT') | null;
-  driverAdjustmentPercent?: string | null;
-  serviceType?: string | null;
-  serviceDate?: string | null;
-  cost?: string | null;
-  odometer?: string | null;
-  nextDueMiles?: string | null;
+  nextDueMileage?: string | null;
   nextDueDate?: string | null;
+  intervalMiles?: number | null;
+  intervalValue?: number | null;
+  intervalUnit?: MaintenanceIntervalUnit;
+  status?: 'ACTIVE' | 'INACTIVE';
+}
+export interface UpdateMaintenanceInput extends Partial<Omit<CreateMaintenanceInput, 'sourceInboxId' | 'scheduleId' | 'expenses'>> {
+  expenses?: MaintenanceExpenseChange[];
 }

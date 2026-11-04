@@ -80,6 +80,8 @@ describe('HTTP contract and security', () => {
     expect(res.body.paths['/api/v1/payments/{id}'].delete).toBeDefined();
     expect(res.body.paths['/api/v1/payments/{id}/reverse']).toBeUndefined();
     expect(res.body.paths['/api/v1/invoices/{id}/void']).toBeUndefined();
+    for (const resource of ['expenses', 'fuel', 'maintenance'])
+      expect(res.body.paths[`/api/v1/${resource}/{id}/void`]).toBeUndefined();
     expect(res.body.paths['/api/v1/search']).toBeDefined();
     expect(
       Object.keys(res.body.paths).some((path) => path.includes('/workspace')),

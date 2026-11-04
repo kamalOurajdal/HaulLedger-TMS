@@ -8,7 +8,7 @@
     [subtitle]="recordLabel(e.category) + ' · ' + (e.description || '')"
     eyebrow="EXPENSE LEDGER"
   >
-    <app-status [value]="e.voidedAt ? 'VOID' : 'RECORDED'" />
+    <app-status value="RECORDED" />
     <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
     @if (e) {
       @let lifecycleItems = lifecycleMenuItems(e);
@@ -81,9 +81,7 @@
       <div>
         <dt>Receipt</dt>
         <dd>
-          <a routerLink="/documents">{{
-            e.document_expense?.length ? 'Available' : 'Missing'
-          }}</a>
+          <a routerLink="/documents">{{ e.document_expense?.length ? 'Available' : 'Missing' }}</a>
         </dd>
       </div>
       <div>

@@ -5,6 +5,7 @@ import {
   CreateMaintenanceInput,
   MaintenanceRecord,
   MaintenanceSchedule,
+  MaintenanceScheduleInput,
   UpdateMaintenanceInput,
 } from './maintenance.models';
 
@@ -16,6 +17,16 @@ export class MaintenanceService {
   }
   schedules(query: Record<string, unknown> = {}): Observable<Page<MaintenanceSchedule>> {
     return this.api.get<Page<MaintenanceSchedule>>('maintenance-schedules', query);
+  }
+  getSchedule(id: string): Observable<MaintenanceSchedule> {
+    return this.api.get<{ data: MaintenanceSchedule }>('maintenance-schedules/' + id)
+      .pipe(map((response) => response.data));
+  }
+  createSchedule(input: MaintenanceScheduleInput) {
+    return this.api.post<MaintenanceSchedule>('maintenance-schedules', input);
+  }
+  updateSchedule(id: string, input: MaintenanceScheduleInput) {
+    return this.api.patch<MaintenanceSchedule>('maintenance-schedules/' + id, input);
   }
   stats(query: Record<string, unknown> = {}): Observable<Record<string, number>> {
     const { page, pageSize, ...filters } = query;

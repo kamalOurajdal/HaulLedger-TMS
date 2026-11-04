@@ -40,6 +40,7 @@ import { Trip } from '../../trips/trips.models';
 import { Driver, DriverDefaults } from '../drivers.models';
 import { DriversService } from '../drivers.service';
 import { AppRessource } from '../../../core/config/domain-options';
+import { MessageModule } from 'primeng/message';
 
 @Component({
   selector: 'app-driver-detail',
@@ -56,6 +57,7 @@ import { AppRessource } from '../../../core/config/domain-options';
     TabsModule,
     ...SHARED,
     DataTable,
+    MessageModule
   ],
   templateUrl: './driver-detail.html',
 })

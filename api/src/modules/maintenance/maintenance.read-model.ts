@@ -1,5 +1,7 @@
 import { MaintenanceStatus } from './maintenance.enums.js';
-import { operationalCostLifecycle } from '../expenses/operational-cost.lifecycle.js';
+import { maintenanceLifecycle } from './maintenance.lifecycle.js';
+import { sum } from '../../common/domain/money.js';
+import { expenseLifecycle } from '../expenses/expenses.lifecycle.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -11,7 +13,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { equipment, field, text } from '../../common/query/table-sorting.js';
+import { equipment, field, text, number } from '../../common/query/table-sorting.js';
 import type { Actor } from '../auth/actor.js';
 import { expenseInclude } from '../expenses/expenses.includes.js';
 
@@ -26,10 +28,8 @@ export const columns: Record<string, FilterKind> = {
   truck: { kind: 'string', path: ['truck', 'unitNumber'] },
   trailer: { kind: 'string', path: ['trailer', 'unitNumber'] },
   status: {
-    kind: 'recordStatus',
-    field: 'voidedAt',
-    active: MaintenanceStatus.RECORDED,
-    removed: MaintenanceStatus.VOID,
+    kind: 'constant',
+    value: MaintenanceStatus.RECORDED,
   },
   serviceDate: { kind: 'date', path: ['serviceDate'] },
   lastServiceDate: { kind: 'date', path: ['serviceDate'] },
@@ -40,32 +40,31 @@ export const columns: Record<string, FilterKind> = {
   cost: { kind: 'number', path: ['cost'] },
 };
 export const maintenanceReadOptions: ReadOptions = {
-  lifecycle: operationalCostLifecycle,
+  lifecycle: maintenanceLifecycle,
   include: {
+    schedule: { select: { id: true, deletedAt: true, status: true } },
     truck: true,
     trailer: true,
     vendor: true,
-    expense: { include: expenseInclude },
+    expenses: { where: { deletedAt: null }, include: expenseInclude, orderBy: [{ date: 'asc' }, { id: 'asc' }] },
   },
   map: (row) => ({
     ...row,
-    status: row.voidedAt ? MaintenanceStatus.VOID : MaintenanceStatus.RECORDED,
+    cost: sum(row.expenses.map((expense: RecordRow) => expense.amount)).toFixed(2),
+    expenses: row.expenses.map((expense: RecordRow) => ({ ...expense, lifecycle: expenseLifecycle(expense as Parameters<typeof expenseLifecycle>[0]) })),
   }),
   sorts: {
-    status: text((row) =>
-      row.voidedAt ? MaintenanceStatus.VOID : MaintenanceStatus.RECORDED,
-    ),
     serviceDate: field('serviceDate'),
     serviceType: field('serviceType'),
     equipment: text(equipment),
     vendor: field('vendor.name'),
     odometer: field('odometer'),
-    cost: field('cost'),
-    expense: text((r) => (r.expenseId ? 'View expense' : '')),
+    cost: number((row) => row.cost),
+    expenses: number((r) => r.expenses.length),
   },
   reports: {
     date: field('serviceDate'),
-    amount: field('cost'),
+    amount: number((row) => row.cost),
     description: text(
       (r) =>
         r.description ??
@@ -77,10 +76,7 @@ export const maintenanceReadOptions: ReadOptions = {
 };
 export function maintenanceWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
-  if (q.status) {
-    delete where.status;
-    where.voidedAt = q.status === MaintenanceStatus.VOID ? { not: null } : null;
-  }
+  delete where.status;
 
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)

@@ -608,7 +608,7 @@ export const RESOURCE_FILTERS = {
       { value: 'vendor', label: 'Vendor' },
       { value: 'odometer', label: 'Odometer' },
       { value: 'cost', label: 'Cost' },
-      { value: 'expense', label: 'Expense' },
+      { value: 'expenses', label: 'Expense count' },
     ],
     defaultSort: { sortBy: 'createdAt', sortOrder: 'desc' },
   },

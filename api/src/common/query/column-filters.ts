@@ -20,12 +20,7 @@ export type FilterKind =
   | { kind: 'loadDispatch' }
   | { kind: 'loadAssignment'; field: 'truck' | 'driver' | 'trailer' }
   | { kind: 'fuelLocation' }
-  | {
-      kind: 'recordStatus';
-      active: string;
-      removed: string;
-      field?: 'deletedAt' | 'voidedAt';
-    }
+  | { kind: 'constant'; value: string }
   | { kind: 'relationCount'; relation: string }
   | { kind: 'equipment' };
 
@@ -333,23 +328,15 @@ function clause(
     const value = texts(filter.matchMode, filter.value);
     return value ? { OR: [{ city: value }, { state: value }] } : undefined;
   }
-  if (spec.kind === 'recordStatus') {
-    const values =
-      filter.matchMode === 'in' && Array.isArray(filter.value)
-        ? filter.value.map(String)
-        : [String(filter.value ?? '')];
-    const removed = values.some((item) => item === spec.removed);
-    const active = values.some((item) => item === spec.active);
-    if (removed && active) return;
-    if (removed) return { [spec.field ?? 'deletedAt']: { not: null } };
-    if (active) return { [spec.field ?? 'deletedAt']: null };
+  if (spec.kind === 'constant') {
+    return filter.matchMode === 'notEquals' ? { id: { in: [] } } : undefined;
   }
 }
 
 function validateValue(spec: FilterKind, filter: ColumnFilterInput) {
   const numericKind = spec.kind === 'number' || spec.kind === 'relationCount';
   const dateKind = ['date', 'loadPickup', 'loadDelivery'].includes(spec.kind);
-  const enumKind = spec.kind === 'enum' || spec.kind === 'recordStatus';
+  const enumKind = spec.kind === 'enum' || spec.kind === 'constant';
   const allowed = numericKind
     ? ['equals', 'notEquals', 'gt', 'gte', 'lt', 'lte', 'in']
     : dateKind
@@ -405,8 +392,7 @@ function validateValue(spec: FilterKind, filter: ColumnFilterInput) {
       (spec.kind === 'enum' &&
         spec.values &&
         !spec.values.includes(String(value))) ||
-      (spec.kind === 'recordStatus' &&
-        ![spec.active, spec.removed].includes(String(value)))
+      (spec.kind === 'constant' && spec.value !== String(value))
     )
       throw new BadRequestException('Invalid filter value.');
   }

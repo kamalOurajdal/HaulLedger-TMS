@@ -167,6 +167,18 @@
           <p-skeleton height="20rem" />
         }
       }
+      @case ('Edit Maintenance') {
+        @defer (on immediate) { <app-maintenance-form /> }
+        @placeholder { <p-skeleton height="20rem" /> }
+      }
+      @case ('Add Maintenance Schedule') {
+        @defer (on immediate) { <app-maintenance-schedule-form /> }
+        @placeholder { <p-skeleton height="20rem" /> }
+      }
+      @case ('Edit Maintenance Schedule') {
+        @defer (on immediate) { <app-maintenance-schedule-form /> }
+        @placeholder { <p-skeleton height="20rem" /> }
+      }
       @case ('Add Maintenance') {
         @defer (on immediate) {
           <app-maintenance-form />

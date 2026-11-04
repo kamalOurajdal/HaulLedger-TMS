@@ -14,6 +14,7 @@ import { equipment, field, text } from '../../common/query/table-sorting.js';
 import type { Actor } from '../auth/actor.js';
 
 const config: ReadConfig = {
+  deleted: true,
   search: ['serviceType'],
   fields: ['truckId', 'trailerId'],
   statuses: Object.values(MaintenanceScheduleStatus),

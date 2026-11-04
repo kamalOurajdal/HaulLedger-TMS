@@ -97,10 +97,7 @@ export const INBOX_STATUSES = [
   { value: 'IGNORED', label: 'Ignored' },
 ];
 
-export const EXPENSE_STATUSES = [
-  { value: 'RECORDED', label: 'Recorded' },
-  { value: 'VOID', label: 'Void' },
-];
+export const EXPENSE_STATUSES = [{ value: 'RECORDED', label: 'Recorded' }];
 
 export const EQUIPMENT_TYPES = [
   { value: EquipmentType.DRY_VAN, label: 'Dry van' },

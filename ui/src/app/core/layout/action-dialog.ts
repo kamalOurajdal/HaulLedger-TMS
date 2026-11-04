@@ -15,6 +15,7 @@ import { AssignLoadForm } from '../../features/loads/assign-load/assign-load';
 import { DispatchLoad } from '../../features/loads/dispatch-load/dispatch-load';
 import { LoadForm } from '../../features/loads/load-form/load-form';
 import { MaintenanceForm } from '../../features/maintenance/maintenance-form/maintenance-form';
+import { MaintenanceScheduleForm } from '../../features/maintenance/maintenance-schedule-form/maintenance-schedule-form';
 import { PaymentForm } from '../../features/payments/payment-form/payment-form';
 import { PerDiemForm } from '../../features/per-diems/per-diem-form/per-diem-form';
 import { SettlementForm } from '../../features/settlements/settlement-form/settlement-form';
@@ -30,6 +31,7 @@ import { ActionsService } from '../services/actions.service';
     ButtonModule,
     TripExecutionDialog,
     MaintenanceForm,
+    MaintenanceScheduleForm,
     FuelForm,
     TripForm,
     AssignLoadForm,

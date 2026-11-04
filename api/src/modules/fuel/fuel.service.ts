@@ -1,8 +1,5 @@
 import { ErrorCode } from '../../common/domain/error-code.js';
-import {
-  assertEligible,
-  lifecycleReason,
-} from '../../common/domain/lifecycle.js';
+import { assertEligible } from '../../common/domain/lifecycle.js';
 import { operationalCostLifecycle } from '../expenses/operational-cost.lifecycle.js';
 import { expenseLifecycleInclude } from '../expenses/expenses.lifecycle.js';
 import { consumeInbox } from '../inbox/consume-inbox.js';
@@ -23,7 +20,7 @@ import type { Actor } from '../auth/actor.js';
 import { ExpenseCategoryKey } from '../expenses/expenses.enums.js';
 import { ExpensesService } from '../expenses/expenses.service.js';
 import { CreateFuelDto, UpdateFuelDto } from './fuel.dto.js';
-import { FuelType, FuelStatus } from './fuel.enums.js';
+import { FuelType } from './fuel.enums.js';
 import { fuelReadOptions, fuelWhere } from './fuel.read-model.js';
 @Injectable()
 export class FuelService {
@@ -107,7 +104,6 @@ export class FuelService {
             companyId: a.companyId,
             id,
             deletedAt: null,
-            voidedAt: null,
           },
           include: {
             expense: { include: { driverExpenseAdjustment_expense: true } },
@@ -195,7 +191,6 @@ export class FuelService {
             companyId: a.companyId,
             id,
             deletedAt: null,
-            voidedAt: null,
           },
           include: { expense: { include: expenseLifecycleInclude } },
         }),
@@ -203,50 +198,12 @@ export class FuelService {
       );
       assertEligible(operationalCostLifecycle(fuel).delete!);
       await this.expenses.archiveInTransaction(tx, a, fuel.expenseId);
-      const result = await tx.fuelTransaction.update({
-        where: { companyId_id: { companyId: a.companyId, id } },
-        data: { deletedAt: new Date(), deletedByUserId: a.id },
-      });
-      await this.audit.write(tx, a, 'FuelTransaction', id, 'FUEL_DELETED');
-      return result;
-    });
-  }
-
-  void(a: Actor, id: string, reason: string) {
-    reason = lifecycleReason(reason);
-    return this.db.transaction(async (tx) => {
-      const row = found(
+      return found(
         await tx.fuelTransaction.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
         }),
-        'FuelTransaction',
+        'Fuel transaction',
       );
-      invariant(
-        !row.voidedAt,
-        ErrorCode.ALREADY_VOID,
-        'This record is already void.',
-      );
-      if (row.expenseId)
-        await this.expenses.voidInTransaction(
-          tx,
-          a,
-          row.expenseId,
-          reason,
-          true,
-        );
-      const result = await tx.fuelTransaction.update({
-        where: { companyId_id: { companyId: a.companyId, id } },
-        data: {
-          voidedAt: new Date(),
-          voidedByUserId: a.id,
-          voidReason: reason,
-          statusBeforeVoid: FuelStatus.RECORDED,
-        },
-      });
-      await this.audit.write(tx, a, 'FuelTransaction', id, 'FUEL_VOIDED', {
-        newValue: { reason, expenseId: row.expenseId },
-      });
-      return result;
     });
   }
 
@@ -259,7 +216,7 @@ export class FuelService {
   }
 
   async stats(a: Actor, q: ListQuery) {
-    const where = { AND: [fuelWhere(a, q), { voidedAt: null }] },
+    const where = fuelWhere(a, q),
       delegate = this.db.fuelTransaction;
     const { totals } = aggregateMetrics(delegate, where);
 

@@ -1,5 +1,5 @@
 import { ErrorCode } from '../../common/domain/error-code.js';
-import { Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
 import { driverPay, settlementTotals } from '../../common/domain/finance.js';
@@ -107,7 +107,6 @@ export class SettlementsService {
             type: { not: AdjustmentType.NONE },
             expense: {
               deletedAt: null,
-              voidedAt: null,
               date: { gte: start, lte: endOfDay },
             },
             settlementLineItem_expenseAdjustment: {
@@ -492,7 +491,7 @@ export class SettlementsService {
               companyId,
               id: line.expenseAdjustmentId,
               driverId,
-              expense: { deletedAt: null, voidedAt: null, companyId },
+              expense: { deletedAt: null, companyId },
             },
             include: { expense: true },
           }),
@@ -672,9 +671,10 @@ export class SettlementsService {
       return result;
     });
   }
-
-  delete(a: Actor, id: string) {
+  
+  async delete(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
+      // 1. Find settlement
       const settlement = found(
         await tx.driverSettlement.findFirst({
           where: {
@@ -692,29 +692,45 @@ export class SettlementsService {
         }),
         'Settlement',
       );
+  
+      // Get adjustments belonging to the settlement
+      const lineItems = await tx.settlementLineItem.findMany({
+        where: {
+          companyId: a.companyId,
+          settlementId: id,
+          expenseAdjustmentId: { not: null },
+        },
+        select: {
+          expenseAdjustmentId: true,
+        },
+      });
 
-      // Release linked per diems
-      const { count: releasedPerDiems } = await tx.perDiemEntry.updateMany({
+      const adjustmentIds = lineItems
+        .map((item) => item.expenseAdjustmentId)
+        .filter((id): id is string => id !== null);
+
+      // Delete the settlement line items
+      await tx.settlementLineItem.deleteMany({
         where: {
           companyId: a.companyId,
           settlementId: id,
         },
-        data: {
-          settlementId: null,
-          status: PerDiemStatus.APPROVED,
-        },
       });
 
-      // Delete settlement line items
-      const { count: deletedLineItems } =
-        await tx.settlementLineItem.deleteMany({
+      // Release adjustments
+      if (adjustmentIds.length) {
+        await tx.driverExpenseAdjustment.updateMany({
           where: {
             companyId: a.companyId,
-            settlementId: id,
+            id: { in: adjustmentIds },
+          },
+          data: {
+            status: AdjustmentStatus.PENDING,
           },
         });
-
-      // Permanently delete settlement
+      }
+  
+      // 8. Delete settlement
       const result = await tx.driverSettlement.delete({
         where: {
           companyId_id: {
@@ -723,30 +739,17 @@ export class SettlementsService {
           },
         },
       });
-
-      // Preserve deletion audit
+  
+      // 9. Preserve deletion audit
       await this.audit.write(
         tx,
         a,
         'DriverSettlement',
         id,
         'SETTLEMENT_DELETED',
-        {
-          oldValue: {
-            settlementNumber: settlement.settlementNumber,
-            driverId: settlement.driverId,
-            status: settlement.status,
-            paidDate: settlement.paidDate,
-            netPay: settlement.netPay.toString(),
-          },
-          newValue: {
-            permanentlyDeleted: true,
-            releasedPerDiems,
-            deletedLineItems,
-          },
-        },
+        {},
       );
-
+  
       return result;
     });
   }

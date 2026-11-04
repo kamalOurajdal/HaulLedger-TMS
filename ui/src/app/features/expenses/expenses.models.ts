@@ -56,7 +56,8 @@ export interface Expense extends LifecycleRecord {
   updatedAt: string;
   driverExpenseAdjustment_expense?: DriverExpenseAdjustment[];
   fuelTransaction_expense?: FuelTransaction[];
-  maintenanceRecord_expense?: MaintenanceRecord[];
+  maintenanceRecordId?: string | null;
+  maintenanceRecord?: MaintenanceRecord | null;
   document_expense?: DocumentRecord[];
 }
 
@@ -70,6 +71,7 @@ export interface ExpenseView extends Omit<Expense, 'category' | 'vendor' | 'truc
 
 /** Request body accepted by the expenses API. */
 export interface CreateExpenseInput {
+  maintenanceRecordId?: string;
   sourceInboxId?: string;
   categoryId: string;
   vendorId?: string | null;
@@ -87,6 +89,7 @@ export interface CreateExpenseInput {
 
 /** Request body accepted by the expenses API. */
 export interface UpdateExpenseInput {
+  maintenanceRecordId?: string;
   categoryId?: string | null;
   vendorId?: string | null;
   truckId?: string | null;

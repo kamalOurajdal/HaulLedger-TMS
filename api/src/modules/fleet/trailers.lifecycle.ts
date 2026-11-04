@@ -14,7 +14,7 @@ export const trailerLifecycleInclude = {
       trip_trailer: { where: retainedTripWhere },
       expense_trailer: { where: retainedExpenseWhere },
       maintenanceRecord_trailer: { where: retainedMaintenanceWhere },
-      maintenanceSchedule_trailer: true,
+      maintenanceSchedule_trailer: { where: { deletedAt: null } },
     },
   },
   trip_trailer: {

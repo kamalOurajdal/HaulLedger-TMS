@@ -56,24 +56,17 @@ export const protectedDocumentWhere: Prisma.DocumentWhereInput = {
     {
       expense: {
         OR: [
-          { voidedAt: { not: null } },
           {
             driverExpenseAdjustment_expense: { some: protectedAdjustmentWhere },
           },
           {
             fuelTransaction_expense: {
               some: {
-                OR: [{ voidedAt: { not: null } }, { odometer: { not: null } }],
+                deletedAt: null,
               },
             },
           },
-          {
-            maintenanceRecord_expense: {
-              some: {
-                OR: [{ voidedAt: { not: null } }, { odometer: { not: null } }],
-              },
-            },
-          },
+
         ],
       },
     },

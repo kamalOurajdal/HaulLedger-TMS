@@ -1,0 +1,102 @@
+@if (loading()) {
+  <p role="status" class="p-5 text-(--muted)">Loading maintenance…</p>
+} @else if (loadError()) {
+  <p role="alert" class="error-text">{{ loadError() }}</p>
+  <button pButton type="button" (click)="load()">Retry</button>
+} @else {
+  <app-form-shell
+    [wizard]="wizard"
+    saveLabel="Save Maintenance"
+    (cancel)="a.close()"
+    (save)="save()"
+  >
+    @if (wizard.step() === 0) {
+      <p class="text-(--muted) mb-4">
+        Select exactly one truck or trailer. Expenses can be added now or later.
+      </p>
+      <app-form-fields [form]="form" [fields]="sections[0].fields" />
+      <section class="my-6 rounded-xl border border-(--border) bg-(--surface-alt) p-5">
+        <div class="flex items-center justify-between gap-4">
+          <label for="schedule-maintenance" class="flex-1 cursor-pointer">
+            <span class="flex items-center gap-2 font-semibold"><i class="pi pi-calendar-plus text-(--accent)" aria-hidden="true"></i> Schedule the next service</span>
+            <span class="block text-sm text-(--muted) mt-1">Save a reminder along with this completed maintenance.</span>
+          </label>
+          <p-toggleswitch inputId="schedule-maintenance" [formControl]="form.controls.scheduleEnabled" />
+        </div>
+        @if (form.controls.scheduleEnabled.value) {
+          <div class="mt-5"><app-schedule-fields [form]="planning" [completedService]="true" /></div>
+        } @else if (schedule() || record()?.scheduleId) {
+          <p class="text-sm text-(--muted) mt-4">Saving will stop the linked reminder. The completed service and its expenses are kept.</p>
+        }
+      </section>
+      @if (form.touched && form.hasError('equipment')) {
+        <p role="alert" class="error-text">Select exactly one truck or trailer.</p>
+      }
+    }
+    @if (wizard.step() === 1) {
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h3>Expenses · {{ total() | currency }}</h3>
+        <button
+          pButton
+          type="button"
+          icon="pi pi-plus"
+          [disabled]="wizard.saving || charges.length >= 100"
+          (click)="addExpense()"
+        >
+          Add Expense
+        </button>
+      </div>
+      @for (group of charges.controls; track group; let i = $index) {
+        <section class="rounded-lg border border-(--border) bg-(--surface-alt) p-4 mb-4 min-w-0">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <h4>Expense {{ i + 1 }}</h4>
+            <button
+              pButton
+              type="button"
+              variant="text"
+              severity="danger"
+              [disabled]="group.disabled || wizard.saving"
+              (click)="removeExpense(i)"
+            >
+              Remove expense
+            </button>
+          </div>
+          @if (group.disabled) {
+            <p class="text-(--muted) mb-3">
+              This expense is linked to driver compensation and cannot be changed here.
+            </p>
+          }
+          <app-expense-charge-editor [form]="group" [record]="original(group.controls.id.value)" />
+        </section>
+      } @empty {
+        <p class="rounded-lg border border-dashed border-(--border) p-6 text-(--muted)">
+          No expenses yet. This maintenance record will have a total cost of $0.
+        </p>
+      }
+      @if (editing) {
+        <p class="text-sm text-(--muted)">
+          Removing an expense here deletes it when you save. The maintenance record remains.
+        </p>
+      }
+    }
+    <section review class="rounded-lg border border-(--border) p-4">
+      <h3>{{ form.controls.serviceType.value || 'Maintenance' }}</h3>
+      <p>{{ form.controls.serviceDate.value | date }}</p>
+      <p>{{ charges.length }} expense(s)</p>
+      <p class="font-semibold">Total cost: {{ total() | currency }}</p>
+      @if (form.controls.scheduleEnabled.value) {
+        <p class="mt-3 font-medium text-(--accent)">{{ repeatLabel(planning.getRawValue()) }}</p>
+        @if (planning.controls.nextDueMiles.value != null) { <p>Next due: {{ planning.controls.nextDueMiles.value | number }} mi</p> }
+        @if (planning.controls.nextDueDate.value) { <p>Next due date: {{ planning.controls.nextDueDate.value | date }}</p> }
+      }
+      <ul class="mt-3 space-y-2">
+        @for (group of charges.controls; track group) {
+          <li class="flex justify-between gap-4">
+            <span>{{ group.controls.description.value || 'Expense' }}</span
+            ><span>{{ group.controls.amount.value | currency }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  </app-form-shell>
+}

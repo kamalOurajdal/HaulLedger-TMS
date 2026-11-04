@@ -45,7 +45,6 @@ export class Settings {
   sections = [
     { name: 'Expense Categories', icon: 'pi-tags' },
     { name: 'Company', icon: 'pi-building' },
-    { name: 'Preferences', icon: 'pi-sliders-h' },
     { name: 'Per Diem', icon: 'pi-wallet' },
     { name: 'Driver Defaults', icon: 'pi-id-card' },
     { name: 'Team', icon: 'pi-users' },

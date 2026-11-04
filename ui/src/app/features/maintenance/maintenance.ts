@@ -12,6 +12,8 @@ import { SHARED } from '../../shared/components/ui';
 import { requestState } from '../../shared/utils/request-state';
 import { recordLabel } from '../../shared/utils/record-label';
 import { MaintenanceRecord } from './maintenance.models';
+import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
+import { repeatLabel } from './schedule-fields/schedule-fields';
 import { MaintenanceService } from './maintenance.service';
 import { AppRessource } from '../../core/config/domain-options';
 
@@ -29,6 +31,7 @@ export class MaintenancePage extends ResourcePageBase<
   }
 
   readonly recordLabel = recordLabel;
+  readonly lifecycle = inject(LifecycleActionsService);
   data = inject(MaintenanceService);
   AppRessource = AppRessource;
   readonly schedulePages = new Subject<{ page: number; pageSize: number }>();
@@ -53,20 +56,18 @@ export class MaintenancePage extends ResourcePageBase<
     this.readSchedules().map((s) => ({
       ...s,
       equipment: s.truckId ? this.recordLabel(s.truck) : this.recordLabel(s.trailer),
-      due: s.nextDueDate || Number(s.nextDueMileage ?? 0).toLocaleString() + ' mi',
+      repeat: repeatLabel(s),
+      due: [
+        s.nextDueMileage == null ? '' : Number(s.nextDueMileage).toLocaleString() + ' mi',
+        s.nextDueDate?.slice(0, 10) ?? '',
+      ].filter(Boolean).join(' or ') || '—',
     })),
   );
   scheduleColumns: Column[] = [
     { field: 'equipment', label: 'Equipment' },
     { field: 'serviceType', label: 'Service' },
     { field: 'due', label: 'Next due' },
+    { field: 'repeat', label: 'Repeats' },
     { field: 'status', label: 'Status', type: 'status' },
   ];
-  log(row: any) {
-    this.actionsService.open('Add Maintenance', row.truckId || row.trailerId, {
-      truckId: row.truckId ?? '',
-      trailerId: row.trailerId ?? '',
-      serviceType: row.serviceType ?? '',
-    });
-  }
 }

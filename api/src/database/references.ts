@@ -15,6 +15,7 @@ export interface References {
   categoryId?: string;
   documentId?: string;
   expenseId?: string;
+  maintenanceRecordId?: string;
 }
 export async function validateReferences(
   tx: Transaction,
@@ -115,11 +116,21 @@ export async function validateReferences(
             id: refs.expenseId,
             companyId,
             deletedAt: null,
-            voidedAt: null,
           },
         })
         .then((v) => found(v, 'Expense')),
     );
+  if (refs.maintenanceRecordId) {
+    const maintenance = found(await tx.maintenanceRecord.findFirst({
+      where: { companyId, id: refs.maintenanceRecordId, deletedAt: null },
+    }), 'Maintenance');
+    invariant(
+      (refs.truckId ?? null) === maintenance.truckId &&
+      (refs.trailerId ?? null) === maintenance.trailerId,
+      ErrorCode.INVALID_ASSOCIATION,
+      'Expense equipment must match its maintenance record.', 422,
+    );
+  }
   if (refs.tripId) {
     const trip = found(
       await tx.trip.findFirst({

@@ -105,7 +105,6 @@ export class VendorService {
     const totals = await this.db.expense.groupBy({
       by: ['vendorId'],
       where: {
-        voidedAt: null,
         companyId: a.companyId,
         vendorId: { in: ids },
         deletedAt: null,
@@ -117,7 +116,6 @@ export class VendorService {
       this.db.fuelTransaction.groupBy({
         by: ['vendorId'],
         where: {
-          voidedAt: null,
           companyId: a.companyId,
           vendorId: { in: ids },
           deletedAt: null,
@@ -127,7 +125,6 @@ export class VendorService {
       this.db.maintenanceRecord.groupBy({
         by: ['vendorId'],
         where: {
-          voidedAt: null,
           companyId: a.companyId,
           vendorId: { in: ids },
           deletedAt: null,

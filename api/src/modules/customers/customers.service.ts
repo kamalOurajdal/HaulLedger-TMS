@@ -29,6 +29,7 @@ export class CustomerService {
     @Inject(PrismaService) private readonly db: PrismaService,
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
+  
   remove(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
       const row = found(
@@ -38,6 +39,7 @@ export class CustomerService {
         }),
         'Customer',
       );
+      console.log(row)
       assertEligible(customerLifecycle(row).delete);
       const saved = await tx.customer.update({
         where: { companyId_id: { companyId: a.companyId, id } },

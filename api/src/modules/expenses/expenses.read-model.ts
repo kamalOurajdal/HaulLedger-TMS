@@ -30,6 +30,7 @@ const config: ReadConfig = {
     'trailerId',
     'driverId',
     'categoryId',
+    'maintenanceRecordId',
     'vendorId',
   ],
   deleted: true,
@@ -56,18 +57,12 @@ export const columns: Record<string, FilterKind> = {
     values: Object.values(FilterPaidBy),
   },
   status: {
-    kind: 'recordStatus',
-    field: 'voidedAt',
-    active: ExpenseStatus.RECORDED,
-    removed: ExpenseStatus.VOID,
+    kind: 'constant',
+    value: ExpenseStatus.RECORDED,
   },
 };
 export const expenseReadOptions: ReadOptions = {
   lifecycle: expenseLifecycle,
-  map: (row) => ({
-    ...row,
-    status: row.voidedAt ? ExpenseStatus.VOID : ExpenseStatus.RECORDED,
-  }),
   include: expenseInclude,
   sorts: {
     description: text(
@@ -80,9 +75,6 @@ export const expenseReadOptions: ReadOptions = {
     truck: text(equipment),
     amount: field('amount'),
     paidBy: field('paidBy'),
-    status: text((r) =>
-      r.voidedAt ? ExpenseStatus.VOID : ExpenseStatus.RECORDED,
-    ),
     adjustment: text((r) => {
       const adjustment = r.driverExpenseAdjustment_expense?.find(
         (a: Row) => a.type !== AdjustmentType.NONE,
@@ -108,10 +100,7 @@ export const expenseReadOptions: ReadOptions = {
 };
 export function expenseWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
-  if (q.status) {
-    delete where.status;
-    where.voidedAt = q.status === ExpenseStatus.VOID ? { not: null } : null;
-  }
+  delete where.status;
 
   if ('paidBy' in q && q.paidBy) where.paidBy = q.paidBy;
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);

@@ -14,6 +14,7 @@ import { AdjustmentType, PaidBy } from './expenses.enums.js';
 
 export class CreateExpenseDto {
   @Id() sourceInboxId?: string;
+  @Id() maintenanceRecordId?: string;
   @Id(true) categoryId: string;
   @Id() vendorId?: string;
   @Id() truckId?: string;
@@ -35,6 +36,7 @@ export class UpdateExpenseDto extends PartialType(
 ) {}
 export class ExpenseQuery extends OmitType(ListQuery, ['loadId'] as const) {
   @Id() declare categoryId?: string;
+  @Id() maintenanceRecordId?: string;
   @Choice(PaidBy) paidBy?: PaidBy;
 }
 export class CreateCategoryDto {

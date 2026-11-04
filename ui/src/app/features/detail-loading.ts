@@ -12,6 +12,7 @@ export type DetailKind =
   | 'driver'
   | 'expense'
   | 'fuel'
+  | 'maintenance'
   | 'invoice'
   | 'settlement'
   | 'trailer'
@@ -90,6 +91,14 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     panels: [
       { title: 'Current assignment', rows: ['Trip', 'Truck', 'Trailer', 'Status'] },
       { title: 'Contact information', rows: ['Phone', 'Email', 'Address', 'License'] },
+    ],
+  },
+  maintenance: {
+    title: 'Maintenance details', subtitle: 'Work performed and individual charges', eyebrow: 'MAINTENANCE',
+    actions: ['Edit Maintenance', 'Add Expense'], stats: ['Total cost'],
+    panels: [
+      { title: 'Work performed', rows: ['Service date', 'Equipment', 'Service provider', 'Odometer'] },
+      { title: 'Expenses', rows: ['Description', 'Category', 'Amount'] },
     ],
   },
   expense: {

@@ -1,0 +1,77 @@
+import { Component, inject, input } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { map } from 'rxjs';
+import { FormField, FormFields, options } from '../../../shared/forms/form-fields';
+import { calendarDate, compact, decimalString, isoDate } from '../../../shared/forms/input-values';
+import { recordLabel } from '../../../shared/utils/record-label';
+import { ExpenseCategoriesService } from '../../expense-categories/expense-categories.service';
+import { VendorsService } from '../../vendors/vendors.service';
+import { DriversService } from '../../drivers/drivers.service';
+import { TripsService } from '../../trips/trips.service';
+import { Expense } from '../expenses.models';
+import { MaintenanceExpenseInput } from '../../maintenance/maintenance.models';
+
+export function expenseChargeForm(expense?: Expense, date = new Date()) {
+  const fb = new FormBuilder().nonNullable;
+  const adjustment = expense?.driverExpenseAdjustment_expense?.find((row) => row.type !== 'NONE');
+  return fb.group({
+    id: [expense?.id ?? ''],
+    categoryId: [expense?.categoryId ?? '', Validators.required],
+    date: [calendarDate(expense?.date) ?? date, Validators.required],
+    amount: [expense ? Number(expense.amount) : 0, [Validators.required, Validators.min(0.01)]],
+    description: [expense?.description ?? ''],
+    vendorId: [expense?.vendorId ?? ''],
+    tripId: [expense?.tripId ?? ''],
+    driverId: [expense?.driverId ?? ''],
+    paidBy: [expense?.paidBy ?? 'COMPANY'],
+    driverAdjustmentType: [adjustment?.type ?? 'NONE'],
+    driverAdjustmentPercent: [Number(adjustment?.percentage ?? 100), [Validators.min(0), Validators.max(100)]],
+  });
+}
+export function expenseChargeInput(form: FormGroup): MaintenanceExpenseInput {
+  const v = form.getRawValue();
+  if ((v.paidBy === 'DRIVER' || v.driverAdjustmentType !== 'NONE') && !v.driverId)
+    throw new Error('Select a driver for expenses paid by a driver or with a driver adjustment.');
+  return compact({
+    categoryId: v.categoryId, date: isoDate(v.date)!, amount: decimalString(v.amount)!,
+    description: v.description,
+    vendorId: v.vendorId || undefined, tripId: v.tripId || undefined, driverId: v.driverId || undefined,
+    paidBy: v.paidBy, driverAdjustmentType: v.driverAdjustmentType,
+    driverAdjustmentPercent: decimalString(v.driverAdjustmentPercent),
+  });
+}
+
+/** Charge fields shared by maintenance create/edit; uses the standard expense selectors. */
+@Component({
+  selector: 'app-expense-charge-editor',
+  imports: [FormFields],
+  template: `<app-form-fields [form]="form()" [fields]="fields()" />`,
+})
+export class ExpenseChargeEditor {
+  form = input.required<FormGroup>();
+  record = input<Expense>();
+  private categories = inject(ExpenseCategoriesService);
+  private vendors = inject(VendorsService);
+  private drivers = inject(DriversService);
+  private trips = inject(TripsService);
+  private readonly categoryOptions = (search: string) => this.categories.list({ search, purpose: 'available', pageSize: 100 }).pipe(map((p) => p.data.map((r) => ({ value: r.id, label: r.name }))));
+  private readonly vendorOptions = (search: string) => this.vendors.list({ search, purpose: 'available', pageSize: 100 }).pipe(map((p) => p.data.map((r) => ({ value: r.id, label: r.name }))));
+  private readonly driverOptions = (search: string) => this.drivers.list({ search, pageSize: 100 }).pipe(map((p) => p.data.map((r) => ({ value: r.id, label: recordLabel(r) }))));
+  private readonly tripOptions = (search: string) => this.trips.list({ search, pageSize: 100 }).pipe(map((p) => p.data.map((r) => ({ value: r.id, label: r.tripNumber }))));
+  fields(): FormField[] {
+    const row = this.record();
+    const selected = (id?: string | null, label?: string) => id ? [{ value: id, label: label || id }] : [];
+    return [
+      { key: 'description', label: 'Description', type: 'textarea' },
+      { key: 'categoryId', label: 'Category', type: 'select', required: true, loadOptions: this.categoryOptions, options: selected(row?.categoryId, row?.category?.name) },
+      { key: 'date', label: 'Expense date', type: 'date', required: true },
+      { key: 'amount', label: 'Amount ($)', type: 'number', min: 0.01, required: true },
+      { key: 'vendorId', label: 'Vendor', type: 'select', loadOptions: this.vendorOptions, options: selected(row?.vendorId, row?.vendor?.name) },
+      { key: 'tripId', label: 'Trip', type: 'select', loadOptions: this.tripOptions, options: selected(row?.tripId, row?.trip?.tripNumber) },
+      { key: 'paidBy', label: 'Who paid?', type: 'select', options: options(['COMPANY', 'DRIVER', 'OTHER']) },
+      { key: 'driverId', label: 'Driver', type: 'select', loadOptions: this.driverOptions, options: selected(row?.driverId, row?.driver ? recordLabel(row.driver) : undefined) },
+      { key: 'driverAdjustmentType', label: 'Driver adjustment', type: 'select', options: options(this.form().get('paidBy')?.value === 'DRIVER' ? ['NONE', 'REIMBURSE', 'DEDUCT'] : ['NONE', 'DEDUCT']) },
+      { key: 'driverAdjustmentPercent', label: 'Adjustment (%)', type: 'number', min: 0, max: 100 },
+    ];
+  }
+}

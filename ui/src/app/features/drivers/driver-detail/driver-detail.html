@@ -410,20 +410,10 @@
             Compliance tracking only. HaulLedger does not verify legal or DOT compliance.
           </p>
           @if (licenseStatus() === 'EXPIRING_SOON' && daysUntil(d.cdlExpiration) != null) {
-            <div
-              class="warning-callout mt-3.5 border-[#eee3c5] bg-[#fbf6ea] [&_>_.pi]:text-(--warning) in-[.app-dark]:bg-[#383323] in-[.app-dark]:border-[#51462b]"
-            >
-              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-              CDL expires in {{ daysUntil(d.cdlExpiration) }} days.
-            </div>
+            <p-message class="mt-3.5" severity="warn" icon="pi pi-exclamation-triangle" [closable]="true">CDL expires in {{ daysUntil(d.cdlExpiration) }} days.</p-message>
           }
           @if (medicalStatus() === 'EXPIRING_SOON' && daysUntil(d.medicalCardExpiration) != null) {
-            <div
-              class="warning-callout mt-3.5 border-[#eee3c5] bg-[#fbf6ea] [&_>_.pi]:text-(--warning) in-[.app-dark]:bg-[#383323] in-[.app-dark]:border-[#51462b]"
-            >
-              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-              Medical card expires in {{ daysUntil(d.medicalCardExpiration) }} days.
-            </div>
+            <p-message class="mt-3.5" severity="warn" icon="pi pi-exclamation-triangle" [closable]="true">Medical card expires in {{ daysUntil(d.medicalCardExpiration) }} days.</p-message>
           }
           <div
             class="two-col mt grid grid-cols-2 gap-5.5 mt-5.5 max-[760.01px]:grid-cols-[1fr] *:min-w-0"

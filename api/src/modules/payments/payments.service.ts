@@ -92,37 +92,54 @@ export class PaymentsService {
     });
     return payment;
   }
+  /**
+   * Recalculates and synchronizes the financial status of an invoice 
+   * and its associated loads. This should be called whenever a payment 
+   * is applied, modified, or voided against this invoice.
+  */
   private async refreshInvoice(tx: Transaction, companyId: string, id: string) {
+    // 1. Fetch the invoice along with its payment history and line items
     const invoice = found(
       await tx.invoice.findFirst({
         where: { companyId, id },
         include: {
           payments: true,
-          invoiceLineItem_invoice: true,
+          invoiceLineItem_invoice: true, // Used to find which loads are on this invoice
         },
       }),
       'Invoice',
     );
+
+    // 2. Sum up all payments applied to this invoice
     const paid = sum(invoice.payments.map((p) => p.amount));
+
+    // 3. Determine the new invoice status based on the total paid vs total billed
     const status = paid.gte(invoice.total)
-      ? InvoiceStatus.PAID
+      ? InvoiceStatus.PAID             // Paid in full (or overpaid)
       : paid.gt(0)
-        ? InvoiceStatus.PARTIALLY_PAID
-        : InvoiceStatus.SENT;
+        ? InvoiceStatus.PARTIALLY_PAID // Some money received, but balance remains
+        : InvoiceStatus.SENT;          // Zero payments received
+
+    // 4. Update the invoice with the newly calculated status
     await tx.invoice.update({
       where: { companyId_id: { companyId, id } },
       data: { status },
     });
+
+    // 5. Cascade the status update down to the associated freight loads.
     await tx.load.updateMany({
       where: {
         companyId,
         id: {
+          // Extract a clean array of load IDs,
           in: invoice.invoiceLineItem_invoice.flatMap((l) =>
             l.loadId ? [l.loadId] : [],
           ),
         },
       },
       data: {
+        // If the invoice is fully paid, the loads are paid. 
+        // Otherwise, they remain in the 'INVOICED' waiting state.
         status:
           status === InvoiceStatus.PAID ? LoadStatus.PAID : LoadStatus.INVOICED,
       },

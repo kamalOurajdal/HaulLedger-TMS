@@ -25,7 +25,7 @@ const percentValidators = [Validators.required, Validators.min(0), Validators.ma
 @Component({
   selector: 'app-company-per-diem-policy',
   imports,
-  template: ` <section class="rounded-xl border border-(--border) bg-(--surface) p-5 md:p-7">
+  template: ` <section>
     <h2 class="text-xl font-semibold mb-2">Per diem policy</h2>
     <p class="text-(--muted) mb-6">
       These values are company bookkeeping/pay defaults. Tax treatment should be verified
@@ -64,13 +64,16 @@ const percentValidators = [Validators.required, Validators.min(0), Validators.ma
             />
             Require overnight travel</label
           >
-          <label class="flex items-center gap-3"
-            ><p-toggleswitch
+          <div class="flex justify-center items-center gap-3">
+            <p-toggleswitch
               formControlName="autoSuggestOnTripCompletion"
               ariaLabel="Automatically suggest per diem"
+              inputId="autoSuggestOnTripCompletion"
             />
-            Automatically suggest per diem when a trip is completed</label
-          >
+            <label for="autoSuggestOnTripCompletion">
+              Automatically suggest per diem when a trip is completed
+            </label>
+          </div>
           <p class="text-sm text-(--muted)">
             Travel days use {{ timezone }}. When overnight travel is optional, a same-day trip uses
             the full-day percentage.

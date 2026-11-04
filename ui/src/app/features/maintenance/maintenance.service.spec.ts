@@ -60,4 +60,13 @@ describe('MaintenanceService HTTP ownership', () => {
       notes: null,
     });
   });
+  it('fetches the selected schedule for logging a service', () => {
+    const next = vi.fn();
+    TestBed.inject(MaintenanceService).getSchedule('schedule-1').subscribe(next);
+    const request = TestBed.inject(HttpTestingController).expectOne((request) =>
+      request.url.endsWith('/maintenance-schedules/schedule-1'),
+    );
+    request.flush({ data: { id: 'schedule-1', intervalMiles: 25000 } });
+    expect(next).toHaveBeenCalledWith({ id: 'schedule-1', intervalMiles: 25000 });
+  });
 });

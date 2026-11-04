@@ -204,9 +204,9 @@ describe('feature filtered list statistics', () => {
       state: 'TX',
       vendorId: 'vendor-1',
     });
-    expect(fuelTransaction.aggregate.mock.calls[0][0].where.AND[0]).toEqual({
-      AND: [where, { voidedAt: null }],
-    });
+    expect(fuelTransaction.aggregate.mock.calls[0][0].where.AND[0]).toEqual(
+      where,
+    );
   });
   it('returns zero metrics for an empty filtered result', async () => {
     const load = {

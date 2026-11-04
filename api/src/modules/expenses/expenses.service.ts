@@ -4,13 +4,9 @@ import {
   categoryLifecycle,
   categoryLifecycleInclude,
 } from './expense-categories.lifecycle.js';
-import {
-  assertEligible,
-  lifecycleReason,
-} from '../../common/domain/lifecycle.js';
+import { assertEligible } from '../../common/domain/lifecycle.js';
 import {
   expenseDeletionEligibility,
-  expenseLifecycle,
   expenseLifecycleInclude,
 } from './expenses.lifecycle.js';
 import { Inject, Injectable } from '@nestjs/common';
@@ -32,7 +28,6 @@ import type { Actor } from '../auth/actor.js';
 import { retainedSettlementWhere } from '../settlements/settlements.retention.js';
 import {
   retainedFuelOperationWhere,
-  retainedMaintenanceOperationWhere,
 } from './expenses.retention.js';
 import {
   expenseCategoryReadOptions,
@@ -44,12 +39,7 @@ import {
   UpdateCategoryDto,
   UpdateExpenseDto,
 } from './expenses.dto.js';
-import {
-  AdjustmentStatus,
-  AdjustmentType,
-  PaidBy,
-  ExpenseStatus,
-} from './expenses.enums.js';
+import { AdjustmentStatus, AdjustmentType, PaidBy } from './expenses.enums.js';
 import { expenseReadOptions, expenseWhere } from './expenses.read-model.js';
 @Injectable()
 export class ExpensesService {
@@ -126,7 +116,7 @@ export class ExpensesService {
   ) {
     const old = found(
       await tx.expense.findFirst({
-        where: { id, companyId: a.companyId, deletedAt: null, voidedAt: null },
+        where: { id, companyId: a.companyId, deletedAt: null },
       }),
       'Expense',
     );
@@ -150,6 +140,7 @@ export class ExpensesService {
       a.companyId,
       {
         ...next,
+        maintenanceRecordId: next.maintenanceRecordId ?? undefined,
         vendorId: next.vendorId ?? undefined,
         truckId: next.truckId ?? undefined,
         trailerId: next.trailerId ?? undefined,
@@ -185,24 +176,17 @@ export class ExpensesService {
         AND: [retainedFuelOperationWhere],
       },
     });
-    const maintenance = await tx.maintenanceRecord.findFirst({
-      where: {
-        companyId: a.companyId,
-        expenseId: id,
-        AND: [retainedMaintenanceOperationWhere],
-      },
-    });
     invariant(
-      !fuel && !maintenance,
+      !fuel,
       ErrorCode.LINKED_OPERATION,
-      'Update or archive this cost through its fuel or maintenance workflow.',
+      'Update this cost through its fuel workflow.',
     );
     await this.assertUnsettled(tx, a.companyId, id);
   }
   async assertUnsettled(tx: Transaction, companyId: string, expenseId: string) {
     found(
       await tx.expense.findFirst({
-        where: { companyId, id: expenseId, deletedAt: null, voidedAt: null },
+        where: { companyId, id: expenseId, deletedAt: null },
       }),
       'Effective expense',
     );
@@ -300,13 +284,7 @@ export class ExpensesService {
         }),
         'Expense',
       );
-      const policy = expenseLifecycle(row);
-      invariant(
-        policy.delete,
-        ErrorCode.INVALID_STATE,
-        'Voided expenses must be retained.',
-      );
-      assertEligible(policy.delete);
+      assertEligible(expenseDeletionEligibility(row));
       return this.archiveInTransaction(tx, a, id);
     });
   }
@@ -318,60 +296,26 @@ export class ExpensesService {
       }),
       'Expense',
     );
-    assertEligible(expenseDeletionEligibility(row, true));
-    if (row.deletedAt) return row;
-    const result = await tx.expense.update({
-      where: { companyId_id: { companyId: a.companyId, id } },
-      data: { deletedAt: new Date(), deletedByUserId: a.id },
-    });
-    await this.audit.write(tx, a, 'Expense', id, 'EXPENSE_DELETED', {
-      oldValue: { amount: row.amount.toString() },
-    });
-    return result;
-  }
-  void(a: Actor, id: string, reason: string) {
-    return this.db.transaction((tx) =>
-      this.voidInTransaction(tx, a, id, reason),
-    );
-  }
-  async voidInTransaction(
-    tx: Transaction,
-    a: Actor,
-    id: string,
-    reason: string,
-    coordinated = false,
-  ) {
-    reason = lifecycleReason(reason);
-    const row = found(
-      await tx.expense.findFirst({
-        where: { companyId: a.companyId, id, deletedAt: null },
-        include: expenseLifecycleInclude,
-      }),
-      'Expense',
-    );
-    const policy = expenseLifecycle(row, coordinated);
-    invariant(
-      policy.void,
-      ErrorCode.ALREADY_VOID,
-      'This expense is already void.',
-    );
-    assertEligible(policy.void);
-    const result = await tx.expense.update({
-      where: { companyId_id: { companyId: a.companyId, id } },
-      data: {
-        voidedAt: new Date(),
-        voidedByUserId: a.id,
-        voidReason: reason,
-        statusBeforeVoid: ExpenseStatus.RECORDED,
-      },
-    });
-    await this.audit.write(tx, a, 'Expense', id, 'EXPENSE_VOIDED', {
-      oldValue: {
-        amount: row.amount.toString(),
-        status: ExpenseStatus.RECORDED,
-      },
-      newValue: { status: ExpenseStatus.VOID, reason },
-    });
+    assertEligible(expenseDeletionEligibility(row));
+    const deletion = { deletedAt: new Date(), deletedByUserId: a.id };
+    const result = row.deletedAt
+      ? row
+      : await tx.expense.update({
+          where: { companyId_id: { companyId: a.companyId, id } },
+          data: deletion,
+        });
+    if (!row.deletedAt)
+      await this.audit.write(tx, a, 'Expense', id, 'EXPENSE_DELETED', {
+        oldValue: { amount: row.amount.toString() },
+      });
+    // Both entry points delete the linked purchase in this same transaction.
+    for (const fuel of row.fuelTransaction_expense) {
+      await tx.fuelTransaction.update({
+        where: { companyId_id: { companyId: a.companyId, id: fuel.id } },
+        data: deletion,
+      });
+      await this.audit.write(tx, a, 'FuelTransaction', fuel.id, 'FUEL_DELETED');
+    }
     return result;
   }
   removeAdjustment(a: Actor, id: string) {
@@ -525,7 +469,7 @@ export class ExpensesService {
   }
 
   async stats(a: Actor, q: ListQuery) {
-    const where = { AND: [expenseWhere(a, q), { voidedAt: null }] },
+    const where = expenseWhere(a, q),
       delegate = this.db.expense;
     const { count, totals } = aggregateMetrics(delegate, where);
 

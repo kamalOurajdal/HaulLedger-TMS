@@ -90,7 +90,7 @@ export const expenseColumns: Column[] = [
     field: 'status',
     label: 'Status',
     type: 'status',
-    valueGetter: (row) => (row.voidedAt ? 'VOID' : 'RECORDED'),
+    valueGetter: () => 'RECORDED',
   },
 ];
 
@@ -100,7 +100,7 @@ export const fuelColumns: Column[] = [
     field: 'status',
     label: 'Status',
     type: 'status',
-    valueGetter: (row) => (row.voidedAt ? 'VOID' : 'RECORDED'),
+    valueGetter: () => 'RECORDED',
   },
   {
     field: 'date',
@@ -180,14 +180,8 @@ export const invoiceColumns: Column[] = [
 
 // MAINTENANCE
 export const maintenanceColumns: Column[] = [
-  {
-    field: 'status',
-    label: 'Status',
-    type: 'status',
-    valueGetter: (row) => (row.voidedAt ? 'VOID' : 'RECORDED'),
-  },
+  { field: 'serviceType', label: 'Service', type: 'link', idField: 'id', route: '/maintenance' },
   { field: 'serviceDate', label: 'Date', type: 'date' },
-  { field: 'serviceType', label: 'Service' },
   {
     field: 'equipment',
     label: 'Equipment',
@@ -201,12 +195,10 @@ export const maintenanceColumns: Column[] = [
   { field: 'odometer', label: 'Odometer', type: 'number' },
   { field: 'cost', label: 'Cost', type: 'money' },
   {
-    field: 'expense',
-    idField: 'expenseId',
-    label: 'Linked expense',
-    type: 'link',
-    route: '/expenses',
-    valueGetter: (row) => (row.expenseId ? 'View expense' : ''),
+    field: 'expenses',
+    label: 'Expenses',
+    type: 'number',
+    valueGetter: (row) => row.expenses?.length ?? 0,
   },
 ];
 

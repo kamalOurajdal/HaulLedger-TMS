@@ -1,14 +1,15 @@
 import { ErrorCode } from '../../common/domain/error-code.js';
-import { CustomerStatus } from './customers.enums.js';
-import { retainedInvoiceWhere } from '../invoices/invoices.retention.js';
-import { retainedLoadWhere } from '../loads/loads.retention.js';
 import { dependency, eligibility } from '../../common/domain/lifecycle.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 export const customerLifecycleInclude = {
   _count: {
     select: {
-      load_customer: { where: retainedLoadWhere },
-      invoice_customer: { where: retainedInvoiceWhere },
+      load_customer: {
+        where: {
+          deletedAt: null,
+        },
+      },
+      invoice_customer: true,
       payment_customer: true,
     },
   },
@@ -22,12 +23,12 @@ export function customerLifecycle(row: Record) {
       dependency(
         row._count.load_customer,
         ErrorCode.LOADS_HISTORY,
-        'active loads or loads with retained history reference this customer. Deactivate it to retain history.',
+        'load(s) linked to this customer. Deactivate it to retain history.',
       ),
       dependency(
         row._count.invoice_customer,
         ErrorCode.INVOICES_HISTORY,
-        'active drafts or issued invoices reference this customer. Deactivate it to retain history.',
+        'invoice(s) linked to this customer. Deactivate it to retain history.',
       ),
       dependency(
         row._count.payment_customer,
@@ -35,8 +36,5 @@ export function customerLifecycle(row: Record) {
         'payments reference this customer. Deactivate it to retain history.',
       ),
     ),
-    ...(row.status === CustomerStatus.ACTIVE
-      ? { deactivate: eligibility() }
-      : { activate: eligibility() }),
   };
 }

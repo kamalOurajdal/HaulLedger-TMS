@@ -168,7 +168,7 @@ export class LifecycleActionsService {
           },
         };
       });
-    if (record.voidedAt || record.cancelledAt)
+    if (record.cancelledAt)
       items.push({
         label: 'View lifecycle history',
         icon: 'pi pi-history',
@@ -184,7 +184,18 @@ export class LifecycleActionsService {
     action: LifecycleAction,
   ) {
     if (!record.id || this.actionBusy() || !this.canManage(resource)) return;
-    if ([LifecycleAction.DELETE, LifecycleAction.CANCEL, LifecycleAction.VOID].includes(action)) {
+    if (resource === AppRessource.MAINTENANCE && action === LifecycleAction.DELETE) {
+      const companyId = this.auth.company()?.id;
+      this.busy.set(true);
+      try {
+        record = await firstValueFrom(this.repository.get(resource, record.id));
+      } catch (error) {
+        this.actions.notify((error as Error).message, 'Could not load maintenance', 'error');
+        return;
+      } finally { this.busy.set(false); }
+      if (companyId !== this.auth.company()?.id) return;
+    }
+    if ([LifecycleAction.DELETE, LifecycleAction.CANCEL].includes(action)) {
       this.open(resource, record, label, action);
       return;
     }

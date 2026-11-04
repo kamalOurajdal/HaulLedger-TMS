@@ -23,11 +23,6 @@ model ExpenseCategory {
 }
 
 model Expense {
-  voidedAt         DateTime?
-  voidedByUserId   String?
-  voidReason       String?
-  statusBeforeVoid String?
-
   id                              String                    @id @default(uuid()) @db.Uuid
   companyId                       String                    @db.Uuid
   company                         Company                   @relation(fields: [companyId], references: [id], onDelete: Restrict)
@@ -53,13 +48,15 @@ model Expense {
   updatedAt                       DateTime                  @updatedAt
   driverExpenseAdjustment_expense DriverExpenseAdjustment[] @relation("DriverExpenseAdjustment_expense")
   fuelTransaction_expense         FuelTransaction[]         @relation("FuelTransaction_expense")
-  maintenanceRecord_expense       MaintenanceRecord[]       @relation("MaintenanceRecord_expense")
+  maintenanceRecordId             String?                   @db.Uuid
+  maintenanceRecord               MaintenanceRecord?        @relation("MaintenanceRecord_expenses", fields: [companyId, maintenanceRecordId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   document_expense                Document[]                @relation("Document_expense")
 
   @@unique([companyId, id])
   @@index([companyId, createdAt])
   @@index([companyId, date])
   @@index([companyId, tripId])
+  @@index([companyId, maintenanceRecordId, deletedAt])
   @@index([companyId, deletedAt])
 }
 
@@ -85,11 +82,6 @@ model DriverExpenseAdjustment {
 }
 
 model FuelTransaction {
-  voidedAt         DateTime?
-  voidedByUserId   String?
-  voidReason       String?
-  statusBeforeVoid String?
-
   id              String    @id @default(uuid()) @db.Uuid
   companyId       String    @db.Uuid
   company         Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
@@ -123,22 +115,27 @@ model FuelTransaction {
   @@index([companyId, deletedAt])
 }
 
-model MaintenanceRecord {
-  voidedAt         DateTime?
-  voidedByUserId   String?
-  voidReason       String?
-  statusBeforeVoid String?
+enum MaintenanceIntervalUnit {
+  DAYS
+  MONTHS
+  YEARS
+}
 
+model MaintenanceRecord {
   id              String    @id @default(uuid()) @db.Uuid
   companyId       String    @db.Uuid
   company         Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
   serviceType     String
   serviceDate     DateTime  @db.Date
   odometer        Decimal?  @db.Decimal(14, 2)
-  cost            Decimal   @db.Decimal(14, 2)
   description     String?
   nextDueMiles    Decimal?  @db.Decimal(14, 2)
   nextDueDate     DateTime? @db.Date
+  intervalMiles   Int?
+  intervalValue    Int?
+  intervalUnit    MaintenanceIntervalUnit @default(DAYS)
+  scheduleId      String?   @db.Uuid
+  schedule        MaintenanceSchedule? @relation("MaintenanceSchedule_records", fields: [companyId, scheduleId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   deletedAt       DateTime?
   deletedByUserId String?   @map("deletedBy")
   truckId         String?   @db.Uuid
@@ -147,15 +144,14 @@ model MaintenanceRecord {
   trailer         Trailer?  @relation("MaintenanceRecord_trailer", fields: [companyId, trailerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   vendorId        String?   @db.Uuid
   vendor          Vendor?   @relation("MaintenanceRecord_vendor", fields: [companyId, vendorId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
-  expenseId       String?   @db.Uuid
-  expense         Expense?  @relation("MaintenanceRecord_expense", fields: [companyId, expenseId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  expenses        Expense[] @relation("MaintenanceRecord_expenses")
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
   @@unique([companyId, id])
-  @@unique([companyId, expenseId])
   @@index([companyId, createdAt])
   @@index([companyId, deletedAt])
+  @@index([companyId, scheduleId, serviceDate])
 }
 
 model MaintenanceSchedule {
@@ -164,7 +160,10 @@ model MaintenanceSchedule {
   company        Company      @relation(fields: [companyId], references: [id], onDelete: Restrict)
   serviceType    String
   intervalMiles  Int?
-  intervalDays   Int?
+  intervalValue   Int?
+  intervalUnit   MaintenanceIntervalUnit @default(DAYS)
+  deletedAt      DateTime?
+  deletedByUserId String?
   nextDueMileage Decimal?     @db.Decimal(14, 2)
   nextDueDate    DateTime?    @db.Date
   status         EntityStatus @default(ACTIVE)
@@ -174,7 +173,9 @@ model MaintenanceSchedule {
   trailer        Trailer?     @relation("MaintenanceSchedule_trailer", fields: [companyId, trailerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
+  records        MaintenanceRecord[] @relation("MaintenanceSchedule_records")
 
   @@unique([companyId, id])
   @@index([companyId, createdAt])
+  @@index([companyId, deletedAt])
 }

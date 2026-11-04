@@ -114,18 +114,15 @@ describe('lifecycle actions', () => {
     expect(service.busy()).toBe(false);
   });
 
-  it.each([LifecycleAction.CANCEL, LifecycleAction.VOID] as const)(
-    'collects a reason before %s',
-    async (action) => {
-      await service.perform(AppRessource.LOADS, record(action), 'L-101', action);
-      expect(service.selection()?.action).toBe(action);
-      expect(repository.execute).not.toHaveBeenCalled();
-      await service.submit({ reason: 'Entered by mistake' });
-      expect(repository.execute).toHaveBeenCalledWith(AppRessource.LOADS, 'record-1', action, {
-        reason: 'Entered by mistake',
-      });
-    },
-  );
+  it.each([LifecycleAction.CANCEL] as const)('collects a reason before %s', async (action) => {
+    await service.perform(AppRessource.LOADS, record(action), 'L-101', action);
+    expect(service.selection()?.action).toBe(action);
+    expect(repository.execute).not.toHaveBeenCalled();
+    await service.submit({ reason: 'Entered by mistake' });
+    expect(repository.execute).toHaveBeenCalledWith(AppRessource.LOADS, 'record-1', action, {
+      reason: 'Entered by mistake',
+    });
+  });
 
   it('submits cancellation even when cached eligibility is blocked', async () => {
     await service.perform(

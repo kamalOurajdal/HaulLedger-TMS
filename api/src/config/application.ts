@@ -52,7 +52,7 @@ export function configureApplication(app: INestApplication) {
         .setTitle('HaulLedger API')
         .setVersion('1.0')
         .setDescription(
-          'Tenant-scoped trucking operations. Decimal monetary amounts use strings. List/detail records expose domain-specific lifecycle eligibility. DELETE removes only eligible records; cancel and void use explicit POST routes with a required reason. Blocked actions return 409 with code, message, and dependency reasons. Invoice and payment deletion is permanent and recalculates affected balances.',
+          'Tenant-scoped trucking operations. Decimal monetary amounts use strings. List/detail records expose domain-specific lifecycle eligibility. DELETE removes only eligible records; cancellations use explicit POST routes with a required reason. Blocked actions return 409 with code, message, and dependency reasons. Invoice and payment deletion is permanent and recalculates affected balances.',
         )
         .addBearerAuth()
         .build(),

@@ -89,6 +89,7 @@ export class DashboardService {
       this.db.maintenanceSchedule.count({
         where: {
           ...where,
+          deletedAt: null,
           status: CustomerStatus.ACTIVE,
           nextDueDate: { lte: new Date(Date.now() + 30 * 86400000) },
         },

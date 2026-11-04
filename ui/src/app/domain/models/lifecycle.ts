@@ -14,7 +14,6 @@ export enum LifecycleAction {
   CANCEL = 'CANCEL',
   DEACTIVATE = 'DEACTIVATE',
   ACTIVATE = 'ACTIVATE',
-  VOID = 'VOID',
   ARCHIVE = 'ARCHIVE',
   DISMISS = 'DISMISS',
   REMOVE_ADJUSTMENT = 'REMOVE_ADJUSTMENT',
@@ -26,7 +25,6 @@ export const lifecycleWireActions = {
   [LifecycleAction.CANCEL]: 'cancel',
   [LifecycleAction.DEACTIVATE]: 'deactivate',
   [LifecycleAction.ACTIVATE]: 'activate',
-  [LifecycleAction.VOID]: 'void',
   [LifecycleAction.ARCHIVE]: 'archive',
   [LifecycleAction.DISMISS]: 'dismiss',
   [LifecycleAction.REMOVE_ADJUSTMENT]: 'remove-adjustment',
@@ -39,8 +37,6 @@ export interface LifecycleRecord {
   startedAt?: string | null;
   startDate?: string | null;
   startOdometer?: string | number | null;
-  voidedAt?: string | null;
-  voidReason?: string | null;
   cancelledAt?: string | null;
   cancellationReason?: string | null;
   deletedAt?: string | null;
@@ -67,6 +63,7 @@ export const lifecycleResources: Partial<
   [AppRessource.EXPENSES]: { label: 'Expense', area: 'accounting' },
   [AppRessource.FUEL]: { label: 'Fuel Purchase', area: 'accounting' },
   [AppRessource.MAINTENANCE]: { label: 'Maintenance Record', area: 'accounting' },
+  [AppRessource.MAINTENANCE_SCHEDULES]: { label: 'Maintenance Schedule', area: 'accounting' },
   [AppRessource.SETTLEMENTS]: { label: 'Settlement', area: 'accounting' },
   [AppRessource.PER_DIEMS]: { label: 'Per Diem', area: 'accounting' },
   [AppRessource.DOCUMENTS]: { label: 'Document', area: 'documents' },
@@ -95,7 +92,6 @@ export const lifecycleLabels: Record<LifecycleAction, string> = {
   [LifecycleAction.CANCEL]: 'Cancel',
   [LifecycleAction.DEACTIVATE]: 'Deactivate',
   [LifecycleAction.ACTIVATE]: 'Reactivate',
-  [LifecycleAction.VOID]: 'Void',
   [LifecycleAction.ARCHIVE]: 'Archive',
   [LifecycleAction.DISMISS]: 'Dismiss',
   [LifecycleAction.REMOVE_ADJUSTMENT]: 'Remove driver adjustment',
@@ -105,7 +101,6 @@ export const lifecycleProgress: Record<LifecycleAction, string> = {
   [LifecycleAction.CANCEL]: 'Cancelling…',
   [LifecycleAction.DEACTIVATE]: 'Deactivating…',
   [LifecycleAction.ACTIVATE]: 'Reactivating…',
-  [LifecycleAction.VOID]: 'Voiding…',
   [LifecycleAction.ARCHIVE]: 'Archiving…',
   [LifecycleAction.DISMISS]: 'Dismissing…',
   [LifecycleAction.REMOVE_ADJUSTMENT]: 'Removing adjustment…',
