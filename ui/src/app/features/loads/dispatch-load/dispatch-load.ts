@@ -1,31 +1,22 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import {
-  debounceTime,
-  firstValueFrom,
-  map,
-  skip,
-  startWith,
-  switchMap,
-  takeUntil,
-  tap,
-} from 'rxjs';
+import { debounceTime, map, skip, startWith, switchMap, takeUntil, tap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
 import { locationLabel } from '../../../domain/utils/route';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { SHARED, StatusBadge } from '../../../shared/components/ui';
+import { ActionForm } from '../../../shared/forms/action-form';
 import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { isoDate } from '../../../shared/forms/input-values';
-import { requestState } from '../../../shared/utils/request-state';
+import { FieldType } from '../../../shared/types/form-field';
 import { recordLabel } from '../../../shared/utils/record-label';
-import { loadView } from '../load-presentation';
+import { requestState } from '../../../shared/utils/request-state';
 import { Driver } from '../../drivers/drivers.models';
 import { DriversService } from '../../drivers/drivers.service';
 import { Trailer } from '../../trailers/trailers.models';
@@ -34,6 +25,7 @@ import { Trip } from '../../trips/trips.models';
 import { TripsService } from '../../trips/trips.service';
 import { Truck } from '../../trucks/trucks.models';
 import { TrucksService } from '../../trucks/trucks.service';
+import { loadView } from '../load-presentation';
 import { Load } from '../loads.models';
 import { LoadsService } from '../loads.service';
 
@@ -53,13 +45,11 @@ import { LoadsService } from '../loads.service';
   ],
   templateUrl: './dispatch-load.html',
 })
-export class DispatchLoad {
+export class DispatchLoad extends ActionForm {
   readonly recordLabel = recordLabel;
-  private readonly commandDestroy = inject(DestroyRef);
-  private readonly dialogActions = inject(ActionsService);
   data = inject(LoadsService);
-  readonly editRecord = !!this.dialogActions.context
-    ? toSignal(requestState(this.data.get(this.dialogActions.context)))
+  readonly editRecord = !!this.actions.context
+    ? toSignal(requestState(this.data.get(this.actions.context)))
     : undefined;
   readonly initializing = computed(() => this.editRecord?.()?.loading ?? false);
   readonly initializationError = computed(() => this.editRecord?.()?.error ?? '');
@@ -136,7 +126,6 @@ export class DispatchLoad {
       tap((page) => this.trucksOptionRows.set(page.data)),
     );
 
-  actions = inject(ActionsService);
   fb = inject(FormBuilder).nonNullable;
   load =
     this.editRecord?.()?.value?.id === this.actions.context
@@ -176,7 +165,7 @@ export class DispatchLoad {
         {
           key: 'truckId',
           label: 'Truck',
-          type: 'select',
+          type: FieldType.Select,
           required: true,
           options: this.readTrucks().map((t) => ({
             value: t.id,
@@ -188,7 +177,7 @@ export class DispatchLoad {
         {
           key: 'driverId',
           label: 'Driver',
-          type: 'select',
+          type: FieldType.Select,
           required: true,
           options: this.readDrivers().map((d) => ({
             value: d.id,
@@ -200,7 +189,7 @@ export class DispatchLoad {
         {
           key: 'trailerId',
           label: 'Trailer',
-          type: 'select',
+          type: FieldType.Select,
           options: this.readTrailers().map((t) => ({
             value: t.id,
             label: t.unitNumber,
@@ -213,8 +202,8 @@ export class DispatchLoad {
     {
       label: 'Trip Details',
       fields: [
-        { key: 'startDate', label: 'Planned start date', type: 'datetime' },
-        { key: 'notes', label: 'Notes', type: 'textarea' },
+        { key: 'startDate', label: 'Planned start date', type: FieldType.Datetime },
+        { key: 'notes', label: 'Notes', type: FieldType.Textarea },
       ],
     },
   ];
@@ -248,7 +237,6 @@ export class DispatchLoad {
       }
     }),
   );
-  wizard = new FormWorkflow(this.form, this.sections, this.actions);
   trips() {
     const q = this.search.value.toLowerCase();
     return this.readTrips().filter(
@@ -260,38 +248,30 @@ export class DispatchLoad {
           .includes(q),
     );
   }
+  protected override get successMessage(): string {
+    return this.load ? 'Trip created and load dispatched.' : 'Trip created.';
+  }
+
+  protected override async saveRecord() {
+    const v = this.form.getRawValue(),
+      input = {
+        ...v,
+        trailerId: v.trailerId || undefined,
+        startDate: isoDate(v.startDate),
+      };
+    this.load
+      ? await this.execute(this.data.createTripAndDispatch(this.load.id, input))
+      : await this.execute(this.tripsService.createTrip(input));
+  }
+
   async dispatch() {
-    if (this.mode === 'new')
-      return this.wizard.submit(
-        async () => {
-          const v = this.form.getRawValue(),
-            input = {
-              ...v,
-              trailerId: v.trailerId || undefined,
-              startDate: isoDate(v.startDate),
-            };
-          this.load
-            ? await firstValueFrom(
-                this.data
-                  .createTripAndDispatch(this.load.id, input)
-                  .pipe(takeUntilDestroyed(this.commandDestroy)),
-              )
-            : await firstValueFrom(
-                this.tripsService.createTrip(input).pipe(takeUntilDestroyed(this.commandDestroy)),
-              );
-        },
-        this.load ? 'Trip created and load dispatched.' : 'Trip created.',
-      );
+    if (this.mode === 'new') return this.save();
     if (this.saving) return;
     this.saving = true;
     this.error = '';
     try {
       if (!this.load || !this.selectedTripId) throw Error('Select a trip.');
-      await firstValueFrom(
-        this.data
-          .dispatchToTrip(this.load.id, this.selectedTripId)
-          .pipe(takeUntilDestroyed(this.commandDestroy)),
-      );
+      await this.execute(this.data.dispatchToTrip(this.load.id, this.selectedTripId));
       this.actions.finish(
         `Load ${this.load.loadNumber} dispatched to Trip ${this.selectedTripId}.`,
       );

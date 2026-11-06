@@ -1,8 +1,17 @@
 import type { LifecycleRecord } from '../../domain/models/lifecycle';
-export type PerDiemStatus = 'SUGGESTED' | 'APPROVED' | 'SETTLED';
 
-export type PerDiemDayType = 'DEPARTURE' | 'FULL' | 'RETURN' | 'MANUAL';
+export enum PerDiemStatus {
+  SUGGESTED = "SUGGESTED",
+  APPROVED = "APPROVED",
+  SETTLED = "SETTLED"
+}
 
+export enum PerDiemDayType {
+  DEPARTURE = 'DEPARTURE',
+  FULL = 'FULL',
+  RETURN = 'RETURN',
+  MANUAL = 'MANUAL'
+}
 export interface DriverPerDiemConfig {
   enabled: boolean;
   policyMode: 'COMPANY_DEFAULT' | 'CUSTOM';
@@ -66,7 +75,7 @@ export interface ManualPerDiem {
   driverId: string;
   tripId?: string;
   date: string;
-  baseRate: string;
-  percentage: string;
+  baseRate: number;
+  percentage: number;
   notes?: string;
 }

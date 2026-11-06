@@ -1,3 +1,4 @@
+import { FieldType } from '../../shared/types/form-field';
 import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import { ActionsService } from '../../core/services/actions.service';
@@ -18,10 +19,10 @@ export function perDiemsFormSections(): FormSection[] {
       fields: [
         ...(editing
           ? []
-          : [driver, { ...trip, required: false }, field('date', 'Date', 'date', true)]),
-        { ...field('rate', 'Base rate ($)', 'number', true), min: 0.01 },
-        { ...field('percentage', 'Percentage', 'number', true), min: 0.01, max: 100 },
-        field('notes', 'Notes / reason', 'textarea'),
+          : [driver, { ...trip, required: false }, field('date', 'Date', FieldType.Date, true)]),
+        { ...field('rate', 'Base rate ($)', FieldType.Number, true), min: 0.01 },
+        { ...field('percentage', 'Percentage', FieldType.Number, true), min: 0.01, max: 100 },
+        field('notes', 'Notes / reason', FieldType.Textarea),
       ],
     },
   ];
@@ -37,7 +38,7 @@ export function perDiemsFormSections(): FormSection[] {
       if (field.key === 'tripId')
         field.loadOptions = (search) =>
           tripIdService
-            .list({ search, pageSize: 100})
+            .list({ search, pageSize: 100 })
             .pipe(
               map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
             );

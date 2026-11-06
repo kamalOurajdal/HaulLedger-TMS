@@ -1,8 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import {
   DRIVER_STATUSES,
@@ -12,10 +11,11 @@ import {
 import { ActionsService } from '../../../core/services/actions.service';
 import { PAY_METHOD_LABELS } from '../../../core/utils/driver';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
+import { ActionForm } from '../../../shared/forms/action-form';
 import { FormFields, FormSection, options } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { compact, decimalString, iso } from '../../../shared/forms/input-values';
+import { FieldType } from '../../../shared/types/form-field';
 import { requestState } from '../../../shared/utils/request-state';
 import { PerDiemsService } from '../../per-diems/per-diems.service';
 import {
@@ -44,16 +44,14 @@ import { DriversService } from '../drivers.service';
   ],
   templateUrl: './driver-form.html',
 })
-export class DriverForm {
+export class DriverForm extends ActionForm {
   readonly canManage = computed(() =>
     ['OWNER', 'ADMIN', 'ACCOUNTANT'].includes(this.auth.user()?.role ?? ''),
   );
-  private readonly commandDestroy = inject(DestroyRef);
   policyStore = inject(PerDiemsService);
-  private readonly dialogActions = inject(ActionsService);
   data = inject(DriversService);
-  readonly editRecord = this.dialogActions.title().startsWith('Edit ')
-    ? toSignal(requestState(this.data.get(this.dialogActions.context)))
+  readonly editRecord = this.actions.title().startsWith('Edit ')
+    ? toSignal(requestState(this.data.get(this.actions.context)))
     : undefined;
   readonly initializing = computed(() => this.editRecord?.()?.loading ?? false);
   readonly initializationError = computed(() => this.editRecord?.()?.error ?? '');
@@ -78,7 +76,6 @@ export class DriverForm {
     return this.readDrivers().find((d) => d.id === id);
   }
 
-  actions = inject(ActionsService);
   private readonly policyBuilder = inject(FormBuilder);
   fb = this.policyBuilder.nonNullable;
   existing = this.readGetDriver(this.actions.context);
@@ -118,24 +115,24 @@ export class DriverForm {
         { key: 'firstName', label: 'First name', required: true },
         { key: 'lastName', label: 'Last name', required: true },
         { key: 'phone', label: 'Phone' },
-        { key: 'email', label: 'Email', type: 'email' },
+        { key: 'email', label: 'Email', type: FieldType.Email },
         { key: 'employeeNumber', label: 'Employee ID' },
         {
           key: 'engagementType',
           label: 'Engagement type',
-          type: 'select',
+          type: FieldType.Select,
           required: true,
           options: options([...ENGAGEMENT_TYPES]),
         },
         {
           key: 'status',
           label: 'Status',
-          type: 'select',
+          type: FieldType.Select,
           required: true,
           options: options([...DRIVER_STATUSES]),
         },
-        { key: 'hireDate', label: 'Hire date', type: 'date' },
-        { key: 'notes', label: 'Notes', type: 'textarea' },
+        { key: 'hireDate', label: 'Hire date', type: FieldType.Date },
+        { key: 'notes', label: 'Notes', type: FieldType.Textarea },
       ],
     },
     {
@@ -143,8 +140,8 @@ export class DriverForm {
       fields: [
         { key: 'cdlNumber', label: 'CDL number' },
         { key: 'cdlState', label: 'CDL state' },
-        { key: 'cdlExpiration', label: 'CDL expiration', type: 'date' },
-        { key: 'medicalCardExpiration', label: 'Medical card expiration', type: 'date' },
+        { key: 'cdlExpiration', label: 'CDL expiration', type: FieldType.Date },
+        { key: 'medicalCardExpiration', label: 'Medical card expiration', type: FieldType.Date },
       ],
     },
     {
@@ -161,34 +158,33 @@ export class DriverForm {
         {
           key: 'defaultPayMethod',
           label: 'Pay method',
-          type: 'select',
+          type: FieldType.Select,
           options: Object.entries(PAY_METHOD_LABELS).map(([value, label]) => ({ value, label })),
         },
-        { key: 'defaultPayRate', label: 'Pay rate', type: 'number', min: 0 },
+        { key: 'defaultPayRate', label: 'Pay rate', type: FieldType.Number, min: 0 },
         {
           key: 'salaryPeriod',
           label: 'Salary period',
-          type: 'select',
+          type: FieldType.Select,
           options: options([...SALARY_PERIODS]),
         },
         {
           key: 'defaultReimbursementPercent',
           label: 'Default reimbursement (%)',
-          type: 'number',
+          type: FieldType.Number,
           min: 0,
           max: 100,
         },
         {
           key: 'defaultDeductionPercent',
           label: 'Default deduction (%)',
-          type: 'number',
+          type: FieldType.Number,
           min: 0,
           max: 100,
         },
       ],
     },
   ];
-  wizard = new FormWorkflow(this.form, this.sections, this.actions);
   private dateValue(value?: string | null): Date | null {
     if (!value) return null;
     const [year, month, day] = value.slice(0, 10).split('-').map(Number);
@@ -204,34 +200,32 @@ export class DriverForm {
     }
     return String(value ?? '');
   }
-  save() {
-    return this.wizard.submit(async () => {
-      const v = this.form.getRawValue();
-      if (v.defaultPayMethod === 'PERCENTAGE' && v.defaultPayRate > 100)
-        throw Error('Percentage pay must be from 0 to 100.');
-      const row: CreateDriverInput = compact({
-        ...v,
-        firstName: v.firstName.trim(),
-        lastName: v.lastName.trim(),
-        engagementType: v.engagementType as CreateDriverInput['engagementType'],
-        status: v.status as DriverStatus,
-        hireDate: iso(this.dateString(v.hireDate)) ?? null,
-        cdlExpiration: iso(this.dateString(v.cdlExpiration)) ?? null,
-        medicalCardExpiration: iso(this.dateString(v.medicalCardExpiration)) ?? null,
-        defaultPayMethod: v.defaultPayMethod as DriverPayMethod,
-        defaultPayRate: decimalString(v.defaultPayRate, 4),
-        defaultReimbursementPercent: decimalString(v.defaultReimbursementPercent),
-        defaultDeductionPercent: decimalString(v.defaultDeductionPercent),
-        perDiemConfig: this.canManage() ? driverPolicyValue(v.perDiemConfig) : undefined,
-      });
-      this.d
-        ? await firstValueFrom(
-            this.data.updateDriver(this.d.id, row).pipe(takeUntilDestroyed(this.commandDestroy)),
-          )
-        : await firstValueFrom(
-            this.data.createDriver(row).pipe(takeUntilDestroyed(this.commandDestroy)),
-          );
-    }, 'Driver saved.');
+  protected override get successMessage(): string {
+    return 'Driver saved.';
+  }
+
+  protected override async saveRecord() {
+    const v = this.form.getRawValue();
+    if (v.defaultPayMethod === 'PERCENTAGE' && v.defaultPayRate > 100)
+      throw Error('Percentage pay must be from 0 to 100.');
+    const row: CreateDriverInput = compact({
+      ...v,
+      firstName: v.firstName.trim(),
+      lastName: v.lastName.trim(),
+      engagementType: v.engagementType as CreateDriverInput['engagementType'],
+      status: v.status as DriverStatus,
+      hireDate: iso(this.dateString(v.hireDate)) ?? null,
+      cdlExpiration: iso(this.dateString(v.cdlExpiration)) ?? null,
+      medicalCardExpiration: iso(this.dateString(v.medicalCardExpiration)) ?? null,
+      defaultPayMethod: v.defaultPayMethod as DriverPayMethod,
+      defaultPayRate: decimalString(v.defaultPayRate, 4),
+      defaultReimbursementPercent: decimalString(v.defaultReimbursementPercent),
+      defaultDeductionPercent: decimalString(v.defaultDeductionPercent),
+      perDiemConfig: this.canManage() ? driverPolicyValue(v.perDiemConfig) : undefined,
+    });
+    this.d
+      ? await this.execute(this.data.updateDriver(this.d.id, row))
+      : await this.execute(this.data.createDriver(row));
   }
   private readonly hydrate = effect(() => {
     const record = this.editRecord?.()?.value;

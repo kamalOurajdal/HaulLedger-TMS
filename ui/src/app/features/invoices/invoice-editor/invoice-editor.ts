@@ -1,33 +1,24 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
-import {
-  combineLatest,
-  debounceTime,
-  firstValueFrom,
-  map,
-  of,
-  skip,
-  switchMap,
-  takeUntil,
-  tap,
-} from 'rxjs';
+import { combineLatest, debounceTime, map, of, skip, switchMap, takeUntil, tap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
 import { money } from '../../../domain/utils/money';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
+import { ActionForm } from '../../../shared/forms/action-form';
 import { FormField, FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { calendarDate, compact, decimalString, isoDate } from '../../../shared/forms/input-values';
-import { requestState } from '../../../shared/utils/request-state';
+import { FieldType } from '../../../shared/types/form-field';
 import { recordLabel } from '../../../shared/utils/record-label';
-import { loadView } from '../../loads/load-presentation';
+import { requestState } from '../../../shared/utils/request-state';
 import { Customer } from '../../customers/customers.models';
 import { CustomersService } from '../../customers/customers.service';
+import { loadView } from '../../loads/load-presentation';
 import { Load } from '../../loads/loads.models';
 import { LoadsService } from '../../loads/loads.service';
 import { Invoice, InvoiceLineItem } from '../invoices.models';
@@ -47,12 +38,10 @@ import { InvoicesService } from '../invoices.service';
   ],
   templateUrl: './invoice-editor.html',
 })
-export class InvoiceEditor {
-  private readonly commandDestroy = inject(DestroyRef);
-  private readonly dialogActions = inject(ActionsService);
+export class InvoiceEditor extends ActionForm {
   data = inject(InvoicesService);
-  readonly editRecord = this.dialogActions.title().startsWith('Edit ')
-    ? toSignal(requestState(this.data.get(this.dialogActions.context)))
+  readonly editRecord = this.actions.title().startsWith('Edit ')
+    ? toSignal(requestState(this.data.get(this.actions.context)))
     : undefined;
   readonly initializing = computed(
     () => (this.editRecord?.()?.loading || this.contextLoadState?.()?.loading) ?? false,
@@ -60,7 +49,6 @@ export class InvoiceEditor {
   readonly initializationError = computed(
     () => this.editRecord?.()?.error || this.contextLoadState?.()?.error || '',
   );
-  private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
   refresh() {
@@ -101,16 +89,16 @@ export class InvoiceEditor {
       tap((page) => this.loadsOptionRows.set(page.data)),
     );
 
-  a = inject(ActionsService);
   fb = inject(FormBuilder).nonNullable;
   existing =
-    this.a.title() === 'Edit Invoice' ? (this.editRecord?.()?.value ?? undefined) : undefined;
-  readonly contextLoadState = this.a.values['loadId']
-    ? toSignal(requestState(this.loadsService.get(String(this.a.values['loadId']))))
+    this.actions.title() === 'Edit Invoice' ? (this.editRecord?.()?.value ?? undefined) : undefined;
+  readonly contextLoadState = this.actions.values['loadId']
+    ? toSignal(requestState(this.loadsService.get(String(this.actions.values['loadId']))))
     : undefined;
   form = this.fb.group({
     customerId: [
-      this.existing?.customerId || String(this.a.values['customerId'] ?? this.a.context ?? ''),
+      this.existing?.customerId ||
+        String(this.actions.values['customerId'] ?? this.actions.context ?? ''),
       Validators.required,
     ],
     invoiceDate: [calendarDate(this.existing?.invoiceDate) || new Date(), Validators.required],
@@ -136,12 +124,12 @@ export class InvoiceEditor {
         {
           key: 'customerId',
           label: 'Customer',
-          type: 'select',
+          type: FieldType.Select,
           required: true,
           options: this.readCustomers().map((c) => ({ value: c.id, label: c.name })),
         },
-        { key: 'invoiceDate', label: 'Invoice date', type: 'date', required: true },
-        { key: 'dueDate', label: 'Due date', type: 'date', required: true },
+        { key: 'invoiceDate', label: 'Invoice date', type: FieldType.Date, required: true },
+        { key: 'dueDate', label: 'Due date', type: FieldType.Date, required: true },
       ],
     },
     { label: 'Line Items', fields: [], controls: ['lines'] },
@@ -151,17 +139,17 @@ export class InvoiceEditor {
         {
           key: 'adjustments',
           label: 'Adjustment ($)',
-          type: 'number',
+          type: FieldType.Number,
           hint: 'Use a negative amount for a discount or a positive amount for a fee.',
         },
-        { key: 'notes', label: 'Notes', type: 'textarea' },
+        { key: 'notes', label: 'Notes', type: FieldType.Textarea },
       ],
     },
   ];
   fields: FormField[] = [
     { key: 'description', label: 'Description', required: true },
-    { key: 'quantity', label: 'Quantity', type: 'number', required: true, min: 0.01 },
-    { key: 'rate', label: 'Rate ($)', type: 'number', required: true, min: 0 },
+    { key: 'quantity', label: 'Quantity', type: FieldType.Number, required: true, min: 0.01 },
+    { key: 'rate', label: 'Rate ($)', type: FieldType.Number, required: true, min: 0 },
   ];
   private readonly configureOptions = this.sections.forEach((section) =>
     section.fields.forEach((field) => {
@@ -181,8 +169,8 @@ export class InvoiceEditor {
       }
     }),
   );
-  wizard = new FormWorkflow(this.form, this.sections, this.a);
   constructor() {
+    super();
     this.form.controls.customerId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.form.controls.lines.clear());
@@ -248,33 +236,31 @@ export class InvoiceEditor {
         this.form.controls.adjustments.value,
     );
   }
-  save() {
-    return this.wizard.submit(async () => {
-      const v = this.form.getRawValue();
-      if (v.dueDate < v.invoiceDate) throw Error('Due date must follow the invoice date.');
-      if (!v.lines.length) throw Error('Add at least one line item.');
-      const input = {
-        customerId: v.customerId,
-        invoiceDate: isoDate(v.invoiceDate)!,
-        dueDate: isoDate(v.dueDate)!,
-        adjustments: decimalString(v.adjustments),
-        notes: v.notes,
-        lines: v.lines.map((l) =>
-          compact({
-            loadId: l.loadId || undefined,
-            description: l.description,
-            quantity: decimalString(l.quantity, 3)!,
-            rate: decimalString(l.rate)!,
-          }),
-        ),
-      };
-      if (this.existing)
-        await firstValueFrom(
-          this.data.update(this.existing.id, input).pipe(takeUntilDestroyed(this.commandDestroy)),
-        );
-      else
-        await firstValueFrom(this.data.create(input).pipe(takeUntilDestroyed(this.commandDestroy)));
-    }, 'Invoice draft created.');
+  protected override get successMessage(): string {
+    return 'Invoice draft created.';
+  }
+
+  protected override async saveRecord() {
+    const v = this.form.getRawValue();
+    if (v.dueDate < v.invoiceDate) throw Error('Due date must follow the invoice date.');
+    if (!v.lines.length) throw Error('Add at least one line item.');
+    const input = {
+      customerId: v.customerId,
+      invoiceDate: isoDate(v.invoiceDate)!,
+      dueDate: isoDate(v.dueDate)!,
+      adjustments: decimalString(v.adjustments),
+      notes: v.notes,
+      lines: v.lines.map((l) =>
+        compact({
+          loadId: l.loadId || undefined,
+          description: l.description,
+          quantity: decimalString(l.quantity, 3)!,
+          rate: decimalString(l.rate)!,
+        }),
+      ),
+    };
+    if (this.existing) await this.execute(this.data.update(this.existing.id, input));
+    else await this.execute(this.data.create(input));
   }
   private readonly hydrateContextLoad = effect(() => {
     const load = this.contextLoadState?.()?.value;

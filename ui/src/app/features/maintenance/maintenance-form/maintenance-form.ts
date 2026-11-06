@@ -1,34 +1,34 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormArray, FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
+import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import {
-  ScheduleFields,
-  scheduleForm,
-  scheduleInput,
-  repeatLabel,
-} from '../schedule-fields/schedule-fields';
-import { firstValueFrom, map } from 'rxjs';
+import { map } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
-import { ActionsService } from '../../../core/services/actions.service';
+import { ActionForm } from '../../../shared/forms/action-form';
 import { FormField, FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { calendarDate, compact, decimalString, isoDate } from '../../../shared/forms/input-values';
+import { FieldType } from '../../../shared/types/form-field';
+import { ExpenseCategoriesService } from '../../expense-categories/expense-categories.service';
 import {
   ExpenseChargeEditor,
   expenseChargeForm,
   expenseChargeInput,
 } from '../../expenses/expense-charge-editor/expense-charge-editor';
 import { Expense } from '../../expenses/expenses.models';
-import { TrucksService } from '../../trucks/trucks.service';
 import { TrailersService } from '../../trailers/trailers.service';
+import { TrucksService } from '../../trucks/trucks.service';
 import { VendorsService } from '../../vendors/vendors.service';
-import { ExpenseCategoriesService } from '../../expense-categories/expense-categories.service';
 import { MaintenanceRecord, MaintenanceSchedule } from '../maintenance.models';
 import { MaintenanceService } from '../maintenance.service';
+import {
+  repeatLabel,
+  ScheduleFields,
+  scheduleForm,
+  scheduleInput,
+} from '../schedule-fields/schedule-fields';
 
 @Component({
   selector: 'app-maintenance-form',
@@ -44,17 +44,15 @@ import { MaintenanceService } from '../maintenance.service';
   ],
   templateUrl: './maintenance-form.html',
 })
-export class MaintenanceForm {
-  readonly a = inject(ActionsService);
+export class MaintenanceForm extends ActionForm {
   private readonly service = inject(MaintenanceService);
   private readonly auth = inject(AuthStore);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly trucks = inject(TrucksService);
   private readonly trailers = inject(TrailersService);
   private readonly vendors = inject(VendorsService);
   private readonly categories = inject(ExpenseCategoriesService);
   private readonly fb = inject(FormBuilder).nonNullable;
-  readonly editing = this.a.title().startsWith('Edit');
+  readonly editing = this.actions.title().startsWith('Edit');
   readonly loading = signal(false);
   readonly loadError = signal('');
   readonly record = signal<MaintenanceRecord | undefined>(undefined);
@@ -65,11 +63,11 @@ export class MaintenanceForm {
   readonly charges = new FormArray<ReturnType<typeof expenseChargeForm>>([]);
   readonly form = this.fb.group(
     {
-      serviceType: [String(this.a.values['serviceType'] ?? ''), Validators.required],
+      serviceType: [String(this.actions.values['serviceType'] ?? ''), Validators.required],
       serviceDate: [new Date(), Validators.required],
-      truckId: [String(this.a.values['truckId'] ?? '')],
-      trailerId: [String(this.a.values['trailerId'] ?? '')],
-      vendorId: [String(this.a.values['vendorId'] ?? '')],
+      truckId: [String(this.actions.values['truckId'] ?? '')],
+      trailerId: [String(this.actions.values['trailerId'] ?? '')],
+      vendorId: [String(this.actions.values['vendorId'] ?? '')],
       description: [''],
       odometer: this.fb.control<number | null>(null, Validators.min(0)),
       scheduleEnabled: [false],
@@ -100,8 +98,8 @@ export class MaintenanceForm {
     },
     { label: 'Expenses', fields: [], controls: ['expenses'] },
   ];
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.a);
   constructor() {
+    super();
     this.planning.disable();
     this.form.controls.scheduleEnabled.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -116,11 +114,11 @@ export class MaintenanceForm {
     const row = this.record() ?? this.schedule();
     return [
       { key: 'serviceType', label: 'Service / repair', required: true },
-      { key: 'serviceDate', label: 'Service date', type: 'date', required: true },
+      { key: 'serviceDate', label: 'Service date', type: FieldType.Date, required: true },
       {
         key: 'truckId',
         label: 'Truck',
-        type: 'select',
+        type: FieldType.Select,
         options: row?.truck ? [{ value: row.truck.id, label: row.truck.unitNumber }] : [],
         loadOptions: (search) =>
           this.trucks
@@ -130,7 +128,7 @@ export class MaintenanceForm {
       {
         key: 'trailerId',
         label: 'Trailer',
-        type: 'select',
+        type: FieldType.Select,
         options: row?.trailer ? [{ value: row.trailer.id, label: row.trailer.unitNumber }] : [],
         loadOptions: (search) =>
           this.trailers
@@ -140,7 +138,7 @@ export class MaintenanceForm {
       {
         key: 'vendorId',
         label: 'Service provider',
-        type: 'select',
+        type: FieldType.Select,
         options: this.record()?.vendor
           ? [{ value: this.record()!.vendor!.id, label: this.record()!.vendor!.name }]
           : [],
@@ -149,8 +147,8 @@ export class MaintenanceForm {
             .list({ search, purpose: 'available', pageSize: 100 })
             .pipe(map((p) => p.data.map((r) => ({ value: r.id, label: r.name })))),
       },
-      { key: 'odometer', label: 'Odometer', type: 'number', min: 0 },
-      { key: 'description', label: 'Work notes', type: 'textarea' },
+      { key: 'odometer', label: 'Odometer', type: FieldType.Number, min: 0 },
+      { key: 'description', label: 'Work notes', type: FieldType.Textarea },
     ];
   }
   async load() {
@@ -158,16 +156,12 @@ export class MaintenanceForm {
     this.loadError.set('');
     const company = this.auth.company()?.id;
     try {
-      const categories = await firstValueFrom(
-        this.categories
-          .list({ purpose: 'available', pageSize: 100 })
-          .pipe(takeUntilDestroyed(this.destroyRef)),
+      const categories = await this.execute(
+        this.categories.list({ purpose: 'available', pageSize: 100 }),
       );
       this.defaultCategory = categories.data.find((c) => c.systemKey === 'MAINTENANCE')?.id ?? '';
       if (this.editing) {
-        const row = await firstValueFrom(
-          this.service.get(this.a.context).pipe(takeUntilDestroyed(this.destroyRef)),
-        );
+        const row = await this.execute(this.service.get(this.actions.context));
         if (company !== this.auth.company()?.id) return;
         this.record.set(row);
         this.form.patchValue({
@@ -203,15 +197,13 @@ export class MaintenanceForm {
         }
         this.sections[0].fields = this.fields();
         this.form.markAsPristine();
-        if (this.a.values['addExpense']) {
+        if (this.actions.values['addExpense']) {
           this.addExpense();
           this.wizard.step.set(1);
         }
-      } else if (this.a.values['scheduleId']) {
-        const schedule = await firstValueFrom(
-          this.service
-            .getSchedule(String(this.a.values['scheduleId']))
-            .pipe(takeUntilDestroyed(this.destroyRef)),
+      } else if (this.actions.values['scheduleId']) {
+        const schedule = await this.execute(
+          this.service.getSchedule(String(this.actions.values['scheduleId'])),
         );
         if (company !== this.auth.company()?.id) return;
         if (schedule.status !== 'ACTIVE') throw new Error('This maintenance schedule is inactive.');
@@ -230,9 +222,9 @@ export class MaintenanceForm {
           intervalUnit: schedule.intervalUnit ?? 'DAYS',
         });
         this.sections[0].fields = this.fields();
-      } else if (this.a.values['sourceInboxId']) {
+      } else if (this.actions.values['sourceInboxId']) {
         this.addExpense();
-        this.charges.at(0).patchValue({ amount: Number(this.a.values['amount'] ?? 0) });
+        this.charges.at(0).patchValue({ amount: Number(this.actions.values['amount'] ?? 0) });
       }
     } catch (error) {
       this.loadError.set((error as Error).message);
@@ -264,54 +256,53 @@ export class MaintenanceForm {
       ) / 100
     );
   }
-  save() {
-    if (this.loading() || this.loadError()) return;
-    return this.wizard.submit(async () => {
-      const v = this.form.getRawValue();
-      const plan = v.scheduleEnabled ? scheduleInput(this.planning) : undefined;
-      const values = compact({
-        serviceType: v.serviceType,
-        serviceDate: isoDate(v.serviceDate)!,
-        truckId: v.truckId || (this.editing ? null : undefined),
-        trailerId: v.trailerId || (this.editing ? null : undefined),
-        vendorId: v.vendorId || (this.editing ? null : undefined),
-        description: v.description,
-        odometer: decimalString(v.odometer) ?? (this.editing ? null : undefined),
-        scheduleEnabled: v.scheduleEnabled,
-        nextDueMiles: plan?.nextDueMiles ?? (this.editing ? null : undefined),
-        nextDueDate: plan?.nextDueDate ?? (this.editing ? null : undefined),
-        intervalMiles: plan?.intervalMiles ?? (this.editing || this.schedule() ? null : undefined),
-        intervalValue: plan?.intervalValue ?? (this.editing || this.schedule() ? null : undefined),
-        intervalUnit: plan?.intervalUnit,
-      });
-      if (this.editing) {
-        const expenses = this.charges.controls.map((group) =>
-          group.controls.id.value && !group.dirty
-            ? { id: group.controls.id.value }
-            : {
-                ...expenseChargeInput(group),
-                ...(group.controls.id.value ? { id: group.controls.id.value } : {}),
-              },
-        );
-        await firstValueFrom(
-          this.service
-            .update(this.a.context, { ...values, expenses })
-            .pipe(takeUntilDestroyed(this.destroyRef)),
-        );
-      } else {
-        await firstValueFrom(
-          this.service
-            .create({
-              ...values,
-              scheduleId: this.schedule()?.id,
-              sourceInboxId: this.a.values['sourceInboxId']
-                ? String(this.a.values['sourceInboxId'])
-                : undefined,
-              expenses: this.charges.controls.map(expenseChargeInput),
-            })
-            .pipe(takeUntilDestroyed(this.destroyRef)),
-        );
-      }
-    }, 'Maintenance saved.');
+  protected override canSave(): boolean {
+    return !(this.loading() || this.loadError());
+  }
+
+  protected override get successMessage(): string {
+    return 'Maintenance saved.';
+  }
+
+  protected override async saveRecord() {
+    const v = this.form.getRawValue();
+    const plan = v.scheduleEnabled ? scheduleInput(this.planning) : undefined;
+    const values = compact({
+      serviceType: v.serviceType,
+      serviceDate: isoDate(v.serviceDate)!,
+      truckId: v.truckId || (this.editing ? null : undefined),
+      trailerId: v.trailerId || (this.editing ? null : undefined),
+      vendorId: v.vendorId || (this.editing ? null : undefined),
+      description: v.description,
+      odometer: decimalString(v.odometer) ?? (this.editing ? null : undefined),
+      scheduleEnabled: v.scheduleEnabled,
+      nextDueMiles: plan?.nextDueMiles ?? (this.editing ? null : undefined),
+      nextDueDate: plan?.nextDueDate ?? (this.editing ? null : undefined),
+      intervalMiles: plan?.intervalMiles ?? (this.editing || this.schedule() ? null : undefined),
+      intervalValue: plan?.intervalValue ?? (this.editing || this.schedule() ? null : undefined),
+      intervalUnit: plan?.intervalUnit,
+    });
+    if (this.editing) {
+      const expenses = this.charges.controls.map((group) =>
+        group.controls.id.value && !group.dirty
+          ? { id: group.controls.id.value }
+          : {
+              ...expenseChargeInput(group),
+              ...(group.controls.id.value ? { id: group.controls.id.value } : {}),
+            },
+      );
+      await this.execute(this.service.update(this.actions.context, { ...values, expenses }));
+    } else {
+      await this.execute(
+        this.service.create({
+          ...values,
+          scheduleId: this.schedule()?.id,
+          sourceInboxId: this.actions.values['sourceInboxId']
+            ? String(this.actions.values['sourceInboxId'])
+            : undefined,
+          expenses: this.charges.controls.map(expenseChargeInput),
+        }),
+      );
+    }
   }
 }

@@ -1,12 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, Validators } from '@angular/forms';
 import {
   Subject,
   combineLatest,
   debounceTime,
-  firstValueFrom,
   map,
   of,
   skip,
@@ -17,12 +16,13 @@ import {
 } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
+import { ActionForm } from '../../../shared/forms/action-form';
 import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { decimalString, isoDate } from '../../../shared/forms/input-values';
-import { requestState } from '../../../shared/utils/request-state';
+import { FieldType } from '../../../shared/types/form-field';
 import { recordLabel } from '../../../shared/utils/record-label';
+import { requestState } from '../../../shared/utils/request-state';
 import { Driver } from '../../drivers/drivers.models';
 import { DriversService } from '../../drivers/drivers.service';
 import { SettlementsService } from '../settlements.service';
@@ -33,7 +33,7 @@ import { SettlementsService } from '../settlements.service';
   template: ` <app-form-shell
     [wizard]="wizard"
     saveLabel="Create Settlement"
-    (cancel)="a.close()"
+    (cancel)="actions.close()"
     (save)="save()"
   >
     @if (previewing()) {
@@ -124,8 +124,7 @@ import { SettlementsService } from '../settlements.service';
     </section>
   </app-form-shell>`,
 })
-export class SettlementForm {
-  private readonly commandDestroy = inject(DestroyRef);
+export class SettlementForm extends ActionForm {
   data = inject(SettlementsService);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
@@ -149,10 +148,12 @@ export class SettlementForm {
       tap((page) => this.driversOptionRows.set(page.data)),
     );
 
-  a = inject(ActionsService);
   fb = inject(FormBuilder).nonNullable;
   form = this.fb.group({
-    driverId: [String(this.a.values['driverId'] ?? this.a.context ?? ''), Validators.required],
+    driverId: [
+      String(this.actions.values['driverId'] ?? this.actions.context ?? ''),
+      Validators.required,
+    ],
     periodStart: [
       new Date(new Date().getFullYear(), new Date().getMonth(), 1),
       Validators.required,
@@ -169,28 +170,33 @@ export class SettlementForm {
         {
           key: 'driverId',
           label: 'Driver',
-          type: 'select',
+          type: FieldType.Select,
           required: true,
           options: this.readDrivers().map((d) => ({
             value: d.id,
             label: d.firstName + ' ' + d.lastName,
           })),
         },
-        { key: 'periodStart', label: 'Period start', type: 'date', required: true },
-        { key: 'periodEnd', label: 'Period end', type: 'date', required: true },
+        { key: 'periodStart', label: 'Period start', type: FieldType.Date, required: true },
+        { key: 'periodEnd', label: 'Period end', type: FieldType.Date, required: true },
       ],
     },
     {
       label: 'Earnings',
       fields: [
-        { key: 'otherEarnings', label: 'Confirmed period earnings ($)', type: 'number', min: 0 },
-        { key: 'bonus', label: 'Bonus ($)', type: 'number', min: 0 },
+        {
+          key: 'otherEarnings',
+          label: 'Confirmed period earnings ($)',
+          type: FieldType.Number,
+          min: 0,
+        },
+        { key: 'bonus', label: 'Bonus ($)', type: FieldType.Number, min: 0 },
       ],
     },
     { label: 'Additions', fields: [] },
     {
       label: 'Deductions',
-      fields: [{ key: 'advance', label: 'Advance recovery ($)', type: 'number', min: 0 }],
+      fields: [{ key: 'advance', label: 'Advance recovery ($)', type: FieldType.Number, min: 0 }],
     },
   ];
   private readonly configureOptions = this.sections.forEach((section) =>
@@ -205,7 +211,6 @@ export class SettlementForm {
       }
     }),
   );
-  wizard = new FormWorkflow(this.form, this.sections, this.a);
   private readonly previewRefresh = new Subject<void>();
   readonly previewState = toSignal(
     combineLatest([
@@ -265,46 +270,46 @@ export class SettlementForm {
     };
   }
 
-  save() {
-    return this.wizard.submit(async () => {
-      const v = this.form.getRawValue();
-      if (this.previewing() || this.previewState()?.value?.key !== JSON.stringify(v))
-        throw Error('Wait for the updated settlement preview before saving.');
-      const preview = this.preview();
-      if (!preview?.lines.length)
-        throw Error('There are no eligible earnings or adjustments in this period.');
-      for (const line of preview.lines.filter((l) => l.requiresAmountConfirmation)) {
-        const amount = this.confirmedPay()[line.loadId!];
-        if (amount == null || !Number.isFinite(amount) || amount < 0)
-          throw Error('Enter a confirmed pay amount for each load in Earnings.');
-      }
-      await firstValueFrom(
-        this.data
-          .create({
-            driverId: v.driverId,
-            periodStart: isoDate(v.periodStart)!,
-            periodEnd: isoDate(v.periodEnd)!,
-            lines: preview.lines.map((line) =>
-              line.loadId
-                ? {
-                    type: line.type,
-                    loadId: line.loadId,
-                    description: line.description,
-                    ...(line.requiresAmountConfirmation
-                      ? { amount: decimalString(this.confirmedPay()[line.loadId]!) }
-                      : {}),
-                  }
-                : {
-                    type: line.type,
-                    description: line.description,
-                    amount: line.amount,
-                    expenseAdjustmentId: line.expenseAdjustmentId,
-                    perDiemId: line.perDiemId,
-                  },
-            ),
-          })
-          .pipe(takeUntilDestroyed(this.commandDestroy)),
-      );
-    }, 'Driver settlement created.');
+  protected override get successMessage(): string {
+    return 'Driver settlement created.';
+  }
+
+  protected override async saveRecord() {
+    const v = this.form.getRawValue();
+    if (this.previewing() || this.previewState()?.value?.key !== JSON.stringify(v))
+      throw Error('Wait for the updated settlement preview before saving.');
+    const preview = this.preview();
+    if (!preview?.lines.length)
+      throw Error('There are no eligible earnings or adjustments in this period.');
+    for (const line of preview.lines.filter((l) => l.requiresAmountConfirmation)) {
+      const amount = this.confirmedPay()[line.loadId!];
+      if (amount == null || !Number.isFinite(amount) || amount < 0)
+        throw Error('Enter a confirmed pay amount for each load in Earnings.');
+    }
+    await this.execute(
+      this.data.create({
+        driverId: v.driverId,
+        periodStart: isoDate(v.periodStart)!,
+        periodEnd: isoDate(v.periodEnd)!,
+        lines: preview.lines.map((line) =>
+          line.loadId
+            ? {
+                type: line.type,
+                loadId: line.loadId,
+                description: line.description,
+                ...(line.requiresAmountConfirmation
+                  ? { amount: decimalString(this.confirmedPay()[line.loadId]!) }
+                  : {}),
+              }
+            : {
+                type: line.type,
+                description: line.description,
+                amount: line.amount,
+                expenseAdjustmentId: line.expenseAdjustmentId,
+                perDiemId: line.perDiemId,
+              },
+        ),
+      }),
+    );
   }
 }

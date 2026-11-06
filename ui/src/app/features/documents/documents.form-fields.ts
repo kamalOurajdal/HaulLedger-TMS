@@ -1,3 +1,4 @@
+import { FieldType } from '../../shared/types/form-field';
 import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import { DOCUMENT_TYPES } from '../../core/config/domain-options';
@@ -15,7 +16,7 @@ export function documentsFormSections(): FormSection[] {
       label: 'Document',
       fields: [
         {
-          ...field('type', 'Document type', 'select', true),
+          ...field('type', 'Document type', FieldType.Select, true),
           options: options([...DOCUMENT_TYPES]),
         },
         trip,

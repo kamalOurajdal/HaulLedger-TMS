@@ -1,3 +1,4 @@
+import { FieldType } from '../types/form-field';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, input, OnDestroy, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -9,17 +10,6 @@ import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { catchError, debounceTime, Observable, of, Subject, switchMap } from 'rxjs';
 import { labeledOptions } from '../../core/config/domain-options';
-
-export enum FieldType {
-  Text = 'text',
-  Number = 'number',
-  Email = 'email',
-  Date = 'date',
-  Datetime = 'datetime',
-  Textarea = 'textarea',
-  Select = 'select',
-  Toggle = 'toggle'
-}
 
 export interface FormOption {
   label: string;
@@ -63,7 +53,7 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
     @for (field of fields(); track field.key) {
       <div
         class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
-        [class.full]="field.type === 'textarea'"
+        [class.full]="field.type === FieldType.Textarea"
       >
         <label [for]="prefix() + field.key"
           >{{ field.label }}
@@ -72,7 +62,7 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
           }
         </label>
         @switch (field.type) {
-          @case ('select') {
+          @case (FieldType.Select) {
             <p-select
               [inputId]="prefix() + field.key"
               [formControl]="control(field.key)"
@@ -99,10 +89,10 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
               ></p-select
             >
           }
-          @case ('toggle') {
+          @case (FieldType.Toggle) {
             <p-toggleswitch [inputId]="prefix() + field.key" [formControl]="control(field.key)" />
           }
-          @case ('textarea') {
+          @case (FieldType.Textarea) {
             <textarea
               pTextarea
               [id]="prefix() + field.key"
@@ -113,7 +103,7 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
               rows="4"
             ></textarea>
           }
-          @case ('date') {
+          @case (FieldType.Date) {
             <p-datepicker
               [showIcon]="true"
               [iconDisplay]="'input'"
@@ -125,7 +115,7 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
               [attr.aria-describedby]="descriptionId(field)"
             />
           }
-          @case ('datetime') {
+          @case (FieldType.Datetime) {
             <p-datepicker
               [showIcon]="true"
               appendTo="body"
@@ -142,11 +132,11 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
             <input
               pInputText
               [id]="prefix() + field.key"
-              [type]="field.type || 'text'"
+              [type]="field.type || FieldType.Text"
               [formControl]="control(field.key)"
               [attr.min]="field.min ?? null"
               [attr.max]="field.max ?? null"
-              [attr.step]="field.type === 'number' ? 'any' : null"
+              [attr.step]="field.type === FieldType.Number ? 'any' : null"
               [attr.aria-invalid]="control(field.key).invalid && control(field.key).touched"
               [attr.aria-describedby]="descriptionId(field)"
               [attr.aria-required]="field.required || null"
@@ -165,6 +155,7 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
   </div>`,
 })
 export class FormFields implements OnDestroy {
+  readonly FieldType = FieldType;
   private readonly destroyRef = inject(DestroyRef);
   private readonly searches = new Map<string, Subject<string>>();
   readonly remoteOptions = signal<Record<string, FormOption[]>>({});

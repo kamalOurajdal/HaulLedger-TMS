@@ -1,3 +1,4 @@
+import { FieldType } from '../../../shared/types/form-field';
 import { Component, inject, input } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { map } from 'rxjs';
@@ -83,55 +84,61 @@ export class ExpenseChargeEditor {
     const selected = (id?: string | null, label?: string) =>
       id ? [{ value: id, label: label || id }] : [];
     return [
-      { key: 'description', label: 'Description', type: 'textarea' },
+      { key: 'description', label: 'Description', type: FieldType.Textarea },
       {
         key: 'categoryId',
         label: 'Category',
-        type: 'select',
+        type: FieldType.Select,
         required: true,
         loadOptions: this.categoryOptions,
         options: selected(row?.categoryId, row?.category?.name),
       },
-      { key: 'date', label: 'Expense date', type: 'date', required: true },
-      { key: 'amount', label: 'Amount ($)', type: 'number', min: 0.01, required: true },
+      { key: 'date', label: 'Expense date', type: FieldType.Date, required: true },
+      { key: 'amount', label: 'Amount ($)', type: FieldType.Number, min: 0.01, required: true },
       {
         key: 'vendorId',
         label: 'Vendor',
-        type: 'select',
+        type: FieldType.Select,
         loadOptions: this.vendorOptions,
         options: selected(row?.vendorId, row?.vendor?.name),
       },
       {
         key: 'tripId',
         label: 'Trip',
-        type: 'select',
+        type: FieldType.Select,
         loadOptions: this.tripOptions,
         options: selected(row?.tripId, row?.trip?.tripNumber),
       },
       {
         key: 'paidBy',
         label: 'Who paid?',
-        type: 'select',
+        type: FieldType.Select,
         options: options(['COMPANY', 'DRIVER', 'OTHER']),
       },
       {
         key: 'driverId',
         label: 'Driver',
-        type: 'select',
+        type: FieldType.Select,
         loadOptions: this.driverOptions,
         options: selected(row?.driverId, row?.driver ? recordLabel(row.driver) : undefined),
       },
       {
         key: 'driverAdjustmentType',
         label: 'Driver adjustment',
-        type: 'select',
+        type: FieldType.Select,
         options: options(
           this.form().get('paidBy')?.value === 'DRIVER'
             ? ['NONE', 'REIMBURSE', 'DEDUCT']
             : ['NONE', 'DEDUCT'],
         ),
       },
-      { key: 'driverAdjustmentPercent', label: 'Adjustment (%)', type: 'number', min: 0, max: 100 },
+      {
+        key: 'driverAdjustmentPercent',
+        label: 'Adjustment (%)',
+        type: FieldType.Number,
+        min: 0,
+        max: 100,
+      },
     ];
   }
 }

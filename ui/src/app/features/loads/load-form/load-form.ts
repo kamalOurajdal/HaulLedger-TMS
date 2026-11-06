@@ -1,19 +1,20 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { firstValueFrom, map, skip, takeUntil, tap } from 'rxjs';
+import { map, skip, takeUntil, tap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { EQUIPMENT_TYPES, LOAD_STOP_TYPES } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
+import { ActionForm } from '../../../shared/forms/action-form';
 import { FormField, FormFields, FormSection, options } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { compact, decimalString, iso } from '../../../shared/forms/input-values';
-import { requestState } from '../../../shared/utils/request-state';
+import { FieldType } from '../../../shared/types/form-field';
 import { recordLabel } from '../../../shared/utils/record-label';
+import { requestState } from '../../../shared/utils/request-state';
 import { Customer } from '../../customers/customers.models';
 import { CustomersService } from '../../customers/customers.service';
 import { EquipmentType } from '../../trailers/trailers.models';
@@ -33,14 +34,12 @@ import { LoadsService } from '../loads.service';
   ],
   templateUrl: './load-form.html',
 })
-export class LoadForm {
-  private readonly commandDestroy = inject(DestroyRef);
-  private readonly dialogActions = inject(ActionsService);
+export class LoadForm extends ActionForm {
   data = inject(LoadsService);
-  readonly duplicating = this.dialogActions.title() === 'Duplicate Load';
+  readonly duplicating = this.actions.title() === 'Duplicate Load';
   readonly editRecord =
-    this.dialogActions.title().startsWith('Edit ') || this.duplicating
-      ? toSignal(requestState(this.data.get(this.dialogActions.context)))
+    this.actions.title().startsWith('Edit ') || this.duplicating
+      ? toSignal(requestState(this.data.get(this.actions.context)))
       : undefined;
   readonly initializing = computed(() => this.editRecord?.()?.loading ?? false);
   readonly initializationError = computed(() => this.editRecord?.()?.error ?? '');
@@ -72,7 +71,6 @@ export class LoadForm {
       tap((page) => this.customersOptionRows.set(page.data)),
     );
 
-  actions = inject(ActionsService);
   fb = inject(FormBuilder).nonNullable;
   existing =
     this.actions.title() === 'Edit Load' ? (this.editRecord?.()?.value ?? undefined) : undefined;
@@ -100,7 +98,7 @@ export class LoadForm {
         {
           key: 'customerId',
           label: 'Customer',
-          type: 'select',
+          type: FieldType.Select,
           required: true,
           options: this.readCustomers().map((c) => ({
             value: c.id,
@@ -110,25 +108,25 @@ export class LoadForm {
         },
         { key: 'customerLoadNumber', label: 'Customer load #' },
         { key: 'poNumber', label: 'PO #' },
-        { key: 'rate', label: 'Rate ($)', type: 'number', required: true, min: 0.01 },
+        { key: 'rate', label: 'Rate ($)', type: FieldType.Number, required: true, min: 0.01 },
         {
           key: 'estimatedRouteMiles',
           label: 'Estimated route miles',
-          type: 'number',
+          type: FieldType.Number,
           min: 0,
           hint: 'Planning estimate only. Physical mileage is recorded on the trip.',
         },
         { key: 'commodity', label: 'Commodity' },
-        { key: 'weightLb', label: 'Weight (lb)', type: 'number', min: 0 },
+        { key: 'weightLb', label: 'Weight (lb)', type: FieldType.Number, min: 0 },
         {
           key: 'equipmentRequired',
           label: 'Equipment',
-          type: 'select',
+          type: FieldType.Select,
           options: options(
             EQUIPMENT_TYPES.map((type) => ({ value: type.value, label: type.label })),
           ),
         },
-        { key: 'notes', label: 'Notes', type: 'textarea' },
+        { key: 'notes', label: 'Notes', type: FieldType.Textarea },
       ],
     },
     { label: 'Stops', fields: [], controls: ['stops', 'estimatedRouteMiles'] },
@@ -145,12 +143,11 @@ export class LoadForm {
       }
     }),
   );
-  wizard = new FormWorkflow(this.form, this.sections, this.actions);
   stopFields: FormField[] = [
     {
       key: 'type',
       label: 'Stop type',
-      type: 'select',
+      type: FieldType.Select,
       required: true,
       options: options([...LOAD_STOP_TYPES]),
     },
@@ -159,12 +156,12 @@ export class LoadForm {
     { key: 'city', label: 'City', required: true },
     { key: 'state', label: 'State (two letters)', required: true },
     { key: 'zip', label: 'ZIP' },
-    { key: 'appointmentStart', label: 'Appointment start', type: 'datetime' },
-    { key: 'appointmentEnd', label: 'Appointment end', type: 'datetime' },
+    { key: 'appointmentStart', label: 'Appointment start', type: FieldType.Datetime },
+    { key: 'appointmentEnd', label: 'Appointment end', type: FieldType.Datetime },
     { key: 'contactName', label: 'Contact name' },
     { key: 'contactPhone', label: 'Phone' },
     { key: 'referenceNumber', label: 'Reference #' },
-    { key: 'notes', label: 'Stop notes', type: 'textarea' },
+    { key: 'notes', label: 'Stop notes', type: FieldType.Textarea },
   ];
 
   private localDateTime(value?: string | null) {
@@ -187,6 +184,7 @@ export class LoadForm {
     });
   }
   constructor() {
+    super();
     const hints = this.actions.values;
     if (!this.existing && hints['rate']) {
       this.form.patchValue({
@@ -232,41 +230,38 @@ export class LoadForm {
     this.form.markAsDirty();
   }
 
-  save() {
-    return this.wizard.submit(async () => {
-      const { stops, ...value } = this.form.getRawValue();
-      const draft = compact({
-        ...value,
-        rate: decimalString(value.rate)!,
-        weightLb: decimalString(value.weightLb),
-        estimatedRouteMiles: decimalString(value.estimatedRouteMiles),
-        equipmentRequired: value.equipmentRequired,
-        stops: stops.map((s) =>
-          compact({
-            ...s,
-            type: s.type as LoadStopType,
-            state: s.state.toUpperCase(),
-            appointmentStart: iso(s.appointmentStart),
-            appointmentEnd: iso(s.appointmentEnd),
-          }),
-        ),
-      });
-      if (this.existing)
-        await firstValueFrom(
-          this.data.save(draft, this.existing.id).pipe(takeUntilDestroyed(this.commandDestroy)),
-        );
-      else
-        await firstValueFrom(
-          this.data
-            .create({
-              ...draft,
-              sourceInboxId: this.actions.values['sourceInboxId']
-                ? String(this.actions.values['sourceInboxId'])
-                : undefined,
-            })
-            .pipe(takeUntilDestroyed(this.commandDestroy)),
-        );
-    }, 'Load saved.');
+  protected override get successMessage(): string {
+    return 'Load saved.';
+  }
+
+  protected override async saveRecord() {
+    const { stops, ...value } = this.form.getRawValue();
+    const draft = compact({
+      ...value,
+      rate: decimalString(value.rate)!,
+      weightLb: decimalString(value.weightLb),
+      estimatedRouteMiles: decimalString(value.estimatedRouteMiles),
+      equipmentRequired: value.equipmentRequired,
+      stops: stops.map((s) =>
+        compact({
+          ...s,
+          type: s.type as LoadStopType,
+          state: s.state.toUpperCase(),
+          appointmentStart: iso(s.appointmentStart),
+          appointmentEnd: iso(s.appointmentEnd),
+        }),
+      ),
+    });
+    if (this.existing) await this.execute(this.data.save(draft, this.existing.id));
+    else
+      await this.execute(
+        this.data.create({
+          ...draft,
+          sourceInboxId: this.actions.values['sourceInboxId']
+            ? String(this.actions.values['sourceInboxId'])
+            : undefined,
+        }),
+      );
   }
   private readonly hydrate = effect(() => {
     const record = this.editRecord?.()?.value;

@@ -1,3 +1,4 @@
+import { FieldType } from '../../shared/types/form-field';
 import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import { PAYMENT_METHODS } from '../../core/config/domain-options';
@@ -12,9 +13,9 @@ export function paymentsFormSections(): FormSection[] {
       label: 'Payment',
       fields: [
         select('invoiceId', 'Invoice', [], true),
-        field('amount', 'Amount ($)', 'number', true),
+        field('amount', 'Amount ($)', FieldType.Number, true),
         {
-          ...field('method', 'Method', 'select', true),
+          ...field('method', 'Method', FieldType.Select, true),
           options: options([...PAYMENT_METHODS]),
         },
         field('referenceNumber', 'Reference #'),

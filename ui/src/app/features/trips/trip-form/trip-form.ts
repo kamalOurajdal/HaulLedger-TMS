@@ -1,16 +1,16 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, effect, inject } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Observable, firstValueFrom, map, skip, takeUntil } from 'rxjs';
+import { Observable, map, skip, takeUntil } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
-import { ActionsService } from '../../../core/services/actions.service';
 import { Page } from '../../../data-access/http/api-client';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
+import { ActionForm } from '../../../shared/forms/action-form';
 import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { isoDate } from '../../../shared/forms/input-values';
+import { FieldType } from '../../../shared/types/form-field';
 import { recordLabel } from '../../../shared/utils/record-label';
 import { requestState } from '../../../shared/utils/request-state';
 import { DriversService } from '../../drivers/drivers.service';
@@ -24,9 +24,7 @@ import { TripsService } from '../trips.service';
   imports: [ErrorState, LoadingSkeleton, CommonModule, ReactiveFormsModule, FormFields, FormShell],
   templateUrl: './trip-form.html',
 })
-export class TripForm {
-  private readonly destroyRef = inject(DestroyRef);
-  readonly actions = inject(ActionsService);
+export class TripForm extends ActionForm {
   readonly data = inject(TripsService);
   private readonly auth = inject(AuthStore);
   private readonly drivers = inject(DriversService);
@@ -68,7 +66,7 @@ export class TripForm {
         {
           key: 'truckId',
           label: 'Truck',
-          type: 'select',
+          type: FieldType.Select,
           required: true,
           loadOptions: (search) =>
             this.choices(
@@ -79,7 +77,7 @@ export class TripForm {
         {
           key: 'driverId',
           label: 'Driver',
-          type: 'select',
+          type: FieldType.Select,
           required: true,
           loadOptions: (search) =>
             this.choices(
@@ -90,19 +88,18 @@ export class TripForm {
         {
           key: 'trailerId',
           label: 'Trailer',
-          type: 'select',
+          type: FieldType.Select,
           loadOptions: (search) =>
             this.choices(
               this.trailers.list({ search, purpose: 'available', pageSize: 100 }),
               this.editRecord?.()?.value?.trailer,
             ),
         },
-        { key: 'startDate', label: 'Planned start date', type: 'datetime' },
-        { key: 'notes', label: 'Notes', type: 'textarea' },
+        { key: 'startDate', label: 'Planned start date', type: FieldType.Datetime },
+        { key: 'notes', label: 'Notes', type: FieldType.Textarea },
       ],
     },
   ];
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions);
   private readonly hydrate = effect(() => {
     const trip = this.editRecord?.()?.value;
     if (!trip) return;
@@ -130,33 +127,35 @@ export class TripForm {
     }
     this.form.markAsPristine();
   });
-  save() {
-    if (this.initializing() || this.initializationError()) return;
-    return this.wizard.submit(
-      async () => {
-        const v = this.form.getRawValue();
-        const trip = this.editRecord?.()?.value;
-        if (this.editing && (!trip || !canEditTrip(trip)))
-          throw new Error('This trip can no longer be edited.');
-        if (
-          trip &&
-          canAssignTrip(trip) &&
-          ((trip.trailerId && !v.trailerId) || (trip.startDate && !v.startDate))
-        )
-          throw new Error(
-            'Select a replacement trailer or planned start date. Clearing existing values is not supported.',
-          );
-        const input = {
-          ...v,
-          trailerId: v.trailerId || undefined,
-          startDate: isoDate(v.startDate),
-        };
-        const request = trip
-          ? this.data.update(trip.id, canAssignTrip(trip) ? input : { notes: v.notes })
-          : this.data.createTrip(input);
-        await firstValueFrom(request.pipe(takeUntilDestroyed(this.destroyRef)));
-      },
-      this.editing ? 'Trip saved.' : 'Trip created.',
-    );
+  protected override canSave(): boolean {
+    return !(this.initializing() || this.initializationError());
+  }
+
+  protected override get successMessage(): string {
+    return this.editing ? 'Trip saved.' : 'Trip created.';
+  }
+
+  protected override async saveRecord() {
+    const v = this.form.getRawValue();
+    const trip = this.editRecord?.()?.value;
+    if (this.editing && (!trip || !canEditTrip(trip)))
+      throw new Error('This trip can no longer be edited.');
+    if (
+      trip &&
+      canAssignTrip(trip) &&
+      ((trip.trailerId && !v.trailerId) || (trip.startDate && !v.startDate))
+    )
+      throw new Error(
+        'Select a replacement trailer or planned start date. Clearing existing values is not supported.',
+      );
+    const input = {
+      ...v,
+      trailerId: v.trailerId || undefined,
+      startDate: isoDate(v.startDate),
+    };
+    const request = trip
+      ? this.data.update(trip.id, canAssignTrip(trip) ? input : { notes: v.notes })
+      : this.data.createTrip(input);
+    await this.execute(request);
   }
 }

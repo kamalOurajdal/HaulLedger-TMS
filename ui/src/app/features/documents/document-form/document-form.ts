@@ -9,7 +9,7 @@ import { RecordForm } from '../../../shared/forms/record-form';
   templateUrl: '../../../shared/forms/record-form.html',
 })
 export class DocumentForm extends RecordForm {
-  protected override async persist() {
+  protected override async saveRecord() {
     if (!this.file) throw Error('Choose a document.');
     throw Error('File storage is not configured. Document uploads are unavailable.');
   }

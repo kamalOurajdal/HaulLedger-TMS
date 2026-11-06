@@ -1,24 +1,23 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { firstValueFrom, map } from 'rxjs';
-import { ActionsService } from '../../../core/services/actions.service';
+import { map } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
-import { FormFields, FormField, FormSection } from '../../../shared/forms/form-fields';
+import { ActionForm } from '../../../shared/forms/action-form';
+import { FormField, FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { calendarDate, compact } from '../../../shared/forms/input-values';
-import { TrucksService } from '../../trucks/trucks.service';
+import { FieldType } from '../../../shared/types/form-field';
 import { TrailersService } from '../../trailers/trailers.service';
-import { MaintenanceService } from '../maintenance.service';
+import { TrucksService } from '../../trucks/trucks.service';
 import { MaintenanceSchedule } from '../maintenance.models';
+import { MaintenanceService } from '../maintenance.service';
 import {
+  repeatLabel,
   ScheduleFields,
   scheduleForm,
   scheduleInput,
-  repeatLabel,
 } from '../schedule-fields/schedule-fields';
 
 @Component({
@@ -26,15 +25,13 @@ import {
   imports: [CommonModule, ButtonModule, FormFields, FormShell, ScheduleFields],
   templateUrl: './maintenance-schedule-form.html',
 })
-export class MaintenanceScheduleForm {
-  readonly a = inject(ActionsService);
+export class MaintenanceScheduleForm extends ActionForm {
   private readonly service = inject(MaintenanceService);
   private readonly auth = inject(AuthStore);
-  private readonly destroy = inject(DestroyRef);
   private readonly trucks = inject(TrucksService);
   private readonly trailers = inject(TrailersService);
   private readonly fb = inject(FormBuilder).nonNullable;
-  readonly editing = this.a.title().startsWith('Edit');
+  readonly editing = this.actions.title().startsWith('Edit');
   readonly loading = signal(false);
   readonly error = signal('');
   readonly record = signal<MaintenanceSchedule | undefined>(undefined);
@@ -43,8 +40,8 @@ export class MaintenanceScheduleForm {
   readonly form = this.fb.group(
     {
       serviceType: ['', [Validators.required, Validators.maxLength(100)]],
-      truckId: [String(this.a.values['truckId'] ?? '')],
-      trailerId: [String(this.a.values['trailerId'] ?? '')],
+      truckId: [String(this.actions.values['truckId'] ?? '')],
+      trailerId: [String(this.actions.values['trailerId'] ?? '')],
       planning: this.planning,
     },
     {
@@ -61,8 +58,8 @@ export class MaintenanceScheduleForm {
       controls: ['serviceType', 'truckId', 'trailerId', 'planning'],
     },
   ];
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.a);
   constructor() {
+    super();
     this.sections[0].fields = this.fields();
     if (this.editing) void this.load();
   }
@@ -78,7 +75,7 @@ export class MaintenanceScheduleForm {
       {
         key: 'truckId',
         label: 'Truck',
-        type: 'select',
+        type: FieldType.Select,
         options: row?.truck ? [{ value: row.truck.id, label: row.truck.unitNumber }] : [],
         loadOptions: (search) =>
           this.trucks
@@ -88,7 +85,7 @@ export class MaintenanceScheduleForm {
       {
         key: 'trailerId',
         label: 'Trailer',
-        type: 'select',
+        type: FieldType.Select,
         options: row?.trailer ? [{ value: row.trailer.id, label: row.trailer.unitNumber }] : [],
         loadOptions: (search) =>
           this.trailers
@@ -102,9 +99,7 @@ export class MaintenanceScheduleForm {
     this.error.set('');
     const companyId = this.auth.company()?.id;
     try {
-      const record = await firstValueFrom(
-        this.service.getSchedule(this.a.context).pipe(takeUntilDestroyed(this.destroy)),
-      );
+      const record = await this.execute(this.service.getSchedule(this.actions.context));
       if (companyId !== this.auth.company()?.id) return;
       this.record.set(record);
       this.form.patchValue({
@@ -127,28 +122,32 @@ export class MaintenanceScheduleForm {
       this.loading.set(false);
     }
   }
-  save() {
-    if (this.loading() || this.error()) return;
-    return this.wizard.submit(async () => {
-      const v = this.form.getRawValue(),
-        p = scheduleInput(this.planning);
-      const input = compact({
-        serviceType: v.serviceType.trim(),
-        truckId: v.truckId || (this.editing ? null : undefined),
-        trailerId: v.trailerId || (this.editing ? null : undefined),
-        nextDueMileage: p.nextDueMiles ?? (this.editing ? null : undefined),
-        nextDueDate: p.nextDueDate ?? (this.editing ? null : undefined),
-        intervalMiles: p.intervalMiles ?? (this.editing ? null : undefined),
-        intervalValue: p.intervalValue ?? (this.editing ? null : undefined),
-        intervalUnit: p.intervalUnit,
-        status: 'ACTIVE' as const,
-      });
-      await firstValueFrom(
-        (this.editing
-          ? this.service.updateSchedule(this.a.context, input)
-          : this.service.createSchedule(input)
-        ).pipe(takeUntilDestroyed(this.destroy)),
-      );
-    }, 'Maintenance schedule saved.');
+  protected override canSave(): boolean {
+    return !(this.loading() || this.error());
+  }
+
+  protected override get successMessage(): string {
+    return 'Maintenance schedule saved.';
+  }
+
+  protected override async saveRecord() {
+    const v = this.form.getRawValue(),
+      p = scheduleInput(this.planning);
+    const input = compact({
+      serviceType: v.serviceType.trim(),
+      truckId: v.truckId || (this.editing ? null : undefined),
+      trailerId: v.trailerId || (this.editing ? null : undefined),
+      nextDueMileage: p.nextDueMiles ?? (this.editing ? null : undefined),
+      nextDueDate: p.nextDueDate ?? (this.editing ? null : undefined),
+      intervalMiles: p.intervalMiles ?? (this.editing ? null : undefined),
+      intervalValue: p.intervalValue ?? (this.editing ? null : undefined),
+      intervalUnit: p.intervalUnit,
+      status: 'ACTIVE' as const,
+    });
+    await this.execute(
+      this.editing
+        ? this.service.updateSchedule(this.actions.context, input)
+        : this.service.createSchedule(input),
+    );
   }
 }

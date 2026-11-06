@@ -7,7 +7,7 @@
   <app-form-shell
     [wizard]="wizard"
     saveLabel="Save Maintenance"
-    (cancel)="a.close()"
+    (cancel)="actions.close()"
     (save)="save()"
   >
     @if (wizard.step() === 0) {

@@ -3,7 +3,7 @@
 } @else if (initializationError()) {
   <app-error-state [message]="initializationError()" />
 } @else {
-  <app-form-shell [wizard]="wizard" saveLabel="Save Invoice" (cancel)="a.close()" (save)="save()">
+  <app-form-shell [wizard]="wizard" saveLabel="Save Invoice" (cancel)="actions.close()" (save)="save()">
     @if (wizard.step() === 0 || wizard.step() === 2) {
       <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
     }
