@@ -44,11 +44,11 @@ export class AppHeader {
     { initialValue: this.router.url },
   );
   context = computed(() => {
-    const name = this.path().split('/')[1];
+    const name = this.router.parseUrl(this.path()).root.children['primary']?.segments[0]?.path;
     return name === 'dashboard'
       ? 'Overview'
       : name
-        ? name.charAt(0).toUpperCase() + name.slice(1)
+        ? (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll('-', ' ')
         : 'Overview';
   });
   quickItems = [
