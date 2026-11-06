@@ -368,14 +368,21 @@
             [error]="perDiemsState()?.error ?? ''"
             [meta]="perDiemsState()?.value?.meta"
             (pageChange)="perDiemsPageChanges.next($event)"
-            ><ng-template
-              ><app-per-diem-panel
-                [owned]="true"
-                [pageData]="perDiemsState()?.value"
-                [pageLoading]="perDiemsState()?.loading ?? true"
-                [pageError]="perDiemsState()?.error ?? ''"
-                (loadPage)="perDiemsQueries.next($event)"
-                [driverId]="d.id" /></ng-template
+            ><ng-template>
+              @if (lifecycleActions.canManage(appResource.PER_DIEMS)) {
+                <button pButton (click)="actionService.open('Add Per Diem', d.id)">
+                  Add per diem
+                </button>
+              }
+              <app-data-table
+                resource="per-diems"
+                [rows]="perDiemsState()?.value?.data ?? []"
+                [loading]="perDiemsState()?.loading ?? true"
+                [columns]="perDiemColumns"
+                [rowActions]="perDiemActions"
+                [serverSorted]="true"
+                [sort]="perDiemsSort()"
+                (sortChange)="perDiemsSort.set($event)" /></ng-template
           ></app-related-panel>
         }
       </p-tabpanel>

@@ -63,7 +63,6 @@ export class DispatchLoad {
     : undefined;
   readonly initializing = computed(() => this.editRecord?.()?.loading ?? false);
   readonly initializationError = computed(() => this.editRecord?.()?.error ?? '');
-  private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
   refresh() {

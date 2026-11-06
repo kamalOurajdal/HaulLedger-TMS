@@ -16,7 +16,7 @@ export class AssignLoadForm extends RecordForm {
   private readonly commandDestroy = inject(DestroyRef);
   private service = inject(LoadsService);
   protected override async persist(values: ActionValues) {
-    const { s, n, optionalNumber, date } = formValues(values);
+    const { s } = formValues(values);
     await firstValueFrom(
       this.service
         .dispatchToTrip(s('loadId'), this.a.context)

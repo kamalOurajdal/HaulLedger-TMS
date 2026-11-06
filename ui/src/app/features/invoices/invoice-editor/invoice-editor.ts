@@ -220,7 +220,7 @@ export class InvoiceEditor {
       ),
     ),
   );
-  loadEligible(customerId: string, search = '') {
+  loadEligible(search = '') {
     this.eligibleSearch.set(search);
   }
   loads() {

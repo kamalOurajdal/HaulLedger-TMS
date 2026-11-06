@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { combineLatest, switchMap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
@@ -31,7 +31,6 @@ import { PerDiemsService } from '../per-diems.service';
   </div>`,
 })
 export class DriverPerDiemSummary {
-  private readonly commandDestroy = inject(DestroyRef);
   driverId = input.required<string>();
   private store = inject(PerDiemsService);
   private readonly auth = inject(AuthStore);

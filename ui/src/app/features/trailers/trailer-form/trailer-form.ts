@@ -30,35 +30,29 @@ export class TrailerForm extends RecordForm {
 
   protected override async persist(values: ActionValues) {
     const { s, optionalNumber, date } = formValues(values);
-    {
-      const trailer: CreateTrailerInput = compact({
-        unitNumber: s('unitNumber'),
-        type: s('type') as CreateTrailerInput['type'],
-        vin: s('vin'),
-        year: optionalNumber('year'),
-        make: s('make'),
-        model: s('model'),
-        plate: s('plate'),
-        status: (s('status') || 'AVAILABLE') as TrailerStatus,
-        registrationExpiration: iso(date('registrationExpiration')) ?? null,
-        inspectionExpiration: iso(date('inspectionExpiration')) ?? null,
-      });
-      if (this.a.title() === 'Edit Trailer') {
-        if (!this.a.context) throw Error('Choose a trailer to edit.');
-        await firstValueFrom(
-          this.service
-            .saveTrailer(this.a.context, trailer)
-            .pipe(takeUntilDestroyed(this.commandDestroy)),
-        );
-        return;
-      }
+    const trailer: CreateTrailerInput = compact({
+      unitNumber: s('unitNumber'),
+      type: s('type') as CreateTrailerInput['type'],
+      vin: s('vin'),
+      year: optionalNumber('year'),
+      make: s('make'),
+      model: s('model'),
+      plate: s('plate'),
+      status: (s('status') || 'AVAILABLE') as TrailerStatus,
+      registrationExpiration: iso(date('registrationExpiration')) ?? null,
+      inspectionExpiration: iso(date('inspectionExpiration')) ?? null,
+    });
+    if (this.a.title() === 'Edit Trailer') {
+      if (!this.a.context) throw Error('Choose a trailer to edit.');
       await firstValueFrom(
         this.service
-          .addTrailer({
-            ...trailer,
-          })
+          .saveTrailer(this.a.context, trailer)
           .pipe(takeUntilDestroyed(this.commandDestroy)),
       );
+      return;
     }
+    await firstValueFrom(
+      this.service.addTrailer(trailer).pipe(takeUntilDestroyed(this.commandDestroy)),
+    );
   }
 }

@@ -1,11 +1,13 @@
 import { inject } from '@angular/core';
 import { map } from 'rxjs';
+import { ActionsService } from '../../core/services/actions.service';
 import { FormSection } from '../../shared/forms/form-fields';
 import { field, select } from '../../shared/forms/form-schema';
 import { recordLabel } from '../../shared/utils/record-label';
 import { DriversService } from '../drivers/drivers.service';
 import { TripsService } from '../trips/trips.service';
 export function perDiemsFormSections(): FormSection[] {
+  const editing = inject(ActionsService).title() === 'Edit Per Diem';
   const trip = select('tripId', 'Trip', []);
   const driver = select('driverId', 'Driver', [], true);
   const driverIdService = inject(DriversService);
@@ -14,9 +16,9 @@ export function perDiemsFormSections(): FormSection[] {
     {
       label: 'Manual allowance',
       fields: [
-        driver,
-        { ...trip, required: false },
-        field('date', 'Date', 'date', true),
+        ...(editing
+          ? []
+          : [driver, { ...trip, required: false }, field('date', 'Date', 'date', true)]),
         { ...field('rate', 'Base rate ($)', 'number', true), min: 0.01 },
         { ...field('percentage', 'Percentage', 'number', true), min: 0.01, max: 100 },
         field('notes', 'Notes / reason', 'textarea'),
@@ -35,7 +37,7 @@ export function perDiemsFormSections(): FormSection[] {
       if (field.key === 'tripId')
         field.loadOptions = (search) =>
           tripIdService
-            .list({ search, pageSize: 100 })
+            .list({ search, pageSize: 100})
             .pipe(
               map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
             );

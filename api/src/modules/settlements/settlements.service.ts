@@ -1,5 +1,5 @@
 import { ErrorCode } from '../../common/domain/error-code.js';
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
 import { driverPay, settlementTotals } from '../../common/domain/finance.js';
@@ -675,7 +675,7 @@ export class SettlementsService {
   async delete(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
       // 1. Find settlement
-      const settlement = found(
+      found(
         await tx.driverSettlement.findFirst({
           where: {
             companyId: a.companyId,

@@ -39,7 +39,6 @@ export class ExpenseForm {
   private readonly commandDestroy = inject(DestroyRef);
   private maintenanceService = inject(MaintenanceService);
   private fuelService = inject(FuelService);
-  private readonly dialogActions = inject(ActionsService);
   data = inject(ExpensesService);
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);

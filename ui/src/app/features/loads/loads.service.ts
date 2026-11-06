@@ -1,7 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, throwError } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
-import { ApiRecord } from '../../data-access/http/api-types';
 import { CreateTripInput } from '../trips/trips.models';
 import { CreateLoadInput, Load, LoadStatus, UpdateLoadInput } from './loads.models';
 import { DocumentRecord } from '../documents/documents.models';

@@ -12,7 +12,7 @@ import { ActivatedRoute } from '@angular/router';
 import { requestState } from '../../shared/utils/request-state';
 import { combineLatest, firstValueFrom, of, switchMap, tap } from 'rxjs';
 import { AppRessource, DOCUMENT_TYPES } from '../../core/config/domain-options';
-import { Column, DataTable } from '../../shared/components/data-table';
+import { DataTable } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
 import { recordLabel } from '../../shared/utils/record-label';

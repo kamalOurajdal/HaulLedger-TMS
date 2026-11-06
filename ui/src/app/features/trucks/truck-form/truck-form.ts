@@ -30,37 +30,29 @@ export class TruckForm extends RecordForm {
 
   protected override async persist(values: ActionValues) {
     const { s, optionalNumber, date } = formValues(values);
-    {
-      const truck: CreateTruckInput = compact({
-        unitNumber: s('unitNumber'),
-        model: s('model'),
-        make: s('make'),
-        year: optionalNumber('year'),
-        vin: s('vin'),
-        plate: s('plate'),
-        state: s('state'),
-        currentOdometer: decimalString(optionalNumber('currentOdometer')),
-        status: (s('status') || 'AVAILABLE') as CreateTruckInput['status'],
-        registrationExpiration: iso(date('registrationExpiration')) ?? null,
-        inspectionExpiration: iso(date('inspectionExpiration')) ?? null,
-        insuranceExpiration: iso(date('insuranceExpiration')) ?? null,
-      });
-      if (this.a.title() === 'Edit Truck') {
-        if (!this.a.context) throw Error('Choose a truck to edit.');
-        await firstValueFrom(
-          this.service
-            .saveTruck(this.a.context, truck)
-            .pipe(takeUntilDestroyed(this.commandDestroy)),
-        );
-        return;
-      }
+    const truck: CreateTruckInput = compact({
+      unitNumber: s('unitNumber'),
+      model: s('model'),
+      make: s('make'),
+      year: optionalNumber('year'),
+      vin: s('vin'),
+      plate: s('plate'),
+      state: s('state'),
+      currentOdometer: decimalString(optionalNumber('currentOdometer')),
+      status: (s('status') || 'AVAILABLE') as CreateTruckInput['status'],
+      registrationExpiration: iso(date('registrationExpiration')) ?? null,
+      inspectionExpiration: iso(date('inspectionExpiration')) ?? null,
+      insuranceExpiration: iso(date('insuranceExpiration')) ?? null,
+    });
+    if (this.a.title() === 'Edit Truck') {
+      if (!this.a.context) throw Error('Choose a truck to edit.');
       await firstValueFrom(
-        this.service
-          .addTruck({
-            ...truck,
-          })
-          .pipe(takeUntilDestroyed(this.commandDestroy)),
+        this.service.saveTruck(this.a.context, truck).pipe(takeUntilDestroyed(this.commandDestroy)),
       );
+      return;
     }
+    await firstValueFrom(
+      this.service.addTruck(truck).pipe(takeUntilDestroyed(this.commandDestroy)),
+    );
   }
 }

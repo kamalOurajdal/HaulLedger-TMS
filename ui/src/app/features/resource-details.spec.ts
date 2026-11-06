@@ -308,10 +308,12 @@ describe('resource detail pages', () => {
     expect(get).toHaveBeenCalledTimes(1);
     screen.selectedTab.set('Per Diems');
     TestBed.tick();
-    screen.perDiemsQueries.next({ page: 3, pageSize: 25, status: 'APPROVED' });
+    screen.perDiemsSort.set({ sortBy: 'date', sortOrder: 'asc' });
+    TestBed.tick();
+    screen.perDiemsPageChanges.next(3);
     expect(get).toHaveBeenLastCalledWith(
       'per-diems',
-      expect.objectContaining({ driverId: 'record-1', page: 3, pageSize: 25, status: 'APPROVED' }),
+      expect.objectContaining({ driverId: 'record-1', page: 3, sortBy: 'date', sortOrder: 'asc' }),
     );
   });
 

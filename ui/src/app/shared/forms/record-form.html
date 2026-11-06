@@ -6,7 +6,6 @@
   <app-form-shell
     [wizard]="wizard"
     [saveLabel]="truckForm ? (a.title() === 'Add Truck' ? 'Create Truck' : 'Save Changes') : 'Save'"
-    [reviewSections]="truckForm ? truckReview() : null"
     (cancel)="a.close()"
     (save)="save()"
   >

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -44,7 +44,6 @@ import { ReportsService } from './reports.service';
 export class Reports {
   readonly auth = inject(AuthStore);
   readonly companyProfile = computed(() => this.auth.company());
-  private readonly commandDestroy = inject(DestroyRef);
   private readonly reportServices: Record<
     string,
     { list(query: Record<string, unknown>): Observable<Page<ApiRecord>> }

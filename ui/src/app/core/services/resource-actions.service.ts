@@ -30,6 +30,8 @@ import {
   removableTripLoads,
   canDeleteTrip,
 } from '../../features/trips/trip-actions';
+import { PerDiemEntry } from '../../features/per-diems/per-diems.models';
+import { PerDiemsService } from '../../features/per-diems/per-diems.service';
 import { ActionsService } from './actions.service';
 import { LifecycleActionsService } from './lifecycle-actions.service';
 
@@ -43,6 +45,7 @@ export class ResourceActionsService {
   private readonly loads = inject(LoadsService);
   private readonly auth = inject(AuthStore);
   private readonly trips = inject(TripsService);
+  private readonly perDiems = inject(PerDiemsService);
   readonly tripExecution = signal<{ trip: Trip; mode: TripExecutionMode } | null>(null);
   readonly tripRemoval = signal<Trip | null>(null);
   private readonly clearExecution = effect(() => {
@@ -184,12 +187,51 @@ export class ResourceActionsService {
     );
   }
 
+  perDiemMenuItems(row: PerDiemEntry): MenuItem[] {
+    const editable = (entry: PerDiemEntry) => entry.status === 'SUGGESTED' && !entry.settlementId;
+    return [
+      ...this.lifecycle.actionMenuItems<PerDiemEntry, 'edit' | 'approve'>(
+        row,
+        [
+          {
+            id: 'edit',
+            label: 'Edit',
+            icon: 'pi pi-pencil',
+            permission: AppRessource.PER_DIEMS,
+            visible: editable,
+          },
+          {
+            id: 'approve',
+            label: 'Approve',
+            icon: 'pi pi-check',
+            permission: AppRessource.PER_DIEMS,
+            visible: editable,
+          },
+        ],
+        {
+          edit: (entry) => this.actions.open('Edit Per Diem', entry.id),
+          approve: (entry) =>
+            this.confirmCommand(
+              AppRessource.PER_DIEMS,
+              `Approve the per diem for ${entry.date.slice(0, 10)}?`,
+              () =>
+                editable(entry)
+                  ? this.mutate(this.perDiems.approve([entry.id]), 'Per diem approved.')
+                  : undefined,
+            ),
+        },
+      ),
+      ...this.lifecycle.menuItems(AppRessource.PER_DIEMS, row),
+    ];
+  }
+
   menuItems(resource: string, row: ApiRecord): MenuItem[] {
     const resourceId = lifecycleResource(resource);
     if (!resourceId || !row['id']) return [];
     // Generic related tables are the API boundary; list/detail callers use typed methods.
     if (resourceId === AppRessource.LOADS) return this.loadMenuItems(row as Load);
     if (resourceId === AppRessource.TRIPS) return this.tripMenuItems(row as Trip);
+    if (resourceId === AppRessource.PER_DIEMS) return this.perDiemMenuItems(row as PerDiemEntry);
     const key = resourcePath(resourceId);
     const items: MenuItem[] = [];
     const add = (label: string, command: () => unknown, icon = 'pi pi-arrow-right') =>

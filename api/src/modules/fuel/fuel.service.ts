@@ -1,11 +1,10 @@
-import { ErrorCode } from '../../common/domain/error-code.js';
 import { assertEligible } from '../../common/domain/lifecycle.js';
 import { operationalCostLifecycle } from '../expenses/operational-cost.lifecycle.js';
 import { expenseLifecycleInclude } from '../expenses/expenses.lifecycle.js';
 import { consumeInbox } from '../inbox/consume-inbox.js';
 
 import { Inject, Injectable } from '@nestjs/common';
-import { found, invariant } from '../../common/domain/domain-error.js';
+import { found } from '../../common/domain/domain-error.js';
 import { money, positive } from '../../common/domain/money.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import {

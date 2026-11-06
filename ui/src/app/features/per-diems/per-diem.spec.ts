@@ -8,7 +8,8 @@ import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { ApiClient } from '../../data-access/http/api-client';
 import { apiFixture } from '../../testing/api-fixture';
-import { PerDiemPanel } from './per-diem-panel/per-diem-panel';
+import { PerDiems } from './per-diems';
+import { PerDiemForm } from './per-diem-form/per-diem-form';
 import { PerDiemEntry } from './per-diems.models';
 import { PerDiemsService } from './per-diems.service';
 import {
@@ -69,6 +70,7 @@ beforeEach(() => {
   };
   repo = {
     list: vi.fn().mockResolvedValue(page),
+    get: vi.fn().mockResolvedValue(entry),
     policy: vi.fn().mockResolvedValue(policy),
     savePolicy: vi.fn().mockResolvedValue(policy),
     approve: vi.fn().mockResolvedValue({ count: 1 }),
@@ -93,7 +95,15 @@ beforeEach(() => {
       { provide: ApiClient, useFactory: apiFixture },
       {
         provide: ActionsService,
-        useValue: { notify: vi.fn(), saved: new Subject<void>(), mutating: signal(false) },
+        useValue: {
+          notify: vi.fn(),
+          saved: new Subject<void>(),
+          mutating: signal(false),
+          title: signal('Add Per Diem'),
+          context: '',
+          values: {},
+          finish: vi.fn(),
+        },
       },
       provideRouter([]),
       providePrimeNG({ unstyled: true }),
@@ -212,57 +222,45 @@ describe('per diem policy and review UI', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('section')).toBeNull();
   });
-  it('renders saved calculations, bulk approves and refreshes after success', async () => {
-    const fixture = TestBed.createComponent(PerDiemPanel);
+  it('renders shared columns and refreshes the current page after saved actions', async () => {
+    const fixture = TestBed.createComponent(PerDiems);
     fixture.detectChanges();
     await fixture.whenStable();
     await new Promise((resolve) => setTimeout(resolve, 360));
-    const c = fixture.componentInstance;
-    c.review([entry]);
     fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-data-table')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('$60.00');
-    expect(c.canApprove()).toBe(true);
-    expect(fixture.nativeElement.textContent).not.toContain('Reject selected');
-    expect(fixture.nativeElement.querySelector('#rejection-reason')).toBeNull();
-    await c.approve();
-    expect(repo['approve']).toHaveBeenCalledWith(['entry-1']);
-    expect(c.reviewOpen).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('Settlement');
+    fixture.componentInstance.pageChanges.next({ page: 2, pageSize: 25 });
+    await fixture.whenStable();
     await new Promise((resolve) => setTimeout(resolve, 360));
-    expect(repo['list']).toHaveBeenCalledTimes(2);
-  });
-  it('keeps the review open after approval fails and supports retrying', async () => {
-    const fixture = TestBed.createComponent(PerDiemPanel);
+    expect(repo['list']).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2, pageSize: 25 }),
+    );
+    TestBed.inject(ActionsService).saved.next();
     fixture.detectChanges();
     await fixture.whenStable();
     await new Promise((resolve) => setTimeout(resolve, 360));
-    const c = fixture.componentInstance;
-    c.review([entry]);
-    repo['approve'].mockRejectedValueOnce(new Error('Entry is reserved.'));
-    await c.approve();
-    expect(c.reviewOpen).toBe(true);
-    expect(c.error()).toBe('Entry is reserved.');
-    await c.approve();
-    expect(repo['approve']).toHaveBeenLastCalledWith(['entry-1']);
-    expect(c.reviewOpen).toBe(false);
-  });
-  it('prevents bulk approval of mixed or settled entries and never posts a client amount', async () => {
-    const fixture = TestBed.createComponent(PerDiemPanel);
+    expect(repo['list']).toHaveBeenCalledTimes(3);
+    expect(repo['list']).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
+    fixture.componentInstance.search.set('John');
     fixture.detectChanges();
     await fixture.whenStable();
     await new Promise((resolve) => setTimeout(resolve, 360));
+    expect(repo['list']).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: 'John', page: 1 }),
+    );
+  });
+  it('creates a suggestion without posting a client-calculated amount', async () => {
+    const fixture = TestBed.createComponent(PerDiemForm);
     const c = fixture.componentInstance;
-    c.review([entry, { ...entry, id: 'settled', status: 'SETTLED', settlementId: 's-1' }]);
-    expect(c.canApprove()).toBe(false);
-    await c.approve();
-    expect(repo['approve']).not.toHaveBeenCalled();
-    c.manual();
     c.form.patchValue({
       driverId: 'driver-1',
       date: new Date(2026, 9, 20),
-      baseRate: 80,
+      rate: 80,
       percentage: 75,
     });
-    await c.saveManual();
+    await c.save();
     expect(repo['create']).toHaveBeenCalledWith({
       driverId: 'driver-1',
       tripId: undefined,
@@ -271,5 +269,25 @@ describe('per diem policy and review UI', () => {
       percentage: '75',
       notes: '',
     });
+  });
+  it('loads an existing suggestion and edits its calculation without creating another entry', async () => {
+    const actions = TestBed.inject(ActionsService);
+    actions.title.set('Edit Per Diem');
+    actions.context = entry.id;
+    const fixture = TestBed.createComponent(PerDiemForm);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    expect(c.form.getRawValue()).toMatchObject({ rate: 80, percentage: 75 });
+    expect(c.form.contains('driverId')).toBe(false);
+    c.form.patchValue({ rate: 90 });
+    await c.save();
+    expect(repo['edit']).toHaveBeenCalledWith(entry.id, {
+      baseRate: '90',
+      percentage: '75',
+      notes: '',
+    });
+    expect(repo['create']).not.toHaveBeenCalled();
   });
 });

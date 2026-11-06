@@ -14,7 +14,7 @@
           ariaLabel="Choose an uninvoiced load"
           [formControl]="selectedLoad"
           [options]="loads()"
-          (onFilter)="loadEligible(form.controls.customerId.value, $event.filter)"
+          (onFilter)="loadEligible($event.filter)"
           optionLabel="loadNumber"
           optionValue="id"
           placeholder="Delivered, uninvoiced loads"

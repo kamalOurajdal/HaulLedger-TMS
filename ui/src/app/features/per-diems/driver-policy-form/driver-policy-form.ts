@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, input, OnInit } from '@angular/core';
+import { Component, computed, inject, input, OnInit } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
@@ -21,7 +21,6 @@ const imports = [
   ToggleSwitchModule,
   SelectModule,
 ];
-const percentValidators = [Validators.required, Validators.min(0), Validators.max(100)];
 @Component({
   selector: 'app-driver-per-diem-policy',
   imports,
@@ -94,7 +93,6 @@ export class DriverPerDiemPolicyForm implements OnInit {
     ['OWNER', 'ADMIN', 'ACCOUNTANT'].includes(this.auth.user()?.role ?? ''),
   );
   readonly auth = inject(AuthStore);
-  private readonly commandDestroy = inject(DestroyRef);
   form = input.required<FormGroup>();
   store = inject(PerDiemsService);
   private readonly policyState = toSignal(

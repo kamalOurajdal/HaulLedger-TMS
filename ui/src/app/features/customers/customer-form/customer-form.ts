@@ -29,7 +29,7 @@ export class CustomerForm extends RecordForm {
   });
 
   protected override async persist(values: ActionValues) {
-    const { s, n, date } = formValues(values);
+    const { s, n } = formValues(values);
     const customer: CreateCustomerInput = compact({
       name: s('name'),
       type: s('type') as CreateCustomerInput['type'],

@@ -1,6 +1,5 @@
 import { AppRessource } from '../../core/config/domain-options';
 import { ResourceActionDefinition } from '../../domain/models/resource-action';
-import { InvoiceStatus } from '../invoices/invoices.models';
 import { TripLoadStatus, TripStatus } from '../trips/trips.models';
 import { Load, LoadStatus } from './loads.models';
 

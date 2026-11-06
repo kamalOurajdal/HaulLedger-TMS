@@ -9,7 +9,11 @@ import { combineLatest, firstValueFrom, switchMap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { requestState } from '../../../shared/utils/request-state';
-import { PerDiemPanel } from '../per-diem-panel/per-diem-panel';
+import { DataTable } from '../../../shared/components/data-table';
+import { perDiemColumns } from '../../../shared/components/domain-columns';
+import { ActionsService } from '../../../core/services/actions.service';
+import { ResourceActionsService } from '../../../core/services/resource-actions.service';
+import { PerDiemEntry } from '../per-diems.models';
 import { PerDiemsService } from '../per-diems.service';
 @Component({
   selector: 'app-trip-per-diem',
@@ -21,7 +25,7 @@ import { PerDiemsService } from '../per-diems.service';
     ButtonModule,
     DialogModule,
     InputTextModule,
-    PerDiemPanel,
+    DataTable,
   ],
   template: ` @if (loading()) {
       <app-loading-skeleton layout="card" />
@@ -86,7 +90,26 @@ import { PerDiemsService } from '../per-diems.service';
       styleClass="w-[min(1200px,97vw)]"
     >
       @if (reviewOpen) {
-        <app-per-diem-panel [tripId]="tripId()" (changed)="load()" />
+        @if (canManage()) {
+          <button
+            pButton
+            (click)="
+              actions.open('Add Per Diem', '', {
+                tripId: tripId(),
+                driverId: summary()?.driver?.id ?? '',
+              })
+            "
+          >
+            Add per diem
+          </button>
+        }
+        <app-data-table
+          resource="per-diems"
+          [rows]="summary()?.entries ?? []"
+          [loading]="loading()"
+          [columns]="columns"
+          [rowActions]="rowActions"
+        />
       }
     </p-dialog>
     <p-dialog
@@ -157,6 +180,13 @@ import { PerDiemsService } from '../per-diems.service';
     </p-dialog>`,
 })
 export class TripPerDiem {
+  readonly actions = inject(ActionsService);
+  private readonly resourceActions = inject(ResourceActionsService);
+  readonly columns = perDiemColumns;
+  readonly rowActions = (row: PerDiemEntry) => this.resourceActions.perDiemMenuItems(row);
+  constructor() {
+    this.actions.saved.pipe(takeUntilDestroyed()).subscribe(() => this.load());
+  }
   readonly canManage = computed(() =>
     ['OWNER', 'ADMIN', 'ACCOUNTANT'].includes(this.auth.user()?.role ?? ''),
   );
@@ -178,7 +208,6 @@ export class TripPerDiem {
   readonly loadError = computed(() => this.summaryState()?.error ?? '');
   error = signal('');
   busy = signal(false);
-  private version = 0;
   reviewOpen = false;
   generateOpen = false;
   datesOpen = false;

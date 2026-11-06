@@ -68,6 +68,41 @@ describe('resource action execution', () => {
     await confirmation.mock.calls.at(-1)?.[0].accept?.();
   };
 
+  it('edits, approves and deletes per diems through shared actions', async () => {
+    const row = { id: 'per-diem-1', status: 'SUGGESTED', date: '2026-10-20' };
+    const items = service.menuItems('per-diems', row);
+    expect(items.map((item) => item.label)).toEqual(['Edit', 'Approve', 'Delete']);
+    items.find((item) => item.label === 'Edit')?.command?.({});
+    expect(actions.title()).toBe('Edit Per Diem');
+    expect(actions.context).toBe(row.id);
+    const saved = vi.fn();
+    actions.saved.subscribe(saved);
+    items.find((item) => item.label === 'Approve')?.command?.({});
+    expect(api.post).not.toHaveBeenCalled();
+    await accept();
+    expect(api.post).toHaveBeenCalledWith('per-diems/approve', { ids: [row.id] });
+    expect(saved).toHaveBeenCalledOnce();
+    items.find((item) => item.label === 'Delete')?.command?.({});
+    expect(lifecycle.selection()).toMatchObject({
+      resource: AppRessource.PER_DIEMS,
+      record: row,
+      action: LifecycleAction.DELETE,
+    });
+  });
+  it('limits per diem edits and approval by status, reservation and role', () => {
+    const row = { id: 'per-diem-1', status: 'SUGGESTED', date: '2026-10-20' };
+    const labels = (record: typeof row & { settlementId?: string }) =>
+      service.menuItems('per-diems', record).map((item) => item.label);
+    expect(labels({ ...row, status: 'APPROVED' })).toEqual(['Delete']);
+    expect(labels({ ...row, status: 'SETTLED' })).toEqual(['Delete']);
+    expect(labels({ ...row, settlementId: 'settlement-1' })).toEqual(['Delete']);
+    const approve = service.menuItems('per-diems', row).find((item) => item.label === 'Approve');
+    user.set({ role: 'DISPATCHER' });
+    expect(labels(row)).toEqual([]);
+    approve?.command?.({});
+    expect(confirmation).not.toHaveBeenCalled();
+  });
+
   it('hides unregistered handlers and passes the original record to the registered command', () => {
     const load = actionLoad();
     const edit = vi.fn();

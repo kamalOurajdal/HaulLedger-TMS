@@ -1,19 +1,6 @@
-import { CommonModule } from '@angular/common';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { SelectModule } from 'primeng/select';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { AbstractControl, FormBuilder } from '@angular/forms';
 import { DriverPerDiemConfig } from './per-diems.models';
-const imports = [
-  CommonModule,
-  ReactiveFormsModule,
-  ButtonModule,
-  InputNumberModule,
-  ToggleSwitchModule,
-  SelectModule,
-];
-const percentValidators = [Validators.required, Validators.min(0), Validators.max(100)];
+
 export function driverPolicyGroup(fb: FormBuilder, value?: DriverPerDiemConfig | null) {
   return fb.group(
     {

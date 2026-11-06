@@ -18,6 +18,7 @@ const sections: Record<string, () => FormSection[]> = {
   'Edit Vendor': vendorsFormSections,
   'Record Payment': paymentsFormSections,
   'Add Per Diem': perDiemsFormSections,
+  'Edit Per Diem': perDiemsFormSections,
   'Assign Existing Load': loadsFormSections,
   'Upload Document': documentsFormSections,
 };

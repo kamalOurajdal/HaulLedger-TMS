@@ -3,6 +3,64 @@
   subtitle="Review suggested allowances and track them through settlement."
   eyebrow="FINANCE"
 >
-  <app-refresh-button [loading]="panel()?.loading() ?? true" (refresh)="refresh()" />
+  <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
+  @if (canManage()) {
+    <button pButton (click)="actionsService.open('Add Per Diem')">
+      <i class="pi pi-plus" aria-hidden="true"></i>
+      Add per diem
+    </button>
+  }
 </app-page-header>
-<app-per-diem-panel [showSummary]="true" />
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
+  <app-stat
+    [loading]="loading()"
+    label="Suggested"
+    [value]="'' + summary('SUGGESTED').count"
+    [note]="(summary('SUGGESTED').amount | currency) || ''"
+  />
+  <app-stat
+    [loading]="loading()"
+    label="Approved / awaiting settlement"
+    [value]="'' + summary('APPROVED').count"
+  />
+  <app-stat
+    [loading]="loading()"
+    label="Settled this period"
+    [value]="summary('SETTLED').amount | currency"
+  />
+  <app-stat
+    [loading]="loading()"
+    label="Total approved amount"
+    [value]="summary('APPROVED').amount | currency"
+  />
+</div>
+<section class="rounded-xl border border-(--border) bg-(--surface) min-w-0 overflow-hidden">
+  <div class="flex justify-between items-center gap-3 p-4">
+    <input
+      pInputText
+      aria-label="Search per diems"
+      placeholder="Search by driver or trip"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
+    />
+  </div>
+  <app-resource-filters
+    class="block px-4 pb-4"
+    [resource]="resource"
+    [value]="resourceFilters.value()"
+    (apply)="resourceFilters.apply($event)"
+    (reset)="resourceFilters.reset()"
+  />
+  <app-data-table
+    resource="per-diems"
+    [loading]="loading()"
+    [rows]="rows()"
+    [columns]="columns"
+    [rowActions]="rowActions"
+  />
+</section>
+<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />
+<p class="mt-4 text-sm text-(--muted)">
+  HaulLedger tracks company per diem policy. Verify tax treatment separately.
+</p>

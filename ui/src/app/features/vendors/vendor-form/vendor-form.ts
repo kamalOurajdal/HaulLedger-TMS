@@ -29,7 +29,7 @@ export class VendorForm extends RecordForm {
   });
 
   protected override async persist(values: ActionValues) {
-    const { s, date } = formValues(values);
+    const { s } = formValues(values);
     const vendor: CreateVendorInput = compact({
       name: s('name'),
       type: s('type') as CreateVendorInput['type'],

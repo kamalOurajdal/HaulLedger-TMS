@@ -4,14 +4,12 @@ import { LifecycleRecord } from '../../../domain/models/lifecycle';
 import { DetailLoading } from '../../detail-loading';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
 import { TabsModule } from 'primeng/tabs';
-import { Subject, combineLatest, filter, startWith, switchMap, take } from 'rxjs';
 import {
   PAY_METHOD_LABELS,
   daysUntil,
@@ -24,16 +22,17 @@ import { Column, DataTable } from '../../../shared/components/data-table';
 import {
   expenseColumns,
   loadColumns,
+  perDiemColumns,
   tripColumns,
 } from '../../../shared/components/domain-columns';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { SHARED } from '../../../shared/components/ui';
-import { requestState } from '../../../shared/utils/request-state';
 import { recordLabel } from '../../../shared/utils/record-label';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Expense } from '../../expenses/expenses.models';
 import { Load } from '../../loads/loads.models';
-import { PerDiemPanel } from '../../per-diems/per-diem-panel/per-diem-panel';
+import { PerDiemEntry } from '../../per-diems/per-diems.models';
+import { ResourceActionsService } from '../../../core/services/resource-actions.service';
 import { DriverPerDiemSummary } from '../../per-diems/policy-summary/policy-summary';
 import { DriverSettlement } from '../../settlements/settlements.models';
 import { Trip } from '../../trips/trips.models';
@@ -47,7 +46,6 @@ import { MessageModule } from 'primeng/message';
   imports: [
     DetailLoading,
     RemotePageState,
-    PerDiemPanel,
     DriverPerDiemSummary,
     CommonModule,
     FormsModule,
@@ -73,7 +71,6 @@ export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
   appResource = AppRessource;
   readonly financials = computed(() => this.readDetail()?.financials ?? {});
   readonly selectedTab = signal('Overview');
-  private readonly selectedTab$ = toObservable(this.selectedTab);
   private readonly documentsTab = createDetailTabState({
     tab: 'Documents',
     recordId: this.recordId,
@@ -118,31 +115,20 @@ export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
   readonly loadsState = this.loadsTab.state;
   readonly loadsPageChanges = this.loadsTab.pageChanges;
   readonly loadsSort = this.loadsTab.sort;
-  readonly perDiemsQueries = new Subject<Record<string, unknown>>();
-  readonly perDiemsPageChanges = new Subject<number>();
-  readonly perDiemsState = toSignal(
-    combineLatest([
-      toObservable(this.recordId),
-      toObservable(this.refreshTick),
-      toObservable(this.auth.company),
-    ]).pipe(
-      switchMap(([id]) =>
-        this.selectedTab$.pipe(
-          filter((tab) => ['Per Diems'].includes(tab)),
-          take(1),
-          switchMap(() =>
-            this.perDiemsQueries.pipe(
-              startWith({ page: 1 } as Record<string, unknown>),
-              switchMap((query) =>
-                requestState(this.data.perDiems(id, Number(query['page'] ?? 1), query)),
-              ),
-            ),
-          ),
-          startWith(undefined),
-        ),
-      ),
-    ),
-  );
+  private readonly perDiemsTab = createDetailTabState({
+    tab: 'Per Diems',
+    recordId: this.recordId,
+    refreshTick: this.refreshTick,
+    company: this.auth.company,
+    selectedTab: this.selectedTab,
+    fetch: (id, page, sort) => this.data.perDiems(id, page, { ...sort }),
+  });
+  readonly perDiemsState = this.perDiemsTab.state;
+  readonly perDiemsPageChanges = this.perDiemsTab.pageChanges;
+  readonly perDiemsSort = this.perDiemsTab.sort;
+  readonly perDiemColumns = perDiemColumns.filter((column) => column.field !== 'driver');
+  private readonly resourceActions = inject(ResourceActionsService);
+  readonly perDiemActions = (row: PerDiemEntry) => this.resourceActions.perDiemMenuItems(row);
   private readonly expensesTab = createDetailTabState({
     tab: 'Expenses',
     recordId: this.recordId,

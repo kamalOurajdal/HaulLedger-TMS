@@ -9,6 +9,18 @@ import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { catchError, debounceTime, Observable, of, Subject, switchMap } from 'rxjs';
 import { labeledOptions } from '../../core/config/domain-options';
+
+export enum FieldType {
+  Text = 'text',
+  Number = 'number',
+  Email = 'email',
+  Date = 'date',
+  Datetime = 'datetime',
+  Textarea = 'textarea',
+  Select = 'select',
+  Toggle = 'toggle'
+}
+
 export interface FormOption {
   label: string;
   value: string;
@@ -18,7 +30,7 @@ export interface FormOption {
 export interface FormField {
   key: string;
   label: string;
-  type?: 'text' | 'number' | 'email' | 'date' | 'datetime' | 'textarea' | 'select' | 'toggle';
+  type?: FieldType;
   required?: boolean;
   min?: number;
   max?: number;

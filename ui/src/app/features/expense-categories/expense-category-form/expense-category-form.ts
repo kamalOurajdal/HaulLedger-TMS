@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -18,9 +18,7 @@ import { ExpenseCategoriesService } from '../expense-categories.service';
 export class ExpenseCategoryForm {
   readonly recordLabel = recordLabel;
   private readonly commandDestroy = inject(DestroyRef);
-  private readonly dialogActions = inject(ActionsService);
   data = inject(ExpenseCategoriesService);
-  private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
   refresh() {

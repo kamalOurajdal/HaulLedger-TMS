@@ -1,7 +1,7 @@
 import { AppRessource } from '../../core/config/domain-options';
 import { driverCompliance, formatPayConfig } from '../../core/utils/driver';
 import { Trailer } from '../../features/trailers/trailers.models';
-import { Truck } from '../../features/trucks/trucks.models';
+import { PerDiemEntry } from '../../features/per-diems/per-diems.models';
 import { Column } from './data-table';
 
 // TRIPS
@@ -318,6 +318,45 @@ export const settlementColumns: Column[] = [
   { field: 'status', label: 'Status', type: 'status' },
 ];
 
+// PER DIEMS
+export const perDiemColumns: Column<PerDiemEntry>[] = [
+  { field: 'date', label: 'Date', type: 'date', valueGetter: (row) => row.date.slice(0, 10) },
+  {
+    field: 'driver',
+    label: 'Driver',
+    type: 'link',
+    route: '/drivers',
+    idField: 'driverId',
+    valueGetter: (row) =>
+      [row.driver?.firstName, row.driver?.lastName].filter(Boolean).join(' ') || '—',
+  },
+  {
+    field: 'trip',
+    label: 'Trip',
+    type: 'link',
+    route: '/trips',
+    idField: 'tripId',
+    valueGetter: (row) => row.trip?.tripNumber ?? '—',
+  },
+  {
+    field: 'settlement',
+    label: 'Settlement',
+    type: 'link',
+    route: '/settlements',
+    idField: 'settlementId',
+    valueGetter: (row) => row.settlement?.settlementNumber ?? row.settlementId ?? '—',
+  },
+  {
+    field: 'dayType',
+    label: 'Day type',
+    valueGetter: (row) => row.dayType.charAt(0) + row.dayType.slice(1).toLowerCase(),
+  },
+  { field: 'baseRate', label: 'Base rate', type: 'money' },
+  { field: 'percentage', label: 'Percentage', valueGetter: (row) => `${row.percentage}%` },
+  { field: 'amount', label: 'Amount', type: 'money' },
+  { field: 'status', label: 'Status', type: 'status' },
+];
+
 // DOCUMENTS
 export const documentColumns: Column[] = [
   { field: 'fileName', label: 'Document' },
@@ -474,7 +513,7 @@ export const ResourceColumns: Record<AppRessource, Column[]> = {
   [AppRessource.VENDORS]: vendorColumns,
   [AppRessource.INVOICES]: invoiceColumns,
   [AppRessource.SETTLEMENTS]: settlementColumns,
-  [AppRessource.PER_DIEMS]: [],
+  [AppRessource.PER_DIEMS]: perDiemColumns,
   [AppRessource.DOCUMENTS]: documentColumns,
   [AppRessource.INBOX]: [],
   [AppRessource.EXPENSES]: expenseColumns,

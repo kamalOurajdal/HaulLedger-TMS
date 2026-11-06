@@ -126,9 +126,7 @@ import { SettlementsService } from '../settlements.service';
 })
 export class SettlementForm {
   private readonly commandDestroy = inject(DestroyRef);
-  private readonly dialogActions = inject(ActionsService);
   data = inject(SettlementsService);
-  private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly refreshTick = signal(0);
   refresh() {

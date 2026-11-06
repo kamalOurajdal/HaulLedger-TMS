@@ -1,18 +1,15 @@
-import { Component, inject } from '@angular/core';
+import { Component } from '@angular/core';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { ActionValues } from '../../../shared/forms/form-values';
 import { RecordForm } from '../../../shared/forms/record-form';
-import { DocumentsService } from '../documents.service';
 @Component({
   selector: 'app-document-form',
   imports: [LoadingSkeleton, ErrorState, FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-form.html',
 })
 export class DocumentForm extends RecordForm {
-  private service = inject(DocumentsService);
-  protected override async persist(values: ActionValues) {
+  protected override async persist() {
     if (!this.file) throw Error('Choose a document.');
     throw Error('File storage is not configured. Document uploads are unavailable.');
   }
