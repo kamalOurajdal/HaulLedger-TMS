@@ -1,4 +1,4 @@
-import { recordOption } from '../../../shared/forms/form-schema';
+import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -14,7 +14,6 @@ import { FormField, FormFields, FormSection, options } from '../../../shared/for
 import { FormShell } from '../../../shared/forms/form-shell';
 import { compact, decimalString, iso } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
-import { recordLabel } from '../../../shared/utils/record-label';
 import { requestState } from '../../../shared/utils/request-state';
 import { Customer } from '../../customers/customers.models';
 import { CustomersService } from '../../customers/customers.service';
@@ -66,10 +65,10 @@ export class LoadForm extends ActionForm {
   readGetLoadStops(id: string) {
     return this.readLoads().find((l) => l.id === id)?.loadStop_load ?? [];
   }
-  readonly customersOptionsRequest = (search: string) =>
-    this.customersService.list({ search, purpose: 'available', pageSize: 100 }).pipe(
+  readonly customersOptionsRequest = (search: string, page: number, pageSize: number) =>
+    this.customersService.list({ search, purpose: 'available', page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.customersOptionRows.set(page.data)),
+      tap((page) => this.customersOptionRows.update((rows) => optionRecords(rows, page))),
     );
 
   fb = inject(FormBuilder).nonNullable;
@@ -99,10 +98,8 @@ export class LoadForm extends ActionForm {
         {
           key: 'customerId',
           loadOption: (value) => this.customersService.get(value).pipe(map(recordOption)),
-          loadOptions: (search) =>
-            this.customersOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            ),
+          loadOptions: (search, page, pageSize) =>
+            this.customersOptionsRequest(search, page, pageSize).pipe(map(recordOptionsPage)),
           label: 'Customer',
           type: FieldType.Select,
           required: true,
@@ -135,7 +132,7 @@ export class LoadForm extends ActionForm {
         { key: 'notes', label: 'Notes', type: FieldType.Textarea },
       ],
     },
-    { label: 'Stops', fields: [], controls: ['stops', 'estimatedRouteMiles'] },
+    { label: 'Stops', fields: [], controls: ['stops'] },
   ];
   stopFields: FormField[] = [
     {
@@ -163,7 +160,10 @@ export class LoadForm extends ActionForm {
   }
   stopForm(s: Partial<LoadStop>) {
     return this.fb.group({
-      type: [s.type || LoadStopType.STOP],
+      type: [
+        s.type || LoadStopType.STOP,
+        Validators.required,
+      ],
       facilityName: [s.facilityName || ''],
       address: [s.address || ''],
       city: [s.city || '', Validators.required],

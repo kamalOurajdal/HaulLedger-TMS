@@ -1,11 +1,16 @@
-import { recordOption } from '../../../shared/forms/form-schema';
+import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { SelectModule } from 'primeng/select';
-import { combineLatest, debounceTime, map, of, skip, switchMap, takeUntil, tap } from 'rxjs';
+import { map, of, skip, takeUntil, tap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
 import { money } from '../../../domain/utils/money';
@@ -15,7 +20,6 @@ import { FormField, FormFields, FormSection } from '../../../shared/forms/form-f
 import { FormShell } from '../../../shared/forms/form-shell';
 import { calendarDate, compact, decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
-import { recordLabel } from '../../../shared/utils/record-label';
 import { requestState } from '../../../shared/utils/request-state';
 import { Customer } from '../../customers/customers.models';
 import { CustomersService } from '../../customers/customers.service';
@@ -33,7 +37,6 @@ import { InvoicesService } from '../invoices.service';
     CommonModule,
     ReactiveFormsModule,
     ButtonModule,
-    SelectModule,
     FormFields,
     FormShell,
   ],
@@ -75,19 +78,14 @@ export class InvoiceEditor extends ActionForm {
   );
   private readonly loadsService = inject(LoadsService);
   readonly loadsOptionRows = signal<Load[]>([]);
-  readonly readLoads = computed<Load[]>(() => this.eligibleState?.()?.value?.data ?? []);
+  readonly readLoads = computed<Load[]>(() => this.loadsOptionRows());
   readLoadView(load: Load) {
     return loadView(load);
   }
-  readonly customersOptionsRequest = (search: string) =>
-    this.customersService.list({ search, pageSize: 100 }).pipe(
+  readonly customersOptionsRequest = (search: string, page: number, pageSize: number) =>
+    this.customersService.list({ search, page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.customersOptionRows.set(page.data)),
-    );
-  readonly loadsOptionsRequest = (search: string) =>
-    this.loadsService.list({ search, pageSize: 100 }).pipe(
-      takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.loadsOptionRows.set(page.data)),
+      tap((page) => this.customersOptionRows.update((rows) => optionRecords(rows, page))),
     );
 
   fb = inject(FormBuilder).nonNullable;
@@ -118,6 +116,37 @@ export class InvoiceEditor extends ActionForm {
     ),
   });
   selectedLoad = new FormControl('', { nonNullable: true });
+  readonly loadPickerForm = new FormGroup({ loadId: this.selectedLoad });
+  readonly loadPickerFields: FormField[] = [
+    {
+      key: 'loadId',
+      label: 'Delivered, uninvoiced load',
+      type: FieldType.Select,
+      loadOptions: (search, page, pageSize) => {
+        const customerId = this.form.controls.customerId.value;
+        if (!customerId) return of({ options: [], hasMore: false });
+        return this.loadsService
+          .list({
+            search,
+            page,
+            pageSize,
+            customerId,
+            purpose: 'invoice-eligible',
+            invoiceId: this.existing?.id,
+          })
+          .pipe(
+            takeUntil(this.companyChanges.pipe(skip(1))),
+            tap((page) => this.loadsOptionRows.update((rows) => optionRecords(rows, page))),
+            map((page) => ({
+              ...recordOptionsPage(page),
+              options: page.data
+                .filter((load) => !this.lines.value.some((line) => line.loadId === load.id))
+                .map(recordOption),
+            })),
+          );
+      },
+    },
+  ];
   sections: FormSection[] = [
     {
       label: 'Details',
@@ -125,10 +154,8 @@ export class InvoiceEditor extends ActionForm {
         {
           key: 'customerId',
           loadOption: (value) => this.customersService.get(value).pipe(map(recordOption)),
-          loadOptions: (search) =>
-            this.customersOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            ),
+          loadOptions: (search, page, pageSize) =>
+            this.customersOptionsRequest(search, page, pageSize).pipe(map(recordOptionsPage)),
           label: 'Customer',
           type: FieldType.Select,
           required: true,
@@ -161,7 +188,12 @@ export class InvoiceEditor extends ActionForm {
     super();
     this.form.controls.customerId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.form.controls.lines.clear());
+      .subscribe(() => {
+        this.form.controls.lines.clear();
+        this.selectedLoad.setValue('');
+        this.loadsOptionRows.set([]);
+        this.loadPickerFields[0].options = [];
+      });
   }
   get lines() {
     return this.form.controls.lines;
@@ -174,35 +206,8 @@ export class InvoiceEditor extends ActionForm {
       rate: [Number(l.rate ?? 0), [Validators.required, Validators.min(0)]],
     });
   }
-  readonly eligibleSearch = signal('');
-  private readonly customerId = toSignal(this.form.controls.customerId.valueChanges, {
-    initialValue: this.form.controls.customerId.value,
-  });
-  readonly eligibleState = toSignal(
-    combineLatest([toObservable(this.customerId), toObservable(this.eligibleSearch)]).pipe(
-      debounceTime(350),
-      switchMap(([customerId, search]) =>
-        requestState(
-          customerId
-            ? this.loadsService.list({
-                search,
-                purpose: 'invoice-eligible',
-                customerId,
-                invoiceId: this.existing?.id,
-                pageSize: 100,
-              })
-            : of({ data: [], meta: { page: 1, pageSize: 100, total: 0, totalPages: 0 } }),
-        ),
-      ),
-    ),
-  );
-  loadEligible(search = '') {
-    this.eligibleSearch.set(search);
-  }
-  loads() {
-    return this.readLoads().filter((l) => !this.lines.value.some((line) => line.loadId === l.id));
-  }
   add(id = '') {
+    if (id && this.lines.value.some((line) => line.loadId === id)) return;
     const l = this.readLoads().find((l) => l.id === id);
     this.lines.push(
       this.line(

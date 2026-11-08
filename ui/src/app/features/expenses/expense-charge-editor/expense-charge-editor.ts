@@ -1,4 +1,4 @@
-import { recordOption } from '../../../shared/forms/form-schema';
+import { recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { FieldType } from '../../../shared/types/form-field';
 import { Component, inject, input } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -64,22 +64,18 @@ export class ExpenseChargeEditor {
   private vendors = inject(VendorsService);
   private drivers = inject(DriversService);
   private trips = inject(TripsService);
-  private readonly categoryOptions = (search: string) =>
+  private readonly categoryOptions = (search: string, page: number, pageSize: number) =>
     this.categories
-      .list({ search, purpose: 'available', pageSize: 100 })
-      .pipe(map((p) => p.data.map((r) => ({ value: r.id, label: r.name }))));
-  private readonly vendorOptions = (search: string) =>
+      .list({ search, purpose: 'available', page, pageSize })
+      .pipe(map(recordOptionsPage));
+  private readonly vendorOptions = (search: string, page: number, pageSize: number) =>
     this.vendors
-      .list({ search, purpose: 'available', pageSize: 100 })
-      .pipe(map((p) => p.data.map((r) => ({ value: r.id, label: r.name }))));
-  private readonly driverOptions = (search: string) =>
-    this.drivers
-      .list({ search, pageSize: 100 })
-      .pipe(map((p) => p.data.map((r) => ({ value: r.id, label: recordLabel(r) }))));
-  private readonly tripOptions = (search: string) =>
-    this.trips
-      .list({ search, pageSize: 100 })
-      .pipe(map((p) => p.data.map((r) => ({ value: r.id, label: r.tripNumber }))));
+      .list({ search, purpose: 'available', page, pageSize })
+      .pipe(map(recordOptionsPage));
+  private readonly driverOptions = (search: string, page: number, pageSize: number) =>
+    this.drivers.list({ search, page, pageSize }).pipe(map(recordOptionsPage));
+  private readonly tripOptions = (search: string, page: number, pageSize: number) =>
+    this.trips.list({ search, page, pageSize }).pipe(map(recordOptionsPage));
   fields(): FormField[] {
     const row = this.record();
     const selected = (id?: string | null, label?: string) =>

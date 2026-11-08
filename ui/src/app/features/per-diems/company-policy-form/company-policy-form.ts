@@ -64,7 +64,7 @@ const percentValidators = [Validators.required, Validators.min(0), Validators.ma
             />
             Require overnight travel</label
           >
-          <div class="flex justify-center items-center gap-3">
+          <div class="flex items-center gap-3">
             <p-toggleswitch
               formControlName="autoSuggestOnTripCompletion"
               ariaLabel="Automatically suggest per diem"

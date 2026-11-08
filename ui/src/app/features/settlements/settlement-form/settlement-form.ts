@@ -1,4 +1,4 @@
-import { recordOption } from '../../../shared/forms/form-schema';
+import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -22,7 +22,6 @@ import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
-import { recordLabel } from '../../../shared/utils/record-label';
 import { requestState } from '../../../shared/utils/request-state';
 import { Driver } from '../../drivers/drivers.models';
 import { DriversService } from '../../drivers/drivers.service';
@@ -143,10 +142,10 @@ export class SettlementForm extends ActionForm {
   private readonly driversService = inject(DriversService);
   readonly driversOptionRows = signal<Driver[]>([]);
   readonly readDrivers = computed<Driver[]>(() => this.driversOptionRows());
-  readonly driversOptionsRequest = (search: string) =>
-    this.driversService.list({ search, pageSize: 100 }).pipe(
+  readonly driversOptionsRequest = (search: string, page: number, pageSize: number) =>
+    this.driversService.list({ search, page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.driversOptionRows.set(page.data)),
+      tap((page) => this.driversOptionRows.update((rows) => optionRecords(rows, page))),
     );
 
   fb = inject(FormBuilder).nonNullable;
@@ -171,10 +170,8 @@ export class SettlementForm extends ActionForm {
         {
           key: 'driverId',
           loadOption: (value) => this.driversService.get(value).pipe(map(recordOption)),
-          loadOptions: (search) =>
-            this.driversOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            ),
+          loadOptions: (search, page, pageSize) =>
+            this.driversOptionsRequest(search, page, pageSize).pipe(map(recordOptionsPage)),
           label: 'Driver',
           type: FieldType.Select,
           required: true,

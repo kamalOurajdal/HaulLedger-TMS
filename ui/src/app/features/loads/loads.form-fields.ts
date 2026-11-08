@@ -1,8 +1,7 @@
 import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import { FormSection } from '../../shared/forms/form-fields';
-import { select, recordOption } from '../../shared/forms/form-schema';
-import { recordLabel } from '../../shared/utils/record-label';
+import { select, recordOption, recordOptionsPage } from '../../shared/forms/form-schema';
 import { LoadsService } from '../loads/loads.service';
 export function loadsFormSections(): FormSection[] {
   const loadIdService = inject(LoadsService);
@@ -11,15 +10,11 @@ export function loadsFormSections(): FormSection[] {
       label: 'Load',
       fields: [
         {
-          ...select('loadId', 'Available load', [], true), 
+          ...select('loadId', 'Available load', [], true),
           loadOption: (value) => loadIdService.get(value).pipe(map(recordOption)),
-          loadOptions: (search) =>
-            loadIdService
-              .list({ search, pageSize: 100 })
-              .pipe(
-                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-              )
-        }
+          loadOptions: (search, page, pageSize) =>
+            loadIdService.list({ search, page, pageSize }).pipe(map(recordOptionsPage)),
+        },
       ],
     },
   ];

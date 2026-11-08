@@ -3,8 +3,7 @@ import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import { DOCUMENT_TYPES } from '../../core/config/domain-options';
 import { FormSection, options } from '../../shared/forms/form-fields';
-import { field, select, recordOption } from '../../shared/forms/form-schema';
-import { recordLabel } from '../../shared/utils/record-label';
+import { field, select, recordOption, recordOptionsPage } from '../../shared/forms/form-schema';
 import { LoadsService } from '../loads/loads.service';
 import { TripsService } from '../trips/trips.service';
 export function documentsFormSections(): FormSection[] {
@@ -21,22 +20,14 @@ export function documentsFormSections(): FormSection[] {
         {
           ...select('tripId', 'Trip', []),
           loadOption: (value) => tripIdService.get(value).pipe(map(recordOption)),
-          loadOptions: (search) =>
-            tripIdService
-              .list({ search, pageSize: 100 })
-              .pipe(
-                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-              ),
+          loadOptions: (search, page, pageSize) =>
+            tripIdService.list({ search, page, pageSize }).pipe(map(recordOptionsPage)),
         },
         {
           ...select('loadId', 'Load', []),
           loadOption: (value) => loadIdService.get(value).pipe(map(recordOption)),
-          loadOptions: (search) =>
-            loadIdService
-              .list({ search, pageSize: 100 })
-              .pipe(
-                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-              ),
+          loadOptions: (search, page, pageSize) =>
+            loadIdService.list({ search, page, pageSize }).pipe(map(recordOptionsPage)),
         },
       ],
     },

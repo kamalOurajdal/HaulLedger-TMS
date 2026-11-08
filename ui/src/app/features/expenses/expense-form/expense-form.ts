@@ -1,4 +1,4 @@
-import { recordOption } from '../../../shared/forms/form-schema';
+import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -13,7 +13,6 @@ import { FormField, FormFields, FormSection, options } from '../../../shared/for
 import { FormShell } from '../../../shared/forms/form-shell';
 import { compact, decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
-import { recordLabel } from '../../../shared/utils/record-label';
 import { Driver } from '../../drivers/drivers.models';
 import { DriversService } from '../../drivers/drivers.service';
 import { ExpenseCategory } from '../../expense-categories/expense-categories.models';
@@ -86,35 +85,35 @@ export class ExpenseForm extends ActionForm {
   readGetDriver(id: string) {
     return this.readDrivers().find((d) => d.id === id);
   }
-  readonly driversOptionsRequest = (search: string) =>
-    this.driversService.list({ search, pageSize: 100 }).pipe(
+  readonly driversOptionsRequest = (search: string, page: number, pageSize: number) =>
+    this.driversService.list({ search, page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.driversOptionRows.set(page.data)),
+      tap((page) => this.driversOptionRows.update((rows) => optionRecords(rows, page))),
     );
-  readonly expenseCategoriesOptionsRequest = (search: string) =>
-    this.expenseCategoriesService.list({ search, purpose: 'available', pageSize: 100 }).pipe(
+  readonly expenseCategoriesOptionsRequest = (search: string, page: number, pageSize: number) =>
+    this.expenseCategoriesService.list({ search, purpose: 'available', page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.expenseCategoriesOptionRows.set(page.data)),
+      tap((page) => this.expenseCategoriesOptionRows.update((rows) => optionRecords(rows, page))),
     );
-  readonly trailersOptionsRequest = (search: string) =>
-    this.trailersService.list({ search, pageSize: 100 }).pipe(
+  readonly trailersOptionsRequest = (search: string, page: number, pageSize: number) =>
+    this.trailersService.list({ search, page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.trailersOptionRows.set(page.data)),
+      tap((page) => this.trailersOptionRows.update((rows) => optionRecords(rows, page))),
     );
-  readonly tripsOptionsRequest = (search: string) =>
-    this.tripsService.list({ search, pageSize: 100 }).pipe(
+  readonly tripsOptionsRequest = (search: string, page: number, pageSize: number) =>
+    this.tripsService.list({ search, page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.tripsOptionRows.set(page.data)),
+      tap((page) => this.tripsOptionRows.update((rows) => optionRecords(rows, page))),
     );
-  readonly trucksOptionsRequest = (search: string) =>
-    this.trucksService.list({ search, pageSize: 100 }).pipe(
+  readonly trucksOptionsRequest = (search: string, page: number, pageSize: number) =>
+    this.trucksService.list({ search, page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.trucksOptionRows.set(page.data)),
+      tap((page) => this.trucksOptionRows.update((rows) => optionRecords(rows, page))),
     );
-  readonly vendorsOptionsRequest = (search: string) =>
-    this.vendorsService.list({ search, purpose: 'available', pageSize: 100 }).pipe(
+  readonly vendorsOptionsRequest = (search: string, page: number, pageSize: number) =>
+    this.vendorsService.list({ search, purpose: 'available', page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.vendorsOptionRows.set(page.data)),
+      tap((page) => this.vendorsOptionRows.update((rows) => optionRecords(rows, page))),
     );
 
   private expensesService = inject(ExpensesService);
@@ -257,19 +256,15 @@ export class ExpenseForm extends ActionForm {
           true,
         ),
         loadOption: (value) => this.expenseCategoriesService.get(value).pipe(map(recordOption)),
-        loadOptions: (search) =>
-          this.expenseCategoriesOptionsRequest(search).pipe(
-            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-          ),
+        loadOptions: (search, page, pageSize) =>
+          this.expenseCategoriesOptionsRequest(search, page, pageSize).pipe(map(recordOptionsPage)),
       },
       { key: 'amount', label: 'Total ($)', type: FieldType.Number, required: true, min: 0.01 },
       {
         ...choose('vendorId', 'Vendor', this.readVendors(), service),
         loadOption: (value) => this.vendorsService.get(value).pipe(map(recordOption)),
-        loadOptions: (search) =>
-          this.vendorsOptionsRequest(search).pipe(
-            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-          ),
+        loadOptions: (search, page, pageSize) =>
+          this.vendorsOptionsRequest(search, page, pageSize).pipe(map(recordOptionsPage)),
       },
       { key: 'description', label: 'Description', type: FieldType.Textarea },
     ];
@@ -282,10 +277,8 @@ export class ExpenseForm extends ActionForm {
           fuel,
         ),
         loadOption: (value) => this.trucksService.get(value).pipe(map(recordOption)),
-        loadOptions: (search) =>
-          this.trucksOptionsRequest(search).pipe(
-            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-          ),
+        loadOptions: (search, page, pageSize) =>
+          this.trucksOptionsRequest(search, page, pageSize).pipe(map(recordOptionsPage)),
       },
       {
         ...choose(
@@ -294,10 +287,8 @@ export class ExpenseForm extends ActionForm {
           this.readTrailers().map((t) => ({ id: t.id, name: t.unitNumber })),
         ),
         loadOption: (value) => this.trailersService.get(value).pipe(map(recordOption)),
-        loadOptions: (search) =>
-          this.trailersOptionsRequest(search).pipe(
-            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-          ),
+        loadOptions: (search, page, pageSize) =>
+          this.trailersOptionsRequest(search, page, pageSize).pipe(map(recordOptionsPage)),
       },
       {
         ...choose(
@@ -306,10 +297,8 @@ export class ExpenseForm extends ActionForm {
           this.readTrips().map((t) => ({ id: t.id, name: t.tripNumber })),
         ),
         loadOption: (value) => this.tripsService.get(value).pipe(map(recordOption)),
-        loadOptions: (search) =>
-          this.tripsOptionsRequest(search).pipe(
-            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-          ),
+        loadOptions: (search, page, pageSize) =>
+          this.tripsOptionsRequest(search, page, pageSize).pipe(map(recordOptionsPage)),
       },
       {
         ...choose(
@@ -318,10 +307,8 @@ export class ExpenseForm extends ActionForm {
           this.readDrivers().map((d) => ({ id: d.id, name: d.firstName + ' ' + d.lastName })),
         ),
         loadOption: (value) => this.driversService.get(value).pipe(map(recordOption)),
-        loadOptions: (search) =>
-          this.driversOptionsRequest(search).pipe(
-            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-          ),
+        loadOptions: (search, page, pageSize) =>
+          this.driversOptionsRequest(search, page, pageSize).pipe(map(recordOptionsPage)),
       },
     ];
     if (fuel) {
@@ -391,10 +378,8 @@ export class ExpenseForm extends ActionForm {
           true,
         ),
         loadOption: (value) => this.driversService.get(value).pipe(map(recordOption)),
-        loadOptions: (search) =>
-          this.driversOptionsRequest(search).pipe(
-            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-          ),
+        loadOptions: (search, page, pageSize) =>
+          this.driversOptionsRequest(search, page, pageSize).pipe(map(recordOptionsPage)),
       });
     if (v.driverAdjustmentType !== 'NONE')
       payment.push({

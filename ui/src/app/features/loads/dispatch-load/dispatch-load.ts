@@ -1,4 +1,4 @@
-import { recordOption } from '../../../shared/forms/form-schema';
+import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -106,25 +106,25 @@ export class DispatchLoad extends ActionForm {
         .flatMap((l) => (l.load ? [l.load] : [])) ?? []
     );
   }
-  readonly driversOptionsRequest = (search: string) =>
-    this.driversService.list({ search, purpose: 'available', pageSize: 100 }).pipe(
+  readonly driversOptionsRequest = (search: string, page: number, pageSize: number) =>
+    this.driversService.list({ search, purpose: 'available', page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.driversOptionRows.set(page.data)),
+      tap((page) => this.driversOptionRows.update((rows) => optionRecords(rows, page))),
     );
-  readonly trailersOptionsRequest = (search: string) =>
-    this.trailersService.list({ search, purpose: 'available', pageSize: 100 }).pipe(
+  readonly trailersOptionsRequest = (search: string, page: number, pageSize: number) =>
+    this.trailersService.list({ search, purpose: 'available', page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.trailersOptionRows.set(page.data)),
+      tap((page) => this.trailersOptionRows.update((rows) => optionRecords(rows, page))),
     );
-  readonly tripsOptionsRequest = (search: string) =>
-    this.tripsService.list({ search, pageSize: 100 }).pipe(
+  readonly tripsOptionsRequest = (search: string, page: number, pageSize: number) =>
+    this.tripsService.list({ search, page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.tripsOptionRows.set(page.data)),
+      tap((page) => this.tripsOptionRows.update((rows) => optionRecords(rows, page))),
     );
-  readonly trucksOptionsRequest = (search: string) =>
-    this.trucksService.list({ search, purpose: 'available', pageSize: 100 }).pipe(
+  readonly trucksOptionsRequest = (search: string, page: number, pageSize: number) =>
+    this.trucksService.list({ search, purpose: 'available', page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
-      tap((page) => this.trucksOptionRows.set(page.data)),
+      tap((page) => this.trucksOptionRows.update((rows) => optionRecords(rows, page))),
     );
 
   fb = inject(FormBuilder).nonNullable;
@@ -166,10 +166,8 @@ export class DispatchLoad extends ActionForm {
         {
           key: 'truckId',
           loadOption: (value) => this.trucksService.get(value).pipe(map(recordOption)),
-          loadOptions: (search) =>
-            this.trucksOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            ),
+          loadOptions: (search, page, pageSize) =>
+            this.trucksOptionsRequest(search, page, pageSize).pipe(map(recordOptionsPage)),
           label: 'Truck',
           type: FieldType.Select,
           required: true,
@@ -183,10 +181,8 @@ export class DispatchLoad extends ActionForm {
         {
           key: 'driverId',
           loadOption: (value) => this.driversService.get(value).pipe(map(recordOption)),
-          loadOptions: (search) =>
-            this.driversOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            ),
+          loadOptions: (search, page, pageSize) =>
+            this.driversOptionsRequest(search, page, pageSize).pipe(map(recordOptionsPage)),
           label: 'Driver',
           type: FieldType.Select,
           required: true,
@@ -200,10 +196,8 @@ export class DispatchLoad extends ActionForm {
         {
           key: 'trailerId',
           loadOption: (value) => this.trailersService.get(value).pipe(map(recordOption)),
-          loadOptions: (search) =>
-            this.trailersOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            ),
+          loadOptions: (search, page, pageSize) =>
+            this.trailersOptionsRequest(search, page, pageSize).pipe(map(recordOptionsPage)),
           label: 'Trailer',
           type: FieldType.Select,
           options: this.readTrailers().map((t) => ({

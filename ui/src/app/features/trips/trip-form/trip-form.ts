@@ -1,4 +1,4 @@
-import { recordOption } from '../../../shared/forms/form-schema';
+import { recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -56,7 +56,7 @@ export class TripForm extends ActionForm {
           current && !page.data.some((row) => row.id === current.id)
             ? [current, ...page.data]
             : page.data;
-        return rows.map((row) => ({ value: row.id, label: recordLabel(row) }));
+        return recordOptionsPage({ ...page, data: rows });
       }),
     );
   }
@@ -70,9 +70,9 @@ export class TripForm extends ActionForm {
           type: FieldType.Select,
           required: true,
           loadOption: (value) => this.trucks.get(value).pipe(map(recordOption)),
-          loadOptions: (search) =>
+          loadOptions: (search, page, pageSize) =>
             this.choices(
-              this.trucks.list({ search, purpose: 'available', pageSize: 100 }),
+              this.trucks.list({ search, purpose: 'available', page, pageSize }),
               this.editRecord?.()?.value?.truck,
             ),
         },
@@ -82,9 +82,9 @@ export class TripForm extends ActionForm {
           type: FieldType.Select,
           required: true,
           loadOption: (value) => this.drivers.get(value).pipe(map(recordOption)),
-          loadOptions: (search) =>
+          loadOptions: (search, page, pageSize) =>
             this.choices(
-              this.drivers.list({ search, purpose: 'available', pageSize: 100 }),
+              this.drivers.list({ search, purpose: 'available', page, pageSize }),
               this.editRecord?.()?.value?.driver,
             ),
         },
@@ -93,9 +93,9 @@ export class TripForm extends ActionForm {
           label: 'Trailer',
           type: FieldType.Select,
           loadOption: (value) => this.trailers.get(value).pipe(map(recordOption)),
-          loadOptions: (search) =>
+          loadOptions: (search, page, pageSize) =>
             this.choices(
-              this.trailers.list({ search, purpose: 'available', pageSize: 100 }),
+              this.trailers.list({ search, purpose: 'available', page, pageSize }),
               this.editRecord?.()?.value?.trailer,
             ),
         },

@@ -3,23 +3,22 @@
 } @else if (initializationError()) {
   <app-error-state [message]="initializationError()" />
 } @else {
-  <app-form-shell [wizard]="wizard" saveLabel="Save Invoice" (cancel)="actions.close()" (save)="save()">
+  <app-form-shell
+    [wizard]="wizard"
+    saveLabel="Save Invoice"
+    (cancel)="actions.close()"
+    (save)="save()"
+  >
     @if (wizard.step() === 0 || wizard.step() === 2) {
       <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
     }
     @if (wizard.step() === 1) {
       <div class="toolbar">
-        <p-select
-          inputId="invoice-load"
-          ariaLabel="Choose an uninvoiced load"
-          [formControl]="selectedLoad"
-          [options]="loads()"
-          (onFilter)="loadEligible($event.filter)"
-          optionLabel="loadNumber"
-          optionValue="id"
-          placeholder="Delivered, uninvoiced loads"
-          [filter]="true"
-          appendTo="body"
+        <app-form-fields
+          class="[&_.form-grid]:grid-cols-1"
+          [form]="loadPickerForm"
+          [fields]="loadPickerFields"
+          prefix="invoice-"
         /><button
           pButton
           type="button"

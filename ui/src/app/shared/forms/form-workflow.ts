@@ -17,13 +17,22 @@ export class FormWorkflow {
     actions.dirtyCheck = () => form.dirty;
   }
 
-  validStep(index: number) {
+  private sectionKeys(section: FormSection): string[] {
+    return [
+      ...new Set([
+        ...section.fields.map((field) => field.key),
+        ...(section.controls ?? []),
+      ]),
+    ];
+  }
+
+  validStep(index: number): boolean {
     const section = this.sections[index];
-    return (
-      !section ||
-      (section.controls || section.fields.map((f) => f.key)).every(
-        (key) => !this.form.get(key)?.invalid,
-      )
+  
+    if (!section) return true;
+  
+    return this.sectionKeys(section).every(
+      (key) => !this.form.get(key)?.invalid,
     );
   }
 
@@ -35,12 +44,15 @@ export class FormWorkflow {
       // Clicking a later tab must validate every section it skips.
       for (let i = 0; i < index; i++) {
         const section = this.sections[i];
-        (section.controls || section.fields.map((field) => field.key)).forEach((key) =>
+      
+        this.sectionKeys(section).forEach((key) =>
           this.form.get(key)?.markAllAsTouched(),
         );
+      
         if (!this.validStep(i)) {
           this.step.set(i);
-          this.error = `Check the highlighted fields in ${section.label} to continue.`;
+          this.error =
+            `Check the highlighted fields in ${section.label} to continue.`;
           return;
         }
       }
