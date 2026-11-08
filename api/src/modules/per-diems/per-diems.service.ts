@@ -167,27 +167,86 @@ export class PerDiemsService {
         }),
         'Per diem',
       );
+
       invariant(
         old.status === PerDiemStatus.SUGGESTED && !old.settlementId,
         ErrorCode.PER_DIEM_LOCKED,
         'Only suggested per diems can be edited. Return an approved entry to review first.',
       );
+
+      // 1. Validate the (potentially new) driver
+      found(
+        await tx.driver.findFirst({
+          where: {
+            companyId: a.companyId,
+            id: input.driverId,
+            deletedAt: null,
+          },
+        }),
+        'Driver',
+      );
+
+      // 2. Validate the (potentially new) trip belongs to the (potentially new) driver
+      if (input.tripId) {
+        found(
+          await tx.trip.findFirst({
+            where: {
+              companyId: a.companyId,
+              id: input.tripId,
+              deletedAt: null,
+              driverId: input.driverId,
+            },
+          }),
+          'Driver trip',
+        );
+      }
+
+      // 3. Format the new date
+      const date = new Date(
+        input.date.toISOString().slice(0, 10) + 'T00:00:00Z',
+      );
+
+      // 4. Check for duplicates, excluding the current record we are editing
+      const duplicate = await tx.perDiemEntry.findFirst({
+        where: {
+          companyId: a.companyId,
+          driverId: input.driverId,
+          tripId: input.tripId ?? null,
+          date,
+          id: { not: id }, // Prevent false-positive duplicate error on self
+        },
+      });
+
+      invariant(
+        !duplicate,
+        ErrorCode.DUPLICATE_PER_DIEM,
+        'A per diem already exists for this driver, trip, and date.',
+        409,
+      );
+
+      // 5. Apply the update
+      const { baseRate, percentage, ...rest } = input;
+      
       const row = await tx.perDiemEntry.update({
         where: { companyId_id: { companyId: a.companyId, id } },
         data: {
-          ...calculationSnapshot(input.baseRate, input.percentage),
-          notes: input.notes,
-          dayType: PerDiemDayType.MANUAL,
-          policySource: PerDiemPolicySource.MANUAL,
+          ...rest,
+          date,
+          ...calculationSnapshot(baseRate, percentage ?? '100'),
+          // Leave dayType, policySource, and status alone. 
+          // They should retain how they were originally created.
         },
       });
+
       await this.audit.write(tx, a, 'PerDiemEntry', id, 'SUGGESTION_EDITED', {
         oldValue: JSON.parse(JSON.stringify(old)),
         newValue: JSON.parse(JSON.stringify(row)),
       });
+
       return row;
     });
   }
+
   delete(a: Actor, id: string) {
     requirePerDiemManager(a);
 

@@ -41,7 +41,7 @@ export class PerDiemsService {
   create(value: ManualPerDiem) {
     return this.api.post<PerDiemEntry>('per-diems', value);
   }
-  edit(id: string, value: Pick<ManualPerDiem, 'baseRate' | 'percentage' | 'notes'>) {
+  edit(id: string, value: ManualPerDiem) {
     return this.api.patch<PerDiemEntry>(`per-diems/${id}`, value);
   }
   approve(ids: string[]) {

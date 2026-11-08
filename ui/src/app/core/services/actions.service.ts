@@ -10,13 +10,18 @@ export class ActionsService {
   visible = signal(false);
   title = signal('');
   context = '';
-  /** Legacy inbox suggested fields are review hints, never silently committed. */
+
+  /** Initial values supplied by the caller for the active form. */
   values: Record<string, string | number | boolean> = {};
+
   afterSave: (() => unknown | Promise<unknown>) | null = null;
+
   dirtyCheck: (() => boolean) | null = null;
+
   notify(detail: string, summary = 'Saved', severity = 'success') {
     this.messages.add({ severity, summary, detail, life: 4000 });
   }
+
   mutating = signal(false);
   async run(action: () => unknown | Promise<unknown>) {
     if (this.mutating()) return;
@@ -31,6 +36,7 @@ export class ActionsService {
       this.mutating.set(false);
     }
   }
+
   confirm(message: string, accept: () => unknown | Promise<unknown>) {
     this.confirmations.confirm({
       header: 'Confirm action',
@@ -47,27 +53,21 @@ export class ActionsService {
       accept: () => this.run(accept),
     });
   }
+
   async open(
     type: string,
     context = '',
     initialValues: Record<string, string | number | boolean> = {},
   ) {
     if (this.preparing()) return;
-    if (type === 'Upload Document') {
-      this.notify(
-        'File storage is not configured. Existing document metadata is available in Documents.',
-        'Uploads unavailable',
-        'info',
-      );
-      return;
-    }
     this.afterSave = null;
     this.dirtyCheck = null;
     this.values = initialValues;
-    this.title.set(type === 'Assign to Trip' ? 'Dispatch Load' : type);
+    this.title.set(type);
     this.context = context;
     this.visible.set(true);
   }
+
   close() {
     if (this.dirtyCheck?.())
       this.confirm('Discard unsaved changes?', () => {
@@ -76,6 +76,7 @@ export class ActionsService {
       });
     else this.visible.set(false);
   }
+
   async finish(message: string) {
     this.dirtyCheck = null;
     const afterSave = this.afterSave;
@@ -93,6 +94,7 @@ export class ActionsService {
       );
     }
   }
+
   export(name: string) {
     this.notify(name + ' export is not available yet.', 'Export unavailable', 'info');
   }

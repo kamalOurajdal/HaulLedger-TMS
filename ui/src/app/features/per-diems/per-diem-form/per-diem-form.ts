@@ -12,7 +12,6 @@ import { PerDiemsService } from '../per-diems.service';
 })
 export class PerDiemForm extends RecordForm {
   private service = inject(PerDiemsService);
-  private readonly editing = this.actions.title() === 'Edit Per Diem';
   constructor() {
     super(perDiemsFormSections());
     if (this.editing)
@@ -20,6 +19,8 @@ export class PerDiemForm extends RecordForm {
         ...record,
         rate: record.baseRate,
       }));
+    
+    console.log("Action values => ", this.actions.values)
     this.form.patchValue(this.actions.values);
   }
   protected override async saveRecord() {
@@ -27,7 +28,10 @@ export class PerDiemForm extends RecordForm {
     if (this.editing) {
       return this.execute(
         this.service.edit(this.actions.context, {
-          baseRate: s('rate'),
+          driverId: s('driverId'),
+          tripId: s('tripId') || undefined,
+          date: date('date'),
+          baseRate: s('baseRate'),
           percentage: s('percentage'),
           notes: s('notes'),
         }),
@@ -38,7 +42,7 @@ export class PerDiemForm extends RecordForm {
         driverId: s('driverId'),
         tripId: s('tripId') || undefined,
         date: date('date'),
-        baseRate: s('rate'),
+        baseRate: s('baseRate'),
         percentage: s('percentage'),
         notes: s('notes'),
       }),

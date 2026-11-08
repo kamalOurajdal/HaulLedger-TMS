@@ -1,3 +1,4 @@
+import { DocumentActionsService } from './document-actions.service';
 import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
@@ -46,6 +47,7 @@ export class Documents extends ResourcePageBase<
   readonly recordLabel = recordLabel;
   private readonly commandDestroy = inject(DestroyRef);
   data = inject(DocumentsService);
+  readonly documentActions = inject(DocumentActionsService);
   private readonly reviewState = toSignal(
     combineLatest([inject(ActivatedRoute).queryParamMap, toObservable(this.auth.company)]).pipe(
       switchMap(([params, company]) => {

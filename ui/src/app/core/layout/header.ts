@@ -1,3 +1,4 @@
+import { DocumentActionsService } from '../../features/documents/document-actions.service';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -29,6 +30,7 @@ import { SearchService } from '../services/search.service';
 })
 export class AppHeader {
   auth = inject(AuthStore);
+  readonly documentActions = inject(DocumentActionsService);
   a = inject(ActionsService);
   router = inject(Router);
   dark = input(false);
@@ -63,7 +65,8 @@ export class AppHeader {
   ].map((label) => ({
     label,
     icon: 'pi pi-plus',
-    command: () => this.a.open(label),
+    command: () =>
+      label === 'Upload Document' ? this.documentActions.upload() : this.a.open(label),
   }));
   profileItems = computed(() => [
     { label: [this.auth.user()?.firstName, this.auth.user()?.lastName].join(' '), disabled: true },

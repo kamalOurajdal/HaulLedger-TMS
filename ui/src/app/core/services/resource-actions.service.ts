@@ -1,3 +1,4 @@
+import { DocumentActionsService } from '../../features/documents/document-actions.service';
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { MenuItem } from 'primeng/api';
@@ -39,6 +40,7 @@ import { LifecycleActionsService } from './lifecycle-actions.service';
 @Injectable({ providedIn: 'root' })
 export class ResourceActionsService {
   private readonly actions = inject(ActionsService);
+  readonly documentActions = inject(DocumentActionsService);
   private readonly lifecycle = inject(LifecycleActionsService);
   private readonly router = inject(Router);
   private readonly api = inject(ApiClient);
@@ -249,8 +251,9 @@ export class ResourceActionsService {
       values: Record<string, string | number | boolean> = {},
     ) => add(label, () => this.actions.open(title, row['id'], values));
     const can = (area: AppRessource) => this.lifecycle.canManage(area);
-    const upload = (values: Record<string, string> = {}) => {
-      if (can(AppRessource.DOCUMENTS)) open('Upload document', 'Upload Document', values);
+    const upload = () => {
+      if (can(AppRessource.DOCUMENTS))
+        add('Upload document', () => this.documentActions.upload());
     };
     if (
       [
@@ -343,7 +346,7 @@ export class ResourceActionsService {
           add('Manage maintenance expenses', () =>
             this.actions.open('Edit Maintenance', row['maintenanceRecordId']),
           );
-        upload({ expenseId: row['id'] });
+        upload();
         break;
       case 'maintenance':
         if (can(AppRessource.MAINTENANCE)) {
@@ -361,7 +364,7 @@ export class ResourceActionsService {
       case 'fuel':
         if (row['expenseId'])
           add('View expense', () => this.router.navigate(['/expenses', row['expenseId']]));
-        if (row['expenseId']) upload({ expenseId: row['expenseId'] });
+        if (row['expenseId']) upload();
         break;
       case 'payments':
         if (row['customerId'])

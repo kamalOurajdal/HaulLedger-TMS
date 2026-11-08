@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
+import { Validators } from '@angular/forms';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { formValues } from '../../../shared/forms/form-values';
@@ -18,6 +18,8 @@ export class TruckForm extends RecordForm {
 
   constructor() {
     super(trucksFormSections());
+    this.form.controls['year'].addValidators(Validators.pattern(/^\d{4}$/));
+    this.form.patchValue({ year: null, currentOdometer: null });
     if (this.actions.title().startsWith('Edit '))
       this.loadRecord(this.service.get(this.actions.context), (record) => ({ ...record }));
   }

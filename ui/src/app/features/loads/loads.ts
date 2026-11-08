@@ -1,3 +1,4 @@
+import { DocumentActionsService } from '../documents/document-actions.service';
 import { ResourceActionsService } from '../../core/services/resource-actions.service';
 import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
 import { CommonModule } from '@angular/common';
@@ -40,6 +41,7 @@ export class Loads extends ResourcePageBase<
   ObservableValue<ReturnType<LoadsService['stats']>>
 > {
   private readonly resourceActions = inject(ResourceActionsService);
+  readonly documentActions = inject(DocumentActionsService);
   readonly rowActions = (record: Load) => this.resourceActions.loadMenuItems(record);
   constructor() {
     super(AppRessource.LOADS, inject(LoadsService));

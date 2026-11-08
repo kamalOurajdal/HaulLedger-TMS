@@ -9,13 +9,15 @@ import { FormSection } from './form-fields';
 import { ActionValues } from './form-values';
 @Directive()
 export abstract class RecordForm extends ActionForm {
-  truckForm = ['Add Truck', 'Edit Truck'].includes(this.actions.title());
-  trailerForm = ['Add Trailer', 'Edit Trailer'].includes(this.actions.title());
-  assetForm = this.truckForm || this.trailerForm;
-  file = '';
   readonly form: FormRecord<FormControl<ActionValues[string]>>;
   readonly initializing = signal(false);
   readonly initializationError = signal('');
+
+  readonly editing = !!this.actions.context;
+
+  get saveLabel(): string {
+    return 'Save';
+  }
 
   constructor(readonly sections: FormSection[]) {
     super();
@@ -26,14 +28,13 @@ export abstract class RecordForm extends ActionForm {
           .map((f) => [
             f.key,
             new FormControl<ActionValues[string]>(
-              f.type === FieldType.Number ? (this.assetForm ? null : 0) : '',
+              f.type === FieldType.Number ? 0 : '',
               [
                 ...(f.required ? [Validators.required] : []),
                 ...(f.type === FieldType.Number
                   ? [Validators.min(f.min ?? (f.required ? 0.01 : 0))]
                   : []),
                 ...(f.max !== undefined ? [Validators.max(f.max)] : []),
-                ...(this.assetForm && f.key === 'year' ? [Validators.pattern(/^\d{4}$/)] : []),
                 ...(f.type === FieldType.Email ? [Validators.email] : []),
               ],
             ),
@@ -82,15 +83,7 @@ export abstract class RecordForm extends ActionForm {
     return new Date(year, month - 1, day);
   }
 
-  upload(event: Event) {
-    this.file = (event.target as HTMLInputElement).files?.[0]?.name || '';
-    this.form.markAsDirty();
-  }
   protected override canSave(): boolean {
     return !this.initializing() && !this.initializationError();
-  }
-
-  protected override get successMessage(): string {
-    return this.actions.title() === 'Record Payment' ? 'Payment recorded.' : super.successMessage;
   }
 }

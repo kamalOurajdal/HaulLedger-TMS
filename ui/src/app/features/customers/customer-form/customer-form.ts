@@ -1,5 +1,4 @@
 import { Component, inject } from '@angular/core';
-import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { formValues } from '../../../shared/forms/form-values';
@@ -10,7 +9,7 @@ import { CreateCustomerInput } from '../customers.models';
 import { CustomersService } from '../customers.service';
 @Component({
   selector: 'app-customer-form',
-  imports: [LoadingSkeleton, ErrorState, FormFields, FormShell],
+  imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-form.html',
 })
 export class CustomerForm extends RecordForm {

@@ -35,7 +35,7 @@ export function perDiemsFormSections(): FormSection[] {
         }, 
         field('date', 'Date', FieldType.Date, true),
         { 
-          ...field('rate', 'Base rate ($)', FieldType.Number, true), 
+          ...field('baseRate', 'Base rate ($)', FieldType.Number, true), 
           min: 0.01 
         },
         { 

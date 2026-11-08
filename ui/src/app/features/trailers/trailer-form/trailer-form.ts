@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { Validators } from '@angular/forms';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { formValues } from '../../../shared/forms/form-values';
@@ -17,6 +18,8 @@ export class TrailerForm extends RecordForm {
 
   constructor() {
     super(trailersFormSections());
+    this.form.controls['year'].addValidators(Validators.pattern(/^\d{4}$/));
+    this.form.patchValue({ year: null });
     if (this.actions.title().startsWith('Edit '))
       this.loadRecord(this.service.get(this.actions.context), (record) => ({ ...record }));
   }

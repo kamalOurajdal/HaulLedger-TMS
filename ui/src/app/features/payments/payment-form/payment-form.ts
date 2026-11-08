@@ -1,5 +1,4 @@
 import { Component, inject } from '@angular/core';
-import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { formValues } from '../../../shared/forms/form-values';
@@ -10,7 +9,7 @@ import { InvoicePaymentInput } from '../payments.models';
 import { PaymentsService } from '../payments.service';
 @Component({
   selector: 'app-payment-form',
-  imports: [LoadingSkeleton, ErrorState, FormFields, FormShell],
+  imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-form.html',
 })
 export class PaymentForm extends RecordForm {
@@ -22,6 +21,10 @@ export class PaymentForm extends RecordForm {
       amount: Number(this.actions.values['amount'] ?? 0),
     });
   }
+  protected override get successMessage(): string {
+    return 'Payment recorded.';
+  }
+
   protected override async saveRecord() {
     const { s, n } = formValues(this.form.getRawValue());
     await this.execute(

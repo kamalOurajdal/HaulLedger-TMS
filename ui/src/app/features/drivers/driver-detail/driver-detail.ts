@@ -1,3 +1,4 @@
+import { DocumentActionsService } from '../../documents/document-actions.service';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
 import { LifecycleRecord } from '../../../domain/models/lifecycle';
@@ -132,6 +133,7 @@ export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
   readonly perDiemsSort = this.perDiemsTab.sort;
   readonly perDiemColumns = perDiemColumns.filter((column) => column.field !== 'driver');
   private readonly resourceActions = inject(ResourceActionsService);
+  readonly documentActions = inject(DocumentActionsService);
   readonly perDiemActions = (row: PerDiemEntry) => this.resourceActions.perDiemMenuItems(row);
   private readonly expensesTab = createDetailTabState({
     tab: 'Expenses',
@@ -257,7 +259,7 @@ export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
   documents = computed(() => this.readDocuments());
   activity = computed(() => this.readDriverActivity());
   moreItems: MenuItem[] = [
-    { label: 'Upload Document', command: () => this.a.open('Upload Document') },
+    { label: 'Upload Document', command: () => this.documentActions.upload() },
     {
       label: 'Add Fuel',
       command: () =>

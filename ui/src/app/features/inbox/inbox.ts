@@ -1,3 +1,4 @@
+import { DocumentActionsService } from '../documents/document-actions.service';
 import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
@@ -43,6 +44,7 @@ export class Inbox extends ResourcePageBase<
   }
 
   readonly lifecycleActions = inject(LifecycleActionsService);
+  readonly documentActions = inject(DocumentActionsService);
   lifecycleMenuItems(record: LifecycleRecord) {
     return this.lifecycleActions.menuItems('inbox', record);
   }
@@ -106,22 +108,23 @@ export class Inbox extends ResourcePageBase<
       );
       return;
     }
-    await this.actionsService.open(
-      this.isOffer()
-        ? 'New Load'
-        : this.isReceipt()
-          ? 'Add Fuel'
-          : item.document?.type === 'MAINTENANCE_INVOICE'
-            ? 'Add Maintenance'
-            : 'Upload Document',
-      '',
-      {
-        ...Object.fromEntries(
-          (item.extractionResult_inboxItem || []).map((f) => [f.field, f.extractedValue]),
-        ),
-        sourceInboxId: item.id,
-      },
-    );
+    const title = this.isOffer()
+      ? 'New Load'
+      : this.isReceipt()
+        ? 'Add Fuel'
+        : item.document?.type === 'MAINTENANCE_INVOICE'
+          ? 'Add Maintenance'
+          : 'Upload Document';
+    if (title === 'Upload Document') {
+      this.documentActions.upload();
+      return;
+    }
+    await this.actionsService.open(title, '', {
+      ...Object.fromEntries(
+        (item.extractionResult_inboxItem || []).map((f) => [f.field, f.extractedValue]),
+      ),
+      sourceInboxId: item.id,
+    });
   }
   async confirmField(id: string, field: string) {
     const extraction = this.rows()
