@@ -1,3 +1,4 @@
+import { recordOption } from '../../../shared/forms/form-schema';
 import { FieldType } from '../../../shared/types/form-field';
 import { Component, inject, input } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -82,7 +83,7 @@ export class ExpenseChargeEditor {
   fields(): FormField[] {
     const row = this.record();
     const selected = (id?: string | null, label?: string) =>
-      id ? [{ value: id, label: label || id }] : [];
+      id && label ? [{ value: id, label }] : [];
     return [
       { key: 'description', label: 'Description', type: FieldType.Textarea },
       {
@@ -90,6 +91,7 @@ export class ExpenseChargeEditor {
         label: 'Category',
         type: FieldType.Select,
         required: true,
+        loadOption: (value) => this.categories.get(value).pipe(map(recordOption)),
         loadOptions: this.categoryOptions,
         options: selected(row?.categoryId, row?.category?.name),
       },
@@ -99,6 +101,7 @@ export class ExpenseChargeEditor {
         key: 'vendorId',
         label: 'Vendor',
         type: FieldType.Select,
+        loadOption: (value) => this.vendors.get(value).pipe(map(recordOption)),
         loadOptions: this.vendorOptions,
         options: selected(row?.vendorId, row?.vendor?.name),
       },
@@ -106,6 +109,7 @@ export class ExpenseChargeEditor {
         key: 'tripId',
         label: 'Trip',
         type: FieldType.Select,
+        loadOption: (value) => this.trips.get(value).pipe(map(recordOption)),
         loadOptions: this.tripOptions,
         options: selected(row?.tripId, row?.trip?.tripNumber),
       },
@@ -119,6 +123,7 @@ export class ExpenseChargeEditor {
         key: 'driverId',
         label: 'Driver',
         type: FieldType.Select,
+        loadOption: (value) => this.drivers.get(value).pipe(map(recordOption)),
         loadOptions: this.driverOptions,
         options: selected(row?.driverId, row?.driver ? recordLabel(row.driver) : undefined),
       },

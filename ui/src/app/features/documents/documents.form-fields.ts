@@ -3,7 +3,7 @@ import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import { DOCUMENT_TYPES } from '../../core/config/domain-options';
 import { FormSection, options } from '../../shared/forms/form-fields';
-import { field, select } from '../../shared/forms/form-schema';
+import { field, select, recordOption } from '../../shared/forms/form-schema';
 import { recordLabel } from '../../shared/utils/record-label';
 import { LoadsService } from '../loads/loads.service';
 import { TripsService } from '../trips/trips.service';
@@ -20,6 +20,7 @@ export function documentsFormSections(): FormSection[] {
         },
         {
           ...select('tripId', 'Trip', []),
+          loadOption: (value) => tripIdService.get(value).pipe(map(recordOption)),
           loadOptions: (search) =>
             tripIdService
               .list({ search, pageSize: 100 })
@@ -29,6 +30,7 @@ export function documentsFormSections(): FormSection[] {
         },
         {
           ...select('loadId', 'Load', []),
+          loadOption: (value) => loadIdService.get(value).pipe(map(recordOption)),
           loadOptions: (search) =>
             loadIdService
               .list({ search, pageSize: 100 })

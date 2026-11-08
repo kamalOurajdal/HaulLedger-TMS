@@ -1,6 +1,18 @@
 import { FieldType } from '../types/form-field';
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, inject, input, OnDestroy, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  DoCheck,
+  effect,
+  inject,
+  input,
+  OnDestroy,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -8,7 +20,16 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { catchError, debounceTime, Observable, of, Subject, switchMap } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  map,
+  Observable,
+  of,
+  Subject,
+  Subscription,
+  switchMap,
+} from 'rxjs';
 import { labeledOptions } from '../../core/config/domain-options';
 
 export interface FormOption {
@@ -26,6 +47,7 @@ export interface FormField {
   max?: number;
   options?: FormOption[];
   loadOptions?: (search: string) => Observable<FormOption[]>;
+  loadOption?: (value: string) => Observable<FormOption>;
   hint?: string;
 }
 export interface FormSection {
@@ -37,6 +59,7 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
   values.map((entry) => (typeof entry === 'string' ? labeledOptions([entry])[0] : entry));
 @Component({
   selector: 'app-form-fields',
+  changeDetection: ChangeDetectionStrategy.Default,
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -154,18 +177,95 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
     }
   </div>`,
 })
-export class FormFields implements OnDestroy {
+export class FormFields implements DoCheck, OnDestroy {
   readonly FieldType = FieldType;
   private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly searches = new Map<string, Subject<string>>();
+  private readonly selections = new Map<
+    string,
+    { control: FormControl; value: unknown; subscription?: Subscription }
+  >();
   readonly remoteOptions = signal<Record<string, FormOption[]>>({});
 
   form = input.required<FormGroup>();
   fields = input.required<FormField[]>();
   prefix = input('form-');
 
+  constructor() {
+    effect((onCleanup) => {
+      const form = this.form();
+      this.fields();
+      untracked(() => this.resolveSelections());
+      const subscription = form.valueChanges.subscribe(() => {
+        untracked(() => this.resolveSelections());
+        this.changeDetector.markForCheck();
+      });
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
+
   selectOptions(field: FormField) {
-    return this.remoteOptions()[field.key] ?? field.options ?? [];
+    const remote = this.remoteOptions()[field.key];
+    if (!remote) return field.options ?? [];
+    const options = new Map(remote.map((option) => [option.value, option]));
+    const selected = this.control(field.key).value;
+    for (const option of field.options ?? []) {
+      if (option.value === selected) options.set(option.value, option);
+    }
+    return [...options.values()];
+  }
+
+  ngDoCheck() {
+    this.resolveSelections();
+  }
+
+  private resolveSelections() {
+    // Also covers values patched with emitEvent: false and fields shown on later wizard steps.
+    const fields = this.fields();
+    for (const [key, selection] of this.selections) {
+      if (!fields.some((field) => field.key === key)) {
+        selection.subscription?.unsubscribe();
+        this.selections.delete(key);
+      }
+    }
+    for (const field of fields) {
+      if (!field.loadOptions) continue;
+      const control = this.control(field.key);
+      const value = control.value;
+      const previous = this.selections.get(field.key);
+      if (previous?.control === control && previous.value === value) continue;
+      previous?.subscription?.unsubscribe();
+      const selection = { control, value, subscription: undefined as Subscription | undefined };
+      this.selections.set(field.key, selection);
+      if (!value || this.selectOptions(field).some((option) => option.value === value)) continue;
+      const request = field.loadOption
+        ? field.loadOption(String(value)).pipe(map((option) => [option]))
+        : field.loadOptions('');
+      selection.subscription = request
+        .pipe(
+          catchError(() => of([])),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe((options) => {
+          if (control.value !== value) return;
+          const option = options.find((option) => option.value === value);
+          if (!option) return;
+          const currentField = this.fields().find((current) => current.key === field.key);
+          if (!currentField) return;
+          currentField.options = [
+            ...(currentField.options ?? []).filter((current) => current.value !== value),
+            option,
+          ];
+          this.remoteOptions.update((current) => ({
+            ...current,
+            [field.key]: [
+              ...(current[field.key] ?? []).filter((current) => current.value !== value),
+              option,
+            ],
+          }));
+        });
+    }
   }
 
   search(field: FormField, query: string) {
@@ -184,8 +284,10 @@ export class FormFields implements OnDestroy {
         )
         .subscribe((options) => {
           const currentField = this.fields().find((current) => current.key === field.key) ?? field;
-          const selected = this.control(field.key).value;
-          const retained = (currentField.options ?? []).filter(
+          const control = this.form().get(field.key);
+          if (!control) return;
+          const selected = control.value;
+          const retained = this.selectOptions(currentField).filter(
             (option) =>
               option.value === selected && !options.some((next) => next.value === selected),
           );
@@ -200,6 +302,7 @@ export class FormFields implements OnDestroy {
     stream.next(query);
   }
   ngOnDestroy() {
+    this.selections.forEach((selection) => selection.subscription?.unsubscribe());
     this.searches.forEach((stream) => stream.complete());
   }
 

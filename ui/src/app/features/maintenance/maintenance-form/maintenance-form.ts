@@ -1,3 +1,4 @@
+import { recordOption } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -120,6 +121,7 @@ export class MaintenanceForm extends ActionForm {
         label: 'Truck',
         type: FieldType.Select,
         options: row?.truck ? [{ value: row.truck.id, label: row.truck.unitNumber }] : [],
+        loadOption: (value) => this.trucks.get(value).pipe(map(recordOption)),
         loadOptions: (search) =>
           this.trucks
             .list({ search, pageSize: 100 })
@@ -130,6 +132,7 @@ export class MaintenanceForm extends ActionForm {
         label: 'Trailer',
         type: FieldType.Select,
         options: row?.trailer ? [{ value: row.trailer.id, label: row.trailer.unitNumber }] : [],
+        loadOption: (value) => this.trailers.get(value).pipe(map(recordOption)),
         loadOptions: (search) =>
           this.trailers
             .list({ search, pageSize: 100 })
@@ -142,6 +145,7 @@ export class MaintenanceForm extends ActionForm {
         options: this.record()?.vendor
           ? [{ value: this.record()!.vendor!.id, label: this.record()!.vendor!.name }]
           : [],
+        loadOption: (value) => this.vendors.get(value).pipe(map(recordOption)),
         loadOptions: (search) =>
           this.vendors
             .list({ search, purpose: 'available', pageSize: 100 })

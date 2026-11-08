@@ -1,3 +1,4 @@
+import { recordOption } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -169,6 +170,7 @@ export class SettlementForm extends ActionForm {
       fields: [
         {
           key: 'driverId',
+          loadOption: (value) => this.driversService.get(value).pipe(map(recordOption)),
           loadOptions: (search) =>
             this.driversOptionsRequest(search).pipe(
               map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),

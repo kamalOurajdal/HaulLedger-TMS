@@ -1,3 +1,4 @@
+import { recordOption } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -97,6 +98,7 @@ export class LoadForm extends ActionForm {
       fields: [
         {
           key: 'customerId',
+          loadOption: (value) => this.customersService.get(value).pipe(map(recordOption)),
           loadOptions: (search) =>
             this.customersOptionsRequest(search).pipe(
               map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),

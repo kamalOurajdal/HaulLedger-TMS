@@ -1,3 +1,4 @@
+import { recordOption } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
@@ -77,6 +78,7 @@ export class MaintenanceScheduleForm extends ActionForm {
         label: 'Truck',
         type: FieldType.Select,
         options: row?.truck ? [{ value: row.truck.id, label: row.truck.unitNumber }] : [],
+        loadOption: (value) => this.trucks.get(value).pipe(map(recordOption)),
         loadOptions: (search) =>
           this.trucks
             .list({ search, pageSize: 100 })
@@ -87,6 +89,7 @@ export class MaintenanceScheduleForm extends ActionForm {
         label: 'Trailer',
         type: FieldType.Select,
         options: row?.trailer ? [{ value: row.trailer.id, label: row.trailer.unitNumber }] : [],
+        loadOption: (value) => this.trailers.get(value).pipe(map(recordOption)),
         loadOptions: (search) =>
           this.trailers
             .list({ search, pageSize: 100 })

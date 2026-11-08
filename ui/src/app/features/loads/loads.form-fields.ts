@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import { FormSection } from '../../shared/forms/form-fields';
-import { select } from '../../shared/forms/form-schema';
+import { select, recordOption } from '../../shared/forms/form-schema';
 import { recordLabel } from '../../shared/utils/record-label';
 import { LoadsService } from '../loads/loads.service';
 export function loadsFormSections(): FormSection[] {
@@ -12,6 +12,7 @@ export function loadsFormSections(): FormSection[] {
       fields: [
         {
           ...select('loadId', 'Available load', [], true), 
+          loadOption: (value) => loadIdService.get(value).pipe(map(recordOption)),
           loadOptions: (search) =>
             loadIdService
               .list({ search, pageSize: 100 })

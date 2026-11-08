@@ -1,5 +1,11 @@
 import { FieldType } from '../types/form-field';
-import type { FormField } from './form-fields';
+import type { FormField, FormOption } from './form-fields';
+import { recordLabel } from '../utils/record-label';
+
+export const recordOption = (record: { id: string }): FormOption => ({
+  value: record.id,
+  label: recordLabel(record),
+});
 
 export const field = (
   key: string,

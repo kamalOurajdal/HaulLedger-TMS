@@ -1,3 +1,4 @@
+import { recordOption } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -164,6 +165,7 @@ export class DispatchLoad extends ActionForm {
       fields: [
         {
           key: 'truckId',
+          loadOption: (value) => this.trucksService.get(value).pipe(map(recordOption)),
           loadOptions: (search) =>
             this.trucksOptionsRequest(search).pipe(
               map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
@@ -180,6 +182,7 @@ export class DispatchLoad extends ActionForm {
         },
         {
           key: 'driverId',
+          loadOption: (value) => this.driversService.get(value).pipe(map(recordOption)),
           loadOptions: (search) =>
             this.driversOptionsRequest(search).pipe(
               map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
@@ -196,6 +199,7 @@ export class DispatchLoad extends ActionForm {
         },
         {
           key: 'trailerId',
+          loadOption: (value) => this.trailersService.get(value).pipe(map(recordOption)),
           loadOptions: (search) =>
             this.trailersOptionsRequest(search).pipe(
               map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),

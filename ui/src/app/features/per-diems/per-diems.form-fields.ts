@@ -2,7 +2,7 @@ import { FieldType } from '../../shared/types/form-field';
 import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import { FormSection } from '../../shared/forms/form-fields';
-import { field, select } from '../../shared/forms/form-schema';
+import { field, select, recordOption } from '../../shared/forms/form-schema';
 import { recordLabel } from '../../shared/utils/record-label';
 import { DriversService } from '../drivers/drivers.service';
 import { TripsService } from '../trips/trips.service';
@@ -16,6 +16,7 @@ export function perDiemsFormSections(): FormSection[] {
       fields: [
         {
           ...select('driverId', 'Driver', [], true), 
+          loadOption: (value) => driverService.get(value).pipe(map(recordOption)),
           loadOptions: (search) =>
             driverService
               .list({ search, pageSize: 100 })
@@ -26,6 +27,7 @@ export function perDiemsFormSections(): FormSection[] {
         { 
           ...select('tripId', 'Trip', []), 
           required: false, 
+          loadOption: (value) => tripService.get(value).pipe(map(recordOption)),
           loadOptions: (search) =>
             tripService
               .list({ search, pageSize: 100 })

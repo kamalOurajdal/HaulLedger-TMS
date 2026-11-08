@@ -1,3 +1,4 @@
+import { recordOption } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -68,6 +69,7 @@ export class TripForm extends ActionForm {
           label: 'Truck',
           type: FieldType.Select,
           required: true,
+          loadOption: (value) => this.trucks.get(value).pipe(map(recordOption)),
           loadOptions: (search) =>
             this.choices(
               this.trucks.list({ search, purpose: 'available', pageSize: 100 }),
@@ -79,6 +81,7 @@ export class TripForm extends ActionForm {
           label: 'Driver',
           type: FieldType.Select,
           required: true,
+          loadOption: (value) => this.drivers.get(value).pipe(map(recordOption)),
           loadOptions: (search) =>
             this.choices(
               this.drivers.list({ search, purpose: 'available', pageSize: 100 }),
@@ -89,6 +92,7 @@ export class TripForm extends ActionForm {
           key: 'trailerId',
           label: 'Trailer',
           type: FieldType.Select,
+          loadOption: (value) => this.trailers.get(value).pipe(map(recordOption)),
           loadOptions: (search) =>
             this.choices(
               this.trailers.list({ search, purpose: 'available', pageSize: 100 }),
