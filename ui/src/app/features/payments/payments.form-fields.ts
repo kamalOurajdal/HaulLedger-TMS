@@ -12,7 +12,15 @@ export function paymentsFormSections(): FormSection[] {
     {
       label: 'Payment',
       fields: [
-        select('invoiceId', 'Invoice', [], true),
+        {
+          ...select('invoiceId', 'Invoice', [], true),
+          loadOptions: (search) =>
+            invoiceIdService
+              .list({ search, pageSize: 100 })
+              .pipe(
+                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+              ),
+        },
         field('amount', 'Amount ($)', FieldType.Number, true),
         {
           ...field('method', 'Method', FieldType.Select, true),
@@ -22,15 +30,5 @@ export function paymentsFormSections(): FormSection[] {
       ],
     },
   ];
-  for (const section of sections)
-    for (const field of section.fields) {
-      if (field.key === 'invoiceId')
-        field.loadOptions = (search) =>
-          invoiceIdService
-            .list({ search, pageSize: 100 })
-            .pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-    }
   return sections;
 }

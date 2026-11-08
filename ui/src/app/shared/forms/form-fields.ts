@@ -159,9 +159,15 @@ export class FormFields implements OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly searches = new Map<string, Subject<string>>();
   readonly remoteOptions = signal<Record<string, FormOption[]>>({});
+
+  form = input.required<FormGroup>();
+  fields = input.required<FormField[]>();
+  prefix = input('form-');
+
   selectOptions(field: FormField) {
     return this.remoteOptions()[field.key] ?? field.options ?? [];
   }
+
   search(field: FormField, query: string) {
     if (!field.loadOptions) return;
     let stream = this.searches.get(field.key);
@@ -197,9 +203,6 @@ export class FormFields implements OnDestroy {
     this.searches.forEach((stream) => stream.complete());
   }
 
-  form = input.required<FormGroup>();
-  fields = input.required<FormField[]>();
-  prefix = input('form-');
   descriptionId(field: FormField) {
     const control = this.control(field.key);
     return field.hint || (control.invalid && control.touched)

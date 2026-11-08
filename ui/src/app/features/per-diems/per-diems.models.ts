@@ -75,7 +75,7 @@ export interface ManualPerDiem {
   driverId: string;
   tripId?: string;
   date: string;
-  baseRate: number;
-  percentage: number;
+  baseRate: string;
+  percentage: string;
   notes?: string;
 }

@@ -248,38 +248,74 @@ export class ExpenseForm extends ActionForm {
     });
     const expense: FormField[] = [
       { key: 'date', label: 'Date', type: FieldType.Date, required: true },
-      choose(
-        'categoryId',
-        'Category',
-        this.readExpenseCategories().filter((c) => c.active),
-        true,
-      ),
+      {
+        ...choose(
+          'categoryId',
+          'Category',
+          this.readExpenseCategories().filter((c) => c.active),
+          true,
+        ),
+        loadOptions: (search) =>
+          this.expenseCategoriesOptionsRequest(search).pipe(
+            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+          ),
+      },
       { key: 'amount', label: 'Total ($)', type: FieldType.Number, required: true, min: 0.01 },
-      choose('vendorId', 'Vendor', this.readVendors(), service),
+      {
+        ...choose('vendorId', 'Vendor', this.readVendors(), service),
+        loadOptions: (search) =>
+          this.vendorsOptionsRequest(search).pipe(
+            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+          ),
+      },
       { key: 'description', label: 'Description', type: FieldType.Textarea },
     ];
     const association: FormField[] = [
-      choose(
-        'truckId',
-        'Truck',
-        this.readTrucks().map((t) => ({ id: t.id, name: t.unitNumber })),
-        fuel,
-      ),
-      choose(
-        'trailerId',
-        'Trailer',
-        this.readTrailers().map((t) => ({ id: t.id, name: t.unitNumber })),
-      ),
-      choose(
-        'tripId',
-        'Trip',
-        this.readTrips().map((t) => ({ id: t.id, name: t.tripNumber })),
-      ),
-      choose(
-        'driverId',
-        'Driver',
-        this.readDrivers().map((d) => ({ id: d.id, name: d.firstName + ' ' + d.lastName })),
-      ),
+      {
+        ...choose(
+          'truckId',
+          'Truck',
+          this.readTrucks().map((t) => ({ id: t.id, name: t.unitNumber })),
+          fuel,
+        ),
+        loadOptions: (search) =>
+          this.trucksOptionsRequest(search).pipe(
+            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+          ),
+      },
+      {
+        ...choose(
+          'trailerId',
+          'Trailer',
+          this.readTrailers().map((t) => ({ id: t.id, name: t.unitNumber })),
+        ),
+        loadOptions: (search) =>
+          this.trailersOptionsRequest(search).pipe(
+            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+          ),
+      },
+      {
+        ...choose(
+          'tripId',
+          'Trip',
+          this.readTrips().map((t) => ({ id: t.id, name: t.tripNumber })),
+        ),
+        loadOptions: (search) =>
+          this.tripsOptionsRequest(search).pipe(
+            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+          ),
+      },
+      {
+        ...choose(
+          'driverId',
+          'Driver',
+          this.readDrivers().map((d) => ({ id: d.id, name: d.firstName + ' ' + d.lastName })),
+        ),
+        loadOptions: (search) =>
+          this.driversOptionsRequest(search).pipe(
+            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+          ),
+      },
     ];
     if (fuel) {
       expense.push(
@@ -340,14 +376,18 @@ export class ExpenseForm extends ActionForm {
       },
     ];
     if (v.paidBy === 'DRIVER' || v.driverAdjustmentType !== 'NONE')
-      payment.push(
-        choose(
+      payment.push({
+        ...choose(
           'driverId',
           v.paidBy === 'DRIVER' ? 'Driver who paid' : 'Driver to deduct from',
           this.readDrivers().map((d) => ({ id: d.id, name: d.firstName + ' ' + d.lastName })),
           true,
         ),
-      );
+        loadOptions: (search) =>
+          this.driversOptionsRequest(search).pipe(
+            map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+          ),
+      });
     if (v.driverAdjustmentType !== 'NONE')
       payment.push({
         key: 'driverAdjustmentPercent',
@@ -360,47 +400,6 @@ export class ExpenseForm extends ActionForm {
     this.sections[0].fields = expense;
     this.sections[1].fields = association;
     this.sections[2].fields = payment;
-    for (const section of this.sections)
-      for (const field of section.fields) {
-        switch (field.key) {
-          case 'driverId':
-            field.loadOptions = (search) =>
-              this.driversOptionsRequest(search).pipe(
-                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-              );
-            break;
-          case 'categoryId':
-            field.loadOptions = (search) =>
-              this.expenseCategoriesOptionsRequest(search).pipe(
-                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-              );
-            break;
-          case 'trailerId':
-            field.loadOptions = (search) =>
-              this.trailersOptionsRequest(search).pipe(
-                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-              );
-            break;
-          case 'tripId':
-            field.loadOptions = (search) =>
-              this.tripsOptionsRequest(search).pipe(
-                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-              );
-            break;
-          case 'truckId':
-            field.loadOptions = (search) =>
-              this.trucksOptionsRequest(search).pipe(
-                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-              );
-            break;
-          case 'vendorId':
-            field.loadOptions = (search) =>
-              this.vendorsOptionsRequest(search).pipe(
-                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-              );
-            break;
-        }
-      }
     for (const key of [
       'truckId',
       'gallons',

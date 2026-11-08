@@ -9,18 +9,18 @@ export function loadsFormSections(): FormSection[] {
   const sections: FormSection[] = [
     {
       label: 'Load',
-      fields: [select('loadId', 'Available load', [], true)],
+      fields: [
+        {
+          ...select('loadId', 'Available load', [], true), 
+          loadOptions: (search) =>
+            loadIdService
+              .list({ search, pageSize: 100 })
+              .pipe(
+                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+              )
+        }
+      ],
     },
   ];
-  for (const section of sections)
-    for (const field of section.fields) {
-      if (field.key === 'loadId')
-        field.loadOptions = (search) =>
-          loadIdService
-            .list({ search, pageSize: 100 })
-            .pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-    }
   return sections;
 }

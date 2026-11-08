@@ -1,22 +1,22 @@
 import { Component, inject } from '@angular/core';
-import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { formValues } from '../../../shared/forms/form-values';
 import { compact, iso } from '../../../shared/forms/input-values';
 import { RecordForm } from '../../../shared/forms/record-form';
+import { trailersFormSections } from '../trailers.form-fields';
 import { CreateTrailerInput, TrailerStatus } from '../trailers.models';
 import { TrailersService } from '../trailers.service';
 @Component({
   selector: 'app-trailer-form',
-  imports: [LoadingSkeleton, ErrorState, FormFields, FormShell],
+  imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-form.html',
 })
 export class TrailerForm extends RecordForm {
   private service = inject(TrailersService);
 
   constructor() {
-    super();
+    super(trailersFormSections());
     if (this.actions.title().startsWith('Edit '))
       this.loadRecord(this.service.get(this.actions.context), (record) => ({ ...record }));
   }

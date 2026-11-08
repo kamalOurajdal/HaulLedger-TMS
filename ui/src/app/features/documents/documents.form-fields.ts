@@ -8,7 +8,6 @@ import { recordLabel } from '../../shared/utils/record-label';
 import { LoadsService } from '../loads/loads.service';
 import { TripsService } from '../trips/trips.service';
 export function documentsFormSections(): FormSection[] {
-  const trip = select('tripId', 'Trip', []);
   const loadIdService = inject(LoadsService);
   const tripIdService = inject(TripsService);
   const sections: FormSection[] = [
@@ -19,27 +18,26 @@ export function documentsFormSections(): FormSection[] {
           ...field('type', 'Document type', FieldType.Select, true),
           options: options([...DOCUMENT_TYPES]),
         },
-        trip,
-        select('loadId', 'Load', []),
+        {
+          ...select('tripId', 'Trip', []),
+          loadOptions: (search) =>
+            tripIdService
+              .list({ search, pageSize: 100 })
+              .pipe(
+                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+              ),
+        },
+        {
+          ...select('loadId', 'Load', []),
+          loadOptions: (search) =>
+            loadIdService
+              .list({ search, pageSize: 100 })
+              .pipe(
+                map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+              ),
+        },
       ],
     },
   ];
-  for (const section of sections)
-    for (const field of section.fields) {
-      if (field.key === 'loadId')
-        field.loadOptions = (search) =>
-          loadIdService
-            .list({ search, pageSize: 100 })
-            .pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-      if (field.key === 'tripId')
-        field.loadOptions = (search) =>
-          tripIdService
-            .list({ search, pageSize: 100 })
-            .pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-    }
   return sections;
 }

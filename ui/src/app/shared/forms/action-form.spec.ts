@@ -32,7 +32,7 @@ class TestRecordForm extends RecordForm {
   }
 
   constructor() {
-    super();
+    super([]);
     this.loadRecord(inject(recordRequest), (record) => record);
   }
 }

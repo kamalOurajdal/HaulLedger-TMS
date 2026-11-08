@@ -25,7 +25,6 @@ import {
   perDiemColumns,
   tripColumns,
 } from '../../../shared/components/domain-columns';
-import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { SHARED } from '../../../shared/components/ui';
 import { recordLabel } from '../../../shared/utils/record-label';
 import { DocumentRecord } from '../../documents/documents.models';
@@ -40,12 +39,14 @@ import { Driver, DriverDefaults } from '../drivers.models';
 import { DriversService } from '../drivers.service';
 import { AppRessource } from '../../../core/config/domain-options';
 import { MessageModule } from 'primeng/message';
+import { CardModule } from 'primeng/card';
+import { DividerModule } from 'primeng/divider';
+import { TagModule } from 'primeng/tag';
 
 @Component({
   selector: 'app-driver-detail',
   imports: [
     DetailLoading,
-    RemotePageState,
     DriverPerDiemSummary,
     CommonModule,
     FormsModule,
@@ -56,6 +57,9 @@ import { MessageModule } from 'primeng/message';
     ...SHARED,
     DataTable,
     MessageModule,
+    CardModule,
+    DividerModule,
+    TagModule
   ],
   templateUrl: './driver-detail.html',
 })

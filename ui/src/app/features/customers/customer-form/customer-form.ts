@@ -5,6 +5,7 @@ import { FormShell } from '../../../shared/forms/form-shell';
 import { formValues } from '../../../shared/forms/form-values';
 import { compact, decimalString } from '../../../shared/forms/input-values';
 import { RecordForm } from '../../../shared/forms/record-form';
+import { customersFormSections } from '../customers.form-fields';
 import { CreateCustomerInput } from '../customers.models';
 import { CustomersService } from '../customers.service';
 @Component({
@@ -16,7 +17,7 @@ export class CustomerForm extends RecordForm {
   private service = inject(CustomersService);
 
   constructor() {
-    super();
+    super(customersFormSections());
     if (this.actions.title().startsWith('Edit '))
       this.loadRecord(this.service.get(this.actions.context), (record) => ({ ...record }));
   }

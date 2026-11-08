@@ -123,6 +123,10 @@ export class InvoiceEditor extends ActionForm {
       fields: [
         {
           key: 'customerId',
+          loadOptions: (search) =>
+            this.customersOptionsRequest(search).pipe(
+              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+            ),
           label: 'Customer',
           type: FieldType.Select,
           required: true,
@@ -151,24 +155,6 @@ export class InvoiceEditor extends ActionForm {
     { key: 'quantity', label: 'Quantity', type: FieldType.Number, required: true, min: 0.01 },
     { key: 'rate', label: 'Rate ($)', type: FieldType.Number, required: true, min: 0 },
   ];
-  private readonly configureOptions = this.sections.forEach((section) =>
-    section.fields.forEach((field) => {
-      switch (field.key) {
-        case 'customerId':
-          field.loadOptions = (search) =>
-            this.customersOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-          break;
-        case 'loadId':
-          field.loadOptions = (search) =>
-            this.loadsOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-          break;
-      }
-    }),
-  );
   constructor() {
     super();
     this.form.controls.customerId.valueChanges

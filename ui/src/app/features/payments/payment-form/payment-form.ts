@@ -5,6 +5,7 @@ import { FormShell } from '../../../shared/forms/form-shell';
 import { formValues } from '../../../shared/forms/form-values';
 import { decimalString } from '../../../shared/forms/input-values';
 import { RecordForm } from '../../../shared/forms/record-form';
+import { paymentsFormSections } from '../payments.form-fields';
 import { InvoicePaymentInput } from '../payments.models';
 import { PaymentsService } from '../payments.service';
 @Component({
@@ -15,7 +16,7 @@ import { PaymentsService } from '../payments.service';
 export class PaymentForm extends RecordForm {
   private service = inject(PaymentsService);
   constructor() {
-    super();
+    super(paymentsFormSections());
     this.form.patchValue({
       invoiceId: String(this.actions.values['invoiceId'] ?? this.actions.context),
       amount: Number(this.actions.values['amount'] ?? 0),

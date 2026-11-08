@@ -5,38 +5,42 @@ import { Observable } from 'rxjs';
 import { FieldType } from '../types/form-field';
 import { requestState } from '../utils/request-state';
 import { ActionForm } from './action-form';
-import { actionSections } from './action-sections';
+import { FormSection } from './form-fields';
 import { ActionValues } from './form-values';
 @Directive()
 export abstract class RecordForm extends ActionForm {
   truckForm = ['Add Truck', 'Edit Truck'].includes(this.actions.title());
   trailerForm = ['Add Trailer', 'Edit Trailer'].includes(this.actions.title());
   assetForm = this.truckForm || this.trailerForm;
-  sections = actionSections(this.actions.title());
   file = '';
-  form = new FormRecord<FormControl<ActionValues[string]>>(
-    Object.fromEntries(
-      this.sections
-        .flatMap((s) => s.fields)
-        .map((f) => [
-          f.key,
-          new FormControl<ActionValues[string]>(
-            f.type === FieldType.Number ? (this.assetForm ? null : 0) : '',
-            [
-              ...(f.required ? [Validators.required] : []),
-              ...(f.type === FieldType.Number
-                ? [Validators.min(f.min ?? (f.required ? 0.01 : 0))]
-                : []),
-              ...(f.max !== undefined ? [Validators.max(f.max)] : []),
-              ...(this.assetForm && f.key === 'year' ? [Validators.pattern(/^\d{4}$/)] : []),
-              ...(f.type === FieldType.Email ? [Validators.email] : []),
-            ],
-          ),
-        ]),
-    ),
-  );
+  readonly form: FormRecord<FormControl<ActionValues[string]>>;
   readonly initializing = signal(false);
   readonly initializationError = signal('');
+
+  constructor(readonly sections: FormSection[]) {
+    super();
+    this.form = new FormRecord<FormControl<ActionValues[string]>>(
+      Object.fromEntries(
+        this.sections
+          .flatMap((s) => s.fields)
+          .map((f) => [
+            f.key,
+            new FormControl<ActionValues[string]>(
+              f.type === FieldType.Number ? (this.assetForm ? null : 0) : '',
+              [
+                ...(f.required ? [Validators.required] : []),
+                ...(f.type === FieldType.Number
+                  ? [Validators.min(f.min ?? (f.required ? 0.01 : 0))]
+                  : []),
+                ...(f.max !== undefined ? [Validators.max(f.max)] : []),
+                ...(this.assetForm && f.key === 'year' ? [Validators.pattern(/^\d{4}$/)] : []),
+                ...(f.type === FieldType.Email ? [Validators.email] : []),
+              ],
+            ),
+          ]),
+      ),
+    );
+  }
 
   // Call from the child constructor, after its service and form have been initialized.
   protected loadRecord<T>(request: Observable<T>, values: (record: T) => Record<string, unknown>) {

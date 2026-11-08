@@ -97,6 +97,10 @@ export class LoadForm extends ActionForm {
       fields: [
         {
           key: 'customerId',
+          loadOptions: (search) =>
+            this.customersOptionsRequest(search).pipe(
+              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+            ),
           label: 'Customer',
           type: FieldType.Select,
           required: true,
@@ -131,18 +135,6 @@ export class LoadForm extends ActionForm {
     },
     { label: 'Stops', fields: [], controls: ['stops', 'estimatedRouteMiles'] },
   ];
-  private readonly configureOptions = this.sections.forEach((section) =>
-    section.fields.forEach((field) => {
-      switch (field.key) {
-        case 'customerId':
-          field.loadOptions = (search) =>
-            this.customersOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-          break;
-      }
-    }),
-  );
   stopFields: FormField[] = [
     {
       key: 'type',

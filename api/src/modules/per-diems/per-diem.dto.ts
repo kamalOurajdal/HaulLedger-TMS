@@ -48,14 +48,14 @@ export class CreatePerDiemDto {
   @Id(true) driverId: string;
   @Id() tripId?: string;
   @DateInput() date: Date;
-  @DecimalInput() baseRate: number;
-  @DecimalInput(false) percentage?: number;
+  @DecimalInput() baseRate: string;
+  @DecimalInput(false) percentage?: string;
   @Text(false, 2000) notes?: string;
 }
 // Driver, trip and date are immutable identities; editing a suggestion changes its snapshot only.
 export class UpdatePerDiemDto {
-  @DecimalInput() baseRate: number;
-  @DecimalInput() percentage: number;
+  @DecimalInput() baseRate: string;
+  @DecimalInput() percentage: string;
   @Text(false, 2000) notes?: string;
 }
 export class PerDiemQuery extends ListQuery {

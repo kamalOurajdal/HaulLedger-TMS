@@ -5,18 +5,19 @@ import { FormShell } from '../../../shared/forms/form-shell';
 import { formValues } from '../../../shared/forms/form-values';
 import { compact } from '../../../shared/forms/input-values';
 import { RecordForm } from '../../../shared/forms/record-form';
+import { vendorsFormSections } from '../vendors.form-fields';
 import { CreateVendorInput } from '../vendors.models';
 import { VendorsService } from '../vendors.service';
 @Component({
   selector: 'app-vendor-form',
-  imports: [LoadingSkeleton, ErrorState, FormFields, FormShell],
+  imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-form.html',
 })
 export class VendorForm extends RecordForm {
   private service = inject(VendorsService);
 
   constructor() {
-    super();
+    super(vendorsFormSections());
     if (this.actions.title().startsWith('Edit '))
       this.loadRecord(this.service.get(this.actions.context), (record) => ({ ...record }));
   }

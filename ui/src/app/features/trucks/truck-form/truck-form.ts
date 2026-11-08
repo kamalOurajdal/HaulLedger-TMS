@@ -5,18 +5,19 @@ import { FormShell } from '../../../shared/forms/form-shell';
 import { formValues } from '../../../shared/forms/form-values';
 import { compact, decimalString, iso } from '../../../shared/forms/input-values';
 import { RecordForm } from '../../../shared/forms/record-form';
+import { trucksFormSections } from '../trucks.form-fields';
 import { CreateTruckInput } from '../trucks.models';
 import { TrucksService } from '../trucks.service';
 @Component({
   selector: 'app-truck-form',
-  imports: [LoadingSkeleton, ErrorState, FormFields, FormShell],
+  imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-form.html',
 })
 export class TruckForm extends RecordForm {
   private service = inject(TrucksService);
 
   constructor() {
-    super();
+    super(trucksFormSections());
     if (this.actions.title().startsWith('Edit '))
       this.loadRecord(this.service.get(this.actions.context), (record) => ({ ...record }));
   }

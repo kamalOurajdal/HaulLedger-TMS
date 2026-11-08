@@ -169,6 +169,10 @@ export class SettlementForm extends ActionForm {
       fields: [
         {
           key: 'driverId',
+          loadOptions: (search) =>
+            this.driversOptionsRequest(search).pipe(
+              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+            ),
           label: 'Driver',
           type: FieldType.Select,
           required: true,
@@ -199,18 +203,6 @@ export class SettlementForm extends ActionForm {
       fields: [{ key: 'advance', label: 'Advance recovery ($)', type: FieldType.Number, min: 0 }],
     },
   ];
-  private readonly configureOptions = this.sections.forEach((section) =>
-    section.fields.forEach((field) => {
-      switch (field.key) {
-        case 'driverId':
-          field.loadOptions = (search) =>
-            this.driversOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-          break;
-      }
-    }),
-  );
   private readonly previewRefresh = new Subject<void>();
   readonly previewState = toSignal(
     combineLatest([

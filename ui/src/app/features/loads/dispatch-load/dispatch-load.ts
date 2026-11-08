@@ -164,6 +164,10 @@ export class DispatchLoad extends ActionForm {
       fields: [
         {
           key: 'truckId',
+          loadOptions: (search) =>
+            this.trucksOptionsRequest(search).pipe(
+              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+            ),
           label: 'Truck',
           type: FieldType.Select,
           required: true,
@@ -176,6 +180,10 @@ export class DispatchLoad extends ActionForm {
         },
         {
           key: 'driverId',
+          loadOptions: (search) =>
+            this.driversOptionsRequest(search).pipe(
+              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+            ),
           label: 'Driver',
           type: FieldType.Select,
           required: true,
@@ -188,6 +196,10 @@ export class DispatchLoad extends ActionForm {
         },
         {
           key: 'trailerId',
+          loadOptions: (search) =>
+            this.trailersOptionsRequest(search).pipe(
+              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
+            ),
           label: 'Trailer',
           type: FieldType.Select,
           options: this.readTrailers().map((t) => ({
@@ -207,36 +219,6 @@ export class DispatchLoad extends ActionForm {
       ],
     },
   ];
-  private readonly configureOptions = this.sections.forEach((section) =>
-    section.fields.forEach((field) => {
-      switch (field.key) {
-        case 'driverId':
-          field.loadOptions = (search) =>
-            this.driversOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-          break;
-        case 'trailerId':
-          field.loadOptions = (search) =>
-            this.trailersOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-          break;
-        case 'tripId':
-          field.loadOptions = (search) =>
-            this.tripsOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-          break;
-        case 'truckId':
-          field.loadOptions = (search) =>
-            this.trucksOptionsRequest(search).pipe(
-              map((page) => page.data.map((row) => ({ value: row.id, label: recordLabel(row) }))),
-            );
-          break;
-      }
-    }),
-  );
   trips() {
     const q = this.search.value.toLowerCase();
     return this.readTrips().filter(
