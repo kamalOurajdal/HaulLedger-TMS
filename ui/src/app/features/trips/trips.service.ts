@@ -60,7 +60,7 @@ export class TripsService {
     });
   }
 
-  createTrip(input: CreateTripInput) {
+  create(input: CreateTripInput) {
     return this.api.post<Trip>('trips', input);
   }
   setTripStatus(id: string, status: NonNullable<UpdateTripInput['status']>) {
@@ -71,9 +71,6 @@ export class TripsService {
   }
   completeTrip(id: string, input: CompleteTripInput) {
     return this.api.post<Trip>(`trips/${id}/complete`, input);
-  }
-  create(input: CreateTripInput) {
-    return this.createTrip(input);
   }
   update(id: string, input: UpdateTripInput) {
     return this.api.patch<Trip>('trips/' + id, input);

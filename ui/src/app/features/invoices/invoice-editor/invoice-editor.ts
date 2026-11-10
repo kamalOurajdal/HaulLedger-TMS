@@ -165,7 +165,7 @@ export class InvoiceEditor extends ActionForm {
         { key: 'dueDate', label: 'Due date', type: FieldType.Date, required: true },
       ],
     },
-    { label: 'Line Items', fields: [], controls: ['lines'] },
+    { label: 'Line Items', fields: [], extraControls: ['lines'] },
     {
       label: 'Adjustments',
       fields: [

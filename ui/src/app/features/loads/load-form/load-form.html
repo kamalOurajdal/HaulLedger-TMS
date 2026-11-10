@@ -1,11 +1,6 @@
-@if (initializing()) {
-  <app-loading-skeleton layout="form" />
-} @else if (initializationError()) {
-  <app-error-state [message]="initializationError()" />
-} @else {
   <app-form-shell
     [wizard]="wizard"
-    [saveLabel]="existing ? 'Save Load' : 'Create Load'"
+    [saveLabel]="isEditMode ? 'Save Load' : 'Create Load'"
     (cancel)="actions.close()"
     (save)="save()"
   >
@@ -138,4 +133,3 @@
       </div>
     </section>
   </app-form-shell>
-}

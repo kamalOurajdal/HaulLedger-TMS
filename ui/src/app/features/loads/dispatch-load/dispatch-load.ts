@@ -241,7 +241,7 @@ export class DispatchLoad extends ActionForm {
       };
     this.load
       ? await this.execute(this.data.createTripAndDispatch(this.load.id, input))
-      : await this.execute(this.tripsService.createTrip(input));
+      : await this.execute(this.tripsService.create(input));
   }
 
   async dispatch() {

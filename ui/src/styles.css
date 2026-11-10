@@ -230,13 +230,8 @@
 
   .p-button {
     font-size: 0.875rem;
-    /* min-height: 44px;
-    padding: 10px 16px;
-    border-radius: 8px;
-    box-shadow: none; */
     font-weight: 600;
     white-space: nowrap;
-    /* gap: 8px; */
     --p-button-primary-background: #147453;
     --p-button-primary-hover-background: #105f44;
     --p-button-primary-border-color: #147453;
@@ -250,12 +245,7 @@
     font-weight: 600;
   }
   .p-button-sm {
-    /* min-height: 40px; */
-    /* padding: 8px 12px; */
     font-size: 0.875rem;
-  }
-  .p-button-text {
-    /* padding: 8px 12px; */
   }
   .p-button-text.p-button-secondary {
     color: var(--muted);
@@ -277,7 +267,6 @@
   textarea {
     background: var(--surface);
     color: var(--text);
-    /* border-color: var(--field-border); */
   }
 
   .p-inputtext:enabled:hover,
@@ -304,9 +293,6 @@
     font-size: 1.25rem;
     font-weight: 650;
   }
-  /* .p-dialog-header {
-    padding: 24px;
-  } */
   .p-select-overlay,
   .p-datepicker-panel,
   .p-menu,
@@ -327,9 +313,6 @@
   .p-menu-item-icon {
     font-size: 0.875rem;
   }
-  /* .p-menu-item-link {
-    min-height: 44px;
-  } */
   .p-toast {
     max-width: calc(100vw - 32px);
   }
@@ -408,14 +391,12 @@
   }
 
   .p-tabs {
-    /* background: transparent; */
     background: var(--surface);
     max-width: 100%;
   }
   .p-tablist,
   .p-tablist-content {
     background: var(--surface);
-    /* background: transparent; */
     max-width: 100%;
     overflow-x: auto;
   }
@@ -443,15 +424,11 @@
   }
 
   @media (max-width: 760px) {
-    /* 16px inputs avoid automatic zoom on mobile browsers. */
     .p-inputtext,
     .p-select-label,
     .p-select-option,
     textarea {
       font-size: 1rem;
-    }
-    .p-button-sm {
-      /* min-height: 44px; */
     }
     .p-tablist-tab-list {
       gap: 0;

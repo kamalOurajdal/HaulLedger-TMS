@@ -312,59 +312,83 @@ export class TripsService {
       return { ...updated, actualMiles: calculateTripMiles(updated) };
     });
   }
+
   update(a: Actor, id: string, input: UpdateTripDto) {
     return this.db.transaction(async (tx) => {
       const old = found(
         await tx.trip.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: {
+            companyId: a.companyId,
+            id,
+            deletedAt: null,
+          },
         }),
         'Trip',
       );
+  
+      // Closed trips cannot be modified.
       invariant(
         activeTrips.includes(old.status),
         ErrorCode.INVALID_STATE,
         'Closed trips are immutable.',
       );
+  
+      // Execution status changes must use dedicated workflows.
       invariant(
         !input.status ||
-          isOneOf(input.status, [TripStatus.PLANNED, TripStatus.DISPATCHED]),
+          isOneOf(input.status, [
+            TripStatus.PLANNED,
+            TripStatus.DISPATCHED,
+          ]),
         ErrorCode.TRIP_WORKFLOW_REQUIRED,
         'Use Start Trip, Complete Trip, or Cancel Trip to record execution changes.',
         422,
       );
+  
       if (input.status && input.status !== old.status) {
         invariant(
-          isOneOf(old.status, [TripStatus.PLANNED, TripStatus.DISPATCHED]) &&
-            input.status !== TripStatus.PLANNED,
+          isOneOf(old.status, [
+            TripStatus.PLANNED,
+            TripStatus.DISPATCHED,
+          ]) && input.status !== TripStatus.PLANNED,
           ErrorCode.INVALID_STATE,
           `Cannot change trip from ${old.status} to ${input.status}.`,
         );
       }
+  
+      // Validate updated asset assignments in any active status.
       if (
-        ['truckId', 'driverId', 'trailerId', 'startDate'].some(
-          (key) => input[key as keyof UpdateTripDto] !== undefined,
-        )
-      )
-        invariant(
-          isOneOf(old.status, [TripStatus.PLANNED, TripStatus.DISPATCHED]),
-          ErrorCode.INVALID_STATE,
-          'Assignments and planned dates can only be edited before starting.',
-        );
-      if (input.truckId || input.driverId || input.trailerId)
+        input.truckId !== undefined ||
+        input.driverId !== undefined ||
+        input.trailerId !== undefined
+      ) {
         await this.validateAssets(
           tx,
           a.companyId,
           {
             truckId: input.truckId ?? old.truckId,
             driverId: input.driverId ?? old.driverId,
-            trailerId: input.trailerId ?? old.trailerId,
+            trailerId:
+              input.trailerId !== undefined
+                ? input.trailerId
+                : old.trailerId,
           },
           id,
         );
-      if (input.startDate !== undefined)
+      }
+  
+      // Validate the date when provided and non-null.
+      if (input.startDate != null) {
         this.validateDate(input.startDate, 'Start');
+      }
+  
       const updated = await tx.trip.update({
-        where: { companyId_id: { companyId: a.companyId, id } },
+        where: {
+          companyId_id: {
+            companyId: a.companyId,
+            id,
+          },
+        },
         data: {
           truckId: input.truckId,
           driverId: input.driverId,
@@ -374,13 +398,16 @@ export class TripsService {
           status: input.status,
         },
       });
+  
       await this.audit.write(tx, a, 'Trip', id, 'UPDATE', {
         oldValue: { status: old.status },
         newValue: { status: updated.status },
       });
+  
       return updated;
     });
   }
+  
   updateActualDates(
     a: Actor,
     id: string,

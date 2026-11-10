@@ -21,7 +21,7 @@ export class FormWorkflow {
     return [
       ...new Set([
         ...section.fields.map((field) => field.key),
-        ...(section.controls ?? []),
+        ...(section.extraControls ?? []),
       ]),
     ];
   }

@@ -17,10 +17,6 @@ import {
 } from '../../../core/config/domain-options';
 import { PAY_METHOD_LABELS } from '../../../core/utils/driver';
 
-import {
-  ErrorState,
-  LoadingSkeleton,
-} from '../../../shared/components/presentation-state';
 import { ActionForm } from '../../../shared/forms/action-form';
 import {
   FormFields,
@@ -56,8 +52,6 @@ import { DriversService } from '../drivers.service';
   selector: 'app-driver-form',
   imports: [
     CommonModule,
-    LoadingSkeleton,
-    ErrorState,
     FormFields,
     FormShell,
     DriverPerDiemPolicyForm,
@@ -76,7 +70,7 @@ export class DriverForm extends ActionForm {
   // Mode & permissions
   // --------------------------------------------------
 
-  readonly isEditMode = this.actions.title().startsWith('Edit ');
+  readonly isEditMode = !!this.actions.context;
 
   private readonly editId = this.isEditMode
     ? this.actions.context
@@ -288,7 +282,7 @@ export class DriverForm extends ActionForm {
     },
     {
       label: 'Pay & Defaults',
-      controls: ['perDiemConfig'],
+      extraControls: ['perDiemConfig'],
       fields: [
         {
           key: 'defaultPayMethod',

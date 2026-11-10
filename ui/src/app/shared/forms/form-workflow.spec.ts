@@ -12,7 +12,7 @@ function setup() {
     form,
     [
       { label: 'Details', fields: [{ key: 'customer', label: 'Customer' }] },
-      { label: 'Stops', fields: [], controls: ['stops'] },
+      { label: 'Stops', fields: [], extraControls: ['stops'] },
     ],
     { finish } as unknown as ActionsService,
   );

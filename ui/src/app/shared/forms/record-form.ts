@@ -54,6 +54,7 @@ export abstract class RecordForm extends ActionForm {
       if (result?.value) this.populateRecord(values(result.value));
     });
   }
+  
   protected populateRecord(record: Record<string, unknown>): void {
     const values: ActionValues = {};
 
@@ -64,6 +65,17 @@ export abstract class RecordForm extends ActionForm {
 
         if (field.type === FieldType.Date) {
           parsedValue = this.dateValue(value as string | null);
+        } else if (field.type === FieldType.Datetime) {
+          const date = value
+            ? value instanceof Date
+              ? value
+              : new Date(String(value))
+            : null;
+
+          parsedValue =
+            date && !Number.isNaN(date.getTime())
+              ? date
+              : null;
         } else if (field.type === FieldType.Number) {
           parsedValue = value == null ? null : Number(value);
         } else {
@@ -76,7 +88,9 @@ export abstract class RecordForm extends ActionForm {
 
     this.form.patchValue(values);
     this.form.markAsPristine();
+    this.form.markAsUntouched();
   }
+
   private dateValue(value?: string | null): Date | null {
     if (!value) return null;
     const [year, month, day] = value.slice(0, 10).split('-').map(Number);

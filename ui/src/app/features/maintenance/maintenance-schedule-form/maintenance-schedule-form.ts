@@ -56,7 +56,7 @@ export class MaintenanceScheduleForm extends ActionForm {
     {
       label: 'Schedule details',
       fields: [],
-      controls: ['serviceType', 'truckId', 'trailerId', 'planning'],
+      extraControls: ['serviceType', 'truckId', 'trailerId', 'planning'],
     },
   ];
   constructor() {

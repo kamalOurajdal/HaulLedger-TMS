@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
-import { Observable, of } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
 import { ApiClient } from '../../data-access/http/api-client';
 import { DriverForm } from '../../features/drivers/driver-form/driver-form';
 import { ExpenseForm } from '../../features/expenses/expense-form/expense-form';
@@ -81,7 +81,14 @@ describe('Feature-owned form requests', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(TestBed.inject(ApiClient).get).toHaveBeenCalledExactlyOnceWith('loads/HL-1058');
-    expect(fixture.componentInstance.existing?.loadNumber).toBe('HL-1058');
+    expect(fixture.componentInstance.isEditMode).toBe(true);
+    expect(fixture.componentInstance.editRecord?.()?.value?.loadNumber).toBe('HL-1058');
+    await fixture.componentInstance.save();
+    expect(TestBed.inject(ApiClient).patch).toHaveBeenCalledWith(
+      'loads/HL-1058',
+      expect.objectContaining({ customerId: expect.any(String) }),
+    );
+    expect(TestBed.inject(ApiClient).post).not.toHaveBeenCalled();
   });
   it('duplicates any load as a new draft without copying its identity or assignment', async () => {
     const api = TestBed.inject(ApiClient);
@@ -105,7 +112,8 @@ describe('Feature-owned form requests', () => {
     const fixture = TestBed.createComponent(LoadForm);
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(fixture.componentInstance.existing).toBeUndefined();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
+    expect(fixture.componentInstance.isDuplicateMode).toBe(true);
     expect(fixture.componentInstance.stops.length).toBe(2);
     await fixture.componentInstance.save();
     expect(api.patch).not.toHaveBeenCalled();
@@ -122,6 +130,27 @@ describe('Feature-owned form requests', () => {
         expect.objectContaining({ city: 'Austin' }),
       ]),
     );
+    for (const stop of payload['stops'] as Record<string, unknown>[])
+      expect(stop).not.toHaveProperty('id');
+  });
+
+  it('does not create a duplicate before the source load has populated the form', async () => {
+    const api = TestBed.inject(ApiClient);
+    vi.mocked(api.get).mockReturnValue(new Subject());
+    await TestBed.inject(ActionsService).open('Duplicate Load', 'load-pending');
+    const fixture = TestBed.createComponent(LoadForm);
+    fixture.detectChanges();
+    const form = fixture.componentInstance;
+    form.form.patchValue({ customerId: 'customer-1', rate: 900 });
+    form.stops.at(0).patchValue({ city: 'Dallas', state: 'TX' });
+    form.stops.at(1).patchValue({ city: 'Austin', state: 'TX' });
+    expect(form.form.valid).toBe(true);
+
+    await form.save();
+
+    expect(api.post).not.toHaveBeenCalled();
+    expect(api.patch).not.toHaveBeenCalled();
+    fixture.destroy();
   });
 
   it('starts an invoice with the selected load and customer', async () => {

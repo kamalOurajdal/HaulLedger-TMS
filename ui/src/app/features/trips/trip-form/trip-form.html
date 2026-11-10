@@ -1,19 +1,13 @@
-@if (initializing()) {
-  <app-loading-skeleton />
-} @else if (initializationError()) {
-  <app-error-state title="Unable to load trip" [message]="initializationError()" />
-} @else {
-  <app-form-shell
-    [wizard]="wizard"
-    [saveLabel]="editing ? 'Save Trip' : 'Create Trip'"
-    (cancel)="actions.close()"
-    (save)="save()"
-  >
-    @if (wizard.step() < sections.length) {
-      <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
-    }
-    @if (!editing) {
-      <p review>This trip starts without freight. Loads can be dispatched to it later.</p>
-    }
-  </app-form-shell>
-}
+<app-form-shell
+  [wizard]="wizard"
+  [saveLabel]="editing ? 'Save Trip' : 'Create Trip'"
+  (cancel)="actions.close()"
+  (save)="save()"
+>
+  @if (wizard.step() < sections.length) {
+    <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
+  }
+  @if (!editing) {
+    <p review>This trip starts without freight. Loads can be dispatched to it later.</p>
+  }
+</app-form-shell>

@@ -61,7 +61,7 @@ export interface FormField {
 export interface FormSection {
   label: string;
   fields: FormField[];
-  controls?: string[];
+  extraControls?: string[];
 }
 export const options = (values: readonly (string | FormOption)[]): FormOption[] =>
   values.map((entry) => (typeof entry === 'string' ? labeledOptions([entry])[0] : entry));

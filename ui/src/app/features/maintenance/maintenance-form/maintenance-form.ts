@@ -86,7 +86,7 @@ export class MaintenanceForm extends ActionForm {
     {
       label: 'Work performed',
       fields: [],
-      controls: [
+      extraControls: [
         'serviceType',
         'serviceDate',
         'truckId',
@@ -97,7 +97,7 @@ export class MaintenanceForm extends ActionForm {
         'planning',
       ],
     },
-    { label: 'Expenses', fields: [], controls: ['expenses'] },
+    { label: 'Expenses', fields: [], extraControls: ['expenses'] },
   ];
   constructor() {
     super();

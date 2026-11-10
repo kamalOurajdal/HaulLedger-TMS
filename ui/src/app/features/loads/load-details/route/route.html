@@ -23,14 +23,16 @@
     @if (routeStops().length) {
       <p-timeline
         [value]="routeStops()"
-        align="left"
+        [align]="'left'"
         class="[&_.p-timeline-event-opposite]:hidden [&_.p-timeline-event-content]:min-w-0 [&_.p-timeline-event-content]:pr-0 [&_.p-timeline-event-content]:pb-6 [&_.p-timeline-event:last-child_.p-timeline-event-content]:pb-0 [&_.p-timeline-event-connector]:bg-(--border)"
       >
         <ng-template #marker let-stop>
           <app-loading-content [loading]="loading()" radius="50%">
             <span
               class="grid size-8 shrink-0 place-items-center rounded-full bg-(--accent-soft) text-sm font-semibold text-(--accent)"
-              >{{ stop.position }}</span
+              >
+              {{ stop.position }}
+              </span
             >
           </app-loading-content>
         </ng-template>

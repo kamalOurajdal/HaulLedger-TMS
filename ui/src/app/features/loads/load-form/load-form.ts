@@ -62,17 +62,19 @@ export class LoadForm extends ActionForm {
   // Mode
   // --------------------------------------------------
 
-  readonly isEditMode = !!this.actions.context
+  readonly isDuplicateMode = this.actions.title() === 'Duplicate Load';
 
-  private readonly recordId = this.actions.context || null
+  readonly isEditMode = !!this.actions.context && !this.isDuplicateMode;
+
+  private readonly recordId = this.actions.context || null;
 
   // --------------------------------------------------
   // Load record
   // --------------------------------------------------
 
   readonly editRecord =
-    this.isEditMode && this.recordId
-      ? toSignal(requestState(this.loadService.get(this.recordId!)))
+    this.recordId
+      ? toSignal(requestState(this.loadService.get(this.recordId)))
       : undefined;
 
   private hydratedRecordId: string | null = null;
@@ -316,57 +318,6 @@ export class LoadForm extends ActionForm {
   }
 
   // --------------------------------------------------
-  // Prefill
-  // --------------------------------------------------
-
-  constructor() {
-    super();
-
-    // Prefill hints only for new loads.
-    // Edit and duplicate modes get values from the API.
-    if (this.isEditMode) return;
-
-    const hints = this.actions.values;
-
-    if (hints['rate'] == null || hints['rate'] === '') {
-      return;
-    }
-
-    this.form.patchValue({
-      rate: Number(hints['rate']),
-
-      estimatedRouteMiles: Number(hints['miles'] || 0,),
-
-      customerId: String(
-        hints['customerId'] ??
-          this.customers().find(
-            (customer) =>
-              customer.name === hints['customer'],
-          )?.id ??
-          '',
-      ),
-    });
-
-    for (const [index, key] of [
-      'origin',
-      'destination',
-    ].entries()) {
-      const [city = '', state = ''] = String(
-        hints[key] || '',
-      )
-        .split(',')
-        .map((value) => value.trim());
-
-      this.stops.at(index).patchValue({
-        city,
-        state,
-      });
-    }
-
-    this.form.markAsDirty();
-  }
-
-  // --------------------------------------------------
   // Stop operations
   // --------------------------------------------------
 
@@ -500,7 +451,7 @@ export class LoadForm extends ActionForm {
   }
 
   protected override canSave(): boolean {
-    if (!this.isEditMode) return true;
+    if (!this.isEditMode && !this.isDuplicateMode) return true;
 
     return (
       !!this.recordId &&
@@ -524,16 +475,7 @@ export class LoadForm extends ActionForm {
       equipmentRequired: value.equipmentRequired,
 
       stops: stops.map((stop) =>
-        compact({
-          ...stop,
-
-          // type: stop.type as LoadStopType,
-
-          // state: stop.state.trim().toUpperCase(),
-
-          // appointmentStart: iso(stop.appointmentStart),
-          // appointmentEnd: iso(stop.appointmentEnd),
-        }),
+        compact(stop),
       ),
     });
 

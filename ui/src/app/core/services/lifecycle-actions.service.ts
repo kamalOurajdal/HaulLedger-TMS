@@ -168,13 +168,6 @@ export class LifecycleActionsService {
           },
         };
       });
-    if (record.cancelledAt)
-      items.push({
-        label: 'View lifecycle history',
-        icon: 'pi pi-history',
-        disabled: this.actionBusy(),
-        command: () => this.open(key, record, label),
-      });
     return items;
   }
   async perform(

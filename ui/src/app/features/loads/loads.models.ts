@@ -116,8 +116,8 @@ export interface LoadStopInput {
   city: string;
   state: string;
   zip?: string | null;
-  appointmentStart?: string | null;
-  appointmentEnd?: string | null;
+  appointmentStart?: Date | null;
+  appointmentEnd?: Date | null;
   contactName?: string | null;
   contactPhone?: string | null;
   referenceNumber?: string | null;
