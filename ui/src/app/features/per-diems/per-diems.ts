@@ -50,6 +50,7 @@ export class PerDiems {
   private readonly resourceActions = inject(ResourceActionsService);
   readonly resource = AppRessource.PER_DIEMS;
   readonly columns = perDiemColumns;
+  readonly perDiemStatus = PerDiemStatus;
   readonly rowActions = (row: PerDiemEntry) => this.resourceActions.perDiemMenuItems(row);
   readonly canManage = computed(() => this.lifecycle.canManage(this.resource));
   readonly search = signal('');

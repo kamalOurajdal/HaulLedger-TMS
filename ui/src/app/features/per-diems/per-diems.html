@@ -16,23 +16,23 @@
   <app-stat
     [loading]="loading()"
     label="Suggested"
-    [value]="'' + summary('SUGGESTED').count"
-    [note]="(summary('SUGGESTED').amount | currency) || ''"
+    [value]="'' + summary(perDiemStatus.SUGGESTED).count"
+    [note]="(summary(perDiemStatus.SUGGESTED).amount | currency) || ''"
   />
   <app-stat
     [loading]="loading()"
     label="Approved / awaiting settlement"
-    [value]="'' + summary('APPROVED').count"
+    [value]="'' + summary(perDiemStatus.APPROVED).count"
   />
   <app-stat
     [loading]="loading()"
     label="Settled this period"
-    [value]="summary('SETTLED').amount | currency"
+    [value]="summary(perDiemStatus.SETTLED).amount | currency"
   />
   <app-stat
     [loading]="loading()"
     label="Total approved amount"
-    [value]="summary('APPROVED').amount | currency"
+    [value]="summary(perDiemStatus.APPROVED).amount | currency"
   />
 </div>
 <section class="rounded-xl border border-(--border) bg-(--surface) min-w-0 overflow-hidden">
