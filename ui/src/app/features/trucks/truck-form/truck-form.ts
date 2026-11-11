@@ -1,50 +1,140 @@
-import { Component, inject } from '@angular/core';
-import { Validators } from '@angular/forms';
+import { Component, inject, DestroyRef, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Validators, FormBuilder } from '@angular/forms';
+import { firstValueFrom, Subscription, take, finalize, throwIfEmpty } from 'rxjs';
+
+import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { formValues } from '../../../shared/forms/form-values';
-import { compact, decimalString, iso } from '../../../shared/forms/input-values';
-import { RecordForm } from '../../../shared/forms/record-form';
+import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import {
+  compact,
+  decimalString,
+  isoDate,
+  calendarDate,
+  numberOrNull,
+} from '../../../shared/forms/input-values';
 import { trucksFormSections } from '../trucks.form-fields';
 import { CreateTruckInput } from '../trucks.models';
 import { TrucksService } from '../trucks.service';
+
 @Component({
   selector: 'app-truck-form',
   imports: [FormFields, FormShell],
-  templateUrl: '../../../shared/forms/record-form.html',
+  templateUrl: '../../../shared/forms/record-editor.html',
 })
-export class TruckForm extends RecordForm {
-  private service = inject(TrucksService);
+export class TruckForm {
+  readonly actions = inject(ActionsService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder).nonNullable;
+  readonly form = this.fb.group({
+    unitNumber: ['', Validators.required],
+    vin: [''],
+    year: this.fb.control<number | null>(null, [
+      Validators.min(1900),
+      Validators.max(2200),
+      Validators.pattern(/^\d{4}$/),
+    ]),
+    make: [''],
+    model: [''],
+    plate: [''],
+    state: [''],
+    status: this.fb.control<NonNullable<CreateTruckInput['status']> | ''>('', Validators.required),
+    currentOdometer: this.fb.control<number | null>(null, Validators.min(0)),
+    registrationExpiration: this.fb.control<Date | null>(null),
+    inspectionExpiration: this.fb.control<Date | null>(null),
+    insuranceExpiration: this.fb.control<Date | null>(null),
+  });
+  readonly sections = trucksFormSections();
+  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly saveLabel = 'Save';
+  readonly editing = !!this.actions.context;
+  readonly initializing = signal(false);
+  readonly initializationError = signal('');
+  private loadSubscription?: Subscription;
 
-  constructor() {
-    super(trucksFormSections());
-    this.form.controls['year'].addValidators(Validators.pattern(/^\d{4}$/));
-    this.form.patchValue({ year: null, currentOdometer: null });
-    if (this.actions.title().startsWith('Edit '))
-      this.loadRecord(this.service.get(this.actions.context), (record) => ({ ...record }));
+  private readonly service = inject(TrucksService);
+
+  save() {
+    if (this.initializing() || this.initializationError()) return;
+    return this.wizard.submit(async () => {
+      const value = this.form.getRawValue();
+      const truck: CreateTruckInput = compact({
+        unitNumber: value.unitNumber,
+        model: value.model,
+        make: value.make,
+        year: value.year ?? undefined,
+        vin: value.vin,
+        plate: value.plate,
+        state: value.state,
+        currentOdometer: decimalString(value.currentOdometer ?? undefined),
+        status: value.status || 'AVAILABLE',
+        registrationExpiration: isoDate(value.registrationExpiration) ?? null,
+        inspectionExpiration: isoDate(value.inspectionExpiration) ?? null,
+        insuranceExpiration: isoDate(value.insuranceExpiration) ?? null,
+      });
+      if (this.editing) {
+        if (!this.actions.context) throw Error('Choose a truck to edit.');
+        await firstValueFrom(
+          this.service
+            .saveTruck(this.actions.context, truck)
+            .pipe(takeUntilDestroyed(this.destroyRef)),
+        );
+        return;
+      }
+      await firstValueFrom(this.service.addTruck(truck).pipe(takeUntilDestroyed(this.destroyRef)));
+    }, `${this.actions.title()} saved.`);
   }
 
-  protected override async saveRecord() {
-    const { s, optionalNumber, date } = formValues(this.form.getRawValue());
-    const truck: CreateTruckInput = compact({
-      unitNumber: s('unitNumber'),
-      model: s('model'),
-      make: s('make'),
-      year: optionalNumber('year'),
-      vin: s('vin'),
-      plate: s('plate'),
-      state: s('state'),
-      currentOdometer: decimalString(optionalNumber('currentOdometer')),
-      status: (s('status') || 'AVAILABLE') as CreateTruckInput['status'],
-      registrationExpiration: iso(date('registrationExpiration')) ?? null,
-      inspectionExpiration: iso(date('inspectionExpiration')) ?? null,
-      insuranceExpiration: iso(date('insuranceExpiration')) ?? null,
-    });
-    if (this.actions.title() === 'Edit Truck') {
-      if (!this.actions.context) throw Error('Choose a truck to edit.');
-      await this.execute(this.service.saveTruck(this.actions.context, truck));
-      return;
-    }
-    await this.execute(this.service.addTruck(truck));
+  constructor() {
+    if (this.editing) this.load();
+  }
+
+  load(): void {
+    if (this.form.dirty) return;
+    this.loadSubscription?.unsubscribe();
+    this.initializing.set(true);
+    this.initializationError.set('');
+    this.loadSubscription = this.service
+      .get(this.actions.context)
+      .pipe(
+        take(1),
+        throwIfEmpty(() => new Error('The record was not found.')),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.initializing.set(false)),
+      )
+      .subscribe({
+        next: (record) => {
+          if (!record) {
+            this.initializationError.set('The record was not found.');
+            return;
+          }
+          if (this.form.dirty) {
+            this.initializationError.set(
+              'The record could not be applied because the form has unsaved changes. Reopen it to try again.',
+            );
+            return;
+          }
+          this.form.reset({
+            unitNumber: record.unitNumber ?? '',
+            vin: record.vin ?? '',
+            year: numberOrNull(record.year),
+            make: record.make ?? '',
+            model: record.model ?? '',
+            plate: record.plate ?? '',
+            state: record.state ?? '',
+            status: record.status ?? '',
+            currentOdometer: numberOrNull(record.currentOdometer),
+            registrationExpiration: calendarDate(record.registrationExpiration),
+            inspectionExpiration: calendarDate(record.inspectionExpiration),
+            insuranceExpiration: calendarDate(record.insuranceExpiration),
+          });
+        },
+        error: (error: unknown) => {
+          this.initializationError.set(
+            error instanceof Error ? error.message : 'Unable to load the record.',
+          );
+        },
+      });
   }
 }

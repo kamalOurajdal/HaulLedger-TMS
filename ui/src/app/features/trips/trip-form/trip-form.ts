@@ -1,63 +1,97 @@
+import { Component, inject, DestroyRef, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, Validators } from '@angular/forms';
+import { firstValueFrom, Subscription, take, finalize, throwIfEmpty } from 'rxjs';
 
-import { Component, inject } from '@angular/core';
-
-import {
-  FormFields
-} from '../../../shared/forms/form-fields';
+import { ActionsService } from '../../../core/services/actions.service';
+import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { isoDate } from '../../../shared/forms/input-values';
-import { RecordForm } from '../../../shared/forms/record-form';
-
+import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { iso, dateTime } from '../../../shared/forms/input-values';
 import { tripFormSections } from '../trips.form-fields';
-import { TripsService } from '../trips.service';
 import { CreateTripInput } from '../trips.models';
+import { TripsService } from '../trips.service';
 
 @Component({
   selector: 'app-trip-form',
-  imports: [
-    FormFields,
-    FormShell,
-  ],
+  imports: [FormFields, FormShell],
   templateUrl: './trip-form.html',
 })
-export class TripForm extends RecordForm {
+export class TripForm {
+  readonly actions = inject(ActionsService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder).nonNullable;
+  readonly form = this.fb.group({
+    truckId: ['', Validators.required],
+    driverId: ['', Validators.required],
+    trailerId: [''],
+    startDate: this.fb.control<Date | null>(null),
+    notes: [''],
+  });
+  readonly sections = tripFormSections();
+  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly editing = !!this.actions.context;
+  readonly initializing = signal(false);
+  readonly initializationError = signal('');
+
   private readonly data = inject(TripsService);
 
+  save() {
+    if (this.initializing() || this.initializationError()) return;
+    return this.wizard.submit(
+      async () => {
+        const value = this.form.getRawValue();
+        const input: CreateTripInput = {
+          ...value,
+          trailerId: value.trailerId || undefined,
+          startDate: iso(value.startDate),
+        };
+        await firstValueFrom(
+          (this.editing
+            ? this.data.update(this.actions.context, input)
+            : this.data.create(input)
+          ).pipe(takeUntilDestroyed(this.destroyRef)),
+        );
+      },
+      this.editing ? 'Trip saved.' : 'Trip created.',
+    );
+  }
+
   constructor() {
-    super(tripFormSections());
-
-    if (this.editing) {
-      this.loadRecord(
-        this.data.get(this.actions.context),
-        (trip) => ({ ...trip }),
-      );
-    }
+    if (this.editing) this.load();
   }
 
-  protected override get successMessage(): string {
-    return this.editing ? 'Trip saved.' : 'Trip created.';
-  }
-
-  protected override async saveRecord(): Promise<void> {
-    const data = this.form.getRawValue();
-    const date = data['startDate'];
-    console.log(data);
-    
-
-    const input = {
-      truckId: String(data['truckId'] ?? ''),
-      driverId: String(data['driverId'] ?? ''),
-      trailerId: String(data['trailerId'] ?? '') || undefined,
-      startDate: isoDate(date instanceof Date ? date : null),
-      notes: String(data['notes'] ?? ''),
-    };
-
-    if (this.editing) {
-      await this.execute(
-        this.data.update(this.actions.context, data),
-      );
-    } else {
-      await this.execute(this.data.create(input));
-    }
+  load(): void {
+    if (this.form.dirty) return;
+    this.initializing.set(true);
+    this.initializationError.set('');
+    this.data
+      .get(this.actions.context)
+      .pipe(
+        take(1),
+        throwIfEmpty(() => new Error('The record was not found.')),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.initializing.set(false)),
+      )
+      .subscribe({
+        next: (record) => {
+          if (!record) {
+            this.initializationError.set('The record was not found.');
+            return;
+          }
+          if (this.form.dirty) {
+            this.initializationError.set(
+              'The record could not be applied because the form has unsaved changes. Reopen it to try again.',
+            );
+            return;
+          }
+          this.form.reset();
+        },
+        error: (error: unknown) => {
+          this.initializationError.set(
+            error instanceof Error ? error.message : 'Unable to load the record.',
+          );
+        },
+      });
   }
 }

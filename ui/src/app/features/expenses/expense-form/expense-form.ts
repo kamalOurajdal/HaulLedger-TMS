@@ -1,16 +1,17 @@
-import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { map, skip, takeUntil, tap } from 'rxjs';
+import { map, skip, takeUntil, tap, firstValueFrom } from 'rxjs';
+
 import { AuthStore } from '../../../core/auth/auth-store';
 import { FUEL_TYPES, PAID_BY } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { money } from '../../../domain/utils/money';
-import { ActionForm } from '../../../shared/forms/action-form';
 import { FormField, FormFields, FormSection, options } from '../../../shared/forms/form-fields';
+import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
+import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { compact, decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { Driver } from '../../drivers/drivers.models';
@@ -36,28 +37,15 @@ import { ExpensesService } from '../expenses.service';
   imports: [CommonModule, FormFields, FormShell],
   templateUrl: './expense-form.html',
 })
-export class ExpenseForm extends ActionForm {
+export class ExpenseForm {
+  readonly actions = inject(ActionsService);
+  private readonly destroyRef = inject(DestroyRef);
   private maintenanceService = inject(MaintenanceService);
   private fuelService = inject(FuelService);
   data = inject(ExpensesService);
   readonly auth = inject(AuthStore);
-  readonly refreshTick = signal(0);
-  refresh() {
-    this.refreshTick.update((n) => n + 1);
-  }
-  private readonly savedSubscription = inject(ActionsService)
-    .saved.pipe(takeUntilDestroyed())
-    .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  private readonly resetChoices = effect(() => {
-    this.auth.company();
-    this.driversOptionRows.set([]);
-    this.expenseCategoriesOptionRows.set([]);
-    this.trailersOptionRows.set([]);
-    this.tripsOptionRows.set([]);
-    this.trucksOptionRows.set([]);
-    this.vendorsOptionRows.set([]);
-  });
+
   private readonly driversService = inject(DriversService);
   readonly driversOptionRows = signal<Driver[]>([]);
   readonly readDrivers = computed<Driver[]>(() => this.driversOptionRows());
@@ -155,9 +143,9 @@ export class ExpenseForm extends ActionForm {
     { label: 'Payment & Driver', fields: [] },
     { label: 'Receipt', fields: [] },
   ];
+  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
   receipt = '';
   constructor() {
-    super();
     this.form.patchValue({
       truckId: String(this.actions.values['truckId'] ?? ''),
       trailerId: String(this.actions.values['trailerId'] ?? ''),
@@ -216,6 +204,15 @@ export class ExpenseForm extends ActionForm {
       this.form.markAsDirty();
     }
     this.configure();
+    effect(() => {
+      this.auth.company();
+      this.driversOptionRows.set([]);
+      this.expenseCategoriesOptionRows.set([]);
+      this.trailersOptionRows.set([]);
+      this.tripsOptionRows.set([]);
+      this.trucksOptionRows.set([]);
+      this.vendorsOptionRows.set([]);
+    });
   }
   isFuel() {
     return (
@@ -421,84 +418,89 @@ export class ExpenseForm extends ActionForm {
     this.receipt = (event.target as HTMLInputElement).files?.[0]?.name || '';
     this.form.markAsDirty();
   }
-  protected override get successMessage(): string {
-    return 'Expense saved.';
-  }
 
-  protected override async saveRecord() {
-    if (this.receipt)
-      throw Error('File uploads are unavailable. Save the expense without an attachment.');
-    const v = this.form.getRawValue(),
-      fuel = this.isFuel(),
-      service = this.isMaintenance() && v.maintenanceType === 'SERVICE';
-    if (service && !!v.truckId === !!v.trailerId)
-      throw Error('Select exactly one truck or trailer for this service.');
-    const shared = compact({
-      sourceInboxId: this.actions.values['sourceInboxId']
-        ? String(this.actions.values['sourceInboxId'])
-        : undefined,
-      vendorId: v.vendorId || undefined,
-      truckId: v.truckId || undefined,
-      tripId: v.tripId || undefined,
-      driverId: v.driverId || undefined,
-      paidBy: v.paidBy as CreateExpenseInput['paidBy'],
-      driverAdjustmentType: v.driverAdjustmentType as CreateExpenseInput['driverAdjustmentType'],
-      driverAdjustmentPercent: decimalString(v.driverAdjustmentPercent),
-    });
-    if (fuel)
-      await this.execute(
-        this.fuelService.create({
-          ...shared,
-          truckId: v.truckId,
-          date: isoDate(v.date)!,
-          city: v.city,
-          state: v.state.toUpperCase(),
-          gallons: decimalString(v.gallons, 3)!,
-          pricePerGallon: decimalString(v.amount / v.gallons, 4)!,
-          totalAmount: decimalString(v.amount),
-          fuelType: v.fuelType as CreateFuelInput['fuelType'],
-          odometer: decimalString(v.odometer),
-        }),
-      );
-    else if (service)
-      await this.execute(
-        this.maintenanceService.create({
-          sourceInboxId: shared.sourceInboxId,
-          truckId: v.truckId || undefined,
-          vendorId: v.vendorId || undefined,
-          trailerId: v.trailerId || undefined,
-          serviceType: v.serviceType || 'Parts / supplies',
-          description: v.description,
-          serviceDate: isoDate(v.date)!,
-          expenses: [
-            {
-              categoryId: v.categoryId,
-              vendorId: v.vendorId || undefined,
-              tripId: v.tripId || undefined,
-              driverId: v.driverId || undefined,
-              paidBy: shared.paidBy,
-              driverAdjustmentType: shared.driverAdjustmentType,
-              driverAdjustmentPercent: shared.driverAdjustmentPercent,
-              description: v.description,
+  save() {
+    return this.wizard.submit(async () => {
+      if (this.receipt)
+        throw Error('File uploads are unavailable. Save the expense without an attachment.');
+      const v = this.form.getRawValue(),
+        fuel = this.isFuel(),
+        service = this.isMaintenance() && v.maintenanceType === 'SERVICE';
+      if (service && !!v.truckId === !!v.trailerId)
+        throw Error('Select exactly one truck or trailer for this service.');
+      const shared = compact({
+        sourceInboxId: this.actions.values['sourceInboxId']
+          ? String(this.actions.values['sourceInboxId'])
+          : undefined,
+        vendorId: v.vendorId || undefined,
+        truckId: v.truckId || undefined,
+        tripId: v.tripId || undefined,
+        driverId: v.driverId || undefined,
+        paidBy: v.paidBy as CreateExpenseInput['paidBy'],
+        driverAdjustmentType: v.driverAdjustmentType as CreateExpenseInput['driverAdjustmentType'],
+        driverAdjustmentPercent: decimalString(v.driverAdjustmentPercent),
+      });
+      if (fuel)
+        await firstValueFrom(
+          this.fuelService
+            .create({
+              ...shared,
+              truckId: v.truckId,
               date: isoDate(v.date)!,
+              city: v.city,
+              state: v.state.toUpperCase(),
+              gallons: decimalString(v.gallons, 3)!,
+              pricePerGallon: decimalString(v.amount / v.gallons, 4)!,
+              totalAmount: decimalString(v.amount),
+              fuelType: v.fuelType as CreateFuelInput['fuelType'],
+              odometer: decimalString(v.odometer),
+            })
+            .pipe(takeUntilDestroyed(this.destroyRef)),
+        );
+      else if (service)
+        await firstValueFrom(
+          this.maintenanceService
+            .create({
+              sourceInboxId: shared.sourceInboxId,
+              truckId: v.truckId || undefined,
+              vendorId: v.vendorId || undefined,
+              trailerId: v.trailerId || undefined,
+              serviceType: v.serviceType || 'Parts / supplies',
+              description: v.description,
+              serviceDate: isoDate(v.date)!,
+              expenses: [
+                {
+                  categoryId: v.categoryId,
+                  vendorId: v.vendorId || undefined,
+                  tripId: v.tripId || undefined,
+                  driverId: v.driverId || undefined,
+                  paidBy: shared.paidBy,
+                  driverAdjustmentType: shared.driverAdjustmentType,
+                  driverAdjustmentPercent: shared.driverAdjustmentPercent,
+                  description: v.description,
+                  date: isoDate(v.date)!,
+                  amount: decimalString(v.amount)!,
+                },
+              ],
+              odometer: decimalString(v.odometer),
+              nextDueMiles: v.nextDueMiles ? decimalString(v.nextDueMiles) : undefined,
+              nextDueDate: isoDate(v.nextDueDate),
+            })
+            .pipe(takeUntilDestroyed(this.destroyRef)),
+        );
+      else
+        await firstValueFrom(
+          this.expensesService
+            .create({
+              ...shared,
+              trailerId: v.trailerId || undefined,
+              categoryId: v.categoryId,
               amount: decimalString(v.amount)!,
-            },
-          ],
-          odometer: decimalString(v.odometer),
-          nextDueMiles: v.nextDueMiles ? decimalString(v.nextDueMiles) : undefined,
-          nextDueDate: isoDate(v.nextDueDate),
-        }),
-      );
-    else
-      await this.execute(
-        this.expensesService.create({
-          ...shared,
-          trailerId: v.trailerId || undefined,
-          categoryId: v.categoryId,
-          amount: decimalString(v.amount)!,
-          date: isoDate(v.date)!,
-          description: v.description,
-        }),
-      );
+              date: isoDate(v.date)!,
+              description: v.description,
+            })
+            .pipe(takeUntilDestroyed(this.destroyRef)),
+        );
+    }, 'Expense saved.');
   }
 }

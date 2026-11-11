@@ -1,24 +1,41 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, Validators } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+
+import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { formValues } from '../../../shared/forms/form-values';
-import { RecordForm } from '../../../shared/forms/record-form';
+import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { loadsFormSections } from '../loads.form-fields';
 import { LoadsService } from '../loads.service';
+
 @Component({
   selector: 'app-assign-load',
   imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-form.html',
 })
-export class AssignLoadForm extends RecordForm {
-  private service = inject(LoadsService);
-  
-  constructor() {
-    super(loadsFormSections());
-  }
+export class AssignLoadForm {
+  readonly actions = inject(ActionsService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder).nonNullable;
+  readonly form = this.fb.group({
+    loadId: ['', Validators.required],
+  });
+  readonly sections = loadsFormSections();
+  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly saveLabel = 'Save';
 
-  protected override async saveRecord() {
-    const { s } = formValues(this.form.getRawValue());
-    await this.execute(this.service.dispatchToTrip(s('loadId'), this.actions.context));
+  private readonly service = inject(LoadsService);
+
+  save() {
+    return this.wizard.submit(async () => {
+      const value = this.form.getRawValue();
+      await firstValueFrom(
+        this.service
+          .dispatchToTrip(value.loadId, this.actions.context)
+          .pipe(takeUntilDestroyed(this.destroyRef)),
+      );
+    }, `${this.actions.title()} saved.`);
   }
 }

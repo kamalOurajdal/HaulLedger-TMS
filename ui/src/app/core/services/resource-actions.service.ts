@@ -252,8 +252,7 @@ export class ResourceActionsService {
     ) => add(label, () => this.actions.open(title, row['id'], values));
     const can = (area: AppRessource) => this.lifecycle.canManage(area);
     const upload = () => {
-      if (can(AppRessource.DOCUMENTS))
-        add('Upload document', () => this.documentActions.upload());
+      if (can(AppRessource.DOCUMENTS)) add('Upload document', () => this.documentActions.upload());
     };
     if (
       [

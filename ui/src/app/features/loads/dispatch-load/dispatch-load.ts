@@ -1,19 +1,33 @@
-import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { debounceTime, map, skip, startWith, switchMap, takeUntil, tap } from 'rxjs';
+import {
+  debounceTime,
+  map,
+  skip,
+  startWith,
+  switchMap,
+  takeUntil,
+  tap,
+  firstValueFrom,
+  Subscription,
+  take,
+  finalize,
+  throwIfEmpty,
+} from 'rxjs';
+
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
 import { locationLabel } from '../../../domain/utils/route';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { SHARED, StatusBadge } from '../../../shared/components/ui';
-import { ActionForm } from '../../../shared/forms/action-form';
 import { FormFields, FormSection } from '../../../shared/forms/form-fields';
+import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
+import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { recordLabel } from '../../../shared/utils/record-label';
@@ -46,36 +60,20 @@ import { LoadsService } from '../loads.service';
   ],
   templateUrl: './dispatch-load.html',
 })
-export class DispatchLoad extends ActionForm {
+export class DispatchLoad {
+  readonly actions = inject(ActionsService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly recordLabel = recordLabel;
   data = inject(LoadsService);
-  readonly editRecord = !!this.actions.context
-    ? toSignal(requestState(this.data.get(this.actions.context)))
-    : undefined;
-  readonly initializing = computed(() => this.editRecord?.()?.loading ?? false);
-  readonly initializationError = computed(() => this.editRecord?.()?.error ?? '');
+  readonly initializing = signal(false);
+  readonly initializationError = signal('');
+  private loadSubscription?: Subscription;
   readonly auth = inject(AuthStore);
-  readonly refreshTick = signal(0);
-  refresh() {
-    this.refreshTick.update((n) => n + 1);
-  }
-  private readonly savedSubscription = inject(ActionsService)
-    .saved.pipe(takeUntilDestroyed())
-    .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  private readonly resetChoices = effect(() => {
-    this.auth.company();
-    this.driversOptionRows.set([]);
-    this.trailersOptionRows.set([]);
-    this.tripsOptionRows.set([]);
-    this.trucksOptionRows.set([]);
-  });
+
   private readonly driversService = inject(DriversService);
   readonly driversOptionRows = signal<Driver[]>([]);
   readonly readDrivers = computed<Driver[]>(() => this.driversOptionRows());
-  readonly readLoads = computed<Load[]>(() =>
-    this.editRecord?.()?.value ? [this.editRecord?.()?.value as Load] : [],
-  );
   private readonly trailersService = inject(TrailersService);
   readonly trailersOptionRows = signal<Trailer[]>([]);
   readonly readTrailers = computed<Trailer[]>(() => this.trailersOptionRows());
@@ -128,12 +126,9 @@ export class DispatchLoad extends ActionForm {
     );
 
   fb = inject(FormBuilder).nonNullable;
-  load =
-    this.editRecord?.()?.value?.id === this.actions.context
-      ? this.editRecord?.()?.value!
-      : this.readLoads().find((l) => l.id === this.actions.context);
-  view = this.load ? this.readLoadView(this.load) : undefined;
-  mode: 'existing' | 'new' = this.load ? 'existing' : 'new';
+  load: Load | undefined;
+  view: ReturnType<typeof loadView> | undefined;
+  mode: 'existing' | 'new' = 'new';
   search = new FormControl('', { nonNullable: true });
   readonly tripChoices = toSignal(
     this.search.valueChanges.pipe(
@@ -217,6 +212,7 @@ export class DispatchLoad extends ActionForm {
       ],
     },
   ];
+  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
   trips() {
     const q = this.search.value.toLowerCase();
     return this.readTrips().filter(
@@ -228,30 +224,44 @@ export class DispatchLoad extends ActionForm {
           .includes(q),
     );
   }
-  protected override get successMessage(): string {
-    return this.load ? 'Trip created and load dispatched.' : 'Trip created.';
-  }
 
-  protected override async saveRecord() {
-    const v = this.form.getRawValue(),
-      input = {
-        ...v,
-        trailerId: v.trailerId || undefined,
-        startDate: isoDate(v.startDate),
-      };
-    this.load
-      ? await this.execute(this.data.createTripAndDispatch(this.load.id, input))
-      : await this.execute(this.tripsService.create(input));
+  save() {
+    if (this.initializing() || this.initializationError()) return;
+    return this.wizard.submit(
+      async () => {
+        const v = this.form.getRawValue(),
+          input = {
+            ...v,
+            trailerId: v.trailerId || undefined,
+            startDate: isoDate(v.startDate),
+          };
+        this.load
+          ? await firstValueFrom(
+              this.data
+                .createTripAndDispatch(this.load.id, input)
+                .pipe(takeUntilDestroyed(this.destroyRef)),
+            )
+          : await firstValueFrom(
+              this.tripsService.create(input).pipe(takeUntilDestroyed(this.destroyRef)),
+            );
+      },
+      this.load ? 'Trip created and load dispatched.' : 'Trip created.',
+    );
   }
 
   async dispatch() {
+    if (this.initializing() || this.initializationError()) return;
     if (this.mode === 'new') return this.save();
     if (this.saving) return;
     this.saving = true;
     this.error = '';
     try {
       if (!this.load || !this.selectedTripId) throw Error('Select a trip.');
-      await this.execute(this.data.dispatchToTrip(this.load.id, this.selectedTripId));
+      await firstValueFrom(
+        this.data
+          .dispatchToTrip(this.load.id, this.selectedTripId)
+          .pipe(takeUntilDestroyed(this.destroyRef)),
+      );
       this.actions.finish(
         `Load ${this.load.loadNumber} dispatched to Trip ${this.selectedTripId}.`,
       );
@@ -261,12 +271,50 @@ export class DispatchLoad extends ActionForm {
       this.saving = false;
     }
   }
-  private readonly hydrate = effect(() => {
-    const record = this.editRecord?.()?.value;
-    if (record) {
-      this.load = record;
-      this.view = this.readLoadView(record);
-      this.mode = 'existing';
-    }
-  });
+  constructor() {
+    if (this.actions.context) this.loadRecord();
+    effect(() => {
+      this.auth.company();
+      this.driversOptionRows.set([]);
+      this.trailersOptionRows.set([]);
+      this.tripsOptionRows.set([]);
+      this.trucksOptionRows.set([]);
+    });
+  }
+
+  loadRecord(): void {
+    if (this.form.dirty) return;
+    this.loadSubscription?.unsubscribe();
+    this.initializing.set(true);
+    this.initializationError.set('');
+    this.loadSubscription = this.data
+      .get(this.actions.context)
+      .pipe(
+        take(1),
+        throwIfEmpty(() => new Error('The load was not found.')),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.initializing.set(false)),
+      )
+      .subscribe({
+        next: (record) => {
+          if (!record) {
+            this.initializationError.set('The load was not found.');
+            return;
+          }
+          if (this.form.dirty) {
+            this.initializationError.set(
+              'The load could not be applied because the form has unsaved changes. Reopen it to try again.',
+            );
+            return;
+          }
+          this.load = record;
+          this.view = this.readLoadView(record);
+          this.mode = 'existing';
+        },
+        error: (error: unknown) =>
+          this.initializationError.set(
+            error instanceof Error ? error.message : 'Unable to load the load.',
+          ),
+      });
+  }
 }

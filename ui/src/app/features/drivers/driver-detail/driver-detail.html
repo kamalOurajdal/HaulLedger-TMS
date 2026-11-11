@@ -157,12 +157,12 @@
                 <ng-template pTemplate="title">
                   <h2 class="text-xl font-semibold text-surface-900 m-0">Default pay</h2>
                 </ng-template>
-              
+
                 <p class="text-lg font-bold text-surface-900 mt-0 mb-1">
                   {{ PAY_METHOD_LABELS[d.defaultPayMethod || 'CUSTOM'] }}
                 </p>
                 <p class="text-surface-500 m-0">{{ formatPayConfig(d) }}</p>
-              
+
                 <app-driver-per-diem-summary [driverId]="d.id" />
               </p-card>
             </div>

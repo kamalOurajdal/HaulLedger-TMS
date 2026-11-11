@@ -1,6 +1,5 @@
-import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, Validators } from '@angular/forms';
 import {
@@ -14,12 +13,15 @@ import {
   switchMap,
   takeUntil,
   tap,
+  firstValueFrom,
 } from 'rxjs';
+
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
-import { ActionForm } from '../../../shared/forms/action-form';
 import { FormFields, FormSection } from '../../../shared/forms/form-fields';
+import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
+import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { requestState } from '../../../shared/utils/request-state';
@@ -124,21 +126,13 @@ import { SettlementsService } from '../settlements.service';
     </section>
   </app-form-shell>`,
 })
-export class SettlementForm extends ActionForm {
+export class SettlementForm {
+  readonly actions = inject(ActionsService);
+  private readonly destroyRef = inject(DestroyRef);
   data = inject(SettlementsService);
   readonly auth = inject(AuthStore);
-  readonly refreshTick = signal(0);
-  refresh() {
-    this.refreshTick.update((n) => n + 1);
-  }
-  private readonly savedSubscription = inject(ActionsService)
-    .saved.pipe(takeUntilDestroyed())
-    .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  private readonly resetChoices = effect(() => {
-    this.auth.company();
-    this.driversOptionRows.set([]);
-  });
+
   private readonly driversService = inject(DriversService);
   readonly driversOptionRows = signal<Driver[]>([]);
   readonly readDrivers = computed<Driver[]>(() => this.driversOptionRows());
@@ -202,6 +196,7 @@ export class SettlementForm extends ActionForm {
       fields: [{ key: 'advance', label: 'Advance recovery ($)', type: FieldType.Number, min: 0 }],
     },
   ];
+  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
   private readonly previewRefresh = new Subject<void>();
   readonly previewState = toSignal(
     combineLatest([
@@ -230,9 +225,7 @@ export class SettlementForm extends ActionForm {
   );
   readonly preview = computed(() => this.previewState()?.value?.preview ?? null);
   readonly previewing = computed(() => this.previewState()?.loading ?? false);
-  private readonly previewError = effect(() => {
-    this.wizard.error = this.previewState()?.error ?? '';
-  });
+
   loadPreview() {
     this.previewRefresh.next();
   }
@@ -261,46 +254,56 @@ export class SettlementForm extends ActionForm {
     };
   }
 
-  protected override get successMessage(): string {
-    return 'Driver settlement created.';
+  save() {
+    return this.wizard.submit(async () => {
+      const v = this.form.getRawValue();
+      if (this.previewing() || this.previewState()?.value?.key !== JSON.stringify(v))
+        throw Error('Wait for the updated settlement preview before saving.');
+      const preview = this.preview();
+      if (!preview?.lines.length)
+        throw Error('There are no eligible earnings or adjustments in this period.');
+      for (const line of preview.lines.filter((l) => l.requiresAmountConfirmation)) {
+        const amount = this.confirmedPay()[line.loadId!];
+        if (amount == null || !Number.isFinite(amount) || amount < 0)
+          throw Error('Enter a confirmed pay amount for each load in Earnings.');
+      }
+      await firstValueFrom(
+        this.data
+          .create({
+            driverId: v.driverId,
+            periodStart: isoDate(v.periodStart)!,
+            periodEnd: isoDate(v.periodEnd)!,
+            lines: preview.lines.map((line) =>
+              line.loadId
+                ? {
+                    type: line.type,
+                    loadId: line.loadId,
+                    description: line.description,
+                    ...(line.requiresAmountConfirmation
+                      ? { amount: decimalString(this.confirmedPay()[line.loadId]!) }
+                      : {}),
+                  }
+                : {
+                    type: line.type,
+                    description: line.description,
+                    amount: line.amount,
+                    expenseAdjustmentId: line.expenseAdjustmentId,
+                    perDiemId: line.perDiemId,
+                  },
+            ),
+          })
+          .pipe(takeUntilDestroyed(this.destroyRef)),
+      );
+    }, 'Driver settlement created.');
   }
 
-  protected override async saveRecord() {
-    const v = this.form.getRawValue();
-    if (this.previewing() || this.previewState()?.value?.key !== JSON.stringify(v))
-      throw Error('Wait for the updated settlement preview before saving.');
-    const preview = this.preview();
-    if (!preview?.lines.length)
-      throw Error('There are no eligible earnings or adjustments in this period.');
-    for (const line of preview.lines.filter((l) => l.requiresAmountConfirmation)) {
-      const amount = this.confirmedPay()[line.loadId!];
-      if (amount == null || !Number.isFinite(amount) || amount < 0)
-        throw Error('Enter a confirmed pay amount for each load in Earnings.');
-    }
-    await this.execute(
-      this.data.create({
-        driverId: v.driverId,
-        periodStart: isoDate(v.periodStart)!,
-        periodEnd: isoDate(v.periodEnd)!,
-        lines: preview.lines.map((line) =>
-          line.loadId
-            ? {
-                type: line.type,
-                loadId: line.loadId,
-                description: line.description,
-                ...(line.requiresAmountConfirmation
-                  ? { amount: decimalString(this.confirmedPay()[line.loadId]!) }
-                  : {}),
-              }
-            : {
-                type: line.type,
-                description: line.description,
-                amount: line.amount,
-                expenseAdjustmentId: line.expenseAdjustmentId,
-                perDiemId: line.perDiemId,
-              },
-        ),
-      }),
-    );
+  constructor() {
+    effect(() => {
+      this.auth.company();
+      this.driversOptionRows.set([]);
+    });
+    effect(() => {
+      this.wizard.error = this.previewState()?.error ?? '';
+    });
   }
 }

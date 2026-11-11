@@ -1,39 +1,60 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, Validators } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+
+import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { formValues } from '../../../shared/forms/form-values';
+import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { decimalString } from '../../../shared/forms/input-values';
-import { RecordForm } from '../../../shared/forms/record-form';
 import { paymentsFormSections } from '../payments.form-fields';
 import { InvoicePaymentInput } from '../payments.models';
 import { PaymentsService } from '../payments.service';
+
 @Component({
   selector: 'app-payment-form',
   imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-form.html',
 })
-export class PaymentForm extends RecordForm {
-  private service = inject(PaymentsService);
-  constructor() {
-    super(paymentsFormSections());
-    this.form.patchValue({
-      invoiceId: String(this.actions.values['invoiceId'] ?? this.actions.context),
-      amount: Number(this.actions.values['amount'] ?? 0),
-    });
-  }
-  protected override get successMessage(): string {
-    return 'Payment recorded.';
-  }
+export class PaymentForm {
+  readonly actions = inject(ActionsService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder).nonNullable;
+  readonly form = this.fb.group({
+    invoiceId: [
+      String(this.actions.values['invoiceId'] ?? this.actions.context),
+      Validators.required,
+    ],
+    amount: [
+      Number(this.actions.values['amount'] ?? 0),
+      [Validators.required, Validators.min(0.01)],
+    ],
+    method: this.fb.control<NonNullable<InvoicePaymentInput['method']> | ''>(
+      '',
+      Validators.required,
+    ),
+    referenceNumber: [''],
+  });
+  readonly sections = paymentsFormSections();
+  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly saveLabel = 'Save';
 
-  protected override async saveRecord() {
-    const { s, n } = formValues(this.form.getRawValue());
-    await this.execute(
-      this.service.recordPayment(s('invoiceId'), {
-        amount: decimalString(n('amount'))!,
-        method: s('method') as InvoicePaymentInput['method'],
-        referenceNumber: s('referenceNumber'),
-        paymentDate: new Date().toISOString(),
-      }),
-    );
+  private readonly service = inject(PaymentsService);
+
+  save() {
+    return this.wizard.submit(async () => {
+      const value = this.form.getRawValue();
+      await firstValueFrom(
+        this.service
+          .recordPayment(value.invoiceId, {
+            amount: decimalString(value.amount ?? 0)!,
+            method: value.method || undefined,
+            referenceNumber: value.referenceNumber,
+            paymentDate: new Date().toISOString(),
+          })
+          .pipe(takeUntilDestroyed(this.destroyRef)),
+      );
+    }, 'Payment recorded.');
   }
 }

@@ -1,14 +1,17 @@
-import { recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { map } from 'rxjs';
+import { map, firstValueFrom, Subscription, take, finalize, throwIfEmpty } from 'rxjs';
+
 import { AuthStore } from '../../../core/auth/auth-store';
-import { ActionForm } from '../../../shared/forms/action-form';
+import { ActionsService } from '../../../core/services/actions.service';
 import { FormField, FormFields, FormSection } from '../../../shared/forms/form-fields';
+import { recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { calendarDate, compact } from '../../../shared/forms/input-values';
+import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { calendarDate, compact, numberOrNull } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { TrailersService } from '../../trailers/trailers.service';
 import { TrucksService } from '../../trucks/trucks.service';
@@ -26,13 +29,16 @@ import {
   imports: [CommonModule, ButtonModule, FormFields, FormShell, ScheduleFields],
   templateUrl: './maintenance-schedule-form.html',
 })
-export class MaintenanceScheduleForm extends ActionForm {
-  private readonly service = inject(MaintenanceService);
+export class MaintenanceScheduleForm {
+  readonly actions = inject(ActionsService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthStore);
+  private readonly service = inject(MaintenanceService);
   private readonly trucks = inject(TrucksService);
   private readonly trailers = inject(TrailersService);
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly editing = this.actions.title().startsWith('Edit');
+  private loadSubscription?: Subscription;
   readonly loading = signal(false);
   readonly error = signal('');
   readonly record = signal<MaintenanceSchedule | undefined>(undefined);
@@ -59,10 +65,10 @@ export class MaintenanceScheduleForm extends ActionForm {
       extraControls: ['serviceType', 'truckId', 'trailerId', 'planning'],
     },
   ];
+  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
   constructor() {
-    super();
     this.sections[0].fields = this.fields();
-    if (this.editing) void this.load();
+    if (this.editing) this.load();
   }
   fields(): FormField[] {
     const row = this.record();
@@ -93,60 +99,79 @@ export class MaintenanceScheduleForm extends ActionForm {
       },
     ];
   }
-  async load() {
+  load(): void {
+    if (this.form.dirty) return;
+    this.loadSubscription?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
     const companyId = this.auth.company()?.id;
-    try {
-      const record = await this.execute(this.service.getSchedule(this.actions.context));
-      if (companyId !== this.auth.company()?.id) return;
-      this.record.set(record);
-      this.form.patchValue({
-        serviceType: record.serviceType,
-        truckId: record.truckId ?? '',
-        trailerId: record.trailerId ?? '',
+    this.loadSubscription = this.service
+      .getSchedule(this.actions.context)
+      .pipe(
+        take(1),
+        throwIfEmpty(() => new Error('The maintenance schedule was not found.')),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false)),
+      )
+      .subscribe({
+        next: (record) => {
+          if (companyId !== this.auth.company()?.id) {
+            this.error.set('The company changed. Reopen this form.');
+            return;
+          }
+          if (!record) {
+            this.error.set('The maintenance schedule was not found.');
+            return;
+          }
+          if (this.form.dirty) {
+            this.error.set(
+              'The schedule could not be applied because the form has unsaved changes. Reopen it to try again.',
+            );
+            return;
+          }
+          this.record.set(record);
+          this.form.patchValue({
+            serviceType: record.serviceType,
+            truckId: record.truckId ?? '',
+            trailerId: record.trailerId ?? '',
+          });
+          this.planning.patchValue({
+            nextDueMiles: numberOrNull(record.nextDueMileage),
+            nextDueDate: calendarDate(record.nextDueDate),
+            intervalMiles: numberOrNull(record.intervalMiles),
+            intervalValue: numberOrNull(record.intervalValue),
+            intervalUnit: record.intervalUnit ?? 'DAYS',
+          });
+          this.sections[0].fields = this.fields();
+          this.form.markAsPristine();
+          this.form.markAsUntouched();
+        },
+        error: (error: unknown) =>
+          this.error.set(error instanceof Error ? error.message : 'Unable to load the schedule.'),
       });
-      this.planning.patchValue({
-        nextDueMiles: record.nextDueMileage == null ? null : Number(record.nextDueMileage),
-        nextDueDate: calendarDate(record.nextDueDate),
-        intervalMiles: record.intervalMiles ?? null,
-        intervalValue: record.intervalValue ?? null,
-        intervalUnit: record.intervalUnit ?? 'DAYS',
+  }
+  save() {
+    if (this.loading() || this.error()) return;
+    return this.wizard.submit(async () => {
+      const v = this.form.getRawValue(),
+        p = scheduleInput(this.planning);
+      const input = compact({
+        serviceType: v.serviceType.trim(),
+        truckId: v.truckId || (this.editing ? null : undefined),
+        trailerId: v.trailerId || (this.editing ? null : undefined),
+        nextDueMileage: p.nextDueMiles ?? (this.editing ? null : undefined),
+        nextDueDate: p.nextDueDate ?? (this.editing ? null : undefined),
+        intervalMiles: p.intervalMiles ?? (this.editing ? null : undefined),
+        intervalValue: p.intervalValue ?? (this.editing ? null : undefined),
+        intervalUnit: p.intervalUnit,
+        status: 'ACTIVE' as const,
       });
-      this.sections[0].fields = this.fields();
-      this.form.markAsPristine();
-    } catch (error) {
-      this.error.set((error as Error).message);
-    } finally {
-      this.loading.set(false);
-    }
-  }
-  protected override canSave(): boolean {
-    return !(this.loading() || this.error());
-  }
-
-  protected override get successMessage(): string {
-    return 'Maintenance schedule saved.';
-  }
-
-  protected override async saveRecord() {
-    const v = this.form.getRawValue(),
-      p = scheduleInput(this.planning);
-    const input = compact({
-      serviceType: v.serviceType.trim(),
-      truckId: v.truckId || (this.editing ? null : undefined),
-      trailerId: v.trailerId || (this.editing ? null : undefined),
-      nextDueMileage: p.nextDueMiles ?? (this.editing ? null : undefined),
-      nextDueDate: p.nextDueDate ?? (this.editing ? null : undefined),
-      intervalMiles: p.intervalMiles ?? (this.editing ? null : undefined),
-      intervalValue: p.intervalValue ?? (this.editing ? null : undefined),
-      intervalUnit: p.intervalUnit,
-      status: 'ACTIVE' as const,
-    });
-    await this.execute(
-      this.editing
-        ? this.service.updateSchedule(this.actions.context, input)
-        : this.service.createSchedule(input),
-    );
+      await firstValueFrom(
+        (this.editing
+          ? this.service.updateSchedule(this.actions.context, input)
+          : this.service.createSchedule(input)
+        ).pipe(takeUntilDestroyed(this.destroyRef)),
+      );
+    }, 'Maintenance schedule saved.');
   }
 }

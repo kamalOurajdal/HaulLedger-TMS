@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { DestroyRef, signal } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { firstValueFrom, isObservable } from 'rxjs';
 import { ActionsService } from '../../core/services/actions.service';
@@ -13,27 +13,27 @@ export class FormWorkflow {
     readonly form: FormGroup,
     readonly sections: FormSection[],
     private actions: ActionsService,
+    private destroyRef?: DestroyRef,
   ) {
-    actions.dirtyCheck = () => form.dirty;
+    const dirtyCheck = () => form.dirty;
+    actions.dirtyCheck = dirtyCheck;
+    destroyRef?.onDestroy(() => {
+      if (actions.dirtyCheck === dirtyCheck) actions.dirtyCheck = null;
+    });
   }
 
   private sectionKeys(section: FormSection): string[] {
     return [
-      ...new Set([
-        ...section.fields.map((field) => field.key),
-        ...(section.extraControls ?? []),
-      ]),
+      ...new Set([...section.fields.map((field) => field.key), ...(section.extraControls ?? [])]),
     ];
   }
 
   validStep(index: number): boolean {
     const section = this.sections[index];
-  
+
     if (!section) return true;
-  
-    return this.sectionKeys(section).every(
-      (key) => !this.form.get(key)?.invalid,
-    );
+
+    return this.sectionKeys(section).every((key) => !this.form.get(key)?.invalid);
   }
 
   go(index: number) {
@@ -44,15 +44,12 @@ export class FormWorkflow {
       // Clicking a later tab must validate every section it skips.
       for (let i = 0; i < index; i++) {
         const section = this.sections[i];
-      
-        this.sectionKeys(section).forEach((key) =>
-          this.form.get(key)?.markAllAsTouched(),
-        );
-      
+
+        this.sectionKeys(section).forEach((key) => this.form.get(key)?.markAllAsTouched());
+
         if (!this.validStep(i)) {
           this.step.set(i);
-          this.error =
-            `Check the highlighted fields in ${section.label} to continue.`;
+          this.error = `Check the highlighted fields in ${section.label} to continue.`;
           return;
         }
       }
@@ -79,6 +76,7 @@ export class FormWorkflow {
       const result = work();
       if (isObservable(result)) await firstValueFrom(result);
       else await result;
+      if (this.destroyRef?.destroyed) return;
       this.form.markAsPristine();
       await this.actions.finish(message);
     } catch (error) {

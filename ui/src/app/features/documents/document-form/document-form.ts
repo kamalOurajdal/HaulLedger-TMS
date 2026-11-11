@@ -1,27 +1,41 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+
+import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
-import { RecordForm } from '../../../shared/forms/record-form';
+import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { documentsFormSections } from '../documents.form-fields';
+
 @Component({
   selector: 'app-document-form',
   imports: [FormFields, FormShell],
   templateUrl: './document-form.html',
 })
-export class DocumentForm extends RecordForm {
-  file = '';
+export class DocumentForm {
+  readonly actions = inject(ActionsService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder).nonNullable;
+  readonly form = this.fb.group({
+    type: ['', Validators.required],
+    tripId: [''],
+    loadId: [''],
+  });
+  readonly sections = documentsFormSections();
+  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly saveLabel = 'Save';
 
-  constructor() {
-    super(documentsFormSections());
-  }
+  file = '';
 
   upload(event: Event) {
     this.file = (event.target as HTMLInputElement).files?.[0]?.name || '';
     this.form.markAsDirty();
   }
 
-  protected override async saveRecord() {
-    if (!this.file) throw Error('Choose a document.');
-    throw Error('File storage is not configured. Document uploads are unavailable.');
+  save() {
+    return this.wizard.submit(async () => {
+      if (!this.file) throw Error('Choose a document.');
+      throw Error('File storage is not configured. Document uploads are unavailable.');
+    }, `${this.actions.title()} saved.`);
   }
 }

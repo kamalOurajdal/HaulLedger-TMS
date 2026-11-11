@@ -1,16 +1,16 @@
 import type { LifecycleRecord } from '../../domain/models/lifecycle';
 
 export enum PerDiemStatus {
-  SUGGESTED = "SUGGESTED",
-  APPROVED = "APPROVED",
-  SETTLED = "SETTLED"
+  SUGGESTED = 'SUGGESTED',
+  APPROVED = 'APPROVED',
+  SETTLED = 'SETTLED',
 }
 
 export enum PerDiemDayType {
   DEPARTURE = 'DEPARTURE',
   FULL = 'FULL',
   RETURN = 'RETURN',
-  MANUAL = 'MANUAL'
+  MANUAL = 'MANUAL',
 }
 export interface DriverPerDiemConfig {
   enabled: boolean;

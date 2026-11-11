@@ -10,6 +10,15 @@ export const iso = (value: unknown): string | undefined =>
 export const compact = <T extends object>(value: T): T =>
   Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined && v !== '')) as T;
 
+export function dateTime(value?: string | null): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export const numberOrNull = (value: string | number | null | undefined): number | null =>
+  value == null ? null : Number(value);
+
 /** Date-only controls use local calendar days; the API stores them at UTC midnight. */
 export function calendarDate(value?: string | null): Date | null {
   if (!value) return null;

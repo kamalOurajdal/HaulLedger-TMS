@@ -82,7 +82,8 @@ describe('Feature-owned form requests', () => {
     await fixture.whenStable();
     expect(TestBed.inject(ApiClient).get).toHaveBeenCalledExactlyOnceWith('loads/HL-1058');
     expect(fixture.componentInstance.isEditMode).toBe(true);
-    expect(fixture.componentInstance.editRecord?.()?.value?.loadNumber).toBe('HL-1058');
+    expect(fixture.componentInstance.initializing()).toBe(false);
+    expect(fixture.componentInstance.form.controls.customerId.value).toBeTruthy();
     await fixture.componentInstance.save();
     expect(TestBed.inject(ApiClient).patch).toHaveBeenCalledWith(
       'loads/HL-1058',

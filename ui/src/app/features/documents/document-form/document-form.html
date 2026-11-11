@@ -12,12 +12,7 @@
       class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
     >
       <label for="upload-file">Document *</label>
-      <input
-        id="upload-file"
-        type="file"
-        accept=".pdf,.png,.jpg,.jpeg"
-        (change)="upload($event)"
-      />
+      <input id="upload-file" type="file" accept=".pdf,.png,.jpg,.jpeg" (change)="upload($event)" />
     </div>
   }
   <p review>{{ file }}</p>

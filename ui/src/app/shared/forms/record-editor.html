@@ -1,0 +1,18 @@
+@if (initializing()) {
+  <p role="status" class="p-5 text-(--muted)">Loading record…</p>
+} @else if (initializationError()) {
+  <p role="alert" class="error-text p-5">{{ initializationError() }}</p>
+  <button type="button" (click)="load()">Retry</button>
+  <button type="button" (click)="actions.close()">Cancel</button>
+} @else {
+  <app-form-shell
+    [wizard]="wizard"
+    [saveLabel]="saveLabel"
+    (cancel)="actions.close()"
+    (save)="save()"
+  >
+    @if (wizard.step() < sections.length) {
+      <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
+    }
+  </app-form-shell>
+}

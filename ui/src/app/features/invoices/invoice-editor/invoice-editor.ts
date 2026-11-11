@@ -1,7 +1,6 @@
-import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, effect, inject, signal, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import {
   FormBuilder,
   FormControl,
@@ -10,17 +9,29 @@ import {
   Validators,
 } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { map, of, skip, takeUntil, tap } from 'rxjs';
+import {
+  map,
+  of,
+  skip,
+  takeUntil,
+  tap,
+  firstValueFrom,
+  Subscription,
+  take,
+  finalize,
+  throwIfEmpty,
+} from 'rxjs';
+
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
 import { money } from '../../../domain/utils/money';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
-import { ActionForm } from '../../../shared/forms/action-form';
 import { FormField, FormFields, FormSection } from '../../../shared/forms/form-fields';
+import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
+import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { calendarDate, compact, decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
-import { requestState } from '../../../shared/utils/request-state';
 import { Customer } from '../../customers/customers.models';
 import { CustomersService } from '../../customers/customers.service';
 import { loadView } from '../../loads/load-presentation';
@@ -42,40 +53,20 @@ import { InvoicesService } from '../invoices.service';
   ],
   templateUrl: './invoice-editor.html',
 })
-export class InvoiceEditor extends ActionForm {
+export class InvoiceEditor {
+  readonly actions = inject(ActionsService);
+  private readonly destroyRef = inject(DestroyRef);
   data = inject(InvoicesService);
-  readonly editRecord = this.actions.title().startsWith('Edit ')
-    ? toSignal(requestState(this.data.get(this.actions.context)))
-    : undefined;
-  readonly initializing = computed(
-    () => (this.editRecord?.()?.loading || this.contextLoadState?.()?.loading) ?? false,
-  );
-  readonly initializationError = computed(
-    () => this.editRecord?.()?.error || this.contextLoadState?.()?.error || '',
-  );
+  readonly editing = this.actions.title().startsWith('Edit ');
+  readonly initializing = signal(false);
+  readonly initializationError = signal('');
+  private loadSubscription?: Subscription;
   readonly auth = inject(AuthStore);
-  readonly refreshTick = signal(0);
-  refresh() {
-    this.refreshTick.update((n) => n + 1);
-  }
-  private readonly savedSubscription = inject(ActionsService)
-    .saved.pipe(takeUntilDestroyed())
-    .subscribe(() => this.refresh());
   private readonly companyChanges = toObservable(this.auth.company);
-  private readonly resetChoices = effect(() => {
-    this.auth.company();
-    this.customersOptionRows.set([]);
-    this.loadsOptionRows.set([]);
-  });
+
   private readonly customersService = inject(CustomersService);
   readonly customersOptionRows = signal<Customer[]>([]);
   readonly readCustomers = computed<Customer[]>(() => this.customersOptionRows());
-  readonly readInvoiceLines = computed<InvoiceLineItem[]>(() =>
-    this.readInvoices().flatMap((row) => row.invoiceLineItem_invoice ?? []),
-  );
-  readonly readInvoices = computed<Invoice[]>(() =>
-    this.editRecord?.()?.value ? [this.editRecord?.()?.value as Invoice] : [],
-  );
   private readonly loadsService = inject(LoadsService);
   readonly loadsOptionRows = signal<Load[]>([]);
   readonly readLoads = computed<Load[]>(() => this.loadsOptionRows());
@@ -89,29 +80,18 @@ export class InvoiceEditor extends ActionForm {
     );
 
   fb = inject(FormBuilder).nonNullable;
-  existing =
-    this.actions.title() === 'Edit Invoice' ? (this.editRecord?.()?.value ?? undefined) : undefined;
-  readonly contextLoadState = this.actions.values['loadId']
-    ? toSignal(requestState(this.loadsService.get(String(this.actions.values['loadId']))))
-    : undefined;
+  existing: Invoice | undefined;
   form = this.fb.group({
     customerId: [
-      this.existing?.customerId ||
-        String(this.actions.values['customerId'] ?? this.actions.context ?? ''),
+      String(this.actions.values['customerId'] ?? this.actions.context ?? ''),
       Validators.required,
     ],
-    invoiceDate: [calendarDate(this.existing?.invoiceDate) || new Date(), Validators.required],
-    dueDate: [
-      calendarDate(this.existing?.dueDate) || new Date(Date.now() + 30 * 86400000),
-      Validators.required,
-    ],
-    adjustments: [Number(this.existing?.adjustments ?? 0)],
-    notes: [this.existing?.notes || ''],
-    lines: this.fb.array(
-      (this.existing
-        ? this.readInvoiceLines().filter((l) => l.invoiceId === this.existing!.id)
-        : []
-      ).map((l) => this.line(l)),
+    invoiceDate: [new Date(), Validators.required],
+    dueDate: [new Date(Date.now() + 30 * 86400000), Validators.required],
+    adjustments: [0],
+    notes: [''],
+    lines: this.fb.array<ReturnType<InvoiceEditor['line']>>(
+      [],
       [Validators.required, Validators.minLength(1)],
     ),
   });
@@ -179,13 +159,14 @@ export class InvoiceEditor extends ActionForm {
       ],
     },
   ];
+  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
   fields: FormField[] = [
     { key: 'description', label: 'Description', required: true },
     { key: 'quantity', label: 'Quantity', type: FieldType.Number, required: true, min: 0.01 },
     { key: 'rate', label: 'Rate ($)', type: FieldType.Number, required: true, min: 0 },
   ];
   constructor() {
-    super();
+    if (this.editing || this.actions.values['loadId']) this.load();
     this.form.controls.customerId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -194,6 +175,11 @@ export class InvoiceEditor extends ActionForm {
         this.loadsOptionRows.set([]);
         this.loadPickerFields[0].options = [];
       });
+    effect(() => {
+      this.auth.company();
+      this.customersOptionRows.set([]);
+      this.loadsOptionRows.set([]);
+    });
   }
   get lines() {
     return this.form.controls.lines;
@@ -229,66 +215,121 @@ export class InvoiceEditor extends ActionForm {
         this.form.controls.adjustments.value,
     );
   }
-  protected override get successMessage(): string {
-    return 'Invoice draft created.';
-  }
 
-  protected override async saveRecord() {
-    const v = this.form.getRawValue();
-    if (v.dueDate < v.invoiceDate) throw Error('Due date must follow the invoice date.');
-    if (!v.lines.length) throw Error('Add at least one line item.');
-    const input = {
-      customerId: v.customerId,
-      invoiceDate: isoDate(v.invoiceDate)!,
-      dueDate: isoDate(v.dueDate)!,
-      adjustments: decimalString(v.adjustments),
-      notes: v.notes,
-      lines: v.lines.map((l) =>
-        compact({
-          loadId: l.loadId || undefined,
-          description: l.description,
-          quantity: decimalString(l.quantity, 3)!,
-          rate: decimalString(l.rate)!,
-        }),
-      ),
-    };
-    if (this.existing) await this.execute(this.data.update(this.existing.id, input));
-    else await this.execute(this.data.create(input));
+  save() {
+    if (this.initializing() || this.initializationError()) return;
+    return this.wizard.submit(async () => {
+      const v = this.form.getRawValue();
+      if (v.dueDate < v.invoiceDate) throw Error('Due date must follow the invoice date.');
+      if (!v.lines.length) throw Error('Add at least one line item.');
+      const input = {
+        customerId: v.customerId,
+        invoiceDate: isoDate(v.invoiceDate)!,
+        dueDate: isoDate(v.dueDate)!,
+        adjustments: decimalString(v.adjustments),
+        notes: v.notes,
+        lines: v.lines.map((l) =>
+          compact({
+            loadId: l.loadId || undefined,
+            description: l.description,
+            quantity: decimalString(l.quantity, 3)!,
+            rate: decimalString(l.rate)!,
+          }),
+        ),
+      };
+      if (this.editing && this.existing)
+        await firstValueFrom(
+          this.data.update(this.existing.id, input).pipe(takeUntilDestroyed(this.destroyRef)),
+        );
+      else await firstValueFrom(this.data.create(input).pipe(takeUntilDestroyed(this.destroyRef)));
+    }, 'Invoice draft created.');
   }
-  private readonly hydrateContextLoad = effect(() => {
-    const load = this.contextLoadState?.()?.value;
-    if (!load) return;
-    this.form.controls.customerId.setValue(load.customerId);
-    this.lines.push(
-      this.line({
-        loadId: load.id,
-        description: load.loadNumber + ' · ' + this.readLoadView(load).route,
-        rate: load.rate,
-      }),
-    );
-    const customerField = this.sections[0].fields.find((field) => field.key === 'customerId');
-    if (customerField && load.customer)
-      customerField.options = [{ value: load.customerId, label: load.customer.name }];
-  });
-  private readonly hydrate = effect(() => {
-    const record = this.editRecord?.()?.value;
-    if (record) {
-      this.existing = record;
-      const customerField = this.sections
-        .flatMap((section) => section.fields)
-        .find((field) => field.key === 'customerId');
-      if (customerField && record.customer)
-        customerField.options = [{ value: record.customerId, label: record.customer.name }];
-      this.form.patchValue({
-        customerId: record.customerId,
-        invoiceDate: calendarDate(record.invoiceDate) || new Date(),
-        dueDate: calendarDate(record.dueDate) || new Date(),
-        adjustments: Number(record.adjustments ?? 0),
-        notes: record.notes ?? '',
-      });
-      this.lines.clear();
-      for (const line of record.invoiceLineItem_invoice ?? []) this.lines.push(this.line(line));
-      this.form.markAsPristine();
+  load(): void {
+    if (this.form.dirty) return;
+    this.loadSubscription?.unsubscribe();
+    this.initializing.set(true);
+    this.initializationError.set('');
+    if (this.editing) {
+      this.loadSubscription = this.data
+        .get(this.actions.context)
+        .pipe(
+          take(1),
+          throwIfEmpty(() => new Error('The invoice was not found.')),
+          takeUntilDestroyed(this.destroyRef),
+          finalize(() => this.initializing.set(false)),
+        )
+        .subscribe({
+          next: (record) => {
+            if (!record) {
+              this.initializationError.set('The invoice was not found.');
+              return;
+            }
+            if (this.form.dirty) {
+              this.initializationError.set(
+                'The invoice could not be applied because the form has unsaved changes. Reopen it to try again.',
+              );
+              return;
+            }
+            this.existing = record;
+            this.form.patchValue(
+              {
+                customerId: record.customerId,
+                invoiceDate: calendarDate(record.invoiceDate) || new Date(),
+                dueDate: calendarDate(record.dueDate) || new Date(),
+                adjustments: Number(record.adjustments ?? 0),
+                notes: record.notes ?? '',
+              },
+              { emitEvent: false },
+            );
+            this.lines.clear({ emitEvent: false });
+            for (const line of record.invoiceLineItem_invoice ?? [])
+              this.lines.push(this.line(line), { emitEvent: false });
+            this.form.markAsPristine();
+            this.form.markAsUntouched();
+          },
+          error: (error: unknown) =>
+            this.initializationError.set(
+              error instanceof Error ? error.message : 'Unable to load the invoice.',
+            ),
+        });
+    } else {
+      this.loadSubscription = this.loadsService
+        .get(String(this.actions.values['loadId']))
+        .pipe(
+          take(1),
+          throwIfEmpty(() => new Error('The load was not found.')),
+          takeUntilDestroyed(this.destroyRef),
+          finalize(() => this.initializing.set(false)),
+        )
+        .subscribe({
+          next: (load) => {
+            if (!load) {
+              this.initializationError.set('The load was not found.');
+              return;
+            }
+            if (this.form.dirty) {
+              this.initializationError.set(
+                'The load could not be applied because the form has unsaved changes. Reopen it to try again.',
+              );
+              return;
+            }
+            this.form.controls.customerId.setValue(load.customerId, { emitEvent: false });
+            this.lines.clear({ emitEvent: false });
+            this.lines.push(
+              this.line({
+                loadId: load.id,
+                description: load.loadNumber + ' · ' + this.readLoadView(load).route,
+                rate: load.rate,
+              }),
+            );
+            this.form.markAsPristine();
+            this.form.markAsUntouched();
+          },
+          error: (error: unknown) =>
+            this.initializationError.set(
+              error instanceof Error ? error.message : 'Unable to load the load.',
+            ),
+        });
     }
-  });
+  }
 }

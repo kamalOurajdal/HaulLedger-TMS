@@ -60,7 +60,7 @@ import { TagModule } from 'primeng/tag';
     MessageModule,
     CardModule,
     DividerModule,
-    TagModule
+    TagModule,
   ],
   templateUrl: './driver-detail.html',
 })

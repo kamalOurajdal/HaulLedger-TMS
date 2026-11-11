@@ -257,7 +257,7 @@ describe('per diem policy and review UI', () => {
     c.form.patchValue({
       driverId: 'driver-1',
       date: new Date(2026, 9, 20),
-      rate: 80,
+      baseRate: 80,
       percentage: 75,
     });
     await c.save();
@@ -279,9 +279,9 @@ describe('per diem policy and review UI', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const c = fixture.componentInstance;
-    expect(c.form.getRawValue()).toMatchObject({ rate: 80, percentage: 75 });
+    expect(c.form.getRawValue()).toMatchObject({ baseRate: 80, percentage: 75 });
     expect(c.form.contains('driverId')).toBe(false);
-    c.form.patchValue({ rate: 90 });
+    c.form.patchValue({ baseRate: 90 });
     await c.save();
     expect(repo['edit']).toHaveBeenCalledWith(entry.id, {
       baseRate: '90',
