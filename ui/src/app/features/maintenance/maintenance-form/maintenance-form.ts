@@ -219,7 +219,6 @@ export class MaintenanceForm {
         this.charges.clear();
         for (const expense of row.expenses) {
           const group = expenseChargeForm(expense);
-          if (expense.lifecycle?.delete?.allowed === false) group.disable();
           this.charges.push(group);
         }
         this.sections[0].fields = this.fields();

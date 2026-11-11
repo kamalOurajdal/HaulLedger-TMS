@@ -19,7 +19,6 @@ import {
   activeLoadAssignment,
   canDeliverLoad,
   canRemoveLoad,
-  canDeleteLoad,
 } from '../../features/loads/load-actions';
 import {
   TripAction,
@@ -29,7 +28,6 @@ import {
   canCompleteTrip,
   canDispatchTrip,
   removableTripLoads,
-  canDeleteTrip,
 } from '../../features/trips/trip-actions';
 import { PerDiemEntry } from '../../features/per-diems/per-diems.models';
 import { PerDiemsService } from '../../features/per-diems/per-diems.service';
@@ -116,9 +114,7 @@ export class ResourceActionsService {
       ...this.lifecycle.menuItems(
         AppRessource.LOADS,
         load,
-        canDeleteLoad(load)
-          ? [LifecycleAction.CANCEL]
-          : [LifecycleAction.CANCEL, LifecycleAction.DELETE],
+        [LifecycleAction.CANCEL],
       ),
     ];
   }
@@ -128,9 +124,7 @@ export class ResourceActionsService {
       ...this.lifecycle.menuItems(
         AppRessource.TRIPS,
         trip,
-        canDeleteTrip(trip)
-          ? [LifecycleAction.CANCEL]
-          : [LifecycleAction.CANCEL, LifecycleAction.DELETE],
+        [LifecycleAction.CANCEL],
       ),
     ];
   }

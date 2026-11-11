@@ -8,6 +8,7 @@ import {
   LifecycleAction,
   LifecycleRecord,
   lifecycleResources,
+  supportedLifecycleActions,
   lifecycleWireActions,
 } from '../../domain/models/lifecycle';
 import { AuthStore } from '../auth/auth-store';
@@ -53,12 +54,12 @@ describe('lifecycle actions', () => {
     TestBed.tick();
   });
 
-  it('keeps lifecycle history operations without inventing cancellation eligibility', () => {
+  it('shows supported actions without eligibility metadata', () => {
     for (const resource of Object.keys(lifecycleResources)) {
       const items = service.menuItems(resource, { id: 'record-1' });
       expect(items.map((item) => item.label)).toContain('Delete');
       expect(items.every((item) => !item.disabled)).toBe(true);
-      expect(items.map((item) => item.label)).not.toContain('Cancel');
+      expect(items.map((item) => item.id)).toEqual(supportedLifecycleActions(resource as AppRessource));
     }
   });
 
@@ -143,7 +144,7 @@ describe('lifecycle actions', () => {
     expect(service.selection()).toBeNull();
   });
 
-  it('opens server reasons and refreshes eligibility after a stale allowed action is rejected', async () => {
+  it('shows server reasons without fetching eligibility after rejection', async () => {
     repository.execute.mockReturnValue(
       throwError(() => Object.assign(new Error('Conflict'), { reasons: [blocked] })),
     );
@@ -155,7 +156,8 @@ describe('lifecycle actions', () => {
       LifecycleAction.DELETE,
     );
     await service.submit({});
-    expect(service.selection()?.record.lifecycle?.delete?.allowed).toBe(false);
+    expect(repository.get).not.toHaveBeenCalled();
+    expect(actions.notify).toHaveBeenCalledWith('Conflict', 'Could not complete action', 'error');
     expect(service.reasons()).toEqual([blocked]);
     expect(service.error()).toBe('Conflict');
     expect(service.busy()).toBe(false);
@@ -165,7 +167,7 @@ describe('lifecycle actions', () => {
     expect(service.selection()).toBeNull();
   });
 
-  it('keeps an error dialog usable when both execution and refresh fail', async () => {
+  it('keeps an error dialog usable after execution fails', async () => {
     repository.execute.mockReturnValue(throwError(() => new Error('Network unavailable')));
     repository.get.mockReturnValue(throwError(() => new Error('Network unavailable')));
     await service.perform(
@@ -251,15 +253,9 @@ describe('lifecycle actions', () => {
     expect(actions.notify).not.toHaveBeenCalled();
   });
 
-  it('preserves history access alongside action-specific eligibility', () => {
-    const row = {
-      ...record(LifecycleAction.DELETE, false),
-      cancelledAt: '2026-10-30T00:00:00Z',
-      cancellationReason: 'Duplicate',
-    };
-    const items = service.menuItems(AppRessource.LOADS, row);
-    items.find((item) => item.label === 'View lifecycle history')?.command?.({});
-    expect(service.selection()?.record).toBe(row);
-    expect(service.selection()?.action).toBeUndefined();
+  it('does not expose eligibility history', () => {
+    const items = service.menuItems(AppRessource.LOADS, { id: 'record-1' });
+    expect(items.map((item) => item.id)).toEqual([LifecycleAction.DELETE, LifecycleAction.CANCEL]);
+    expect(service.selection()).toBeNull();
   });
 });

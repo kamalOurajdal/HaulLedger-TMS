@@ -84,8 +84,19 @@ export function lifecycleResource(value: string): AppRessource | undefined {
   );
 }
 
-export function lifecycleEligibility(record: LifecycleRecord, action: LifecycleAction) {
-  return record.lifecycle?.[lifecycleWireActions[action]];
+/** Supported endpoints only; the server validates each attempted transition. */
+export function supportedLifecycleActions(resource: LifecycleResource): LifecycleAction[] {
+  const actions = [LifecycleAction.DELETE];
+  if ([AppRessource.LOADS, AppRessource.TRIPS].includes(resource))
+    actions.push(LifecycleAction.CANCEL);
+  if ([AppRessource.TRUCKS, AppRessource.TRAILERS, AppRessource.DRIVERS,
+    AppRessource.CUSTOMERS, AppRessource.VENDORS, AppRessource.EXPENCE_CATEGORIES].includes(resource))
+    actions.push(LifecycleAction.DEACTIVATE, LifecycleAction.ACTIVATE);
+  if ([AppRessource.DOCUMENTS, AppRessource.INBOX].includes(resource))
+    actions.push(LifecycleAction.ARCHIVE);
+  if (resource === AppRessource.INBOX) actions.push(LifecycleAction.DISMISS);
+  if (resource === AppRessource.EXPENSES) actions.push(LifecycleAction.REMOVE_ADJUSTMENT);
+  return actions;
 }
 export const lifecycleLabels: Record<LifecycleAction, string> = {
   [LifecycleAction.DELETE]: 'Delete',

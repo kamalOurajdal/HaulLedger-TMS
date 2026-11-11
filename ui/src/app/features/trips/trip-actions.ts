@@ -26,17 +26,6 @@ export const canAssignTrip = (trip: Trip) =>
 export const canEditTrip = (trip: Trip) =>
   live(trip) &&
   [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS].includes(trip.status);
-export const canDeleteTrip = (trip: Trip) =>
-  live(trip) &&
-  [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.CANCELLED].includes(trip.status) &&
-  !trip.startedAt &&
-  trip.startOdometer == null &&
-  trip.endOdometer == null &&
-  !trip.endDate &&
-  !(trip.tripLoad_trip ?? []).some(
-    (link) => link.status !== TripLoadStatus.REMOVED || !!link.executionStartedAt,
-  ) &&
-  trip.lifecycle?.delete?.allowed !== false;
 export const removableTripLoads = (trip: Trip) =>
   canAssignTrip(trip)
     ? (trip.tripLoad_trip ?? []).filter(
@@ -175,7 +164,6 @@ export const tripActionDefinitions: readonly ResourceActionDefinition<Trip, Trip
     label: 'Cancel trip',
     icon: 'pi pi-ban',
     permission: AppRessource.TRIPS,
-    visible: (trip) => canEditTrip(trip) && trip.lifecycle?.cancel?.allowed === true,
     destructive: true,
   },
   {

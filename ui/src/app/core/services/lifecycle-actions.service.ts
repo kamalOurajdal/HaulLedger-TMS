@@ -10,7 +10,7 @@ import {
   LifecycleRecord,
   LifecycleResource,
   lifecycleLabels,
-  lifecycleEligibility,
+  supportedLifecycleActions,
   resourcePath,
   lifecycleResource,
   lifecycleResources,
@@ -46,29 +46,11 @@ export class LifecycleActionsService {
   });
   readonly title = computed(() => {
     const selected = this.selection();
-    return selected
-      ? selected.action
-        ? this.error() || this.serverReasons().length
-          ? `Cannot ${lifecycleLabels[selected.action].toLowerCase()} ${selected.label}`
-          : `${lifecycleLabels[selected.action]} ${selected.label}?`
-        : `History and action eligibility · ${selected.label}`
+    return selected?.action
+      ? `${lifecycleLabels[selected.action]} ${selected.label}?`
       : '';
   });
-  readonly reasons = computed(() => {
-    const selected = this.selection();
-    if (!selected) return [];
-    if (this.serverReasons().length) return this.serverReasons();
-    if (selected.action) return [];
-    return Object.values(LifecycleAction).flatMap((action) => {
-      const value = lifecycleEligibility(selected.record, action);
-      return value?.allowed
-        ? []
-        : (value?.reasons ?? []).map((reason) => ({
-            ...reason,
-            message: `${lifecycleLabels[action]}: ${reason.message}`,
-          }));
-    });
-  });
+  readonly reasons = this.serverReasons.asReadonly();
 
   canManage(resource: LifecycleResource) {
     const role = this.auth.user()?.role;
@@ -144,10 +126,7 @@ export class LifecycleActionsService {
     const key = lifecycleResource(resource);
     if (!key || !record.id || !this.canManage(key)) return [];
     const label = this.recordLabel(key, record);
-    const supported = new Set<LifecycleAction>([
-      LifecycleAction.DELETE,
-      ...Object.values(LifecycleAction).filter((action) => lifecycleEligibility(record, action)),
-    ]);
+    const supported = supportedLifecycleActions(key);
     const items: MenuItem[] = [...supported]
       .filter((action) => !excluded.includes(action))
       .map((action) => {
@@ -242,17 +221,9 @@ export class LifecycleActionsService {
     } catch (error) {
       if (companyId !== this.auth.company()?.id) return;
       this.selection.set(selected);
-      this.error.set((error as Error).message);
+      this.error.set(error instanceof Error ? error.message : 'Unable to complete action.');
       this.serverReasons.set((error as { reasons?: LifecycleReason[] }).reasons ?? []);
-      try {
-        const record = await firstValueFrom(
-          this.repository.get(selected.resource, selected.record.id),
-        );
-        if (this.selection() && companyId === this.auth.company()?.id)
-          this.selection.set({ ...selected, record });
-      } catch {
-        /* Keep the original error and the dialog usable if refresh also fails. */
-      }
+      this.actions.notify(this.error(), 'Could not complete action', 'error');
     } finally {
       this.busy.set(false);
     }

@@ -11,7 +11,6 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import {
   LifecycleAction,
-  lifecycleEligibility,
   lifecycleLabels,
   lifecycleProgress,
 } from '../../domain/models/lifecycle';
@@ -189,17 +188,7 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
               }}
             </button>
           }
-          @if (alternative(); as action) {
-            <button
-              pButton
-              type="button"
-              severity="secondary"
-              [disabled]="actions.busy()"
-              (click)="actions.perform(selected.resource, selected.record, selected.label, action)"
-            >
-              {{ labels[action] }} {{ selected.label }}
-            </button>
-          }
+
         </div>
       </form>
     }
@@ -229,18 +218,6 @@ export class LifecycleDialog {
   readonly requiresReason = computed(
     () => this.actions.selection()?.action === LifecycleAction.CANCEL,
   );
-  readonly alternative = computed(() => {
-    const selected = this.actions.selection();
-    if (
-      !selected ||
-      (selected.action && selected.action !== LifecycleAction.DELETE) ||
-      selected.record.lifecycle?.delete?.allowed
-    )
-      return undefined;
-    return [LifecycleAction.DEACTIVATE, LifecycleAction.ARCHIVE, LifecycleAction.CANCEL].find(
-      (action) => lifecycleEligibility(selected.record, action)?.allowed,
-    );
-  });
   readonly startedCancellation = computed(() => {
     const s = this.actions.selection();
     return (

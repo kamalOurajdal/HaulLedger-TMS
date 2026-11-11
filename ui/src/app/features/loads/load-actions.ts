@@ -114,6 +114,5 @@ export const loadActionDefinitions: readonly ResourceActionDefinition<Load, Load
     icon: 'pi pi-ban',
     permission: AppRessource.LOADS,
     destructive: true,
-    visible: live,
   },
 ];
