@@ -64,6 +64,39 @@ describe('DataTable resource controls', () => {
     expect(fixture.nativeElement.querySelector('p-menu')).toBeNull();
   });
 
+  it('dismisses outside clicks even when propagation is stopped and keeps inside clicks open', async () => {
+    const fixture = TestBed.createComponent(DataTable);
+    fixture.componentRef.setInput('rows', [{ id: 'load-1' }]);
+    fixture.componentRef.setInput('actions', [
+      { icon: 'pi pi-eye', tooltip: 'View', onClick: vi.fn() },
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const trigger = fixture.nativeElement.querySelector('button[aria-label="Open actions menu"]');
+    trigger.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const menu = fixture.debugElement.query(By.directive(Popover)).componentInstance as Popover;
+    menu.container!.click();
+    expect(menu.overlayVisible()).toBe(true);
+    trigger.click();
+    expect(menu.overlayVisible()).toBe(false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    trigger.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.addEventListener('click', (event) => event.stopPropagation());
+    try {
+      outside.click();
+      expect(menu.overlayVisible()).toBe(false);
+    } finally {
+      outside.remove();
+    }
+  });
+
   it('combines RBAC with row visibility and disabled state, and reacts to role changes', async () => {
     const user = signal<{ role: string } | null>({ role: 'ADMIN' });
     TestBed.overrideProvider(AuthStore, {
@@ -93,20 +126,32 @@ describe('DataTable resource controls', () => {
     ]);
     fixture.detectChanges();
     await fixture.whenStable();
-    for (const trigger of fixture.nativeElement.querySelectorAll(
+    const triggers = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
       'button[aria-label="Open actions menu"]',
-    )) {
-      trigger.click();
-      fixture.detectChanges();
-      await fixture.whenStable();
-    }
-    const buttons = (label: string) =>
-      document.body.querySelectorAll<HTMLButtonElement>(`button[aria-label="${label}"]`);
-    expect(buttons('Edit')).toHaveLength(1);
-    expect(buttons('Delete')).toHaveLength(2);
-    expect(buttons('Delete')[1].disabled).toBe(true);
-    buttons('Delete')[1].click();
+    );
+    const menus = fixture.debugElement.queryAll(By.directive(Popover)).map(
+      (element) => element.componentInstance as Popover,
+    );
+    triggers[0].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(menus[0].container?.querySelector('button[aria-label="Edit"]')).not.toBeNull();
+    triggers[1].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(menus[0].overlayVisible()).toBe(false);
+    expect(menus[1].overlayVisible()).toBe(true);
+    const disabledDelete = menus[1].container!.querySelector<HTMLButtonElement>(
+      'button[aria-label="Delete"]',
+    )!;
+    expect(disabledDelete.disabled).toBe(true);
+    disabledDelete.click();
     expect(clicked).not.toHaveBeenCalled();
+    triggers[0].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const buttons = (label: string) =>
+      menus[0].container!.querySelectorAll<HTMLButtonElement>(`button[aria-label="${label}"]`);
     user.set({ role: 'DRIVER' });
     fixture.detectChanges();
     expect(buttons('Edit')).toHaveLength(0);

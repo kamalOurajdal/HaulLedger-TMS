@@ -122,7 +122,7 @@
                       [severity]="action.severity || 'secondary'"
                       [variant]="action.variant || 'text'"
                       [disabled]="action.disabled ? action.disabled(row) : false"
-                      class="w-full flex items-center justify-start gap-2.5 text-sm text-left"
+                      class="w-full flex items-center justify-start gap-2.5 text-sm text-left font-medium"
                       (click)="$event.stopPropagation(); actionMenu.hide(); action.onClick(row)"
                     >
                       <!-- Icon projected exactly how you requested -->

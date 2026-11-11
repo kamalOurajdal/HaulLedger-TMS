@@ -1,5 +1,14 @@
-import { CommonModule } from '@angular/common';
-import { Component, computed, input, output } from '@angular/core';
+import { CommonModule, DOCUMENT } from '@angular/common';
+import {
+  Component,
+  DestroyRef,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  viewChildren,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -13,7 +22,7 @@ import { ResourceFilterValue } from './resource-filters/resource-filter-registry
 import { filterQuery, valueFromFilterQuery } from './resource-filters/resource-filter-state';
 import { TableSort } from './table-sorting';
 import { SHARED } from './ui';
-import { PopoverModule } from 'primeng/popover';
+import { Popover, PopoverModule } from 'primeng/popover';
 
 export interface TableAction<T = any> {
   icon: string;
@@ -52,6 +61,30 @@ export interface Column<T = any> {
   templateUrl: './data-table.html',
 })
 export class DataTable<T extends ApiRecord = ApiRecord> {
+  private readonly actionMenus = viewChildren(Popover);
+
+  // constructor() {
+  //   const document = inject(DOCUMENT);
+  //   const destroyRef = inject(DestroyRef);
+  //   afterNextRender(() => {
+  //     // Capture outside clicks even when another overlay trigger stops propagation.
+  //     const dismissOutside = (event: MouseEvent) => {
+  //       const target = event.target as Node | null;
+  //       for (const menu of this.actionMenus()) {
+  //         if (
+  //           menu.overlayVisible() &&
+  //           !menu.container?.contains(target) &&
+  //           !menu.target?.contains(target)
+  //         ) {
+  //           menu.hide();
+  //         }
+  //       }
+  //     };
+  //     document.addEventListener('click', dismissOutside, true);
+  //     destroyRef.onDestroy(() => document.removeEventListener('click', dismissOutside, true));
+  //   });
+  // }
+
   actions = input<TableAction<T>[]>([]);
   readonly filterResource = computed(
     () =>
