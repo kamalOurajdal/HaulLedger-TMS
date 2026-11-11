@@ -1,54 +1,119 @@
-@if (initializing()) {
-  <p role="status" class="p-5 text-(--muted)">Loading record…</p>
-} @else if (initializationError()) {
-  <p role="alert" class="error-text p-5">{{ initializationError() }}</p>
-  <button type="button" (click)="load()">Retry</button>
-  <button type="button" (click)="actions.close()">Cancel</button>
-} @else {
-  <app-form-shell
-    [wizard]="wizard"
-    [saveLabel]="isEditMode ? 'Save Load' : 'Create Load'"
-    (cancel)="actions.close()"
-    (save)="save()"
-  >
-    @if (wizard.step() === 0) {
-      <app-form-fields [form]="form" [fields]="sections[0].fields" />
-    }
-    @if (wizard.step() === 1) {
-      <div
-        class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-      >
-        <div>
-          <h3>Customer stops</h3>
-          <p>Arrange the pickup, delivery, and intermediate stops.</p>
-        </div>
+<app-form-shell
+  [initializing]="initializing()"
+  [initializationError]="initializationError()"
+  (retry)="load()"
+  [wizard]="wizard"
+  [saveLabel]="isEditMode ? 'Save Load' : 'Create Load'"
+  (cancel)="actions.close()"
+  (save)="save()"
+>
+  @if (wizard.step() === 0) {
+    <app-form-fields [form]="form" [fields]="sections[0].fields" />
+  }
+  @if (wizard.step() === 1) {
+    <div
+      class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+    >
+      <div>
+        <h3>Customer stops</h3>
+        <p>Arrange the pickup, delivery, and intermediate stops.</p>
       </div>
-      <div class="stop-editor-list grid gap-2 mb-3.5">
-        @for (stop of stops.controls; track stop; let i = $index) {
-          <details
-            class="stop-editor-card [border-width:1px] border-solid border-(--border) rounded-[14px] bg-(--surface) p-4"
-            [open]="i === 0 || stop.invalid"
-          >
-            <summary
-              class="stop-editor-head flex items-center justify-start gap-4 [&_.p-select]:w-33 [&_strong]:flex-1 max-[700.01px]:items-start max-[700.01px]:flex-col max-[700.01px]:[&_.p-select]:w-full max-[700.01px]:[&_strong]:w-full"
+    </div>
+    <p-accordion
+      [multiple]="true"
+      class="flex flex-col gap-2 mb-3.5 [&_.p-accordionheader]:bg-(--surface)! [&_.p-accordionheader]:text-(--text)! [&_.p-accordionheader:hover]:bg-(--surface-alt)! [&_.p-accordionheader-toggle-icon]:text-(--muted)! [&_.p-accordioncontent-content]:bg-(--surface)! [&_.p-accordioncontent-content]:text-(--text)! [&_.p-accordioncontent-content]:border-(--border)!"
+    >
+      @for (stop of stops.controls; track stop; let i = $index) {
+        <!-- PANEL: Replaces <details>, keeps your border and background -->
+        <p-accordion-panel
+          [value]="i.toString()"
+          class="[border-width:1px] border-solid border-(--border) rounded-[14px] bg-(--surface) overflow-hidden block "
+        >
+          <!-- HEADER: Replaces <summary> -->
+          <!-- HEADER -->
+          <p-accordion-header>
+            <!-- Main container -->
+            <div
+              class="flex items-center justify-start gap-4 w-full max-[700.01px]:items-start max-[700.01px]:flex-col"
             >
+              <!-- 1. Stop Number -->
               <span
-                class="stop-number grid place-items-center rounded-[50%] bg-(--accent) text-white font-extrabold size-7.5"
-                >{{ i + 1 }}</span
-              ><strong
-                >{{ stop.controls.type.value }} ·
-                {{
-                  stop.controls.city.value && stop.controls.state.value
-                    ? stop.controls.city.value + ', ' + stop.controls.state.value
-                    : stop.controls.city.value || stop.controls.state.value || 'New stop'
-                }}</strong
+                class="grid place-items-center rounded-[50%] bg-(--surface-alt) border border-(--border) text-(--text) font-extrabold size-7.5 shrink-0 max-[700.01px]:mt-1"
               >
+                {{ i + 1 }}
+              </span>
 
-              <div
-                class="stop-actions flex items-center shrink-0 gap-1 ml-auto [&_.p-button]:w-11 [&_.p-button]:min-w-11 [&_.p-button]:justify-center [&_.p-button]:min-h-11 [&_.p-button]:p-0! [&_.p-button_.pi]:text-sm [&_.p-button_.pi]:leading-none max-[700.01px]:self-stretch max-[700.01px]:justify-end max-[700.01px]:[&_.p-button]:min-w-11 max-[700.01px]:[&_.p-button]:min-h-11"
-              >
+              <!-- 2. Stop Details (Stacked 2-Row Layout) -->
+              <div class="flex-1 flex flex-col justify-center min-w-0 gap-1.5 w-full">
+                <!-- Top Row: Type Badge & City/State -->
+                <div class="flex items-center gap-2 flex-wrap leading-none">
+                  <p-tag 
+                  [value]="stop.controls.type.value" 
+                  [severity]="stopTypeSeverities[stop.controls.type.value]" 
+                  styleClass="text-xs font-bold tracking-wide uppercase px-2 py-0.5" />
+                  <span class="font-semibold text-(--text) truncate">
+                    {{
+                      stop.controls.city.value && stop.controls.state.value
+                        ? stop.controls.city.value + ', ' + stop.controls.state.value
+                        : stop.controls.city.value || stop.controls.state.value || 'New stop'
+                    }}
+                  </span>
+                </div>
+
+                <!-- Bottom Row: Facility Name & Dates -->
+                <div class="flex items-center gap-3 text-xs text-(--muted) flex-wrap leading-tight">
+                  <!-- Facility Name (if exists) -->
+                  @if (stop.controls.facilityName.value) {
+                    <span class="flex items-center gap-1.5 truncate max-w-55">
+                      <i class="pi pi-building text-[10px]"></i>
+                      <span class="truncate" [title]="stop.controls.facilityName.value">{{
+                        stop.controls.facilityName.value
+                      }}</span>
+                    </span>
+                  }
+
+                  <!-- Dot Separator (Only if both facility AND date exist) -->
+                  @if (
+                    stop.controls.facilityName.value &&
+                    (stop.controls.appointmentStart.value || stop.controls.appointmentEnd.value)
+                  ) {
+                    <span class="opacity-40 text-[8px]">•</span>
+                  }
+
+                  <!-- Appointment Dates -->
+                  @if (stop.controls.appointmentStart.value || stop.controls.appointmentEnd.value) {
+                    <span class="flex items-center gap-1.5 whitespace-nowrap">
+                      <i class="pi pi-calendar text-[10px]"></i>
+
+                      @if (
+                        stop.controls.appointmentStart.value && stop.controls.appointmentEnd.value
+                      ) {
+                        <span>
+                          {{ stop.controls.appointmentStart.value | date: 'MMM d, h:mm a' }}
+                          <span class="opacity-50 mx-0.5">→</span>
+                          {{ stop.controls.appointmentEnd.value | date: 'MMM d, h:mm a' }}
+                        </span>
+                      } @else if (stop.controls.appointmentStart.value) {
+                        <span>
+                          <span class="opacity-70 mr-1">Starts:</span>
+                          {{ stop.controls.appointmentStart.value | date: 'MMM d, h:mm a' }}
+                        </span>
+                      } @else if (stop.controls.appointmentEnd.value) {
+                        <span>
+                          <span class="opacity-70 mr-1">Ends:</span>
+                          {{ stop.controls.appointmentEnd.value | date: 'MMM d, h:mm a' }}
+                        </span>
+                      }
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <!-- 3. Stop Actions (Buttons) -->
+              <div>
                 <button
                   pButton
+                  iconOnly
                   type="button"
                   variant="text"
                   aria-label="Move stop up"
@@ -68,11 +133,10 @@
                 >
                   <i class="pi pi-arrow-down"></i>
                 </button>
-
                 <button
                   pButton
-                  type="button"
                   iconOnly
+                  type="button"
                   variant="text"
                   severity="danger"
                   aria-label="Remove stop"
@@ -82,62 +146,93 @@
                   <i class="pi pi-trash"></i>
                 </button>
               </div>
-            </summary>
-            <div class="mt-4">
+            </div>
+          </p-accordion-header>
+
+          <!-- CONTENT: Form fields wrapper -->
+          <p-accordion-content>
+            <!-- Replaced mt-4 with standard padding for the panel body -->
+            <div class="pt-2 pb-4 px-4">
               <app-form-fields [form]="stop" [fields]="stopFields" [prefix]="'stop-' + i + '-'" />
             </div>
-          </details>
-        }
-      </div>
-      <button pButton type="button" variant="outlined" (click)="addStop()">
-        <i class="pi pi-plus" aria-hidden="true"></i>Add stop
-      </button>
-    }
-    <section
-      review
-      class="stop-review p-4.5 mt-3 mr-0 mb-3 ml-0 [border-width:1px] border-solid border-(--border) rounded-xl bg-(--surface) min-w-0 [&_h3]:mt-0 [&_h3]:mr-0 [&_h3]:mb-2.5 [&_h3]:ml-0 [&_dl]:m-0 [&_dl_>_div]:flex [&_dl_>_div]:justify-between [&_dl_>_div]:gap-4 [&_dl_>_div]:pt-2 [&_dl_>_div]:pr-0 [&_dl_>_div]:pb-2 [&_dl_>_div]:pl-0 [&_dl_>_div]:[border-bottom-width:1px] [&_dl_>_div]:[border-bottom-style:solid] [&_dl_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:wrap-anywhere max-[700.01px]:[&_dl_>_div]:flex-wrap [&_.panel-heading.flush]:pb-2"
-    >
-      <div
-        class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-      >
-        <h3>Stops</h3>
-        <button pButton type="button" variant="text" (click)="wizard.go(1)">Edit</button>
-      </div>
-      @if (!stops.length) {
-        <p>No stops added.</p>
+          </p-accordion-content>
+        </p-accordion-panel>
       }
-      <div class="grid gap-2">
-        @for (stop of stops.controls; track $index) {
-          <article
-            class="stop-pt-2.5 px-3 py-2.5 [border-width:1px] border-solid border-(--border) rounded-[10px] bg-(--surface-alt) [&_.stop-editor-head]:mb-1 [&_.stop-number]:text-sm [&_.stop-number]:size-5.5 [&_p]:mt-0.5 [&_p]:mr-0 [&_p]:mb-0 [&_p]:ml-0 [&_p]:text-(--muted)"
-          >
-            <div
-              class="stop-editor-head flex items-center justify-start gap-4 [&_.p-select]:w-33 [&_strong]:flex-1 max-[700.01px]:items-start max-[700.01px]:flex-col max-[700.01px]:[&_.p-select]:w-full max-[700.01px]:[&_strong]:w-full"
+    </p-accordion>
+    <button pButton type="button" variant="outlined" (click)="addStop()">
+      <i class="pi pi-plus" aria-hidden="true"></i>Add stop
+    </button>
+  }
+  <section
+    review
+    class="stop-review p-4.5 mt-3 mr-0 mb-3 ml-0 [border-width:1px] border-solid border-(--border) rounded-xl bg-(--surface) min-w-0 [&_h3]:mt-0 [&_h3]:mr-0 [&_h3]:mb-2.5 [&_h3]:ml-0 [&_dl]:m-0 [&_dl_>_div]:flex [&_dl_>_div]:justify-between [&_dl_>_div]:gap-4 [&_dl_>_div]:pt-2 [&_dl_>_div]:pr-0 [&_dl_>_div]:pb-2 [&_dl_>_div]:pl-0 [&_dl_>_div]:[border-bottom-width:1px] [&_dl_>_div]:[border-bottom-style:solid] [&_dl_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:wrap-anywhere max-[700.01px]:[&_dl_>_div]:flex-wrap [&_.panel-heading.flush]:pb-2"
+  >
+    <div
+      class="flush flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+    >
+      <h3>Stops</h3>
+      <button pButton type="button" variant="text" (click)="wizard.go(1)">Edit</button>
+    </div>
+    @if (!stops.length) {
+      <p>No stops added.</p>
+    }
+    <div class="grid gap-2">
+      @for (stop of stops.controls; track $index) {
+        <!-- Inside the <section review> loop -->
+        <article
+          class="stop-pt-2.5 px-3 py-2.5 [border-width:1px] border-solid border-(--border) rounded-[10px] bg-(--surface-alt) ..."
+        >
+          <div class="stop-editor-head flex items-center justify-start gap-4 ...">
+            <span
+              class="stop-number grid place-items-center rounded-[50%] bg-(--surface) border border-(--border) font-extrabold size-7.5"
             >
-              <span
-                class="stop-number grid place-items-center rounded-[50%] bg-(--accent) text-white font-extrabold size-7.5"
-                >{{ $index + 1 }}</span
-              >
-              <strong>{{ stop.controls.type.value }}</strong>
-            </div>
-            @if (stop.controls.facilityName.value) {
-              <p>{{ stop.controls.facilityName.value }}</p>
+              {{ $index + 1 }}
+            </span>
+            <p-tag 
+            [value]="stop.controls.type.value" 
+            [severity]="stopTypeSeverities[stop.controls.type.value]" 
+            styleClass="text-xs font-bold tracking-wide uppercase px-2 py-0.5" />
+          </div>
+
+          @if (stop.controls.facilityName.value) {
+            <p class="font-medium text-(--text)">{{ stop.controls.facilityName.value }}</p>
+          }
+
+          <p>
+            {{ stop.controls.city.value || 'City not set' }},
+            {{ stop.controls.state.value || '—' }}
+          </p>
+
+          <!-- Updated Date Logic -->
+          <p class="text-sm flex items-center gap-1.5 mt-1 text-(--text)">
+            <i class="pi pi-calendar text-(--muted)"></i>
+
+            @if (stop.controls.appointmentStart.value && stop.controls.appointmentEnd.value) {
+              <!-- Has both: Show Start -> End -->
+              <span>
+                {{ stop.controls.appointmentStart.value | date: 'MMM d, h:mm a' }}
+                <span class="text-(--muted) px-1">→</span>
+                {{ stop.controls.appointmentEnd.value | date: 'MMM d, h:mm a' }}
+              </span>
+            } @else if (stop.controls.appointmentStart.value) {
+              <!-- Has only Start -->
+              <span>
+                <span class="text-(--muted) mr-1">Starts:</span>
+                {{ stop.controls.appointmentStart.value | date: 'MMM d, y, h:mm a' }}
+              </span>
+            } @else if (stop.controls.appointmentEnd.value) {
+              <!-- Has only End -->
+              <span>
+                <span class="text-(--muted) mr-1">Ends:</span>
+                {{ stop.controls.appointmentEnd.value | date: 'MMM d, y, h:mm a' }}
+              </span>
+            } @else {
+              <!-- Has neither -->
+              <span class="text-(--muted) italic">No appointment scheduled</span>
             }
-            <p>
-              {{ stop.controls.city.value || 'City not set' }},
-              {{ stop.controls.state.value || '—' }}
-            </p>
-            <p>
-              @if (stop.controls.appointmentStart.value) {
-                <span>{{ stop.controls.appointmentStart.value | date: 'MMM d, y, h:mm a' }}</span>
-              }
-              @if (stop.controls.appointmentEnd.value) {
-                <span> - {{ stop.controls.appointmentEnd.value | date: 'MMM d, y, h:mm a' }}</span>
-              }
-            </p>
-          </article>
-        }
-      </div>
-    </section>
-  </app-form-shell>
-}
+          </p>
+        </article>
+      }
+    </div>
+  </section>
+</app-form-shell>

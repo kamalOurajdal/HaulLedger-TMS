@@ -122,5 +122,4 @@ export class DataTable<T extends ApiRecord = ApiRecord> {
   protected readonly skeletonRows = computed(() =>
     Array.from({ length: this.skeletonRowCount() }, () => ({})),
   );
-  tableRows = this.rows;
 }

@@ -40,7 +40,7 @@ it('renders loading, failure, retry, hydrated fields, and cancel with the actual
   const host: HTMLElement = fixture.nativeElement;
   fixture.detectChanges();
   expect(host.querySelector('[role="status"]')?.textContent).toContain('Loading');
-  expect(host.querySelector('app-form-shell')).toBeNull();
+  expect(host.querySelector('app-form-shell')).not.toBeNull();
   pending.error(new Error('Truck unavailable'));
   fixture.detectChanges();
   expect(host.querySelector('[role="alert"]')?.textContent).toContain('Truck unavailable');

@@ -1,13 +1,13 @@
-import { Component, inject, DestroyRef, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { firstValueFrom, Subscription, take, finalize, throwIfEmpty } from 'rxjs';
+import { finalize, firstValueFrom, take, throwIfEmpty } from 'rxjs';
 
 import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { iso, dateTime } from '../../../shared/forms/input-values';
+import { dateTime, iso } from '../../../shared/forms/input-values';
 import { tripFormSections } from '../trips.form-fields';
 import { CreateTripInput } from '../trips.models';
 import { TripsService } from '../trips.service';
@@ -22,6 +22,7 @@ export class TripForm {
   readonly actions = inject(ActionsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
+
   readonly form = this.fb.group({
     truckId: ['', Validators.required],
     driverId: ['', Validators.required],
@@ -29,6 +30,7 @@ export class TripForm {
     startDate: this.fb.control<Date | null>(null),
     notes: [''],
   });
+  
   readonly sections = tripFormSections();
   readonly wizard = inject(FormWorkflow);
   readonly editing = !!this.actions.context;
@@ -87,7 +89,13 @@ export class TripForm {
             );
             return;
           }
-          this.form.reset();
+          this.form.patchValue({
+            truckId: record.truckId ?? '',
+            driverId: record.driverId ?? '',
+            trailerId: record.trailerId ?? '',
+            startDate: dateTime(record.startDate),
+            notes: record.notes ?? '',
+          });
         },
         error: (error: unknown) => {
           this.initializationError.set(

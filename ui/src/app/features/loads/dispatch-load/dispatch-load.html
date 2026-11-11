@@ -1,7 +1,11 @@
-@if (initializing()) {
-  <app-loading-skeleton layout="form" />
-} @else if (initializationError()) {
-  <app-error-state [message]="initializationError()" (retry)="loadRecord()" />
+@if (initializing() || initializationError()) {
+  <app-form-shell
+    [wizard]="wizard"
+    [initializing]="initializing()"
+    [initializationError]="initializationError()"
+    (retry)="loadRecord()"
+    (cancel)="actions.close()"
+  />
 } @else {
   @if (load && view) {
     <div
@@ -137,6 +141,9 @@
     </div>
   } @else {
     <app-form-shell
+      [initializing]="initializing()"
+      [initializationError]="initializationError()"
+      (retry)="loadRecord()"
       [wizard]="wizard"
       [saveLabel]="load ? 'Create Trip & Dispatch' : 'Create Trip'"
       (cancel)="actions.close()"

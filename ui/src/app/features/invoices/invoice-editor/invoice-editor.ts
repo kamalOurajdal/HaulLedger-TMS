@@ -25,7 +25,6 @@ import {
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
 import { money } from '../../../domain/utils/money';
-import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { FormField, FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
@@ -44,8 +43,6 @@ import { InvoicesService } from '../invoices.service';
   providers: [FormWorkflow],
   selector: 'app-invoice-editor',
   imports: [
-    LoadingSkeleton,
-    ErrorState,
     CommonModule,
     ReactiveFormsModule,
     ButtonModule,

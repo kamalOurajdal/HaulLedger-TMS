@@ -1,3 +1,4 @@
+import { MessageService } from 'primeng/api';
 import { FieldType } from '../types/form-field';
 import { CommonModule } from '@angular/common';
 import {
@@ -237,6 +238,17 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
   </div>`,
 })
 export class FormFields implements DoCheck, OnDestroy {
+  private readonly messages = inject(MessageService);
+
+  private notifyOptionError(field: FormField, error: unknown) {
+    this.messages.add({
+      severity: 'error',
+      summary: `Could not load ${field.label}`,
+      detail: error instanceof Error ? error.message : 'Unable to load options. Please try again.',
+      life: 4000,
+    });
+  }
+
   readonly FieldType = FieldType;
   private readonly optionPageSize = 20;
   readonly pages = signal<Record<string, { page: number; hasMore: boolean }>>({});
@@ -337,7 +349,10 @@ export class FormFields implements DoCheck, OnDestroy {
           : field.loadOptions!('', 1, this.optionPageSize).pipe(map((page) => page.options)),
       )
         .pipe(
-          catchError(() => of([])),
+          catchError((error) => {
+            this.notifyOptionError(field, error);
+            return of([]);
+          }),
           finalize(() =>
             this.selectionLoading.update((current) => ({ ...current, [field.key]: false })),
           ),
@@ -426,7 +441,8 @@ export class FormFields implements DoCheck, OnDestroy {
                   this.fields().find((current) => current.key === field.key) ?? field;
                 return defer(() => currentField.loadOptions!(query, page, this.optionPageSize));
               }),
-              catchError(() => {
+              catchError((error) => {
+                this.notifyOptionError(field, error);
                 this.searchErrors.update((current) => ({
                   ...current,
                   [field.key]: 'Could not load options.',

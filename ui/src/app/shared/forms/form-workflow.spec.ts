@@ -9,15 +9,16 @@ function setup() {
     stops: new FormArray([new FormControl('', Validators.required)]),
   });
   const finish = vi.fn().mockResolvedValue(undefined);
+  const notify = vi.fn();
   TestBed.configureTestingModule({
-    providers: [FormWorkflow, { provide: ActionsService, useValue: { finish } }],
+    providers: [FormWorkflow, { provide: ActionsService, useValue: { finish, notify } }],
   });
   const workflow = TestBed.inject(FormWorkflow);
   workflow.init(form, [
     { label: 'Details', fields: [{ key: 'customer', label: 'Customer' }] },
     { label: 'Stops', fields: [], extraControls: ['stops'] },
   ]);
-  return { form, workflow, finish };
+  return { form, workflow, finish, notify };
 }
 
 describe('Form step navigation', () => {
@@ -71,4 +72,18 @@ describe('Form step navigation', () => {
     expect(finish).toHaveBeenCalledOnce();
     expect(workflow.saving).toBe(false);
   });
+});
+
+it('notifies on save failure, stops saving, and permits retry', async () => {
+  const { form, workflow, finish, notify } = setup();
+  form.controls.stops.at(0).setValue('Denver');
+  form.markAsDirty();
+  await workflow.submit(() => Promise.reject(new Error('Save unavailable')), 'Saved');
+  expect(notify).toHaveBeenCalledWith('Save unavailable', 'Could not save', 'error');
+  expect(workflow.error).toBe('Save unavailable');
+  expect(workflow.saving).toBe(false);
+  expect(form.dirty).toBe(true);
+  expect(finish).not.toHaveBeenCalled();
+  await workflow.submit(() => Promise.resolve(), 'Saved');
+  expect(finish).toHaveBeenCalledOnce();
 });

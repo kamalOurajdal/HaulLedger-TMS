@@ -1,4 +1,7 @@
 <app-form-shell
+  [initializing]="initializing()"
+  [initializationError]="initializationError()"
+  (retry)="load()"
   [wizard]="wizard"
   [saveLabel]="editing ? 'Save Trip' : 'Create Trip'"
   (cancel)="actions.close()"

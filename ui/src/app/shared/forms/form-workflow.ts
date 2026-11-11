@@ -7,8 +7,12 @@ import { FormSection } from './form-fields';
 @Injectable()
 export class FormWorkflow {
   step = signal(0);
-  error = '';
-  saving = false;
+  private readonly errorState = signal('');
+  private readonly savingState = signal(false);
+  get error() { return this.errorState(); }
+  set error(value: string) { this.errorState.set(value); }
+  get saving() { return this.savingState(); }
+  set saving(value: boolean) { this.savingState.set(value); }
 
   private readonly actions = inject(ActionsService);
   private readonly destroyRef = inject(DestroyRef);
@@ -83,8 +87,10 @@ export class FormWorkflow {
       this.form.markAsPristine();
       await this.actions.finish(message);
     } catch (error) {
+      if (this.destroyRef.destroyed) return;
       this.error =
         error instanceof Error ? error.message : 'Unable to save. Check the details and try again.';
+      this.actions.notify(this.error, 'Could not save', 'error');
     } finally {
       this.saving = false;
     }

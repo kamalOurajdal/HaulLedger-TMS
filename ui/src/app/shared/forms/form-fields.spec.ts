@@ -1,3 +1,4 @@
+import { MessageService } from 'primeng/api';
 import { ChangeDetectionStrategy, Component, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
@@ -17,6 +18,10 @@ class TestForm {
   fields: FormField[] = [];
   readonly component = viewChild.required(FormFields);
 }
+
+beforeEach(() => {
+  TestBed.configureTestingModule({ providers: [MessageService] });
+});
 
 function render(field: FormField, value = '') {
   const fixture = TestBed.createComponent(TestForm);
@@ -269,11 +274,15 @@ describe('remote select loading feedback', () => {
         .mockReturnValueOnce(of(optionPage([{ value: 'other', label: 'Other record' }]))),
     });
     const { component, form } = render(field, 'saved');
+    const notify = vi.spyOn(TestBed.inject(MessageService), 'add');
     component.search(field, '');
     await vi.waitFor(() =>
       expect(component.searchErrors()[field.key]).toBe('Could not load options.'),
     );
     expect(component.isLoading(field)).toBe(false);
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({
+      severity: 'error', detail: 'Offline', summary: 'Could not load Related record',
+    }));
     expect(component.selectOptions(field)).toEqual([{ value: 'saved', label: 'Saved record' }]);
 
     component.search(field, '');

@@ -22,7 +22,6 @@ import {
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
 import { locationLabel } from '../../../domain/utils/route';
-import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { SHARED, StatusBadge } from '../../../shared/components/ui';
 import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
@@ -48,8 +47,6 @@ import { LoadsService } from '../loads.service';
   providers: [FormWorkflow],
   selector: 'app-dispatch-load',
   imports: [
-    LoadingSkeleton,
-    ErrorState,
     ...SHARED,
     CommonModule,
     ReactiveFormsModule,
