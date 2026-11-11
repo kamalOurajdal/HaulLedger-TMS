@@ -13,6 +13,7 @@ import { InvoicePaymentInput } from '../payments.models';
 import { PaymentsService } from '../payments.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-payment-form',
   imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-form.html',
@@ -37,7 +38,12 @@ export class PaymentForm {
     referenceNumber: [''],
   });
   readonly sections = paymentsFormSections();
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
+
+  constructor() {
+    this.wizard.init(this.form, this.sections);
+  }
+
   readonly saveLabel = 'Save';
 
   private readonly service = inject(PaymentsService);

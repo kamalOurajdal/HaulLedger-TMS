@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActionsService } from '../../core/services/actions.service';
 import { FormWorkflow } from './form-workflow';
@@ -8,14 +9,14 @@ function setup() {
     stops: new FormArray([new FormControl('', Validators.required)]),
   });
   const finish = vi.fn().mockResolvedValue(undefined);
-  const workflow = new FormWorkflow(
-    form,
-    [
-      { label: 'Details', fields: [{ key: 'customer', label: 'Customer' }] },
-      { label: 'Stops', fields: [], extraControls: ['stops'] },
-    ],
-    { finish } as unknown as ActionsService,
-  );
+  TestBed.configureTestingModule({
+    providers: [FormWorkflow, { provide: ActionsService, useValue: { finish } }],
+  });
+  const workflow = TestBed.inject(FormWorkflow);
+  workflow.init(form, [
+    { label: 'Details', fields: [{ key: 'customer', label: 'Customer' }] },
+    { label: 'Stops', fields: [], extraControls: ['stops'] },
+  ]);
   return { form, workflow, finish };
 }
 

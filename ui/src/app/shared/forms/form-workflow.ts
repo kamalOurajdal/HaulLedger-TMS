@@ -1,24 +1,27 @@
-import { DestroyRef, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { firstValueFrom, isObservable } from 'rxjs';
 import { ActionsService } from '../../core/services/actions.service';
 import { FormSection } from './form-fields';
 /** One form owns all sections, so moving between steps never discards input. */
+@Injectable()
 export class FormWorkflow {
   step = signal(0);
   error = '';
   saving = false;
 
-  constructor(
-    readonly form: FormGroup,
-    readonly sections: FormSection[],
-    private actions: ActionsService,
-    private destroyRef?: DestroyRef,
-  ) {
+  private readonly actions = inject(ActionsService);
+  private readonly destroyRef = inject(DestroyRef);
+  form!: FormGroup;
+  sections!: FormSection[];
+
+  init(form: FormGroup, sections: FormSection[]) {
+    this.form = form;
+    this.sections = sections;
     const dirtyCheck = () => form.dirty;
-    actions.dirtyCheck = dirtyCheck;
-    destroyRef?.onDestroy(() => {
-      if (actions.dirtyCheck === dirtyCheck) actions.dirtyCheck = null;
+    this.actions.dirtyCheck = dirtyCheck;
+    this.destroyRef.onDestroy(() => {
+      if (this.actions.dirtyCheck === dirtyCheck) this.actions.dirtyCheck = null;
     });
   }
 

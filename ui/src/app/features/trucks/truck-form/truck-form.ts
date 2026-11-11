@@ -19,6 +19,7 @@ import { CreateTruckInput } from '../trucks.models';
 import { TrucksService } from '../trucks.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-truck-form',
   imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-editor.html',
@@ -46,7 +47,7 @@ export class TruckForm {
     insuranceExpiration: this.fb.control<Date | null>(null),
   });
   readonly sections = trucksFormSections();
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
   readonly saveLabel = 'Save';
   readonly editing = !!this.actions.context;
   readonly initializing = signal(false);
@@ -87,6 +88,7 @@ export class TruckForm {
   }
 
   constructor() {
+    this.wizard.init(this.form, this.sections);
     if (this.editing) this.load();
   }
 

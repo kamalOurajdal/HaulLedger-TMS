@@ -30,6 +30,7 @@ import { DriversService } from '../../drivers/drivers.service';
 import { SettlementsService } from '../settlements.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-settlement-form',
   imports: [CommonModule, FormsModule, FormFields, FormShell],
   template: ` <app-form-shell
@@ -196,7 +197,7 @@ export class SettlementForm {
       fields: [{ key: 'advance', label: 'Advance recovery ($)', type: FieldType.Number, min: 0 }],
     },
   ];
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
   private readonly previewRefresh = new Subject<void>();
   readonly previewState = toSignal(
     combineLatest([
@@ -298,6 +299,7 @@ export class SettlementForm {
   }
 
   constructor() {
+    this.wizard.init(this.form, this.sections);
     effect(() => {
       this.auth.company();
       this.driversOptionRows.set([]);

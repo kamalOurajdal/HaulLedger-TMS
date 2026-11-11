@@ -13,6 +13,7 @@ import { CreateCustomerInput, CustomerStatus } from '../customers.models';
 import { CustomersService } from '../customers.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-customer-form',
   imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-editor.html',
@@ -39,7 +40,7 @@ export class CustomerForm {
     notes: [''],
   });
   readonly sections = customersFormSections();
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
   readonly saveLabel = 'Save';
   readonly editing = !!this.actions.context;
   readonly initializing = signal(false);
@@ -80,6 +81,7 @@ export class CustomerForm {
   }
 
   constructor() {
+    this.wizard.init(this.form, this.sections);
     if (this.editing) this.load();
   }
 

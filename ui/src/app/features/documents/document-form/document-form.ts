@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 
 import { ActionsService } from '../../../core/services/actions.service';
@@ -8,13 +8,13 @@ import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { documentsFormSections } from '../documents.form-fields';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-document-form',
   imports: [FormFields, FormShell],
   templateUrl: './document-form.html',
 })
 export class DocumentForm {
   readonly actions = inject(ActionsService);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly form = this.fb.group({
     type: ['', Validators.required],
@@ -22,7 +22,12 @@ export class DocumentForm {
     loadId: [''],
   });
   readonly sections = documentsFormSections();
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
+
+  constructor() {
+    this.wizard.init(this.form, this.sections);
+  }
+
   readonly saveLabel = 'Save';
 
   file = '';

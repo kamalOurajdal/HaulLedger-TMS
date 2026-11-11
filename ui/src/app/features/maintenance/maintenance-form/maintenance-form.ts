@@ -34,6 +34,7 @@ import {
 } from '../schedule-fields/schedule-fields';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-maintenance-form',
   imports: [
     CommonModule,
@@ -105,8 +106,9 @@ export class MaintenanceForm {
     },
     { label: 'Expenses', fields: [], extraControls: ['expenses'] },
   ];
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
   constructor() {
+    this.wizard.init(this.form, this.sections);
     this.planning.disable();
     this.form.controls.scheduleEnabled.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))

@@ -41,6 +41,7 @@ import { Invoice, InvoiceLineItem } from '../invoices.models';
 import { InvoicesService } from '../invoices.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-invoice-editor',
   imports: [
     LoadingSkeleton,
@@ -159,13 +160,14 @@ export class InvoiceEditor {
       ],
     },
   ];
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
   fields: FormField[] = [
     { key: 'description', label: 'Description', required: true },
     { key: 'quantity', label: 'Quantity', type: FieldType.Number, required: true, min: 0.01 },
     { key: 'rate', label: 'Rate ($)', type: FieldType.Number, required: true, min: 0 },
   ];
   constructor() {
+    this.wizard.init(this.form, this.sections);
     if (this.editing || this.actions.values['loadId']) this.load();
     this.form.controls.customerId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))

@@ -11,6 +11,7 @@ import { loadsFormSections } from '../loads.form-fields';
 import { LoadsService } from '../loads.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-assign-load',
   imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-form.html',
@@ -23,7 +24,12 @@ export class AssignLoadForm {
     loadId: ['', Validators.required],
   });
   readonly sections = loadsFormSections();
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
+
+  constructor() {
+    this.wizard.init(this.form, this.sections);
+  }
+
   readonly saveLabel = 'Save';
 
   private readonly service = inject(LoadsService);

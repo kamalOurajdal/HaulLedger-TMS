@@ -13,6 +13,7 @@ import { CreateVendorInput } from '../vendors.models';
 import { VendorsService } from '../vendors.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-vendor-form',
   imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-editor.html',
@@ -30,7 +31,7 @@ export class VendorForm {
     notes: [''],
   });
   readonly sections = vendorsFormSections();
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
   readonly saveLabel = 'Save';
   readonly editing = !!this.actions.context;
   readonly initializing = signal(false);
@@ -64,6 +65,7 @@ export class VendorForm {
   }
 
   constructor() {
+    this.wizard.init(this.form, this.sections);
     if (this.editing) this.load();
   }
 

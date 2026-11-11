@@ -33,6 +33,7 @@ import { CreateExpenseInput } from '../expenses.models';
 import { ExpensesService } from '../expenses.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-expense-form',
   imports: [CommonModule, FormFields, FormShell],
   templateUrl: './expense-form.html',
@@ -143,9 +144,10 @@ export class ExpenseForm {
     { label: 'Payment & Driver', fields: [] },
     { label: 'Receipt', fields: [] },
   ];
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
   receipt = '';
   constructor() {
+    this.wizard.init(this.form, this.sections);
     this.form.patchValue({
       truckId: String(this.actions.values['truckId'] ?? ''),
       trailerId: String(this.actions.values['trailerId'] ?? ''),

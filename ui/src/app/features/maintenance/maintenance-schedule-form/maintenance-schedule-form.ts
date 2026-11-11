@@ -25,6 +25,7 @@ import {
 } from '../schedule-fields/schedule-fields';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-maintenance-schedule-form',
   imports: [CommonModule, ButtonModule, FormFields, FormShell, ScheduleFields],
   templateUrl: './maintenance-schedule-form.html',
@@ -65,8 +66,9 @@ export class MaintenanceScheduleForm {
       extraControls: ['serviceType', 'truckId', 'trailerId', 'planning'],
     },
   ];
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
   constructor() {
+    this.wizard.init(this.form, this.sections);
     this.sections[0].fields = this.fields();
     if (this.editing) this.load();
   }

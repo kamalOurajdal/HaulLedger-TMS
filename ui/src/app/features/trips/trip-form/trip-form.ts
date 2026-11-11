@@ -13,6 +13,7 @@ import { CreateTripInput } from '../trips.models';
 import { TripsService } from '../trips.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-trip-form',
   imports: [FormFields, FormShell],
   templateUrl: './trip-form.html',
@@ -29,7 +30,7 @@ export class TripForm {
     notes: [''],
   });
   readonly sections = tripFormSections();
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
   readonly editing = !!this.actions.context;
   readonly initializing = signal(false);
   readonly initializationError = signal('');
@@ -58,6 +59,7 @@ export class TripForm {
   }
 
   constructor() {
+    this.wizard.init(this.form, this.sections);
     if (this.editing) this.load();
   }
 

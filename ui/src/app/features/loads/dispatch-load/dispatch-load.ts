@@ -45,6 +45,7 @@ import { Load } from '../loads.models';
 import { LoadsService } from '../loads.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-dispatch-load',
   imports: [
     LoadingSkeleton,
@@ -212,7 +213,7 @@ export class DispatchLoad {
       ],
     },
   ];
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
   trips() {
     const q = this.search.value.toLowerCase();
     return this.readTrips().filter(
@@ -272,6 +273,7 @@ export class DispatchLoad {
     }
   }
   constructor() {
+    this.wizard.init(this.form, this.sections);
     if (this.actions.context) this.loadRecord();
     effect(() => {
       this.auth.company();

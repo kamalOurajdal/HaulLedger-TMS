@@ -31,6 +31,7 @@ import {
 import { DriversService } from '../drivers.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-driver-form',
   imports: [CommonModule, FormFields, FormShell, DriverPerDiemPolicyForm],
   templateUrl: './driver-form.html',
@@ -225,11 +226,12 @@ export class DriverForm {
       ],
     },
   ];
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
 
   // Hydration
 
   constructor() {
+    this.wizard.init(this.form, this.sections);
     if (this.isEditMode) this.load();
     effect(() => {
       if (this.isEditMode) return;

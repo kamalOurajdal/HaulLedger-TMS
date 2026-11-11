@@ -13,6 +13,7 @@ import { CreateTrailerInput, TrailerStatus } from '../trailers.models';
 import { TrailersService } from '../trailers.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-trailer-form',
   imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-editor.html',
@@ -34,7 +35,7 @@ export class TrailerForm {
     inspectionExpiration: this.fb.control<Date | null>(null),
   });
   readonly sections = trailersFormSections();
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
   readonly saveLabel = 'Save';
   readonly editing = !!this.actions.context;
   readonly initializing = signal(false);
@@ -74,6 +75,7 @@ export class TrailerForm {
   }
 
   constructor() {
+    this.wizard.init(this.form, this.sections);
     if (this.editing) this.load();
   }
 

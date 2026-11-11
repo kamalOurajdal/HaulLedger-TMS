@@ -12,6 +12,7 @@ import { perDiemsFormSections } from '../per-diems.form-fields';
 import { PerDiemsService } from '../per-diems.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-per-diem-form',
   imports: [FormFields, FormShell],
   templateUrl: '../../../shared/forms/record-editor.html',
@@ -39,7 +40,7 @@ export class PerDiemForm {
     notes: [String(this.actions.values['notes'] ?? '')],
   });
   readonly sections = perDiemsFormSections();
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
   readonly saveLabel = 'Save';
   readonly editing = !!this.actions.context;
   readonly initializing = signal(false);
@@ -70,6 +71,7 @@ export class PerDiemForm {
   }
 
   constructor() {
+    this.wizard.init(this.form, this.sections);
     if (this.editing) this.load();
   }
 

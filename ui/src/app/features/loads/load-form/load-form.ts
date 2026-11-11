@@ -29,6 +29,7 @@ import { LoadStop, LoadStopType } from '../loads.models';
 import { LoadsService } from '../loads.service';
 
 @Component({
+  providers: [FormWorkflow],
   selector: 'app-load-form',
   imports: [CommonModule, ReactiveFormsModule, ButtonModule, FormFields, FormShell],
   templateUrl: './load-form.html',
@@ -168,7 +169,7 @@ export class LoadForm {
       extraControls: ['stops'],
     },
   ];
-  readonly wizard = new FormWorkflow(this.form, this.sections, this.actions, this.destroyRef);
+  readonly wizard = inject(FormWorkflow);
 
   // Stop fields
 
@@ -276,6 +277,7 @@ export class LoadForm {
   // Effects
 
   constructor() {
+    this.wizard.init(this.form, this.sections);
     if (this.recordId) this.load();
     else if (this.isDuplicateMode) this.initializationError.set('Choose a load to duplicate.');
   }
