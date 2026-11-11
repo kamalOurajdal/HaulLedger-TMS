@@ -1,10 +1,9 @@
-<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <app-page-header
   title="Documents"
   subtitle="The paperwork behind every mile, all in one place."
   eyebrow="FROM RECEIPT TO REAL INSIGHT"
 >
-  <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
+  <app-refresh-button [loading]="table.loading()" (refresh)="refresh()" />
   <p-selectbutton
     [options]="['List', 'Review']"
     [(ngModel)]="mode"
@@ -21,129 +20,15 @@
 >
   <span>
     <i aria-hidden="true" class="pi pi-folder"> </i>
-    <strong>{{ rows().length }}</strong> documents</span
+    <strong>{{ table.rows().length }}</strong> documents</span
   >
   <span>
     <span
       class="small-dot amber-dot inline-block rounded-[50%] bg-[#c39442] size-1.5 in-[.fleet-note]:size-1"
     >
     </span>
-    <strong>{{ needsReview() }}</strong> need review</span
+    <strong>{{ table.needsReview() }}</strong> need review</span
   >
   <span> <i aria-hidden="true" class="pi pi-link"> </i> Connected to your loads</span>
 </div>
-<section
-  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
->
-  <div
-    class="table-toolbar flex items-center gap-2.5 pt-4.5 pr-5 pb-4.5 pl-5 flex-wrap max-[480.01px]:p-3.75 max-[480.01px]:gap-2.5 max-[480.01px]:[&_>_.search-input]:max-w-none max-[480.01px]:[&_>_.search-input]:basis-full max-[480.01px]:[&_>_.p-select]:flex-1 max-[480.01px]:[&_>_.p-select]:min-w-30"
-  >
-    <div
-      class="search-input flex items-center relative flex-1 min-w-0 max-w-85 [&_>_.pi]:absolute [&_>_.pi]:left-3 [&_>_.pi]:text-(--muted) [&_>_.pi]:text-sm [&_>_.pi]:z-1 [&_>_.p-inputtext]:pl-10! [&_>_.p-inputtext]:bg-(--surface)! [&_>_.p-inputtext]:w-full in-[.p-dialog]:max-w-none"
-    >
-      <i aria-hidden="true" class="pi pi-search"> </i>
-      <input
-        pInputText
-        placeholder="Search documents..."
-        aria-label="Search documents"
-        [ngModel]="search()"
-        (ngModelChange)="search.set($event)"
-      />
-    </div>
-  </div>
-  @if (mode === 'List') {
-    <app-resource-filters
-      class="block px-5 pb-4"
-      [resource]="resource"
-      [value]="resourceFilters.value()"
-      (apply)="resourceFilters.apply($event)"
-      (reset)="resourceFilters.reset()"
-    />
-    <app-data-table
-      [actions]="documentsTableActions"
-      resource="documents"
-      [loading]="loading()"
-      [rows]="rows()"
-      [columns]="columns"
-    />
-  } @else {
-    <div
-      class="document-grid grid grid-cols-4 p-5 gap-5 max-[1350.01px]:grid-cols-3 max-[760.01px]:grid-cols-2 max-[480.01px]:grid-cols-[1fr_1fr] max-[480.01px]:p-3.25 max-[480.01px]:gap-3"
-    >
-      @for (d of rows(); track d.id) {
-        <button
-          class="document-tile [border-width:1px] border-solid border-(--border) bg-(--surface) rounded-[7px] p-3.75 text-left min-w-0 [&:hover]:border-[#9bbb9e] [&:hover]:[box-shadow:0_4px_16px_#183c2310] [&_h3]:text-base [&_h3]:mt-3.25 [&_h3]:mr-0 [&_h3]:mb-1.25 [&_h3]:ml-0 [&_h3]:wrap-anywhere [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mb-3 max-[480.01px]:p-2.75 max-[480.01px]:[&_h3]:text-xs max-[480.01px]:[&_.status]:text-xs"
-          (click)="open(d)"
-        >
-          <div
-            class="mini-document h-31.25 bg-(--surface-alt) flex flex-col items-center justify-center gap-1.75 rounded-sm [&_.pi]:text-[30px] [&_.pi]:text-[#93a993] [&_.pi]:mb-1.25 [&_>_span]:w-13.75 [&_>_span]:h-0.75 [&_>_span]:bg-(--border) [&_>_span:last-child]:w-8.75 max-[480.01px]:h-25"
-          >
-            <i aria-hidden="true" class="pi pi-file-pdf"> </i>
-            <span> </span>
-            <span> </span>
-            <span> </span>
-          </div>
-          <h3>{{ d.fileName }}</h3>
-          <p>{{ recordLabel(d.load) }} · {{ recordLabel(d.trip) }}</p>
-          <app-status [value]="d.status" />
-        </button>
-      } @empty {
-        <app-empty />
-      }
-    </div>
-  }
-</section>
-<p-drawer
-  [(visible)]="reviewOpen"
-  position="right"
-  header="Review document"
-  styleClass="w-[min(960px,100vw)]"
->
-  @if (current; as d) {
-    <section
-      class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-    >
-      <h2>{{ d.fileName }}</h2>
-      <p class="muted">
-        Document metadata only. File preview and download are unavailable until storage is
-        configured.
-      </p>
-      <dl
-        class="financial-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-3.25 [&_>_div]:pr-0 [&_>_div]:pb-3.25 [&_>_div]:pl-0 [&_>_div]:text-sm [&_>_div]:[border-bottom-width:1px] [&_>_div]:[border-bottom-style:solid] [&_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&_>_div:last-child]:[border-width:0px] max-[480.01px]:[&_>_div]:text-sm"
-      >
-        <div>
-          <dt>Created</dt>
-          <dd>{{ d.createdAt | date: 'medium' }}</dd>
-        </div>
-        <div>
-          <dt>Linked load</dt>
-          <dd>{{ recordLabel(d.load) }}</dd>
-        </div>
-        <div>
-          <dt>Status</dt>
-          <dd>{{ d.status }}</dd>
-        </div>
-      </dl>
-      <form (ngSubmit)="save()">
-        <div
-          class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
-        >
-          <label for="doc-type">Document type</label
-          ><p-select inputId="doc-type" name="type" [(ngModel)]="editType" [options]="types" />
-        </div>
-        @if (commandError()) {
-          <p class="error-text" role="alert">{{ commandError() }}</p>
-        }
-        <div
-          class="dialog-footer flex justify-end gap-2.5 pt-6 mt-6 [border-top-width:1px] [border-top-style:solid] border-t-(--border)"
-        >
-          <button pButton type="submit" [disabled]="saving()">
-            {{ saving() ? 'Saving…' : 'Mark reviewed' }}
-          </button>
-        </div>
-      </form>
-    </section>
-  }
-</p-drawer>
-
-<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />
+<app-documents-table #table [persistFilters]="true" [refreshKey]="refreshTick()" [mode]="mode" />

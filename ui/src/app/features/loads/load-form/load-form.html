@@ -27,7 +27,7 @@
         <!-- PANEL: Replaces <details>, keeps your border and background -->
         <p-accordion-panel
           [value]="i.toString()"
-          class="[border-width:1px] border-solid border-(--border) rounded-[14px] bg-(--surface) overflow-hidden block "
+          class="[border-width:1px] border-solid border-(--border) rounded-[14px] bg-(--surface) overflow-hidden block"
         >
           <!-- HEADER: Replaces <summary> -->
           <!-- HEADER -->
@@ -47,10 +47,11 @@
               <div class="flex-1 flex flex-col justify-center min-w-0 gap-1.5 w-full">
                 <!-- Top Row: Type Badge & City/State -->
                 <div class="flex items-center gap-2 flex-wrap leading-none">
-                  <p-tag 
-                  [value]="stop.controls.type.value" 
-                  [severity]="stopTypeSeverities[stop.controls.type.value]" 
-                  styleClass="text-xs font-bold tracking-wide uppercase px-2 py-0.5" />
+                  <p-tag
+                    [value]="stop.controls.type.value"
+                    [severity]="stopTypeSeverities[stop.controls.type.value]"
+                    styleClass="text-xs font-bold tracking-wide uppercase px-2 py-0.5"
+                  />
                   <span class="font-semibold text-(--text) truncate">
                     {{
                       stop.controls.city.value && stop.controls.state.value
@@ -188,10 +189,11 @@
             >
               {{ $index + 1 }}
             </span>
-            <p-tag 
-            [value]="stop.controls.type.value" 
-            [severity]="stopTypeSeverities[stop.controls.type.value]" 
-            styleClass="text-xs font-bold tracking-wide uppercase px-2 py-0.5" />
+            <p-tag
+              [value]="stop.controls.type.value"
+              [severity]="stopTypeSeverities[stop.controls.type.value]"
+              styleClass="text-xs font-bold tracking-wide uppercase px-2 py-0.5"
+            />
           </div>
 
           @if (stop.controls.facilityName.value) {

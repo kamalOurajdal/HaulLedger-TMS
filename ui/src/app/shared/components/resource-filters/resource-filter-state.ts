@@ -1,6 +1,7 @@
-import { computed, inject, signal } from '@angular/core';
+import { computed, effect, inject, linkedSignal, Signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { AppRessource } from '../../../core/config/domain-options';
 import {
   AppliedFilter,
   FilterDefinition,
@@ -8,7 +9,6 @@ import {
   RESOURCE_FILTERS,
   ResourceFilterValue,
 } from './resource-filter-registry';
-import { AppRessource } from '../../../core/config/domain-options';
 
 export function defaultFilterValue(resource: AppRessource): ResourceFilterValue {
   return {
@@ -97,45 +97,72 @@ export function filterQuery(resource: AppRessource, value: ResourceFilterValue) 
 /** One applied state drives the request and URL; drafts live only in the drawer. */
 export function resourceFilterState(
   resource: AppRessource,
-  options: { url?: boolean; defaults?: ResourceFilterValue } = {},
+  options: {
+    url?: boolean | Signal<boolean>;
+    defaults?: ResourceFilterValue | Signal<ResourceFilterValue>;
+    excluded?: Signal<readonly string[]>;
+  } = {},
 ) {
   const route = inject(ActivatedRoute);
   const router = inject(Router);
   const key = `${resource}.filters`;
-  const defaults = options.defaults ?? defaultFilterValue(resource);
+  const defaults = computed(() =>
+    typeof options.defaults === 'function'
+      ? options.defaults()
+      : (options.defaults ?? defaultFilterValue(resource)),
+  );
+  const usesUrl = () => (typeof options.url === 'function' ? options.url() : options.url !== false);
+  const clean = (raw: unknown) => {
+    const result = sanitizeFilterValue(resource, raw);
+    return {
+      ...result,
+      filters: result.filters.filter((f) => !options.excluded?.().includes(f.field)),
+    };
+  };
   const parse = (raw: string | null) => {
-    if (!raw) return defaults;
+    if (!raw) return clean(defaults());
     try {
-      return sanitizeFilterValue(resource, JSON.parse(raw));
+      return clean(JSON.parse(raw));
     } catch {
-      return defaults;
+      return clean(defaults());
     }
   };
-  const value = signal(
-    options.url === false ? defaults : parse(route.snapshot.queryParamMap.get(key)),
-    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
-  );
-  if (options.url !== false)
-    route.queryParamMap
-      .pipe(takeUntilDestroyed())
-      .subscribe((params) => value.set(parse(params.get(key))));
+  const value = linkedSignal(() => {
+    const baseline = defaults();
+    const url = usesUrl();
+    return untracked(() => (url ? parse(route.snapshot.queryParamMap.get(key)) : clean(baseline)));
+  });
+  route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+    if (usesUrl()) value.set(parse(params.get(key)));
+  });
+  // Removing a scope must not resurrect an old, previously hidden user filter.
+  effect(() => {
+    const excluded = options.excluded?.() ?? [];
+    value.update((current) => ({
+      ...current,
+      filters: current.filters.filter((f) => !excluded.includes(f.field)),
+    }));
+  });
   const apply = (next: ResourceFilterValue) => {
-    const clean = sanitizeFilterValue(resource, next);
-    value.set(clean);
-    if (options.url !== false)
+    const sanitized = clean(next);
+    value.set(sanitized);
+    if (usesUrl())
       void router.navigate([], {
         relativeTo: route,
         queryParamsHandling: 'merge',
         queryParams: {
-          [key]: JSON.stringify(clean) === JSON.stringify(defaults) ? null : JSON.stringify(clean),
+          [key]:
+            JSON.stringify(sanitized) === JSON.stringify(clean(defaults()))
+              ? null
+              : JSON.stringify(sanitized),
         },
       });
   };
   return {
-    value: value.asReadonly(),
-    query: computed(() => filterQuery(resource, value())),
+    value: computed(() => clean(value())),
+    query: computed(() => filterQuery(resource, clean(value()))),
     apply,
-    reset: () => apply(defaults),
+    reset: () => apply(clean(defaults())),
   };
 }
 

@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
 import { defer, Subject } from 'rxjs';
@@ -8,9 +9,10 @@ import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { ApiClient } from '../../data-access/http/api-client';
 import { apiFixture } from '../../testing/api-fixture';
-import { PerDiems } from './per-diems';
 import { PerDiemForm } from './per-diem-form/per-diem-form';
-import { PerDiemEntry } from './per-diems.models';
+import { PerDiems } from './per-diems';
+import { PerDiemsTable } from './per-diems-table';
+import { PerDiemDayType, PerDiemEntry, PerDiemStatus } from './per-diems.models';
 import { PerDiemsService } from './per-diems.service';
 import {
   CompanyPerDiemPolicyForm,
@@ -35,11 +37,11 @@ const entry: PerDiemEntry = {
   driverId: 'driver-1',
   tripId: 'trip-1',
   date: '2026-10-20',
-  dayType: 'DEPARTURE',
+  dayType: PerDiemDayType.DEPARTURE,
   baseRate: '80',
   percentage: '75',
   amount: '60',
-  status: 'SUGGESTED',
+  status: PerDiemStatus.SUGGESTED,
   policySource: 'COMPANY_DEFAULT',
   driver: { id: 'driver-1', firstName: 'John', lastName: 'Miller' },
   trip: { id: 'trip-1', tripNumber: 'T-208' },
@@ -97,6 +99,8 @@ beforeEach(() => {
         provide: ActionsService,
         useValue: {
           notify: vi.fn(),
+          canManage: () => true,
+          actionBusy: () => false,
           saved: new Subject<void>(),
           mutating: signal(false),
           title: signal('Add Per Diem'),
@@ -118,7 +122,11 @@ beforeEach(() => {
       },
       {
         provide: AuthStore,
-        useValue: { company: signal({ id: 'company-1' }), user: signal({ role: 'OWNER' }) },
+        useValue: {
+          company: signal({ id: 'company-1' }),
+          user: signal({ role: 'OWNER' }),
+          hasAccess: () => true,
+        },
       },
     ],
   });
@@ -231,7 +239,9 @@ describe('per diem policy and review UI', () => {
     expect(fixture.nativeElement.querySelector('app-data-table')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('$60.00');
     expect(fixture.nativeElement.textContent).toContain('Settlement');
-    fixture.componentInstance.pageChanges.next({ page: 2, pageSize: 25 });
+    fixture.debugElement
+      .query(By.directive(PerDiemsTable))
+      .componentInstance.pageChanges.next({ page: 2, pageSize: 25 });
     await fixture.whenStable();
     await new Promise((resolve) => setTimeout(resolve, 360));
     expect(repo['list']).toHaveBeenLastCalledWith(
@@ -243,7 +253,7 @@ describe('per diem policy and review UI', () => {
     await new Promise((resolve) => setTimeout(resolve, 360));
     expect(repo['list']).toHaveBeenCalledTimes(3);
     expect(repo['list']).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
-    fixture.componentInstance.search.set('John');
+    fixture.debugElement.query(By.directive(PerDiemsTable)).componentInstance.search.set('John');
     fixture.detectChanges();
     await fixture.whenStable();
     await new Promise((resolve) => setTimeout(resolve, 360));

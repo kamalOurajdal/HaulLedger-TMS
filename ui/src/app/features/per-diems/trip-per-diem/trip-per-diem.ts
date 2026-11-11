@@ -7,18 +7,15 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { combineLatest, firstValueFrom, switchMap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
-import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
-import { RecordAction } from '../../../domain/models/record-state';
-import { DataTable, TableAction } from '../../../shared/components/data-table';
-import { perDiemColumns } from '../../../shared/components/domain-columns';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
 import { requestState } from '../../../shared/utils/request-state';
-import { PerDiemEntry } from '../per-diems.models';
+import { PerDiemsTable } from '../per-diems-table';
 import { PerDiemsService } from '../per-diems.service';
 @Component({
   selector: 'app-trip-per-diem',
   imports: [
+    PerDiemsTable,
     LoadingSkeleton,
     ErrorState,
     CommonModule,
@@ -26,7 +23,6 @@ import { PerDiemsService } from '../per-diems.service';
     ButtonModule,
     DialogModule,
     InputTextModule,
-    DataTable,
   ],
   template: ` @if (loading()) {
       <app-loading-skeleton layout="card" />
@@ -104,13 +100,7 @@ import { PerDiemsService } from '../per-diems.service';
             Add per diem
           </button>
         }
-        <app-data-table
-          [actions]="perDiemsTableActions"
-          resource="per-diems"
-          [rows]="summary()?.entries ?? []"
-          [loading]="loading()"
-          [columns]="columns"
-        />
+        <app-per-diems-table [fixedFilters]="{ tripId: tripId() }" />
       }
     </p-dialog>
     <p-dialog
@@ -182,7 +172,6 @@ import { PerDiemsService } from '../per-diems.service';
 })
 export class TripPerDiem {
   readonly actions = inject(ActionsService);
-  readonly columns = perDiemColumns;
   constructor() {
     this.actions.saved.pipe(takeUntilDestroyed()).subscribe(() => this.load());
   }
@@ -292,39 +281,4 @@ export class TripPerDiem {
   }
 
   readonly commands = inject(ActionsService);
-
-  readonly perDiemsTableActions: TableAction<PerDiemEntry>[] = [
-    {
-      icon: 'pi pi-pencil',
-      tooltip: 'Edit',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      visible: (row) => row.status === 'SUGGESTED' && !row.settlementId,
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Per Diem', row.id),
-    },
-    {
-      icon: 'pi pi-check',
-      tooltip: 'Approve',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      visible: (row) => row.status === 'SUGGESTED' && !row.settlementId,
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.confirmFor(
-          AppRessource.PER_DIEMS,
-          `Approve the per diem for ${row.date.slice(0, 10)}?`,
-          () => this.commands.mutate(this.perDiemData.approve([row.id]), 'Per diem approved.'),
-        ),
-    },
-    {
-      icon: 'pi pi-trash',
-      tooltip: 'Delete',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(AppRessource.PER_DIEMS, row, 'PerDiemEntry', RecordAction.DELETE),
-    },
-  ];
-
-  private readonly perDiemData = inject(PerDiemsService);
 }

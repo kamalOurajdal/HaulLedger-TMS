@@ -1,4 +1,3 @@
-<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <app-page-header
   title="Trips"
   subtitle="Track truck movement, loads, mileage, expenses, and profitability by trip."
@@ -14,84 +13,37 @@
   <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
 }
 
-@if (statsLoading() || statistics()) {
-  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-    <app-stat
-      [loading]="statsLoading()"
-      label="Active trips"
-      [value]="(statistics()?.['active'] ?? 0).toString()"
-      icon="pi-directions"
-      note="Dispatched and in progress"
-    />
-    <app-stat
-      [loading]="statsLoading()"
-      label="Total trips"
-      [value]="(statistics()?.['total'] ?? 0).toString()"
-      note="Filtered records"
-    />
-    <app-stat
-      [loading]="statsLoading()"
-      label="Actual miles"
-      [value]="(statistics()?.['miles'] ?? 0 | number) + ' mi'"
-    />
-    <app-stat
-      [loading]="statsLoading()"
-      label="Trip margin"
-      [value]="statistics()?.['margin'] ?? 0 | currency: 'USD' : 'symbol' : '1.0-0'"
-      [featured]="true"
-      note="Selected trips, all costs included"
-    />
-  </div>
-}
-<div
-  class="soft-callout flex gap-3.5 items-start bg-(--accent-soft) [border-width:1px] border-solid border-[#dce9df] rounded-lg p-4.75 [&_>_.pi]:mt-0.75 [&_>_.pi]:text-(--accent) [&_>_.pi]:text-[17px] [&_h3]:text-base [&_h3]:mb-1.5 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:leading-[1.7] [&_.p-button]:mt-1.25 [&_.text-link]:mt-2 [&_>_div]:flex-1 [&_>_a]:self-center [&_>_a]:whitespace-nowrap in-[.app-dark]:border-[#3b513d] max-[760.01px]:flex-wrap max-[760.01px]:[&_>_.text-link]:ml-7.5"
->
-  <i aria-hidden="true" class="pi pi-directions"></i>
-  <div>
-    <h3>A trip is the movement. A load is the freight.</h3>
-    <p>
-      One truck and driver can move zero, one, or several loads in a trip. Actual miles are measured
-      from start and end odometers.
-    </p>
-  </div>
+
+<div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
+  <app-stat
+    [loading]="statsLoading()"
+    label="Active trips"
+    [value]="(statistics()?.['active'] ?? 0).toString()"
+    icon="pi-directions"
+    note="Dispatched and in progress"
+  />
+  <app-stat
+    [loading]="statsLoading()"
+    label="Total trips"
+    [value]="(statistics()?.['total'] ?? 0).toString()"
+    note="Filtered records"
+  />
+  <app-stat
+    [loading]="statsLoading()"
+    label="Actual miles"
+    [value]="(statistics()?.['miles'] ?? 0 | number) + ' mi'"
+  />
+  <app-stat
+    [loading]="statsLoading()"
+    label="Trip margin"
+    [value]="statistics()?.['margin'] ?? 0 | currency: 'USD' : 'symbol' : '1.0-0'"
+    [featured]="true"
+    note="Selected trips, all costs included"
+  />
 </div>
-<section
-  class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
->
-  <div class="p-5">
-    <input
-      pInputText
-      aria-label="Search trips"
-      placeholder="Search trips…"
-      [ngModel]="search()"
-      (ngModelChange)="search.set($event)"
-      class="w-full"
-    />
-  </div>
-  <app-resource-filters
-    class="block px-5 pb-4"
-    [resource]="resource"
-    [value]="resourceFilters.value()"
-    (apply)="resourceFilters.apply($event)"
-    (reset)="resourceFilters.reset()"
-  />
-  <app-data-table
-    [actions]="tripsTableActions"
-    [resource]="resource"
-    [loading]="loading()"
-    [rows]="rows()"
-    [columns]="columns"
-  />
-</section>
-
-<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />
-
-@if (tripExecution(); as execution) {
-  <app-trip-execution-dialog
-    [trip]="execution.trip"
-    [initialMode]="execution.mode"
-    [showTrigger]="false"
-    (closed)="tripExecution.set(null)"
-    (changed)="tripExecution.set(null)"
-  />
-}
+<app-trips-table
+  #table
+  [persistFilters]="true"
+  [refreshKey]="refreshTick()"
+  (queryChange)="tableQuery.set($event)"
+/>

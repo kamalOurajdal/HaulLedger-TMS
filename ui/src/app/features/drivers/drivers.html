@@ -1,4 +1,3 @@
-<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <app-page-header
   title="Drivers"
   subtitle="The people behind every successful delivery."
@@ -105,33 +104,9 @@
     </article>
   }
 </div> -->
-<section
-  class="driver-desktop bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden max-[700.01px]:hidden"
->
-  <div class="p-5">
-    <input
-      pInputText
-      aria-label="Search drivers"
-      placeholder="Search drivers..."
-      [ngModel]="search()"
-      (ngModelChange)="search.set($event)"
-      class="w-full"
-    />
-  </div>
-  <app-resource-filters
-    class="block px-5 pb-4"
-    [resource]="resource"
-    [value]="resourceFilters.value()"
-    (apply)="resourceFilters.apply($event)"
-    (reset)="resourceFilters.reset()"
-  />
-  <app-data-table
-    [actions]="driversTableActions"
-    resource="drivers"
-    [loading]="loading()"
-    [rows]="rows()"
-    [columns]="columns"
-  />
-</section>
-
-<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />
+<app-drivers-table
+  #table
+  [persistFilters]="true"
+  [refreshKey]="refreshTick()"
+  (queryChange)="tableQuery.set($event)"
+/>

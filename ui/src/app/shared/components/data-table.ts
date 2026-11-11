@@ -47,7 +47,6 @@ export interface Column<T = any> {
 @Component({
   selector: 'app-data-table',
   imports: [
-    HasAccessPipe,
     CommonModule,
     FormsModule,
     RouterLink,
@@ -61,31 +60,20 @@ export interface Column<T = any> {
   templateUrl: './data-table.html',
 })
 export class DataTable<T extends ApiRecord = ApiRecord> {
-  private readonly actionMenus = viewChildren(Popover);
-
-  // constructor() {
-  //   const document = inject(DOCUMENT);
-  //   const destroyRef = inject(DestroyRef);
-  //   afterNextRender(() => {
-  //     // Capture outside clicks even when another overlay trigger stops propagation.
-  //     const dismissOutside = (event: MouseEvent) => {
-  //       const target = event.target as Node | null;
-  //       for (const menu of this.actionMenus()) {
-  //         if (
-  //           menu.overlayVisible() &&
-  //           !menu.container?.contains(target) &&
-  //           !menu.target?.contains(target)
-  //         ) {
-  //           menu.hide();
-  //         }
-  //       }
-  //     };
-  //     document.addEventListener('click', dismissOutside, true);
-  //     destroyRef.onDestroy(() => document.removeEventListener('click', dismissOutside, true));
-  //   });
-  // }
-
+  loading = input(false);
+  skeletonRowCount = input(10);
+  serverSorted = input(false);
+  sort = input<TableSort>({});
+  sortChange = output<TableSort>();
+  resource = input<string>('');
+  rows = input<T[]>([]);
+  columns = input<Column[]>([]);
+  listLoading = this.loading;
   actions = input<TableAction<T>[]>([]);
+  protected readonly skeletonRows = computed(() =>
+    Array.from({ length: this.skeletonRowCount() }, () => ({})),
+  );
+
   readonly filterResource = computed(
     () =>
       (this.resource() === 'expense-categories'
@@ -114,16 +102,4 @@ export class DataTable<T extends ApiRecord = ApiRecord> {
         : { sortBy: value.sortBy, sortOrder: value.sortOrder },
     );
   }
-  loading = input(false);
-  skeletonRowCount = input(10);
-  serverSorted = input(false);
-  sort = input<TableSort>({});
-  sortChange = output<TableSort>();
-  resource = input<string>('');
-  rows = input<T[]>([]);
-  columns = input<Column[]>([]);
-  listLoading = this.loading;
-  protected readonly skeletonRows = computed(() =>
-    Array.from({ length: this.skeletonRowCount() }, () => ({})),
-  );
 }

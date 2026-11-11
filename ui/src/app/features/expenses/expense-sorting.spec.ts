@@ -5,7 +5,7 @@ import { BehaviorSubject, of, Subject } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { ApiClient } from '../../data-access/http/api-client';
-import { Expenses } from './expenses';
+import { ExpensesTable } from './expenses-table';
 
 const emptyPage = { data: [], meta: { page: 1, pageSize: 10, total: 30, totalPages: 3 } };
 describe('expense list and detail sort requests', () => {
@@ -41,7 +41,7 @@ describe('expense list and detail sort requests', () => {
   afterEach(() => vi.useRealTimers());
 
   it('resets to page one on sort and retains sorting on later pages without refetching statistics', async () => {
-    const screen = TestBed.runInInjectionContext(() => new Expenses());
+    const screen = TestBed.runInInjectionContext(() => new ExpensesTable());
     TestBed.tick();
     await vi.advanceTimersByTimeAsync(350);
     screen.pageChanges.next({ page: 3, pageSize: 10 });
@@ -57,6 +57,6 @@ describe('expense list and detail sort requests', () => {
       'expenses',
       expect.objectContaining({ page: 2, sortBy: 'amount', sortOrder: 'asc' }),
     );
-    expect(get.mock.calls.filter(([path]) => path.endsWith('/stats'))).toHaveLength(1);
+    expect(get.mock.calls.filter(([path]) => path.endsWith('/stats'))).toHaveLength(0);
   });
 });

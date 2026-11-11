@@ -123,99 +123,51 @@
       </p-tabpanel>
       <p-tabpanel value="Loads">
         @if (selectedTab() === 'Loads') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="loadsState()?.loading ?? true"
-            [error]="loadsState()?.error ?? ''"
-            [meta]="loadsState()?.value?.meta"
-            (pageChange)="loadsPageChanges.next($event)"
-            ><ng-template
-              ><section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="loadsTableActions"
-                  [resource]="appResource.LOADS"
-                  [loading]="loadsState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="loadsSort()"
-                  (sortChange)="loadsSort.set($event)"
-                  [rows]="loads()"
-                  [columns]="loadColumns"
-                /></section></ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-loads-table
+              view="customer"
+              [fixedFilters]="{ customerId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }</p-tabpanel
       ><p-tabpanel value="Invoices">
         @if (selectedTab() === 'Invoices') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="invoicesState()?.loading ?? true"
-            [error]="invoicesState()?.error ?? ''"
-            [meta]="invoicesState()?.value?.meta"
-            (pageChange)="invoicesPageChanges.next($event)"
-            ><ng-template
-              ><section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="invoicesTableActions"
-                  [resource]="appResource.INVOICES"
-                  [loading]="invoicesState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="invoicesSort()"
-                  (sortChange)="invoicesSort.set($event)"
-                  [rows]="invoices()"
-                  [columns]="invoiceColumns"
-                /></section></ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-invoices-table
+              view="customer"
+              [fixedFilters]="{ customerId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }</p-tabpanel
       ><p-tabpanel value="Payments">
         @if (selectedTab() === 'Payments') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="paymentsState()?.loading ?? true"
-            [error]="paymentsState()?.error ?? ''"
-            [meta]="paymentsState()?.value?.meta"
-            (pageChange)="paymentsPageChanges.next($event)"
-            ><ng-template
-              ><section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="paymentsTableActions"
-                  [resource]="appResource.PAYMENTS"
-                  [loading]="paymentsState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="paymentsSort()"
-                  (sortChange)="paymentsSort.set($event)"
-                  [rows]="payments()"
-                  [columns]="paymentColumns"
-                /></section></ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-payments-table
+              view="customer"
+              [fixedFilters]="{ customerId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }</p-tabpanel
       ><p-tabpanel value="Documents">
         @if (selectedTab() === 'Documents') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="documentsState()?.loading ?? true"
-            [error]="documentsState()?.error ?? ''"
-            [meta]="documentsState()?.value?.meta"
-            (pageChange)="documentsPageChanges.next($event)"
-            ><ng-template
-              ><section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="documentsTableActions"
-                  [resource]="appResource.DOCUMENTS"
-                  [loading]="documentsState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="documentsSort()"
-                  (sortChange)="documentsSort.set($event)"
-                  [rows]="documents()"
-                  [columns]="documentColumns"
-                /></section></ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-documents-table
+              view="customer"
+              [fixedFilters]="{ customerId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }</p-tabpanel
       ><p-tabpanel value="Notes">
         @if (selectedTab() === 'Notes') {

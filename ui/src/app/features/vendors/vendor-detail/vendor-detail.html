@@ -119,99 +119,51 @@
       </p-tabpanel>
       <p-tabpanel value="Expenses">
         @if (selectedTab() === 'Expenses') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="expensesState()?.loading ?? true"
-            [error]="expensesState()?.error ?? ''"
-            [meta]="expensesState()?.value?.meta"
-            (pageChange)="expensesPageChanges.next($event)"
-            ><ng-template
-              ><section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="expensesTableActions"
-                  resource="expenses"
-                  [loading]="expensesState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="expensesSort()"
-                  (sortChange)="expensesSort.set($event)"
-                  [rows]="expenses()"
-                  [columns]="expenseColumns"
-                /></section></ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-expenses-table
+              view="vendor"
+              [fixedFilters]="{ vendorId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }</p-tabpanel
       ><p-tabpanel value="Fuel Transactions">
         @if (selectedTab() === 'Fuel Transactions') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="fuelsState()?.loading ?? true"
-            [error]="fuelsState()?.error ?? ''"
-            [meta]="fuelsState()?.value?.meta"
-            (pageChange)="fuelsPageChanges.next($event)"
-            ><ng-template
-              ><section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="fuelTableActions"
-                  resource="fuel"
-                  [loading]="fuelsState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="fuelsSort()"
-                  (sortChange)="fuelsSort.set($event)"
-                  [rows]="fuel()"
-                  [columns]="fuelColumns"
-                /></section></ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-fuel-table
+              view="vendor"
+              [fixedFilters]="{ vendorId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }</p-tabpanel
       ><p-tabpanel value="Maintenance">
         @if (selectedTab() === 'Maintenance') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="maintenanceState()?.loading ?? true"
-            [error]="maintenanceState()?.error ?? ''"
-            [meta]="maintenanceState()?.value?.meta"
-            (pageChange)="maintenancePageChanges.next($event)"
-            ><ng-template
-              ><section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="maintenanceTableActions"
-                  resource="maintenance"
-                  [loading]="maintenanceState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="maintenanceSort()"
-                  (sortChange)="maintenanceSort.set($event)"
-                  [rows]="maintenance()"
-                  [columns]="maintenanceColumns"
-                /></section></ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-maintenance-table
+              view="vendor"
+              [fixedFilters]="{ vendorId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }</p-tabpanel
       ><p-tabpanel value="Documents">
         @if (selectedTab() === 'Documents') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="documentsState()?.loading ?? true"
-            [error]="documentsState()?.error ?? ''"
-            [meta]="documentsState()?.value?.meta"
-            (pageChange)="documentsPageChanges.next($event)"
-            ><ng-template
-              ><section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="documentsTableActions"
-                  resource="documents"
-                  [loading]="documentsState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="documentsSort()"
-                  (sortChange)="documentsSort.set($event)"
-                  [rows]="documents()"
-                  [columns]="documentColumns"
-                /></section></ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-documents-table
+              view="vendor"
+              [fixedFilters]="{ vendorId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }</p-tabpanel></p-tabpanels
   ></p-tabs>
 } @else if (!loading() && !error()) {

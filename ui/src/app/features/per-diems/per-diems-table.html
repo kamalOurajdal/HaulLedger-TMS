@@ -1,0 +1,32 @@
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
+<section class="rounded-xl border border-(--border) bg-(--surface) min-w-0 overflow-hidden">
+  <div class="flex justify-between items-center gap-3 p-4">
+    @if (showSearch()) {
+      <input
+        pInputText
+        aria-label="Search per diems"
+        placeholder="Search by driver or trip"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+      />
+    }
+  </div>
+  @if (showFilters()) {
+    <app-resource-filters
+      class="block px-4 pb-4"
+      [resource]="resource"
+      [value]="resourceFilters.value()"
+      [excludedFields]="excludedFields()"
+      (apply)="resourceFilters.apply($event)"
+      (reset)="resourceFilters.reset()"
+    />
+  }
+  <app-data-table
+    [actions]="perDiemsTableActions"
+    resource="per-diems"
+    [loading]="loading()"
+    [rows]="rows()"
+    [columns]="displayColumns()"
+  />
+</section>
+<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

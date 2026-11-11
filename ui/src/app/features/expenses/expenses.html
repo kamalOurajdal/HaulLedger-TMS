@@ -1,4 +1,3 @@
-<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <app-page-header
   title="Expenses"
   subtitle="One financial ledger for every cost of keeping your fleet moving."
@@ -34,37 +33,12 @@
     />
   </div>
 }
-<section
-  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
->
-  <div
-    class="filter-bar flex items-center flex-wrap gap-3 pt-4.5 pr-5 pb-4.5 pl-5 [&_>_input]:min-w-45 [&_>_input]:flex-1 [&_.p-select]:min-w-40 [&_.p-select]:max-w-full max-[700.01px]:p-3.5 max-[700.01px]:gap-2 max-[700.01px]:*:max-w-full max-[700.01px]:[&_.p-select]:flex-1 max-[700.01px]:[&_.p-select]:min-w-32.5"
-  >
-    <input
-      pInputText
-      aria-label="Search expenses"
-      placeholder="Search expenses…"
-      [ngModel]="search()"
-      (ngModelChange)="search.set($event)"
-    />
-  </div>
-  <app-resource-filters
-    class="block px-5 pb-4"
-    [resource]="resource"
-    [value]="resourceFilters.value()"
-    (apply)="resourceFilters.apply($event)"
-    (reset)="resourceFilters.reset()"
-  />
-  <app-data-table
-    [actions]="expensesTableActions"
-    resource="expenses"
-    [loading]="loading()"
-    [rows]="rows()"
-    [columns]="columns"
-  />
-</section>
+<app-expenses-table
+  #table
+  [persistFilters]="true"
+  [refreshKey]="refreshTick()"
+  (queryChange)="tableQuery.set($event)"
+/>
 <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
   Fuel purchases and maintenance services link to this ledger. Each transaction is counted once.
 </p>
-
-<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

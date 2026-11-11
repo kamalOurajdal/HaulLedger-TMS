@@ -129,9 +129,9 @@ describe('DataTable resource controls', () => {
     const triggers = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
       'button[aria-label="Open actions menu"]',
     );
-    const menus = fixture.debugElement.queryAll(By.directive(Popover)).map(
-      (element) => element.componentInstance as Popover,
-    );
+    const menus = fixture.debugElement
+      .queryAll(By.directive(Popover))
+      .map((element) => element.componentInstance as Popover);
     triggers[0].click();
     fixture.detectChanges();
     await fixture.whenStable();

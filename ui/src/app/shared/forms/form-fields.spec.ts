@@ -280,9 +280,13 @@ describe('remote select loading feedback', () => {
       expect(component.searchErrors()[field.key]).toBe('Could not load options.'),
     );
     expect(component.isLoading(field)).toBe(false);
-    expect(notify).toHaveBeenCalledWith(expect.objectContaining({
-      severity: 'error', detail: 'Offline', summary: 'Could not load Related record',
-    }));
+    expect(notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'error',
+        detail: 'Offline',
+        summary: 'Could not load Related record',
+      }),
+    );
     expect(component.selectOptions(field)).toEqual([{ value: 'saved', label: 'Saved record' }]);
 
     component.search(field, '');

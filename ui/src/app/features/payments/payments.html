@@ -1,4 +1,3 @@
-<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <app-page-header
   title="Payments"
   subtitle="Track customer receipts and partial payments against invoices."
@@ -24,34 +23,9 @@
     />
   </div>
 }
-<section
-  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
->
-  <div
-    class="filter-bar flex items-center flex-wrap gap-3 pt-4.5 pr-5 pb-4.5 pl-5 [&_>_input]:min-w-45 [&_>_input]:flex-1 [&_.p-select]:min-w-40 [&_.p-select]:max-w-full max-[700.01px]:p-3.5 max-[700.01px]:gap-2 max-[700.01px]:*:max-w-full max-[700.01px]:[&_.p-select]:flex-1 max-[700.01px]:[&_.p-select]:min-w-32.5"
-  >
-    <input
-      pInputText
-      aria-label="Search payments"
-      placeholder="Search invoices, customers, references…"
-      [ngModel]="search()"
-      (ngModelChange)="search.set($event)"
-    /><a routerLink="/invoices">View invoices and balances <i class="pi pi-arrow-right"></i></a>
-  </div>
-  <app-resource-filters
-    class="block px-5 pb-4"
-    [resource]="resource"
-    [value]="resourceFilters.value()"
-    (apply)="resourceFilters.apply($event)"
-    (reset)="resourceFilters.reset()"
-  />
-  <app-data-table
-    [actions]="paymentsTableActions"
-    resource="payments"
-    [loading]="loading()"
-    [rows]="displayRows()"
-    [columns]="columns"
-  />
-</section>
-
-<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />
+<app-payments-table
+  #table
+  [persistFilters]="true"
+  [refreshKey]="refreshTick()"
+  (queryChange)="tableQuery.set($event)"
+/>

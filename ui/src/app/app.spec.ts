@@ -45,6 +45,7 @@ describe('HaulLedger route templates', () => {
             user: signal({ id: 'owner', role: 'OWNER', firstName: 'Alex', lastName: 'Test' }),
             company: signal({ id: 'company-summit', name: 'Summit', onboardingStep: 0 }),
             initials: signal('AT'),
+            hasAccess: (roles: string[] = []) => !roles.length || roles.includes('OWNER'),
           },
         },
         providePrimeNG({ unstyled: true }),

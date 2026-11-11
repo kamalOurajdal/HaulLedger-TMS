@@ -9,10 +9,18 @@ export class FormWorkflow {
   step = signal(0);
   private readonly errorState = signal('');
   private readonly savingState = signal(false);
-  get error() { return this.errorState(); }
-  set error(value: string) { this.errorState.set(value); }
-  get saving() { return this.savingState(); }
-  set saving(value: boolean) { this.savingState.set(value); }
+  get error() {
+    return this.errorState();
+  }
+  set error(value: string) {
+    this.errorState.set(value);
+  }
+  get saving() {
+    return this.savingState();
+  }
+  set saving(value: boolean) {
+    this.savingState.set(value);
+  }
 
   private readonly actions = inject(ActionsService);
   private readonly destroyRef = inject(DestroyRef);

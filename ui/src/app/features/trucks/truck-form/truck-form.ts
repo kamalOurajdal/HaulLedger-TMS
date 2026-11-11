@@ -61,7 +61,7 @@ export class TruckForm {
     return this.wizard.submit(async () => {
       const value = this.form.getRawValue();
       console.log(value);
-      
+
       const truck: CreateTruckInput = compact({
         unitNumber: value.unitNumber,
         model: value.model,

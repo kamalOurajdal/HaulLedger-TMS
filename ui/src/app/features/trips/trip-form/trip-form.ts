@@ -30,7 +30,7 @@ export class TripForm {
     startDate: this.fb.control<Date | null>(null),
     notes: [''],
   });
-  
+
   readonly sections = tripFormSections();
   readonly wizard = inject(FormWorkflow);
   readonly editing = !!this.actions.context;

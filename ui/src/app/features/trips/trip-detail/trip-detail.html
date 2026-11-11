@@ -156,113 +156,39 @@
       </p-tabpanel>
       <p-tabpanel value="Loads">
         @if (selectedTab() === 'Loads') {
-          <app-related-panel
-            [loading]="loadsState()?.loading ?? true"
-            [error]="loadsState()?.error ?? ''"
-            [meta]="loadsState()?.value?.meta"
-            (pageChange)="loadsPageChanges.next($event)"
-            ><ng-template
-              ><section
-                class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-              >
-                <h2>Assigned freight</h2>
-                @for (load of loads(); track load.id) {
-                  <div
-                    class="trip-load-row grid items-center justify-between gap-4 min-w-190 pt-3 pr-3.5 pb-3 pl-3.5 grid-cols-[52px_1.35fr_2fr_70px_100px_105px_112px] [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) last:[border-bottom-width:0px] [&_.page-actions]:justify-end [&_.page-actions]:gap-0.5"
-                  >
-                    <div>
-                      <a
-                        class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
-                        [routerLink]="['/loads', load.id]"
-                        >{{ load.loadNumber }}</a
-                      >
-                      <p>{{ readLoadView(load).route }}</p>
-                    </div>
-                    <app-status [value]="load.status" /><strong>{{ load.rate | currency }}</strong>
-                    @if (canRemove(load.id)) {
-                      <button
-                        pButton
-                        variant="text"
-                        severity="danger"
-                        [disabled]="commands.actionBusy()"
-                        (click)="remove(load.id)"
-                      >
-                        Remove
-                      </button>
-                    }
-                  </div>
-                } @empty {
-                  <app-empty
-                    title="No loads assigned"
-                    description="A trip can start without freight."
-                    [action]="canAddLoad() ? 'Add Load' : ''"
-                    (activate)="commands.open('Assign Existing Load', trip.id)"
-                  />
-                }</section></ng-template
-          ></app-related-panel>
+          <app-loads-table
+            view="trip"
+            [tripContext]="trip"
+            [fixedFilters]="{ tripId: recordId() }"
+            [refreshKey]="refreshTick()"
+          />
         }
       </p-tabpanel>
       <p-tabpanel value="Expenses">
         @if (selectedTab() === 'Expenses') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="expensesState()?.loading ?? true"
-            [error]="expensesState()?.error ?? ''"
-            [meta]="expensesState()?.value?.meta"
-            (pageChange)="expensesPageChanges.next($event)"
-            ><ng-template
-              ><app-data-table
-                [actions]="expensesTableActions"
-                [resource]="appResource.EXPENSES"
-                [loading]="expensesState()?.loading ?? true"
-                [serverSorted]="true"
-                [sort]="expensesSort()"
-                (sortChange)="expensesSort.set($event)"
-                [rows]="expenses()"
-                [columns]="expenseColumns" /></ng-template
-          ></app-related-panel>
+          <app-expenses-table
+            view="trip"
+            [fixedFilters]="{ tripId: recordId() }"
+            [refreshKey]="refreshTick()"
+          />
         }
       </p-tabpanel>
       <p-tabpanel value="Fuel">
         @if (selectedTab() === 'Fuel') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="fuelsState()?.loading ?? true"
-            [error]="fuelsState()?.error ?? ''"
-            [meta]="fuelsState()?.value?.meta"
-            (pageChange)="fuelsPageChanges.next($event)"
-            ><ng-template
-              ><app-data-table
-                [actions]="fuelTableActions"
-                [resource]="appResource.FUEL"
-                [loading]="fuelsState()?.loading ?? true"
-                [serverSorted]="true"
-                [sort]="fuelsSort()"
-                (sortChange)="fuelsSort.set($event)"
-                [rows]="fuels()"
-                [columns]="fuelColumns" /></ng-template
-          ></app-related-panel>
+          <app-fuel-table
+            view="trip"
+            [fixedFilters]="{ tripId: recordId() }"
+            [refreshKey]="refreshTick()"
+          />
         }
       </p-tabpanel>
       <p-tabpanel value="Documents">
         @if (selectedTab() === 'Documents') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="documentsState()?.loading ?? true"
-            [error]="documentsState()?.error ?? ''"
-            [meta]="documentsState()?.value?.meta"
-            (pageChange)="documentsPageChanges.next($event)"
-            ><ng-template
-              ><app-data-table
-                [actions]="documentsTableActions"
-                [resource]="appResource.DOCUMENTS"
-                [loading]="documentsState()?.loading ?? true"
-                [serverSorted]="true"
-                [sort]="documentsSort()"
-                (sortChange)="documentsSort.set($event)"
-                [rows]="documents()"
-                [columns]="documentColumns" /></ng-template
-          ></app-related-panel>
+          <app-documents-table
+            view="trip"
+            [fixedFilters]="{ tripId: recordId() }"
+            [refreshKey]="refreshTick()"
+          />
         }
       </p-tabpanel>
       <p-tabpanel value="Activity">

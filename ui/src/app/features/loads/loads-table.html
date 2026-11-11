@@ -1,0 +1,102 @@
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
+@if (view() === 'trip') {
+  @if (loading()) {
+    <app-loading-skeleton layout="table" />
+  } @else if (!error()) {
+    <section
+      class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+    >
+      <h2>Assigned freight</h2>
+      @for (load of rows(); track load.id) {
+        <div
+          class="trip-load-row grid items-center justify-between gap-4 min-w-190 pt-3 pr-3.5 pb-3 pl-3.5 grid-cols-[52px_1.35fr_2fr_70px_100px_105px_112px] [border-bottom-width:1px] [border-bottom-style:solid] border-b-(--border) last:[border-bottom-width:0px] [&_.page-actions]:justify-end [&_.page-actions]:gap-0.5"
+        >
+          <div>
+            <a
+              class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
+              [routerLink]="['/loads', load.id]"
+              >{{ load.loadNumber }}</a
+            >
+            <p>{{ readLoadView(load).route }}</p>
+          </div>
+          <app-status [value]="load.status" /><strong>{{ load.rate | currency }}</strong>
+          @if (canRemove(load)) {
+            <button
+              pButton
+              variant="text"
+              severity="danger"
+              [disabled]="commands.actionBusy()"
+              (click)="removeLoad(load)"
+            >
+              Remove
+            </button>
+          }
+        </div>
+      } @empty {
+        <app-empty
+          title="No loads assigned"
+          description="A trip can start without freight."
+          [action]="canAddLoad() ? 'Add Load' : ''"
+          (activate)="commands.open('Assign Existing Load', tripContext()?.id)"
+        />
+      }
+    </section>
+  }
+} @else {
+  <section
+    class="bg-(--surface) overflow-hidden [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0"
+  >
+    <div
+      class="flex items-center justify-between gap-2.5 pt-4.5 pr-5 pb-4.5 pl-5 flex-wrap max-[480.01px]:p-3.75 max-[480.01px]:gap-2.5 max-[480.01px]:[&_>_.search-input]:max-w-none max-[480.01px]:[&_>_.search-input]:basis-full max-[480.01px]:[&_>_.p-select]:flex-1 max-[480.01px]:[&_>_.p-select]:min-w-30"
+    >
+      <p-iconfield
+        class="min-w-0 w-full max-[700px]:max-w-none min-[700.01px]:max-w-sm min-[1100px]:max-w-xl [&_.p-inputtext]:w-full"
+      >
+        <p-inputicon>
+          <i class="pi pi-search"></i>
+        </p-inputicon>
+        @if (showSearch()) {
+          <input
+            type="text"
+            pInputText
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+            placeholder="Search loads, routes, customers…"
+          />
+        }
+      </p-iconfield>
+      <div class="flex items-center gap-2.5">
+        <button pButton variant="outlined" severity="secondary" (click)="commands.uploadDocument()">
+          <i class="pi pi-upload"></i>Import</button
+        ><button
+          pButton
+          variant="outlined"
+          severity="secondary"
+          (click)="actionsService.export('Loads')"
+        >
+          <i class="pi pi-download"></i>Export
+        </button>
+      </div>
+    </div>
+    @if (showFilters()) {
+      <app-resource-filters
+        class="block px-5 pb-4"
+        [resource]="resource"
+        [value]="resourceFilters.value()"
+        [excludedFields]="excludedFields()"
+        (apply)="resourceFilters.apply($event)"
+        (reset)="resourceFilters.reset()"
+      />
+    }
+
+    <app-data-table
+      [actions]="loadsTableActions"
+      [resource]="resource"
+      [loading]="loading()"
+      [rows]="rows()"
+      [columns]="displayColumns()"
+    />
+  </section>
+}
+
+<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

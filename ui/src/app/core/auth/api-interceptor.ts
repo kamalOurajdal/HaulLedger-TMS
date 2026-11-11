@@ -35,7 +35,8 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
           ? messages.join(' ')
           : typeof messages === 'string'
             ? messages
-            : (error.error?.error?.message ?? 'The request could not be completed. Please try later.');
+            : (error.error?.error?.message ??
+              'The request could not be completed. Please try later.');
     return throwError(() =>
       Object.assign(new Error(message), {
         status: error.status,

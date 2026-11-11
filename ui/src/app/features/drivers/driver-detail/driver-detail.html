@@ -167,221 +167,141 @@
       </p-tabpanel>
       <p-tabpanel value="Trips">
         @if (selectedTab() === 'Trips') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="tripsState()?.loading ?? true"
-            [error]="tripsState()?.error ?? ''"
-            [meta]="tripsState()?.value?.meta"
-            (pageChange)="tripsPageChanges.next($event)"
-            ><ng-template>
-              <section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="tripsTableActions"
-                  [resource]="appResource.TRIPS"
-                  [loading]="tripsState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="tripsSort()"
-                  (sortChange)="tripsSort.set($event)"
-                  [rows]="trips()"
-                  [columns]="tripColumns"
-                />
-              </section> </ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-trips-table
+              view="driver"
+              [fixedFilters]="{ driverId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }
       </p-tabpanel>
       <p-tabpanel value="Loads">
         @if (selectedTab() === 'Loads') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="loadsState()?.loading ?? true"
-            [error]="loadsState()?.error ?? ''"
-            [meta]="loadsState()?.value?.meta"
-            (pageChange)="loadsPageChanges.next($event)"
-            ><ng-template>
-              <p
-                class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1"
-              >
-                {{ loadColumnsNote }}
-              </p>
-              <section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="loadsTableActions"
-                  [resource]="appResource.LOADS"
-                  [loading]="loadsState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="loadsSort()"
-                  (sortChange)="loadsSort.set($event)"
-                  [rows]="loads()"
-                  [columns]="loadColumns"
-                />
-              </section> </ng-template
-          ></app-related-panel>
+          <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
+            {{ loadColumnsNote }}
+          </p>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-loads-table
+              view="driver"
+              [fixedFilters]="{ driverId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }
       </p-tabpanel>
       <p-tabpanel value="Pay & Settlements">
         @if (selectedTab() === 'Pay & Settlements') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="settlementsState()?.loading ?? true"
-            [error]="settlementsState()?.error ?? ''"
-            [meta]="settlementsState()?.value?.meta"
-            (pageChange)="settlementsPageChanges.next($event)"
-            ><ng-template>
+          <div
+            class="detail-grid grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5.5 max-[1100.01px]:grid-cols-[1fr] max-[1100.01px]:[&_>_.stack:last-child]:grid max-[1100.01px]:[&_>_.stack:last-child]:grid-cols-[1fr_1fr] max-[1100.01px]:[&_>_.stack:last-child]:[align-items:start] max-[760.01px]:[&_>_.stack:last-child]:flex *:min-w-0"
+          >
+            <section
+              class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
+            >
               <div
-                class="detail-grid grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5.5 max-[1100.01px]:grid-cols-[1fr] max-[1100.01px]:[&_>_.stack:last-child]:grid max-[1100.01px]:[&_>_.stack:last-child]:grid-cols-[1fr_1fr] max-[1100.01px]:[&_>_.stack:last-child]:[align-items:start] max-[760.01px]:[&_>_.stack:last-child]:flex *:min-w-0"
+                class="flush divided flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
               >
-                <section
-                  class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-                >
-                  <div
-                    class="flush divided flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-                  >
-                    <h2>Default pay configuration</h2>
-                  </div>
-                  <p>
-                    <strong>{{ PAY_METHOD_LABELS[d.defaultPayMethod || 'CUSTOM'] }}</strong>
-                  </p>
-                  <p class="muted">{{ formatPayConfig(d) }}</p>
-                </section>
-                @if (period(); as p) {
-                  <section
-                    class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-                  >
-                    <div
-                      class="flush divided flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-                    >
-                      <h2>Current period</h2>
-                    </div>
-                    <dl class="fact-grid">
-                      <div>
-                        <dt>Load pay</dt>
-                        <dd>{{ p.loadPay | currency }}</dd>
-                      </div>
-                      <div>
-                        <dt>Reimbursements</dt>
-                        <dd>+{{ p.reimbursements | currency }}</dd>
-                      </div>
-                      <div>
-                        <dt>Per diem</dt>
-                        <dd>+{{ p.perDiem | currency }}</dd>
-                      </div>
-                      <div>
-                        <dt>Bonuses</dt>
-                        <dd>+{{ p.bonuses | currency }}</dd>
-                      </div>
-                      <div>
-                        <dt>Deductions</dt>
-                        <dd>-{{ p.deductions | currency }}</dd>
-                      </div>
-                      <div>
-                        <dt>Estimated net</dt>
-                        <dd>{{ p.estimatedNet | currency }}</dd>
-                      </div>
-                    </dl>
-                  </section>
-                }
+                <h2>Default pay configuration</h2>
               </div>
+              <p>
+                <strong>{{ PAY_METHOD_LABELS[d.defaultPayMethod || 'CUSTOM'] }}</strong>
+              </p>
+              <p class="muted">{{ formatPayConfig(d) }}</p>
+            </section>
+            @if (period(); as p) {
               <section
-                class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
+                class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
               >
                 <div
-                  class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+                  class="flush divided flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
                 >
-                  <h2>Settlement history</h2>
+                  <h2>Current period</h2>
                 </div>
-                <app-data-table
-                  [actions]="settlementsTableActions"
-                  [resource]="appResource.SETTLEMENTS"
-                  [loading]="settlementsState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="settlementsSort()"
-                  (sortChange)="settlementsSort.set($event)"
-                  [rows]="settlements()"
-                  [columns]="settlementColumns"
-                />
-              </section> </ng-template
-          ></app-related-panel>
+                <dl class="fact-grid">
+                  <div>
+                    <dt>Load pay</dt>
+                    <dd>{{ p.loadPay | currency }}</dd>
+                  </div>
+                  <div>
+                    <dt>Reimbursements</dt>
+                    <dd>+{{ p.reimbursements | currency }}</dd>
+                  </div>
+                  <div>
+                    <dt>Per diem</dt>
+                    <dd>+{{ p.perDiem | currency }}</dd>
+                  </div>
+                  <div>
+                    <dt>Bonuses</dt>
+                    <dd>+{{ p.bonuses | currency }}</dd>
+                  </div>
+                  <div>
+                    <dt>Deductions</dt>
+                    <dd>-{{ p.deductions | currency }}</dd>
+                  </div>
+                  <div>
+                    <dt>Estimated net</dt>
+                    <dd>{{ p.estimatedNet | currency }}</dd>
+                  </div>
+                </dl>
+              </section>
+            }
+          </div>
+          <section
+            class="mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden mt-5.5"
+          >
+            <div
+              class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
+            >
+              <h2>Settlement history</h2>
+            </div>
+            <app-settlements-table
+              view="driver"
+              [fixedFilters]="{ driverId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }
       </p-tabpanel>
       <p-tabpanel value="Expenses">
         @if (selectedTab() === 'Expenses') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="expensesState()?.loading ?? true"
-            [error]="expensesState()?.error ?? ''"
-            [meta]="expensesState()?.value?.meta"
-            (pageChange)="expensesPageChanges.next($event)"
-            ><ng-template>
-              <section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="expensesTableActions"
-                  [resource]="appResource.EXPENSES"
-                  [loading]="expensesState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="expensesSort()"
-                  (sortChange)="expensesSort.set($event)"
-                  [rows]="expenses()"
-                  [columns]="expenseColumns"
-                />
-              </section> </ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-expenses-table
+              view="driver"
+              [fixedFilters]="{ driverId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }
       </p-tabpanel>
       <p-tabpanel value="Per Diems">
         @if (selectedTab() === 'Per Diems') {
-          <app-related-panel
-            [loading]="perDiemsState()?.loading ?? true"
-            [error]="perDiemsState()?.error ?? ''"
-            [meta]="perDiemsState()?.value?.meta"
-            (pageChange)="perDiemsPageChanges.next($event)"
-            ><ng-template>
-              @if (commands.canManage(appResource.PER_DIEMS)) {
-                <button pButton (click)="actionService.open('Add Per Diem', d.id)">
-                  Add per diem
-                </button>
-              }
-              <app-data-table
-                [actions]="perDiemsTableActions"
-                resource="per-diems"
-                [rows]="perDiemsState()?.value?.data ?? []"
-                [loading]="perDiemsState()?.loading ?? true"
-                [columns]="perDiemColumns"
-                [serverSorted]="true"
-                [sort]="perDiemsSort()"
-                (sortChange)="perDiemsSort.set($event)" /></ng-template
-          ></app-related-panel>
+          @if (commands.canManage(appResource.PER_DIEMS)) {
+            <button pButton (click)="actionService.open('Add Per Diem', d.id)">Add per diem</button>
+          }
+          <app-per-diems-table
+            view="driver"
+            [fixedFilters]="{ driverId: recordId() }"
+            [refreshKey]="refreshTick()"
+          />
         }
       </p-tabpanel>
       <p-tabpanel value="Documents">
         @if (selectedTab() === 'Documents') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="documentsState()?.loading ?? true"
-            [error]="documentsState()?.error ?? ''"
-            [meta]="documentsState()?.value?.meta"
-            (pageChange)="documentsPageChanges.next($event)"
-            ><ng-template>
-              <section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="documentsTableActions"
-                  [resource]="appResource.DOCUMENTS"
-                  [loading]="documentsState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="documentsSort()"
-                  (sortChange)="documentsSort.set($event)"
-                  [rows]="documents()"
-                  [columns]="documentColumns"
-                />
-              </section> </ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-documents-table
+              view="driver"
+              [fixedFilters]="{ driverId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }
       </p-tabpanel>
       <p-tabpanel value="Compliance">
@@ -462,39 +382,4 @@
     class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
     >View drivers</a
   >
-}
-
-@if (tripExecution(); as execution) {
-  <app-trip-execution-dialog
-    [trip]="execution.trip"
-    [initialMode]="execution.mode"
-    [showTrigger]="false"
-    (closed)="tripExecution.set(null)"
-    (changed)="tripExecution.set(null)"
-  />
-}
-@if (tripRemoval(); as trip) {
-  <p-dialog
-    header="Remove load from trip"
-    [visible]="true"
-    [modal]="true"
-    [closable]="!commands.mutating()"
-    [closeOnEscape]="!commands.mutating()"
-    (visibleChange)="!$event && tripRemoval.set(null)"
-  >
-    <p>Select the load to remove from {{ trip.tripNumber }}.</p>
-    @for (link of removableLoads(trip); track link.id) {
-      <button
-        pButton
-        type="button"
-        severity="danger"
-        variant="outlined"
-        class="m-2"
-        [disabled]="commands.mutating()"
-        (click)="removeTripLoad(trip, link)"
-      >
-        Remove {{ link.load?.loadNumber ?? link.loadId }}
-      </button>
-    }
-  </p-dialog>
 }

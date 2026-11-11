@@ -78,7 +78,7 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
     ToggleSwitchModule,
     DatePickerModule,
     TextareaModule,
-    InputNumberModule
+    InputNumberModule,
   ],
   template: ` <div
     class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
@@ -221,7 +221,7 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
               [max]="field.max ?? null"
               mode="decimal"
               [minFractionDigits]="0"
-              [maxFractionDigits]="10" 
+              [maxFractionDigits]="10"
               [useGrouping]="true"
               [attr.aria-invalid]="control(field.key).invalid && control(field.key).touched"
               [attr.aria-required]="field.required || null"

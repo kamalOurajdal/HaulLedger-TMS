@@ -7,6 +7,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
+import { AppRessource } from '../../../core/config/domain-options';
 import { ResourceEntitySelect } from './resource-entity-select';
 import {
   AppliedFilter,
@@ -17,7 +18,6 @@ import {
   ResourceFilterValue,
 } from './resource-filter-registry';
 import { validFilter } from './resource-filter-state';
-import { AppRessource } from '../../../core/config/domain-options';
 
 interface DraftFilter extends AppliedFilter {
   dateValue: Date | null;
@@ -44,6 +44,7 @@ export class ResourceFiltersComponent {
   resource = input.required<AppRessource>();
   value = input.required<ResourceFilterValue>();
   sortOnly = input(false);
+  excludedFields = input<readonly string[]>([]);
   sortOptions = input<readonly FilterOption[]>();
   apply = output<ResourceFilterValue>();
   reset = output<void>();
@@ -54,9 +55,16 @@ export class ResourceFiltersComponent {
   sortOrder: 'asc' | 'desc' = 'desc';
   error = '';
 
-  readonly config = computed(() => RESOURCE_FILTERS[this.resource()]);
+  readonly config = computed(() => ({
+    ...RESOURCE_FILTERS[this.resource()],
+    filters: RESOURCE_FILTERS[this.resource()].filters.filter(
+      (def) => !this.excludedFields().includes(def.key),
+    ),
+  }));
   readonly sorts = computed(() => [...(this.sortOptions() ?? this.config().sorts)]);
-  readonly active = computed(() => this.value().filters);
+  readonly active = computed(() =>
+    this.value().filters.filter((f) => !this.excludedFields().includes(f.field)),
+  );
   readonly directions = [
     { label: 'Ascending', value: 'asc' },
     { label: 'Descending', value: 'desc' },

@@ -202,130 +202,66 @@
       </p-tabpanel>
       <p-tabpanel value="Trips">
         @if (selectedTab() === 'Trips') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="tripsState()?.loading ?? true"
-            [error]="tripsState()?.error ?? ''"
-            [meta]="tripsState()?.value?.meta"
-            (pageChange)="tripsPageChanges.next($event)"
-            ><ng-template
-              ><section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="tripsTableActions"
-                  [resource]="appResource.TRIPS"
-                  [loading]="tripsState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="tripsSort()"
-                  (sortChange)="tripsSort.set($event)"
-                  [rows]="trips()"
-                  [columns]="tripColumns"
-                /></section></ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-trips-table
+              view="trailer"
+              [fixedFilters]="{ trailerId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }</p-tabpanel
       ><p-tabpanel value="Loads">
         @if (selectedTab() === 'Loads') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="loadsState()?.loading ?? true"
-            [error]="loadsState()?.error ?? ''"
-            [meta]="loadsState()?.value?.meta"
-            (pageChange)="loadsPageChanges.next($event)"
-            ><ng-template>
-              <section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="loadsTableActions"
-                  [resource]="appResource.LOADS"
-                  [loading]="loadsState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="loadsSort()"
-                  (sortChange)="loadsSort.set($event)"
-                  [rows]="loads()"
-                  [columns]="loadColumns"
-                />
-              </section> </ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-loads-table
+              view="trailer"
+              [fixedFilters]="{ trailerId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }
       </p-tabpanel>
       <p-tabpanel value="Expenses">
         @if (selectedTab() === 'Expenses') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="expensesState()?.loading ?? true"
-            [error]="expensesState()?.error ?? ''"
-            [meta]="expensesState()?.value?.meta"
-            (pageChange)="expensesPageChanges.next($event)"
-            ><ng-template>
-              <section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="expensesTableActions"
-                  [resource]="appResource.EXPENSES"
-                  [loading]="expensesState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="expensesSort()"
-                  (sortChange)="expensesSort.set($event)"
-                  [rows]="expenses()"
-                  [columns]="expenseColumns"
-                />
-              </section> </ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-expenses-table
+              view="trailer"
+              [fixedFilters]="{ trailerId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }
       </p-tabpanel>
       <p-tabpanel value="Maintenance">
         @if (selectedTab() === 'Maintenance') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="maintenanceState()?.loading ?? true"
-            [error]="maintenanceState()?.error ?? ''"
-            [meta]="maintenanceState()?.value?.meta"
-            (pageChange)="maintenancePageChanges.next($event)"
-            ><ng-template>
-              <section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="maintenanceTableActions"
-                  [resource]="appResource.MAINTENANCE"
-                  [loading]="maintenanceState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="maintenanceSort()"
-                  (sortChange)="maintenanceSort.set($event)"
-                  [rows]="maintenance()"
-                  [columns]="maintenanceColumns"
-                />
-              </section> </ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-maintenance-table
+              view="trailer"
+              [fixedFilters]="{ trailerId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }
       </p-tabpanel>
       <p-tabpanel value="Documents">
         @if (selectedTab() === 'Documents') {
-          <app-related-panel
-            [keepContentWhileLoading]="true"
-            [loading]="documentsState()?.loading ?? true"
-            [error]="documentsState()?.error ?? ''"
-            [meta]="documentsState()?.value?.meta"
-            (pageChange)="documentsPageChanges.next($event)"
-            ><ng-template>
-              <section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <app-data-table
-                  [actions]="documentsTableActions"
-                  [resource]="appResource.DOCUMENTS"
-                  [loading]="documentsState()?.loading ?? true"
-                  [serverSorted]="true"
-                  [sort]="documentsSort()"
-                  (sortChange)="documentsSort.set($event)"
-                  [rows]="documents()"
-                  [columns]="documentColumns"
-                />
-              </section> </ng-template
-          ></app-related-panel>
+          <section
+            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
+          >
+            <app-documents-table
+              view="trailer"
+              [fixedFilters]="{ trailerId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          </section>
         }
       </p-tabpanel>
     </p-tabpanels>
@@ -337,39 +273,4 @@
     class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
     >View trailers</a
   >
-}
-
-@if (tripExecution(); as execution) {
-  <app-trip-execution-dialog
-    [trip]="execution.trip"
-    [initialMode]="execution.mode"
-    [showTrigger]="false"
-    (closed)="tripExecution.set(null)"
-    (changed)="tripExecution.set(null)"
-  />
-}
-@if (tripRemoval(); as trip) {
-  <p-dialog
-    header="Remove load from trip"
-    [visible]="true"
-    [modal]="true"
-    [closable]="!commands.mutating()"
-    [closeOnEscape]="!commands.mutating()"
-    (visibleChange)="!$event && tripRemoval.set(null)"
-  >
-    <p>Select the load to remove from {{ trip.tripNumber }}.</p>
-    @for (link of removableLoads(trip); track link.id) {
-      <button
-        pButton
-        type="button"
-        severity="danger"
-        variant="outlined"
-        class="m-2"
-        [disabled]="commands.mutating()"
-        (click)="removeTripLoad(trip, link)"
-      >
-        Remove {{ link.load?.loadNumber ?? link.loadId }}
-      </button>
-    }
-  </p-dialog>
 }

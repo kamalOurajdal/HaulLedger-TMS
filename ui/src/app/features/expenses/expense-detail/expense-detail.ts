@@ -1,20 +1,19 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
-import { RecordAction } from '../../../domain/models/record-state';
-import { TableAction } from '../../../shared/components/data-table';
 import { RelationshipStrip } from '../../../shared/components/relationship-strip';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
 import { recordLabel } from '../../../shared/utils/record-label';
 import { DetailLoading } from '../../detail-loading';
+import { ExpensesActions } from '../expenses-actions';
 import { Expense } from '../expenses.models';
 import { ExpensesService } from '../expenses.service';
 
@@ -35,6 +34,9 @@ import { ExpensesService } from '../expenses.service';
   templateUrl: './expense-detail.html',
 })
 export class ExpenseDetail extends ResourceDetailBase<Expense, ExpensesService> {
+  readonly rowActions = new ExpensesActions();
+  readonly expensesTableActions = this.rowActions.expensesTableActions;
+
   // Template compatibility
   readonly a = this.actionService;
   readonly id = this.recordId;
@@ -65,52 +67,4 @@ export class ExpenseDetail extends ResourceDetailBase<Expense, ExpensesService> 
   }
 
   readonly commands = inject(ActionsService);
-  private readonly actionRouter = inject(Router);
-
-  readonly expensesTableActions: TableAction<Expense>[] = [
-    {
-      icon: 'pi pi-eye',
-      tooltip: 'View details',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.actionRouter.navigate(['/expenses', row.id]),
-    },
-    {
-      icon: 'pi pi-wrench',
-      tooltip: 'Manage maintenance expenses',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      visible: (row) => !!row.maintenanceRecordId,
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Maintenance', row.maintenanceRecordId!),
-    },
-    {
-      icon: 'pi pi-upload',
-      tooltip: 'Upload document',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.uploadDocument(),
-    },
-    {
-      icon: 'pi pi-trash',
-      tooltip: 'Delete',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(AppRessource.EXPENSES, row, 'Expense', RecordAction.DELETE),
-    },
-    {
-      icon: 'pi pi-minus-circle',
-      tooltip: 'Remove driver adjustment',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(
-          AppRessource.EXPENSES,
-          row,
-          'Expense',
-          RecordAction.REMOVE_ADJUSTMENT,
-        ),
-    },
-  ];
 }

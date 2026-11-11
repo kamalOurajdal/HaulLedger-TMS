@@ -3,7 +3,7 @@
   subtitle="Review suggested allowances and track them through settlement."
   eyebrow="FINANCE"
 >
-  <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
+  <app-refresh-button [loading]="table.loading()" (refresh)="refresh()" />
   @if (canManage()) {
     <button pButton (click)="actionsService.open('Add Per Diem')">
       <i class="pi pi-plus" aria-hidden="true"></i>
@@ -11,56 +11,36 @@
     </button>
   }
 </app-page-header>
-<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
   <app-stat
-    [loading]="loading()"
+    [loading]="table.loading()"
     label="Suggested"
-    [value]="'' + summary(perDiemStatus.SUGGESTED).count"
-    [note]="(summary(perDiemStatus.SUGGESTED).amount | currency) || ''"
+    [value]="'' + table.summary(perDiemStatus.SUGGESTED).count"
+    [note]="(table.summary(perDiemStatus.SUGGESTED).amount | currency) || ''"
   />
   <app-stat
-    [loading]="loading()"
+    [loading]="table.loading()"
     label="Approved / awaiting settlement"
-    [value]="'' + summary(perDiemStatus.APPROVED).count"
+    [value]="'' + table.summary(perDiemStatus.APPROVED).count"
   />
   <app-stat
-    [loading]="loading()"
+    [loading]="table.loading()"
     label="Settled this period"
-    [value]="summary(perDiemStatus.SETTLED).amount | currency"
+    [value]="table.summary(perDiemStatus.SETTLED).amount | currency"
   />
   <app-stat
-    [loading]="loading()"
+    [loading]="table.loading()"
     label="Total approved amount"
-    [value]="summary(perDiemStatus.APPROVED).amount | currency"
+    [value]="table.summary(perDiemStatus.APPROVED).amount | currency"
   />
 </div>
-<section class="rounded-xl border border-(--border) bg-(--surface) min-w-0 overflow-hidden">
-  <div class="flex justify-between items-center gap-3 p-4">
-    <input
-      pInputText
-      aria-label="Search per diems"
-      placeholder="Search by driver or trip"
-      [ngModel]="search()"
-      (ngModelChange)="search.set($event)"
-    />
-  </div>
-  <app-resource-filters
-    class="block px-4 pb-4"
-    [resource]="resource"
-    [value]="resourceFilters.value()"
-    (apply)="resourceFilters.apply($event)"
-    (reset)="resourceFilters.reset()"
-  />
-  <app-data-table
-    [actions]="perDiemsTableActions"
-    resource="per-diems"
-    [loading]="loading()"
-    [rows]="rows()"
-    [columns]="columns"
-  />
-</section>
-<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />
+<app-per-diems-table
+  #table
+  [persistFilters]="true"
+  [initialFilters]="initialFilters"
+  [refreshKey]="refreshTick()"
+  (queryChange)="tableQuery.set($event)"
+/>
 <p class="mt-4 text-sm text-(--muted)">
   HaulLedger tracks company per diem policy. Verify tax treatment separately.
 </p>

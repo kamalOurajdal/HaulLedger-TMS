@@ -1,4 +1,3 @@
-<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <app-page-header
   title="Maintenance"
   subtitle="Know what work was done and what is due next."
@@ -34,66 +33,9 @@
     />
   </div>
 }
-<section
-  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
->
-  <div
-    class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-  >
-    <h2>Maintenance schedules</h2>
-    @if (commands.canManage(AppRessource.MAINTENANCE_SCHEDULES)) {
-      <button
-        pButton
-        type="button"
-        icon="pi pi-calendar-plus"
-        severity="secondary"
-        (click)="actionsService.open('Add Maintenance Schedule')"
-      >
-        Add schedule
-      </button>
-    }
-  </div>
-  <app-resource-filters
-    class="block px-5 pb-4"
-    [resource]="AppRessource.MAINTENANCE_SCHEDULES"
-    [value]="scheduleFilters.value()"
-    (apply)="scheduleFilters.apply($event)"
-    (reset)="scheduleFilters.reset()"
-  />
-  <app-data-table
-    [actions]="maintenanceSchedulesTableActions"
-    resource="maintenance-schedules"
-    [loading]="scheduleState()?.loading ?? true"
-    [rows]="schedule()"
-    [columns]="scheduleColumns"
-  />
-  <app-remote-page-state
-    [meta]="scheduleState()?.value?.meta"
-    (pageChange)="schedulePages.next($event)"
-  />
-</section>
-<section
-  class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
->
-  <div
-    class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-  >
-    <h2>Service history</h2>
-    <span>Service costs are calculated from linked expenses</span>
-  </div>
-  <app-resource-filters
-    class="block px-5 pb-4"
-    [resource]="AppRessource.MAINTENANCE"
-    [value]="resourceFilters.value()"
-    (apply)="resourceFilters.apply($event)"
-    (reset)="resourceFilters.reset()"
-  />
-  <app-data-table
-    [actions]="maintenanceTableActions"
-    resource="maintenance"
-    [loading]="loading()"
-    [rows]="history()"
-    [columns]="columns"
-  />
-  <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />
-</section>
+<app-maintenance-schedules-table [persistFilters]="true" [refreshKey]="refreshTick()" />
+<app-maintenance-table
+  [persistFilters]="true"
+  [refreshKey]="refreshTick()"
+  (queryChange)="tableQuery.set($event)"
+/>

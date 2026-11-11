@@ -180,9 +180,10 @@ export class MaintenanceForm {
       this.defaultCategory = categories.data.find((c) => c.systemKey === 'MAINTENANCE')?.id ?? '';
       if (this.editing) {
         const row = await firstValueFrom(
-          this.Maintenanceservice
-            .get(this.actions.context)
-            .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef)),
+          this.Maintenanceservice.get(this.actions.context).pipe(
+            takeUntil(this.reload),
+            takeUntilDestroyed(this.destroyRef),
+          ),
         );
         if (version !== this.loadVersion || this.destroyRef.destroyed) return;
         if (company !== this.authStore.company()?.id)
@@ -229,9 +230,10 @@ export class MaintenanceForm {
         }
       } else if (this.actions.values['scheduleId']) {
         const schedule = await firstValueFrom(
-          this.Maintenanceservice
-            .getSchedule(String(this.actions.values['scheduleId']))
-            .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef)),
+          this.Maintenanceservice.getSchedule(String(this.actions.values['scheduleId'])).pipe(
+            takeUntil(this.reload),
+            takeUntilDestroyed(this.destroyRef),
+          ),
         );
         if (version !== this.loadVersion || this.destroyRef.destroyed) return;
         if (company !== this.authStore.company()?.id)
@@ -320,22 +322,20 @@ export class MaintenanceForm {
               },
         );
         await firstValueFrom(
-          this.Maintenanceservice
-            .update(this.actions.context, { ...values, expenses })
-            .pipe(takeUntilDestroyed(this.destroyRef)),
+          this.Maintenanceservice.update(this.actions.context, { ...values, expenses }).pipe(
+            takeUntilDestroyed(this.destroyRef),
+          ),
         );
       } else {
         await firstValueFrom(
-          this.Maintenanceservice
-            .create({
-              ...values,
-              scheduleId: this.schedule()?.id,
-              sourceInboxId: this.actions.values['sourceInboxId']
-                ? String(this.actions.values['sourceInboxId'])
-                : undefined,
-              expenses: this.charges.controls.map(expenseChargeInput),
-            })
-            .pipe(takeUntilDestroyed(this.destroyRef)),
+          this.Maintenanceservice.create({
+            ...values,
+            scheduleId: this.schedule()?.id,
+            sourceInboxId: this.actions.values['sourceInboxId']
+              ? String(this.actions.values['sourceInboxId'])
+              : undefined,
+            expenses: this.charges.controls.map(expenseChargeInput),
+          }).pipe(takeUntilDestroyed(this.destroyRef)),
         );
       }
     }, 'Maintenance saved.');

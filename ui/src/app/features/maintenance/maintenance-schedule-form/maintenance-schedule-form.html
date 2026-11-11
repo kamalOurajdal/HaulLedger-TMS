@@ -24,10 +24,7 @@
     <p class="error-text mb-4" role="alert">Select exactly one truck or trailer.</p>
   }
   <app-schedule-fields [form]="planning" />
-  <section
-    review
-    class="rounded-xl border border-(--border) bg-(--surface-alt) p-5 col-span-full"
-  >
+  <section review class="rounded-xl border border-(--border) bg-(--surface-alt) p-5 col-span-full">
     <span class="text-xs uppercase tracking-wider text-(--muted)">Planned service</span>
     <h3 class="text-lg font-semibold mt-2">{{ form.controls.serviceType.value }}</h3>
     <p class="mt-2">{{ wizard.display('truckId') || wizard.display('trailerId') }}</p>

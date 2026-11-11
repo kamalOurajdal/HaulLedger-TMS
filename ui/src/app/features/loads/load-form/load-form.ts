@@ -33,7 +33,15 @@ import { TagModule, TagSeverity } from 'primeng/tag';
 @Component({
   providers: [FormWorkflow],
   selector: 'app-load-form',
-  imports: [CommonModule, ReactiveFormsModule, ButtonModule, FormFields, FormShell, AccordionModule, TagModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    ButtonModule,
+    FormFields,
+    FormShell,
+    AccordionModule,
+    TagModule,
+  ],
   templateUrl: './load-form.html',
 })
 export class LoadForm {
@@ -250,7 +258,7 @@ export class LoadForm {
 
   readonly stopTypeSeverities: Record<string, TagSeverity> = {
     [LoadStopType.PICKUP]: 'success', // Renders as Green
-    [LoadStopType.DELIVERY]: 'info',  // Renders as Blue
+    [LoadStopType.DELIVERY]: 'info', // Renders as Blue
     [LoadStopType.STOP]: 'secondary', // Renders as Gray/Muted
   };
 
@@ -260,13 +268,13 @@ export class LoadForm {
   }
 
   readonly stopTypeColors: Record<string, string> = {
-    [LoadStopType.PICKUP]: 
+    [LoadStopType.PICKUP]:
       'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20',
-      
-    [LoadStopType.DELIVERY]: 
+
+    [LoadStopType.DELIVERY]:
       'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/20',
-      
-    [LoadStopType.STOP]: 
+
+    [LoadStopType.STOP]:
       'bg-slate-50 text-slate-700 border border-slate-200 dark:bg-slate-500/10 dark:text-slate-400 dark:border-slate-500/20',
   };
 

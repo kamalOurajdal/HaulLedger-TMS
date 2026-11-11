@@ -1,0 +1,35 @@
+<app-remote-page-state [error]="error()" (retry)="refresh()" />
+<section
+  class="driver-desktop bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden max-[700.01px]:hidden"
+>
+  <div class="p-5">
+    @if (showSearch()) {
+      <input
+        pInputText
+        aria-label="Search drivers"
+        placeholder="Search drivers..."
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+        class="w-full"
+      />
+    }
+  </div>
+  @if (showFilters()) {
+    <app-resource-filters
+      class="block px-5 pb-4"
+      [resource]="resource"
+      [value]="resourceFilters.value()"
+      [excludedFields]="excludedFields()"
+      (apply)="resourceFilters.apply($event)"
+      (reset)="resourceFilters.reset()"
+    />
+  }
+  <app-data-table
+    [actions]="driversTableActions"
+    resource="drivers"
+    [loading]="loading()"
+    [rows]="rows()"
+    [columns]="displayColumns()"
+  />
+</section>
+<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

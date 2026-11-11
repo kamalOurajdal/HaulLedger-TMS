@@ -1,26 +1,25 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
-import { RecordAction } from '../../../domain/models/record-state';
-import { DataTable, TableAction } from '../../../shared/components/data-table';
-import { expenseColumns } from '../../../shared/components/domain-columns';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
 import { DetailLoading } from '../../detail-loading';
-import { Expense } from '../../expenses/expenses.models';
+import { ExpensesTable } from '../../expenses/expenses-table';
+import { MaintenanceActions } from '../maintenance-actions';
 import { MaintenanceRecord } from '../maintenance.models';
 import { MaintenanceService } from '../maintenance.service';
 @Component({
   selector: 'app-maintenance-detail',
   imports: [
+    ExpensesTable,
     CommonModule,
     RouterLink,
     ButtonModule,
-    DataTable,
+
     RemotePageState,
     DetailLoading,
     ...SHARED,
@@ -86,11 +85,9 @@ import { MaintenanceService } from '../maintenance.service';
           }
         </div>
         @if (record.expenses.length) {
-          <app-data-table
-            [actions]="expensesTableActions"
-            resource="expenses"
-            [rows]="record.expenses"
-            [columns]="columns"
+          <app-expenses-table
+            [fixedFilters]="{ maintenanceRecordId: recordId() }"
+            [refreshKey]="refreshTick()"
           />
         } @else {
           <p class="p-5 text-(--muted)">No expenses recorded. Total cost is $0.</p>
@@ -100,7 +97,9 @@ import { MaintenanceService } from '../maintenance.service';
   `,
 })
 export class MaintenanceDetail extends ResourceDetailBase<MaintenanceRecord, MaintenanceService> {
-  readonly columns = expenseColumns;
+  readonly rowActions = new MaintenanceActions();
+  readonly maintenanceTableActions = this.rowActions.maintenanceTableActions;
+
   constructor() {
     super(AppRessource.MAINTENANCE, inject(MaintenanceService));
   }
@@ -109,89 +108,4 @@ export class MaintenanceDetail extends ResourceDetailBase<MaintenanceRecord, Mai
   }
 
   readonly commands = inject(ActionsService);
-  private readonly actionRouter = inject(Router);
-
-  readonly expensesTableActions: TableAction<Expense>[] = [
-    {
-      icon: 'pi pi-eye',
-      tooltip: 'View details',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.actionRouter.navigate(['/expenses', row.id]),
-    },
-    {
-      icon: 'pi pi-wrench',
-      tooltip: 'Manage maintenance expenses',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      visible: (row) => !!row.maintenanceRecordId,
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Maintenance', row.maintenanceRecordId!),
-    },
-    {
-      icon: 'pi pi-upload',
-      tooltip: 'Upload document',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.uploadDocument(),
-    },
-    {
-      icon: 'pi pi-trash',
-      tooltip: 'Delete',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(AppRessource.EXPENSES, row, 'Expense', RecordAction.DELETE),
-    },
-    {
-      icon: 'pi pi-minus-circle',
-      tooltip: 'Remove driver adjustment',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(
-          AppRessource.EXPENSES,
-          row,
-          'Expense',
-          RecordAction.REMOVE_ADJUSTMENT,
-        ),
-    },
-  ];
-
-  readonly maintenanceTableActions: TableAction<MaintenanceRecord>[] = [
-    {
-      icon: 'pi pi-eye',
-      tooltip: 'View details',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.actionRouter.navigate(['/maintenance', row.id]),
-    },
-    {
-      icon: 'pi pi-pencil',
-      tooltip: 'Edit',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Maintenance', row.id),
-    },
-    {
-      icon: 'pi pi-plus',
-      tooltip: 'Add expense',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Maintenance', row.id, { addExpense: true }),
-    },
-    {
-      icon: 'pi pi-trash',
-      tooltip: 'Delete',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(
-          AppRessource.MAINTENANCE,
-          row,
-          'MaintenanceRecord',
-          RecordAction.DELETE,
-        ),
-    },
-  ];
 }

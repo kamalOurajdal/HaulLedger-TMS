@@ -94,25 +94,13 @@
     (toggle)="$any($event.target).open && selectedTab.set('Payments')"
   >
     <summary class="cursor-pointer font-semibold">Payments</summary>
-    <app-related-panel
-      [keepContentWhileLoading]="true"
-      [loading]="paymentsState()?.loading ?? true"
-      [error]="paymentsState()?.error ?? ''"
-      [meta]="paymentsState()?.value?.meta"
-      (pageChange)="paymentsPageChanges.next($event)"
-    >
-      <ng-template
-        ><app-data-table
-          [actions]="paymentsTableActions"
-          resource="payments"
-          [loading]="paymentsState()?.loading ?? true"
-          [serverSorted]="true"
-          [sort]="paymentsSort()"
-          (sortChange)="paymentsSort.set($event)"
-          [rows]="payments()"
-          [columns]="paymentColumns"
-      /></ng-template>
-    </app-related-panel>
+    @if (selectedTab() === 'Payments') {
+      <app-payments-table
+        view="invoice"
+        [fixedFilters]="{ invoiceId: recordId() }"
+        [refreshKey]="refreshTick()"
+      />
+    }
   </details>
   <details
     class="mt-5 rounded-lg border border-(--border) p-5"
@@ -131,25 +119,13 @@
         }
       </select>
     }
-    <app-related-panel
-      [keepContentWhileLoading]="true"
-      [loading]="documentsState()?.loading ?? true"
-      [error]="documentsState()?.error ?? ''"
-      [meta]="documentsState()?.value?.meta"
-      (pageChange)="documentsPageChanges.next($event)"
-    >
-      <ng-template
-        ><app-data-table
-          [actions]="documentsTableActions"
-          resource="documents"
-          [loading]="documentsState()?.loading ?? true"
-          [serverSorted]="true"
-          [sort]="documentsSort()"
-          (sortChange)="documentsSort.set($event)"
-          [rows]="documents()"
-          [columns]="documentColumns"
-      /></ng-template>
-    </app-related-panel>
+    @if (selectedTab() === 'Documents' && documentLoadId()) {
+      <app-documents-table
+        view="invoice"
+        [fixedFilters]="{ loadId: documentLoadId() }"
+        [refreshKey]="refreshTick()"
+      />
+    }
   </details>
   <section
     class="panel-pad mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 mt-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"

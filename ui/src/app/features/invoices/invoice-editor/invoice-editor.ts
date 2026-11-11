@@ -42,13 +42,7 @@ import { InvoicesService } from '../invoices.service';
 @Component({
   providers: [FormWorkflow],
   selector: 'app-invoice-editor',
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    ButtonModule,
-    FormFields,
-    FormShell,
-  ],
+  imports: [CommonModule, ReactiveFormsModule, ButtonModule, FormFields, FormShell],
   templateUrl: './invoice-editor.html',
 })
 export class InvoiceEditor {
