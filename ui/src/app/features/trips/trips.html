@@ -95,28 +95,3 @@
     (changed)="tripExecution.set(null)"
   />
 }
-@if (tripRemoval(); as trip) {
-  <p-dialog
-    header="Remove load from trip"
-    [visible]="true"
-    [modal]="true"
-    [closable]="!commands.mutating()"
-    [closeOnEscape]="!commands.mutating()"
-    (visibleChange)="!$event && tripRemoval.set(null)"
-  >
-    <p>Select the load to remove from {{ trip.tripNumber }}.</p>
-    @for (link of removableLoads(trip); track link.id) {
-      <button
-        pButton
-        type="button"
-        severity="danger"
-        variant="outlined"
-        class="m-2"
-        [disabled]="commands.mutating()"
-        (click)="removeTripLoad(trip, link)"
-      >
-        Remove {{ link.load?.loadNumber ?? link.loadId }}
-      </button>
-    }
-  </p-dialog>
-}

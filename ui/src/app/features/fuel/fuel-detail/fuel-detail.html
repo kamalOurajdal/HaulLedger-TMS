@@ -13,25 +13,7 @@
       [routerLink]="'/expenses/' + f.expenseId"
       >View expense</a
     >
-    <div class="flex items-center gap-1">
-      @for (action of fuelTableActions; track action) {
-        @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(f))) {
-          <button
-            pButton
-            type="button"
-            iconOnly
-            [pTooltip]="action.tooltip"
-            tooltipPosition="top"
-            [attr.aria-label]="action.tooltip || 'Row action'"
-            [severity]="action.severity || 'secondary'"
-            [variant]="action.variant || 'text'"
-            [disabled]="action.disabled ? action.disabled(f) : false"
-            (click)="$event.stopPropagation(); action.onClick(f)"
-          >
-            <i [class]="action.icon" aria-hidden="true"></i>
-          </button>
-        }
-      }</div></app-page-header
+    <app-record-actions [actions]="fuelTableActions" [record]="f" /></app-page-header
   ><app-relationships
     [truck]="f.truckId"
     [labels]="{

@@ -6,7 +6,6 @@ import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TabsModule } from 'primeng/tabs';
 import { TextareaModule } from 'primeng/textarea';
-import { TooltipModule } from 'primeng/tooltip';
 import { firstValueFrom, tap } from 'rxjs';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
@@ -22,7 +21,6 @@ import {
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
-import { HasAccessPipe } from '../../../shared/pipes/has-access.pipe';
 import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
 import { DetailLoading } from '../../detail-loading';
 import { DocumentRecord } from '../../documents/documents.models';
@@ -35,8 +33,6 @@ import { VendorsService } from '../vendors.service';
 @Component({
   selector: 'app-vendor-detail',
   imports: [
-    HasAccessPipe,
-    TooltipModule,
     DetailLoading,
     RemotePageState,
     CommonModule,

@@ -17,25 +17,6 @@
     <app-status [value]="d.status" />
     <button
       pButton
-      type="button"
-      severity="secondary"
-      variant="outlined"
-      aria-label="Edit driver"
-      (click)="a.open('Edit Driver', d.id)"
-    >
-      <i class="pi pi-pencil" aria-hidden="true"></i>
-      Edit driver
-    </button>
-    <button
-      pButton
-      severity="secondary"
-      variant="outlined"
-      (click)="a.open('Create Settlement', d.id)"
-    >
-      Create Settlement
-    </button>
-    <button
-      pButton
       severity="secondary"
       variant="outlined"
       (click)="a.open('Add Expense', d.id, { driverId: d.id })"
@@ -43,26 +24,7 @@
       Add Expense
     </button>
     <button pButton (click)="a.open('Add Per Diem', d.id)">Add Per Diem</button>
-    <div class="flex items-center gap-1">
-      @for (action of driversTableActions; track action) {
-        @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(d))) {
-          <button
-            pButton
-            type="button"
-            iconOnly
-            [pTooltip]="action.tooltip"
-            tooltipPosition="top"
-            [attr.aria-label]="action.tooltip || 'Row action'"
-            [severity]="action.severity || 'secondary'"
-            [variant]="action.variant || 'text'"
-            [disabled]="action.disabled ? action.disabled(d) : false"
-            (click)="$event.stopPropagation(); action.onClick(d)"
-          >
-            <i [class]="action.icon" aria-hidden="true"></i>
-          </button>
-        }
-      }
-    </div>
+    <app-record-actions [actions]="driversTableActions" [record]="d" />
   </app-page-header>
   <div
     class="truck-context flex gap-7 flex-wrap mt-0 mr-0 mb-6.25 ml-0 text-sm text-(--muted) [&_span]:flex [&_span]:gap-1.75 [&_span]:items-center [&_.pi]:text-sm max-[480.01px]:gap-3.75"
@@ -88,7 +50,6 @@
           'Per Diems',
           'Documents',
           'Compliance',
-          'Activity',
         ];
         track tab
       ) {

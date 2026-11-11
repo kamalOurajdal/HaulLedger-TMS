@@ -9,7 +9,6 @@ import { DividerModule } from 'primeng/divider';
 import { MessageModule } from 'primeng/message';
 import { TabsModule } from 'primeng/tabs';
 import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { AppRessource } from '../../../core/config/domain-options';
@@ -33,7 +32,6 @@ import {
 } from '../../../shared/components/domain-columns';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
-import { HasAccessPipe } from '../../../shared/pipes/has-access.pipe';
 import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
 import { recordLabel } from '../../../shared/utils/record-label';
 import { DetailLoading } from '../../detail-loading';
@@ -63,8 +61,6 @@ import { DriversService } from '../drivers.service';
 @Component({
   selector: 'app-driver-detail',
   imports: [
-    HasAccessPipe,
-    TooltipModule,
     TripExecutionDialog,
     DialogModule,
     DetailLoading,
@@ -104,7 +100,7 @@ export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
   readonly documentsPageChanges = this.documentsTab.pageChanges;
   readonly documentsSort = this.documentsTab.sort;
   private readonly tripsTab = createDetailTabState({
-    tab: ['Trips', 'Activity'],
+    tab: 'Trips',
     recordId: this.recordId,
     refreshTick: this.refreshTick,
     company: this.auth.company,
@@ -170,14 +166,6 @@ export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
     () => (this.settlementsState()?.value?.data ?? []) as DriverSettlement[],
   );
   readonly readTrips = computed<Trip[]>(() => (this.tripsState()?.value?.data ?? []) as Trip[]);
-  readDriverActivity() {
-    return this.readTrips().map((t) => ({
-      date: t.createdAt,
-      title: 'Trip ' + t.tripNumber,
-      detail: this.recordLabel(t.truck),
-      icon: 'pi-directions',
-    }));
-  }
   readDriverCurrentPeriod() {
     const row = this.financials()['period'] ?? {};
     return {
@@ -270,7 +258,6 @@ export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
   );
 
   documents = computed(() => this.readDocuments());
-  activity = computed(() => this.readDriverActivity());
   tripColumns = tripColumns;
   loadColumns = loadColumns;
   expenseColumns: Column[] = [
@@ -364,10 +351,10 @@ export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
     },
     {
       icon: 'pi pi-gauge',
-      tooltip: 'Add fuel',
+      tooltip: 'Add Expense',
       allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Add Fuel', row.id, { driverId: row.id }),
+      onClick: (row) => this.commands.open('Add Expense', row.id, { driverId: row.id }),
     },
     {
       icon: 'pi pi-eye',
@@ -390,24 +377,11 @@ export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
       onClick: (row) => this.commands.open('Create Settlement', row.id, { driverId: row.id }),
     },
     {
-      icon: 'pi pi-trash',
-      tooltip: 'Delete',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(
-          AppRessource.DRIVERS,
-          row,
-          row.firstName + ' ' + row.lastName,
-          RecordAction.DELETE,
-        ),
-    },
-    {
       icon: 'pi pi-ban',
       tooltip: 'Deactivate',
       allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
       disabled: () => this.commands.actionBusy(),
+      visible: (row) => ["ACTIVE"].includes(row.status),
       onClick: (row) =>
         this.commands.perform(
           AppRessource.DRIVERS,
@@ -420,6 +394,7 @@ export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
       icon: 'pi pi-refresh',
       tooltip: 'Reactivate',
       allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
+      visible: (row) => ["INACTIVE", "ON_LEAVE"].includes(row.status),
       disabled: () => this.commands.actionBusy(),
       onClick: (row) =>
         this.commands.perform(
@@ -429,6 +404,20 @@ export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
           RecordAction.ACTIVATE,
         ),
     },
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(
+          AppRessource.DRIVERS,
+          row,
+          row.firstName + ' ' + row.lastName,
+          RecordAction.DELETE,
+        ),
+    }
   ];
 
   readonly expensesTableActions: TableAction<Expense>[] = [

@@ -91,50 +91,7 @@
 
         @if (actions().length > 0) {
           <td>
-            <!-- 1. The Trigger Button (Three Dots) -->
-            <button
-              pButton
-                iconOnly
-                type="button"
-                variant="outlined"
-                severity="secondary"
-              aria-label="Open actions menu"
-              (click)="$event.stopPropagation(); actionMenu.toggle($event)"
-            >
-              <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
-            </button>
-
-            <!-- 2. The Popover Menu -->
-            <p-popover
-              #actionMenu
-              styleClass="[--p-popover-background:var(--surface)] [--p-popover-color:var(--text)] [--p-popover-border-color:var(--border)]"
-            >
-              <div class="flex flex-col">
-                @for (action of actions(); track action) {
-                  <!-- RBAC and Business Logic Check -->
-                  @if (
-                    (action.allowedRoles | hasAccess) && (!action.visible || action.visible(row))
-                  ) {
-                    <button
-                      pButton
-                      type="button"
-                      [attr.aria-label]="action.tooltip || 'Row action'"
-                      [severity]="action.severity || 'secondary'"
-                      [variant]="action.variant || 'text'"
-                      [disabled]="action.disabled ? action.disabled(row) : false"
-                      class="w-full flex items-center justify-start gap-2.5 text-sm text-left font-medium"
-                      (click)="$event.stopPropagation(); actionMenu.hide(); action.onClick(row)"
-                    >
-                      <!-- Icon projected exactly how you requested -->
-                      <i [class]="action.icon" aria-hidden="true"></i>
-
-                      <!-- Label (Tooltip text becomes the menu text) -->
-                      <span>{{ action.tooltip }}</span>
-                    </button>
-                  }
-                }
-              </div>
-            </p-popover>
+            <app-record-actions [actions]="actions()" [record]="row" />
           </td>
         }
       }

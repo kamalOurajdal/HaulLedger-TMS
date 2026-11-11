@@ -15,6 +15,7 @@ import { statusMetadata } from '../../core/config/domain-metadata';
 import { LoadingContent } from './loading-content';
 import { ErrorState, LoadingSkeleton } from './presentation-state';
 import { RelatedPanel } from './related-panel';
+import { RecordActions } from './record-actions';
 import { ResourceFiltersComponent } from './resource-filters/resource-filters';
 export const UI = [
   CommonModule,
@@ -254,6 +255,7 @@ export class RevenueChart {
   }
 }
 export const SHARED = [
+  RecordActions,
   ResourceFiltersComponent,
   LoadingContent,
   RelatedPanel,

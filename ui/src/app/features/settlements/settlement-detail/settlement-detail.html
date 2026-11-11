@@ -18,26 +18,7 @@
       <button pButton (click)="pay()">Mark paid</button>
     }
     @if (s) {
-      <div class="flex items-center gap-1">
-        @for (action of settlementsTableActions; track action) {
-          @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(s))) {
-            <button
-              pButton
-              type="button"
-              iconOnly
-              [pTooltip]="action.tooltip"
-              tooltipPosition="top"
-              [attr.aria-label]="action.tooltip || 'Row action'"
-              [severity]="action.severity || 'secondary'"
-              [variant]="action.variant || 'text'"
-              [disabled]="action.disabled ? action.disabled(s) : false"
-              (click)="$event.stopPropagation(); action.onClick(s)"
-            >
-              <i [class]="action.icon" aria-hidden="true"></i>
-            </button>
-          }
-        }
-      </div>
+      <app-record-actions [actions]="settlementsTableActions" [record]="s" />
     }</app-page-header
   ><app-relationships
     [driver]="s.driverId"

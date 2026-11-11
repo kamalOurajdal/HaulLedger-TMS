@@ -3,7 +3,6 @@ import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { TooltipModule } from 'primeng/tooltip';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { RecordAction } from '../../../domain/models/record-state';
@@ -12,7 +11,6 @@ import { RelationshipStrip } from '../../../shared/components/relationship-strip
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
-import { HasAccessPipe } from '../../../shared/pipes/has-access.pipe';
 import { recordLabel } from '../../../shared/utils/record-label';
 import { DetailLoading } from '../../detail-loading';
 import { FuelTransaction } from '../fuel.models';
@@ -21,8 +19,6 @@ import { FuelService } from '../fuel.service';
 @Component({
   selector: 'app-fuel-detail',
   imports: [
-    HasAccessPipe,
-    TooltipModule,
     DetailLoading,
     RemotePageState,
     CommonModule,

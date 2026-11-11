@@ -103,37 +103,7 @@
             class="inline-flex flex-nowrap items-center gap-2 shrink-0 [&_app-status]:inline-flex"
           >
             <app-status [value]="t.status" />
-            <div class="flex items-center gap-1">
-              @for (action of trailersTableActions; track action) {
-                @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(t))) {
-                  <button
-                    pButton
-                    type="button"
-                    iconOnly
-                    [pTooltip]="action.tooltip"
-                    tooltipPosition="top"
-                    [attr.aria-label]="action.tooltip || 'Row action'"
-                    [severity]="action.severity || 'secondary'"
-                    [variant]="action.variant || 'text'"
-                    [disabled]="action.disabled ? action.disabled(t) : false"
-                    (click)="$event.stopPropagation(); action.onClick(t)"
-                  >
-                    <i [class]="action.icon" aria-hidden="true"></i>
-                  </button>
-                }
-              }
-            </div>
-            <button
-              pButton
-              type="button"
-              size="small"
-              severity="secondary"
-              variant="text"
-              [attr.aria-label]="'Edit ' + t.unitNumber"
-              (click)="actionsService.open('Edit Trailer', t.id)"
-            >
-              <i class="pi pi-pencil" aria-hidden="true"></i>
-            </button>
+            <app-record-actions [actions]="trailersTableActions" [record]="t" />
           </div>
         </div>
         <a class="block" [routerLink]="'/trailers/' + t.id">

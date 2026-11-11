@@ -29,26 +29,7 @@
     </button>
   </app-loading-content>
   @if (record) {
-    <div class="flex items-center gap-1">
-      @for (action of loadsTableActions; track action) {
-        @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(record))) {
-          <button
-            pButton
-            type="button"
-            iconOnly
-            [pTooltip]="action.tooltip"
-            tooltipPosition="top"
-            [attr.aria-label]="action.tooltip || 'Row action'"
-            [severity]="action.severity || 'secondary'"
-            [variant]="action.variant || 'text'"
-            [disabled]="action.disabled ? action.disabled(record) : false"
-            (click)="$event.stopPropagation(); action.onClick(record)"
-          >
-            <i [class]="action.icon" aria-hidden="true"></i>
-          </button>
-        }
-      }
-    </div>
+    <app-record-actions [actions]="loadsTableActions" [record]="record" />
     @if (detail?.tripId) {
       <a pButton [routerLink]="'/trips/' + detail?.tripId">View Trip</a>
     }

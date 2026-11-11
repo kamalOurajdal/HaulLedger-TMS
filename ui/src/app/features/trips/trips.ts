@@ -73,37 +73,12 @@ export class Trips extends ResourcePageBase<
       onClick: (row) => this.commands.open('Edit Trip', row.id),
     },
     {
-      icon: 'pi pi-user',
-      tooltip: 'Assign driver',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
-      visible: (row) => canAssignTrip(row),
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Trip', row.id),
-    },
-    {
-      icon: 'pi pi-truck',
-      tooltip: 'Assign truck / trailer',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
-      visible: (row) => canAssignTrip(row),
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Trip', row.id),
-    },
-    {
       icon: 'pi pi-plus',
       tooltip: 'Add load',
       allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
       visible: (row) => canAssignTrip(row),
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.commands.open('Assign Existing Load', row.id),
-    },
-    {
-      icon: 'pi pi-times',
-      tooltip: 'Remove load',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
-      visible: (row) => removableTripLoads(row).length > 0,
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.tripRemoval.set(row),
     },
     {
       icon: 'pi pi-send',
@@ -188,12 +163,11 @@ export class Trips extends ResourcePageBase<
   private readonly tripData = inject(TripsService);
   private readonly tripLoads = inject(LoadsService);
   readonly tripExecution = signal<{ trip: Trip; mode: TripExecutionMode } | null>(null);
-  readonly tripRemoval = signal<Trip | null>(null);
+
   readonly removableLoads = removableTripLoads;
   private readonly clearTripSelection = effect(() => {
     this.actionAuth.company();
     this.tripExecution.set(null);
-    this.tripRemoval.set(null);
   });
   private executeTrip(id: string, mode: TripExecutionMode) {
     const companyId = this.actionAuth.company()?.id;
@@ -209,19 +183,5 @@ export class Trips extends ResourcePageBase<
       }
       this.tripExecution.set({ trip, mode });
     });
-  }
-  removeTripLoad(trip: Trip, link: TripLoad) {
-    if (!removableTripLoads(trip).some((item) => item.id === link.id)) return;
-    this.commands.confirmFor(
-      AppRessource.TRIPS,
-      `Remove ${link.load?.loadNumber ?? link.loadId} from ${trip.tripNumber}? The load will become available for dispatch again.`,
-      async () => {
-        await this.commands.mutate(
-          this.tripLoads.removeFromTrip(link.loadId, trip.id),
-          'Load removed from trip.',
-        );
-        this.tripRemoval.set(null);
-      },
-    );
   }
 }

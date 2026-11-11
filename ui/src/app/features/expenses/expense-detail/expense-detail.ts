@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { TooltipModule } from 'primeng/tooltip';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { RecordAction } from '../../../domain/models/record-state';
@@ -14,7 +13,6 @@ import { RelationshipStrip } from '../../../shared/components/relationship-strip
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
-import { HasAccessPipe } from '../../../shared/pipes/has-access.pipe';
 import { recordLabel } from '../../../shared/utils/record-label';
 import { DetailLoading } from '../../detail-loading';
 import { Expense } from '../expenses.models';
@@ -23,8 +21,6 @@ import { ExpensesService } from '../expenses.service';
 @Component({
   selector: 'app-expense-detail',
   imports: [
-    HasAccessPipe,
-    TooltipModule,
     DetailLoading,
     RemotePageState,
     CommonModule,

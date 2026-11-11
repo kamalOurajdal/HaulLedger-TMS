@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { TooltipModule } from 'primeng/tooltip';
 import { AppRessource, ASSET_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { RecordAction } from '../../domain/models/record-state';
@@ -13,7 +12,6 @@ import { ObservableValue, ResourcePageBase } from '../../shared/components/base/
 import { TableAction } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
-import { HasAccessPipe } from '../../shared/pipes/has-access.pipe';
 import { financialSummary } from '../../shared/utils/financial-summary';
 import { recordLabel } from '../../shared/utils/record-label';
 import { Trailer } from './trailers.models';
@@ -22,8 +20,6 @@ import { TrailersService } from './trailers.service';
 @Component({
   selector: 'app-trailers',
   imports: [
-    HasAccessPipe,
-    TooltipModule,
     RemotePageState,
     CommonModule,
     FormsModule,

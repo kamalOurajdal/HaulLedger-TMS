@@ -34,26 +34,7 @@
     }
     <button pButton type="button" (click)="a.open('Edit Vendor', e.id)">Edit Vendor</button>
     @if (e) {
-      <div class="flex items-center gap-1">
-        @for (action of vendorsTableActions; track action) {
-          @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(e))) {
-            <button
-              pButton
-              type="button"
-              iconOnly
-              [pTooltip]="action.tooltip"
-              tooltipPosition="top"
-              [attr.aria-label]="action.tooltip || 'Row action'"
-              [severity]="action.severity || 'secondary'"
-              [variant]="action.variant || 'text'"
-              [disabled]="action.disabled ? action.disabled(e) : false"
-              (click)="$event.stopPropagation(); action.onClick(e)"
-            >
-              <i [class]="action.icon" aria-hidden="true"></i>
-            </button>
-          }
-        }
-      </div>
+      <app-record-actions [actions]="vendorsTableActions" [record]="e" />
     }
   </app-page-header>
   <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">

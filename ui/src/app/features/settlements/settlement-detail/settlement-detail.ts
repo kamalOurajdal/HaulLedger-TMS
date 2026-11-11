@@ -4,7 +4,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { TooltipModule } from 'primeng/tooltip';
 import { firstValueFrom, tap } from 'rxjs';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
@@ -15,7 +14,6 @@ import { RelationshipStrip } from '../../../shared/components/relationship-strip
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
-import { HasAccessPipe } from '../../../shared/pipes/has-access.pipe';
 import { recordLabel } from '../../../shared/utils/record-label';
 import { DetailLoading } from '../../detail-loading';
 import { DriverSettlement, SettlementLineItem } from '../settlements.models';
@@ -24,8 +22,6 @@ import { SettlementsService } from '../settlements.service';
 @Component({
   selector: 'app-settlement-detail',
   imports: [
-    HasAccessPipe,
-    TooltipModule,
     DetailLoading,
     RemotePageState,
     CommonModule,

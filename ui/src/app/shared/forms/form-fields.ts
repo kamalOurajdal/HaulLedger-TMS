@@ -35,6 +35,7 @@ import {
   timer,
 } from 'rxjs';
 import { labeledOptions } from '../../core/config/domain-options';
+import { InputNumberModule } from 'primeng/inputnumber';
 
 export interface FormOption {
   label: string;
@@ -77,6 +78,7 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
     ToggleSwitchModule,
     DatePickerModule,
     TextareaModule,
+    InputNumberModule
   ],
   template: ` <div
     class="form-grid grid grid-cols-2 gap-4.5 max-[480.01px]:grid-cols-[1fr] *:min-w-0 [&_.p-select]:w-full"
@@ -211,6 +213,21 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
               [attr.aria-describedby]="descriptionId(field)"
             />
           }
+          @case (FieldType.Number) {
+            <p-inputnumber
+              [inputId]="prefix() + field.key"
+              [formControl]="control(field.key)"
+              [min]="field.min ?? null"
+              [max]="field.max ?? null"
+              mode="decimal"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="10" 
+              [useGrouping]="true"
+              [attr.aria-invalid]="control(field.key).invalid && control(field.key).touched"
+              [attr.aria-required]="field.required || null"
+              [attr.aria-describedby]="descriptionId(field)"
+            />
+          }
           @default {
             <input
               pInputText
@@ -219,7 +236,7 @@ export const options = (values: readonly (string | FormOption)[]): FormOption[] 
               [formControl]="control(field.key)"
               [attr.min]="field.min ?? null"
               [attr.max]="field.max ?? null"
-              [attr.step]="field.type === FieldType.Number ? 'any' : null"
+              /* [attr.step]="field.type === FieldType.Number ? 'any' : null" */
               [attr.aria-invalid]="control(field.key).invalid && control(field.key).touched"
               [attr.aria-describedby]="descriptionId(field)"
               [attr.aria-required]="field.required || null"

@@ -60,6 +60,8 @@ export class TruckForm {
     if (this.initializing() || this.initializationError()) return;
     return this.wizard.submit(async () => {
       const value = this.form.getRawValue();
+      console.log(value);
+      
       const truck: CreateTruckInput = compact({
         unitNumber: value.unitNumber,
         model: value.model,
@@ -120,7 +122,7 @@ export class TruckForm {
           this.form.reset({
             unitNumber: record.unitNumber ?? '',
             vin: record.vin ?? '',
-            year: numberOrNull(record.year),
+            year: record.year,
             make: record.make ?? '',
             model: record.model ?? '',
             plate: record.plate ?? '',

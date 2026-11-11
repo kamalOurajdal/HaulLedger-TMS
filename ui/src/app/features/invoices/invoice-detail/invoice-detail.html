@@ -29,26 +29,7 @@
       ><button pButton (click)="a.open('Record Payment', i.id)">Record Payment</button>
     }
     @if (i) {
-      <div class="flex items-center gap-1">
-        @for (action of invoicesTableActions; track action) {
-          @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(i))) {
-            <button
-              pButton
-              type="button"
-              iconOnly
-              [pTooltip]="action.tooltip"
-              tooltipPosition="top"
-              [attr.aria-label]="action.tooltip || 'Row action'"
-              [severity]="action.severity || 'secondary'"
-              [variant]="action.variant || 'text'"
-              [disabled]="action.disabled ? action.disabled(i) : false"
-              (click)="$event.stopPropagation(); action.onClick(i)"
-            >
-              <i [class]="action.icon" aria-hidden="true"></i>
-            </button>
-          }
-        }
-      </div>
+      <app-record-actions [actions]="invoicesTableActions" [record]="i" />
     }</app-page-header
   ><app-relationships [customer]="i.customerId" [labels]="{ customer: i.customer?.name || '' }" />
   <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">

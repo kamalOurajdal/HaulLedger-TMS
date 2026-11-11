@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { TabsModule } from 'primeng/tabs';
-import { TooltipModule } from 'primeng/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { AppRessource } from '../../../core/config/domain-options';
@@ -22,7 +21,6 @@ import { RelationshipStrip } from '../../../shared/components/relationship-strip
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
-import { HasAccessPipe } from '../../../shared/pipes/has-access.pipe';
 import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
 import { financialSummary } from '../../../shared/utils/financial-summary';
 import { DetailLoading } from '../../detail-loading';
@@ -48,8 +46,6 @@ import { TripExecutionDialog } from './trip-execution-dialog';
 @Component({
   selector: 'app-trip-detail',
   imports: [
-    HasAccessPipe,
-    TooltipModule,
     TripExecutionDialog,
     DialogModule,
     DetailLoading,
@@ -303,37 +299,12 @@ export class TripDetail extends ResourceDetailBase<Trip, TripsService> {
       onClick: (row) => this.commands.open('Edit Trip', row.id),
     },
     {
-      icon: 'pi pi-user',
-      tooltip: 'Assign driver',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
-      visible: (row) => canAssignTrip(row),
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Trip', row.id),
-    },
-    {
-      icon: 'pi pi-truck',
-      tooltip: 'Assign truck / trailer',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
-      visible: (row) => canAssignTrip(row),
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Trip', row.id),
-    },
-    {
       icon: 'pi pi-plus',
       tooltip: 'Add load',
       allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
       visible: (row) => canAssignTrip(row),
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.commands.open('Assign Existing Load', row.id),
-    },
-    {
-      icon: 'pi pi-times',
-      tooltip: 'Remove load',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
-      visible: (row) => removableTripLoads(row).length > 0,
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.tripRemoval.set(row),
     },
     {
       icon: 'pi pi-send',
@@ -418,12 +389,9 @@ export class TripDetail extends ResourceDetailBase<Trip, TripsService> {
   private readonly tripData = inject(TripsService);
   private readonly tripLoads = inject(LoadsService);
   readonly tripExecution = signal<{ trip: Trip; mode: TripExecutionMode } | null>(null);
-  readonly tripRemoval = signal<Trip | null>(null);
-  readonly removableLoads = removableTripLoads;
   private readonly clearTripSelection = effect(() => {
     this.actionAuth.company();
     this.tripExecution.set(null);
-    this.tripRemoval.set(null);
   });
   private executeTrip(id: string, mode: TripExecutionMode) {
     const companyId = this.actionAuth.company()?.id;
@@ -450,7 +418,6 @@ export class TripDetail extends ResourceDetailBase<Trip, TripsService> {
           this.tripLoads.removeFromTrip(link.loadId, trip.id),
           'Load removed from trip.',
         );
-        this.tripRemoval.set(null);
       },
     );
   }

@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { TooltipModule } from 'primeng/tooltip';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { RecordAction } from '../../../domain/models/record-state';
@@ -11,7 +10,6 @@ import { expenseColumns } from '../../../shared/components/domain-columns';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
-import { HasAccessPipe } from '../../../shared/pipes/has-access.pipe';
 import { DetailLoading } from '../../detail-loading';
 import { Expense } from '../../expenses/expenses.models';
 import { MaintenanceRecord } from '../maintenance.models';
@@ -19,8 +17,6 @@ import { MaintenanceService } from '../maintenance.service';
 @Component({
   selector: 'app-maintenance-detail',
   imports: [
-    HasAccessPipe,
-    TooltipModule,
     CommonModule,
     RouterLink,
     ButtonModule,
@@ -43,28 +39,7 @@ import { MaintenanceService } from '../maintenance.service';
         <a pButton routerLink="/maintenance" severity="secondary" variant="outlined">Back</a>
         @if (commands.canManage(resource)) {
           <button pButton (click)="edit()">Edit Maintenance</button>
-          <div class="flex items-center gap-1">
-            @for (action of maintenanceTableActions; track action) {
-              @if (
-                (action.allowedRoles | hasAccess) && (!action.visible || action.visible(record))
-              ) {
-                <button
-                  pButton
-                  type="button"
-                  iconOnly
-                  [pTooltip]="action.tooltip"
-                  tooltipPosition="top"
-                  [attr.aria-label]="action.tooltip || 'Row action'"
-                  [severity]="action.severity || 'secondary'"
-                  [variant]="action.variant || 'text'"
-                  [disabled]="action.disabled ? action.disabled(record) : false"
-                  (click)="$event.stopPropagation(); action.onClick(record)"
-                >
-                  <i [class]="action.icon" aria-hidden="true"></i>
-                </button>
-              }
-            }
-          </div>
+          <app-record-actions [actions]="maintenanceTableActions" [record]="record" />
         }
       </app-page-header>
       <section class="rounded-lg border border-(--border) bg-(--surface) p-5 mb-5">

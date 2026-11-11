@@ -16,26 +16,7 @@
     <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><app-status
       [value]="trip.status"
     />
-    <div class="flex items-center gap-1">
-      @for (action of tripsTableActions; track action) {
-        @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(trip))) {
-          <button
-            pButton
-            type="button"
-            iconOnly
-            [pTooltip]="action.tooltip"
-            tooltipPosition="top"
-            [attr.aria-label]="action.tooltip || 'Row action'"
-            [severity]="action.severity || 'secondary'"
-            [variant]="action.variant || 'text'"
-            [disabled]="action.disabled ? action.disabled(trip) : false"
-            (click)="$event.stopPropagation(); action.onClick(trip)"
-          >
-            <i [class]="action.icon" aria-hidden="true"></i>
-          </button>
-        }
-      }
-    </div>
+    <app-record-actions [actions]="tripsTableActions" [record]="trip" />
   </app-page-header>
   <app-relationships
     [truck]="trip.truckId"
@@ -313,29 +294,4 @@
     (closed)="tripExecution.set(null)"
     (changed)="tripExecution.set(null)"
   />
-}
-@if (tripRemoval(); as trip) {
-  <p-dialog
-    header="Remove load from trip"
-    [visible]="true"
-    [modal]="true"
-    [closable]="!commands.mutating()"
-    [closeOnEscape]="!commands.mutating()"
-    (visibleChange)="!$event && tripRemoval.set(null)"
-  >
-    <p>Select the load to remove from {{ trip.tripNumber }}.</p>
-    @for (link of removableLoads(trip); track link.id) {
-      <button
-        pButton
-        type="button"
-        severity="danger"
-        variant="outlined"
-        class="m-2"
-        [disabled]="commands.mutating()"
-        (click)="removeTripLoad(trip, link)"
-      >
-        Remove {{ link.load?.loadNumber ?? link.loadId }}
-      </button>
-    }
-  </p-dialog>
 }

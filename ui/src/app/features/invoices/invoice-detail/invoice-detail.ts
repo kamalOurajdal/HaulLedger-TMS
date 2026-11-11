@@ -4,7 +4,6 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { TooltipModule } from 'primeng/tooltip';
 import {
   combineLatest,
   filter,
@@ -27,7 +26,6 @@ import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { TableSort } from '../../../shared/components/table-sorting';
 import { SHARED } from '../../../shared/components/ui';
-import { HasAccessPipe } from '../../../shared/pipes/has-access.pipe';
 import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
 import { recordLabel } from '../../../shared/utils/record-label';
 import { requestState } from '../../../shared/utils/request-state';
@@ -41,8 +39,6 @@ import { InvoicesService } from '../invoices.service';
 @Component({
   selector: 'app-invoice-detail',
   imports: [
-    HasAccessPipe,
-    TooltipModule,
     DetailLoading,
     RemotePageState,
     CommonModule,

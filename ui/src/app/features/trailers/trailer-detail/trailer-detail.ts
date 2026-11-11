@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { TabsModule } from 'primeng/tabs';
-import { TooltipModule } from 'primeng/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { AppRessource } from '../../../core/config/domain-options';
@@ -23,7 +22,6 @@ import { RelationshipStrip } from '../../../shared/components/relationship-strip
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
-import { HasAccessPipe } from '../../../shared/pipes/has-access.pipe';
 import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
 import { financialSummary } from '../../../shared/utils/financial-summary';
 import { recordLabel } from '../../../shared/utils/record-label';
@@ -51,8 +49,6 @@ import { TrailersService } from '../trailers.service';
 @Component({
   selector: 'app-trailer-detail',
   imports: [
-    HasAccessPipe,
-    TooltipModule,
     TripExecutionDialog,
     DialogModule,
     DetailLoading,

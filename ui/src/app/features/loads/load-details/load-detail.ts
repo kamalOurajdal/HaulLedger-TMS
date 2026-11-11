@@ -3,7 +3,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TabsModule } from 'primeng/tabs';
-import { TooltipModule } from 'primeng/tooltip';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { ApiClient } from '../../../data-access/http/api-client';
@@ -26,7 +25,6 @@ import { LoadRoute } from './route/route';
   selector: 'app-load-detail',
   imports: [
     HasAccessPipe,
-    TooltipModule,
     CommonModule,
     RouterLink,
     ButtonModule,
