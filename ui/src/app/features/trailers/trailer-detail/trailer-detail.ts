@@ -24,6 +24,7 @@ import { Trailer } from '../trailers.models';
 import { TrailersService } from '../trailers.service';
 
 @Component({
+  providers: [TrailersActions],
   selector: 'app-trailer-detail',
   imports: [
     TripsTable,
@@ -47,7 +48,7 @@ import { TrailersService } from '../trailers.service';
   templateUrl: './trailer-detail.html',
 })
 export class TrailerDetail extends ResourceDetailBase<Trailer, TrailersService> {
-  readonly rowActions = new TrailersActions();
+  readonly rowActions = inject(TrailersActions);
   readonly trailersTableActions = this.rowActions.trailersTableActions;
 
   constructor() {

@@ -17,6 +17,7 @@ import { Trailer } from './trailers.models';
 import { TrailersService } from './trailers.service';
 
 @Component({
+  providers: [TrailersActions],
   selector: 'app-trailers',
   imports: [
     RemotePageState,
@@ -34,7 +35,7 @@ export class Trailers extends ResourcePageBase<
   Trailer,
   ObservableValue<ReturnType<TrailersService['stats']>>
 > {
-  readonly rowActions = new TrailersActions();
+  readonly rowActions = inject(TrailersActions);
   readonly trailersTableActions = this.rowActions.trailersTableActions;
 
   constructor() {

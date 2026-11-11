@@ -16,6 +16,7 @@ import { Expense } from './expenses.models';
 import { ExpensesService } from './expenses.service';
 
 @Component({
+  providers: [ExpensesActions],
   selector: 'app-expenses-table',
   imports: [
     RemotePageState,
@@ -30,7 +31,7 @@ import { ExpensesService } from './expenses.service';
   templateUrl: './expenses-table.html',
 })
 export class ExpensesTable extends ResourceTableBase<Expense> {
-  readonly rowActions = new ExpensesActions();
+  readonly rowActions = inject(ExpensesActions);
   readonly expensesTableActions = this.rowActions.expensesTableActions;
 
   override readonly displayColumns = computed(

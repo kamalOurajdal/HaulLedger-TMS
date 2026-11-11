@@ -25,6 +25,7 @@ import { Load } from './loads.models';
 import { LoadsService } from './loads.service';
 
 @Component({
+  providers: [LoadsActions],
   selector: 'app-loads-table',
   imports: [
     RouterLink,
@@ -45,7 +46,7 @@ import { LoadsService } from './loads.service';
   templateUrl: './loads-table.html',
 })
 export class LoadsTable extends ResourceTableBase<Load> {
-  readonly rowActions = new LoadsActions();
+  readonly rowActions = inject(LoadsActions);
   readonly loadsTableActions = this.rowActions.loadsTableActions;
   removeLoad = this.rowActions.removeLoad.bind(this.rowActions);
 

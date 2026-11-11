@@ -22,6 +22,7 @@ import { Customer } from '../customers.models';
 import { CustomersService } from '../customers.service';
 
 @Component({
+  providers: [CustomersActions],
   selector: 'app-customer-detail',
   imports: [
     PaymentsTable,
@@ -41,7 +42,7 @@ import { CustomersService } from '../customers.service';
   templateUrl: './customer-detail.html',
 })
 export class CustomerDetail extends ResourceDetailBase<Customer, CustomersService> {
-  readonly rowActions = new CustomersActions();
+  readonly rowActions = inject(CustomersActions);
   readonly customersTableActions = this.rowActions.customersTableActions;
 
   private readonly commandDestroy = inject(DestroyRef);

@@ -163,6 +163,9 @@ describe('canonical resource actions', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [
+        ExpensesActions,
+        LoadsActions,
+        TripsActions,
         provideRouter([]),
         {
           provide: ActionsService,
@@ -174,7 +177,7 @@ describe('canonical resource actions', () => {
     }),
   );
   it('retains financial roles and maintenance-only expense editing', () => {
-    const actions = TestBed.runInInjectionContext(() => new ExpensesActions()).expensesTableActions;
+    const actions = TestBed.inject(ExpensesActions).expensesTableActions;
     expect(actions).toHaveLength(5);
     expect(actions.find((a) => a.tooltip === 'Delete')?.allowedRoles).toEqual([
       'OWNER',
@@ -186,7 +189,7 @@ describe('canonical resource actions', () => {
     expect(edit.visible?.({ maintenanceRecordId: 'maintenance-1' } as never)).toBe(true);
   });
   it('keeps load business rules and all dispatch/financial actions', () => {
-    const actions = TestBed.runInInjectionContext(() => new LoadsActions()).loadsTableActions;
+    const actions = TestBed.inject(LoadsActions).loadsTableActions;
     expect(actions).toHaveLength(8);
     const edit = actions.find((a) => a.tooltip === 'Edit load')!;
     expect(edit.visible?.(actionLoad({ status: LoadStatus.DELIVERED }))).toBe(false);
@@ -198,7 +201,7 @@ describe('canonical resource actions', () => {
     ]);
   });
   it('keeps trip assignment, load removal and execution controls', () => {
-    const actions = TestBed.runInInjectionContext(() => new TripsActions()).tripsTableActions;
+    const actions = TestBed.inject(TripsActions).tripsTableActions;
     expect(actions.map((a) => a.tooltip)).toEqual(
       expect.arrayContaining([
         'Assign driver',

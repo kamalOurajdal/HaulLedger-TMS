@@ -15,6 +15,7 @@ import { Vendor } from './vendors.models';
 import { VendorsService } from './vendors.service';
 
 @Component({
+  providers: [VendorsActions],
   selector: 'app-vendors-table',
   imports: [
     RemotePageState,
@@ -29,7 +30,7 @@ import { VendorsService } from './vendors.service';
   templateUrl: './vendors-table.html',
 })
 export class VendorsTable extends ResourceTableBase<Vendor> {
-  readonly rowActions = new VendorsActions();
+  readonly rowActions = inject(VendorsActions);
   readonly vendorsTableActions = this.rowActions.vendorsTableActions;
 
   constructor() {

@@ -18,6 +18,7 @@ import { Truck } from './trucks.models';
 import { TrucksService } from './trucks.service';
 
 @Component({
+  providers: [TrucksActions],
   selector: 'app-trucks',
   imports: [
     RemotePageState,
@@ -36,7 +37,7 @@ export class Trucks extends ResourcePageBase<
   Truck,
   ObservableValue<ReturnType<TrucksService['stats']>>
 > {
-  readonly rowActions = new TrucksActions();
+  readonly rowActions = inject(TrucksActions);
   readonly trucksTableActions = this.rowActions.trucksTableActions;
 
   constructor() {

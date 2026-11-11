@@ -16,6 +16,7 @@ import { FuelTransaction } from '../fuel.models';
 import { FuelService } from '../fuel.service';
 
 @Component({
+  providers: [FuelActions],
   selector: 'app-fuel-detail',
   imports: [
     DetailLoading,
@@ -30,7 +31,7 @@ import { FuelService } from '../fuel.service';
   templateUrl: './fuel-detail.html',
 })
 export class FuelDetail extends ResourceDetailBase<FuelTransaction, FuelService> {
-  readonly rowActions = new FuelActions();
+  readonly rowActions = inject(FuelActions);
   readonly fuelTableActions = this.rowActions.fuelTableActions;
 
   constructor() {

@@ -1,4 +1,4 @@
-import { effect, inject, signal } from '@angular/core';
+import { effect, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
@@ -21,6 +21,7 @@ import { Trip, TripExecutionMode, TripLoad, TripStatus } from './trips.models';
 import { TripsService } from './trips.service';
 
 /** Shared row and record actions; one instance per consuming view. */
+@Injectable()
 export class TripsActions {
   readonly tripsTableActions: TableAction<Trip>[] = [
     {

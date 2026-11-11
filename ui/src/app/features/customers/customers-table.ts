@@ -15,6 +15,7 @@ import { Customer } from './customers.models';
 import { CustomersService } from './customers.service';
 
 @Component({
+  providers: [CustomersActions],
   selector: 'app-customers-table',
   imports: [
     RemotePageState,
@@ -29,7 +30,7 @@ import { CustomersService } from './customers.service';
   templateUrl: './customers-table.html',
 })
 export class CustomersTable extends ResourceTableBase<Customer> {
-  readonly rowActions = new CustomersActions();
+  readonly rowActions = inject(CustomersActions);
   readonly customersTableActions = this.rowActions.customersTableActions;
 
   constructor() {

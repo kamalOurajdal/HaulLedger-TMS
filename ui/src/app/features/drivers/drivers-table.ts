@@ -15,6 +15,7 @@ import { Driver } from './drivers.models';
 import { DriversService } from './drivers.service';
 
 @Component({
+  providers: [DriversActions],
   selector: 'app-drivers-table',
   imports: [
     RemotePageState,
@@ -29,7 +30,7 @@ import { DriversService } from './drivers.service';
   templateUrl: './drivers-table.html',
 })
 export class DriversTable extends ResourceTableBase<Driver> {
-  readonly rowActions = new DriversActions();
+  readonly rowActions = inject(DriversActions);
   readonly driversTableActions = this.rowActions.driversTableActions;
 
   constructor() {

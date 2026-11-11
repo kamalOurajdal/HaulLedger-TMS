@@ -1,3 +1,4 @@
+import { ExpensesActions } from './expenses-actions';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
@@ -23,6 +24,8 @@ describe('expense list and detail sort requests', () => {
     );
     TestBed.configureTestingModule({
       providers: [
+        ExpensesActions,
+
         { provide: Router, useValue: { navigate: vi.fn(() => Promise.resolve(true)) } },
         { provide: ApiClient, useValue: { get } },
         { provide: AuthStore, useValue: { company: signal({ id: 'company-1' }) } },

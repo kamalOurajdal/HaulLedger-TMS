@@ -1,4 +1,4 @@
-import { inject } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { AppRessource } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { RecordAction } from '../../domain/models/record-state';
@@ -7,6 +7,7 @@ import { PerDiemEntry } from './per-diems.models';
 import { PerDiemsService } from './per-diems.service';
 
 /** Shared row and record actions; one instance per consuming view. */
+@Injectable()
 export class PerDiemsActions {
   readonly perDiemsTableActions: TableAction<PerDiemEntry>[] = [
     {

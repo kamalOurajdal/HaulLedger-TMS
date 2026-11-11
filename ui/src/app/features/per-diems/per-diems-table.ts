@@ -16,6 +16,7 @@ import { PerDiemsService } from './per-diems.service';
 import { ResourceTableBase } from '../../shared/components/base/resource-table.base';
 import { PerDiemPage } from './per-diems.service';
 @Component({
+  providers: [PerDiemsActions],
   selector: 'app-per-diems-table',
   imports: [
     CommonModule,
@@ -29,7 +30,7 @@ import { PerDiemPage } from './per-diems.service';
   templateUrl: './per-diems-table.html',
 })
 export class PerDiemsTable extends ResourceTableBase<PerDiemEntry, PerDiemPage> {
-  readonly rowActions = new PerDiemsActions();
+  readonly rowActions = inject(PerDiemsActions);
   readonly perDiemsTableActions = this.rowActions.perDiemsTableActions;
 
   override readonly displayColumns = computed(

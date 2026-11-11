@@ -15,6 +15,7 @@ import { Invoice } from './invoices.models';
 import { InvoicesService } from './invoices.service';
 
 @Component({
+  providers: [InvoicesActions],
   selector: 'app-invoices-table',
   imports: [
     RemotePageState,
@@ -30,7 +31,7 @@ import { InvoicesService } from './invoices.service';
   templateUrl: './invoices-table.html',
 })
 export class InvoicesTable extends ResourceTableBase<Invoice> {
-  readonly rowActions = new InvoicesActions();
+  readonly rowActions = inject(InvoicesActions);
   readonly invoicesTableActions = this.rowActions.invoicesTableActions;
 
   constructor() {

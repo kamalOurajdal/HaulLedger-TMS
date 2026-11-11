@@ -35,6 +35,7 @@ import { Driver, DriverDefaults } from '../drivers.models';
 import { DriversService } from '../drivers.service';
 
 @Component({
+  providers: [DriversActions],
   selector: 'app-driver-detail',
   imports: [
     TripsTable,
@@ -62,7 +63,7 @@ import { DriversService } from '../drivers.service';
   templateUrl: './driver-detail.html',
 })
 export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
-  readonly rowActions = new DriversActions();
+  readonly rowActions = inject(DriversActions);
   readonly driversTableActions = this.rowActions.driversTableActions;
 
   constructor() {

@@ -17,6 +17,7 @@ import { Payment } from './payments.models';
 import { PaymentsService } from './payments.service';
 
 @Component({
+  providers: [PaymentsActions],
   selector: 'app-payments-table',
   imports: [
     RemotePageState,
@@ -31,7 +32,7 @@ import { PaymentsService } from './payments.service';
   templateUrl: './payments-table.html',
 })
 export class PaymentsTable extends ResourceTableBase<Payment> {
-  readonly rowActions = new PaymentsActions();
+  readonly rowActions = inject(PaymentsActions);
   readonly paymentsTableActions = this.rowActions.paymentsTableActions;
 
   override readonly displayColumns = computed(

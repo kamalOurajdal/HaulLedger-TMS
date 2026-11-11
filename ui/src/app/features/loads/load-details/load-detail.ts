@@ -19,6 +19,7 @@ import { LoadsService } from '../loads.service';
 import { LoadRoute } from './route/route';
 
 @Component({
+  providers: [LoadsActions],
   selector: 'app-load-detail',
   imports: [
     InvoicesTable,
@@ -34,7 +35,7 @@ import { LoadRoute } from './route/route';
   templateUrl: './load-detail.html',
 })
 export class LoadDetail extends ResourceDetailBase<Load, LoadsService> {
-  readonly rowActions = new LoadsActions();
+  readonly rowActions = inject(LoadsActions);
   readonly loadsTableActions = this.rowActions.loadsTableActions;
   removeLoad = this.rowActions.removeLoad.bind(this.rowActions);
 

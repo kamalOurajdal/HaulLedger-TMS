@@ -1,4 +1,4 @@
-import { inject } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { AppRessource } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
@@ -9,6 +9,7 @@ import { Load } from './loads.models';
 import { LoadsService } from './loads.service';
 
 /** Shared row and record actions; one instance per consuming view. */
+@Injectable()
 export class LoadsActions {
   readonly loadsTableActions: TableAction<Load>[] = [
     {

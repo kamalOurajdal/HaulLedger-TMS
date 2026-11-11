@@ -22,6 +22,7 @@ import { Invoice, InvoiceLineItem, InvoiceStatus } from '../invoices.models';
 import { InvoicesService } from '../invoices.service';
 
 @Component({
+  providers: [InvoicesActions],
   selector: 'app-invoice-detail',
   imports: [
     PaymentsTable,
@@ -39,7 +40,7 @@ import { InvoicesService } from '../invoices.service';
   templateUrl: './invoice-detail.html',
 })
 export class InvoiceDetail extends ResourceDetailBase<Invoice, InvoicesService> {
-  readonly rowActions = new InvoicesActions();
+  readonly rowActions = inject(InvoicesActions);
   readonly invoicesTableActions = this.rowActions.invoicesTableActions;
 
   constructor() {

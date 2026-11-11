@@ -17,6 +17,7 @@ import { DriverSettlement } from './settlements.models';
 import { SettlementsService } from './settlements.service';
 
 @Component({
+  providers: [SettlementsActions],
   selector: 'app-settlements-table',
   imports: [
     InputTextModule,
@@ -31,7 +32,7 @@ import { SettlementsService } from './settlements.service';
   templateUrl: './settlements-table.html',
 })
 export class SettlementsTable extends ResourceTableBase<DriverSettlement> {
-  readonly rowActions = new SettlementsActions();
+  readonly rowActions = inject(SettlementsActions);
   readonly settlementsTableActions = this.rowActions.settlementsTableActions;
 
   override readonly displayColumns = computed(

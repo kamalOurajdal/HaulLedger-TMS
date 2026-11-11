@@ -25,6 +25,7 @@ import { TripsService } from '../trips.service';
 import { TripExecutionDialog } from './trip-execution-dialog';
 
 @Component({
+  providers: [TripsActions],
   selector: 'app-trip-detail',
   imports: [
     LoadsTable,
@@ -48,7 +49,7 @@ import { TripExecutionDialog } from './trip-execution-dialog';
   templateUrl: './trip-detail.html',
 })
 export class TripDetail extends ResourceDetailBase<Trip, TripsService> {
-  readonly rowActions = new TripsActions();
+  readonly rowActions = inject(TripsActions);
   private readonly clearContext = effect(() => {
     this.recordId();
     this.rowActions.tripExecution.set(null);

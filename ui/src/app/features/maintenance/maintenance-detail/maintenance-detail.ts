@@ -13,6 +13,7 @@ import { MaintenanceActions } from '../maintenance-actions';
 import { MaintenanceRecord } from '../maintenance.models';
 import { MaintenanceService } from '../maintenance.service';
 @Component({
+  providers: [MaintenanceActions],
   selector: 'app-maintenance-detail',
   imports: [
     ExpensesTable,
@@ -97,7 +98,7 @@ import { MaintenanceService } from '../maintenance.service';
   `,
 })
 export class MaintenanceDetail extends ResourceDetailBase<MaintenanceRecord, MaintenanceService> {
-  readonly rowActions = new MaintenanceActions();
+  readonly rowActions = inject(MaintenanceActions);
   readonly maintenanceTableActions = this.rowActions.maintenanceTableActions;
 
   constructor() {

@@ -40,7 +40,7 @@ import { ActionsService } from '../services/actions.service';
           >
             @for (expense of maintenance.expenses; track expense.id) {
               <li class="flex justify-between gap-4 py-3">
-                <span class="min-w-0 break-words"
+                <span class="min-w-0 wrap-break-word"
                   >{{ expense.description || expense.category?.name || 'Expense'
                   }}<small class="block text-(--muted)">{{ expense.date | date }}</small></span
                 >

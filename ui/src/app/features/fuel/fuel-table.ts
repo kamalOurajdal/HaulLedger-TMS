@@ -15,6 +15,7 @@ import { FuelTransaction } from './fuel.models';
 import { FuelService } from './fuel.service';
 
 @Component({
+  providers: [FuelActions],
   selector: 'app-fuel-table',
   imports: [
     RemotePageState,
@@ -29,7 +30,7 @@ import { FuelService } from './fuel.service';
   templateUrl: './fuel-table.html',
 })
 export class FuelTable extends ResourceTableBase<FuelTransaction> {
-  readonly rowActions = new FuelActions();
+  readonly rowActions = inject(FuelActions);
   readonly fuelTableActions = this.rowActions.fuelTableActions;
 
   constructor() {

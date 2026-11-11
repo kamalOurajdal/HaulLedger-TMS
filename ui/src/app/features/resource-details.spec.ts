@@ -1,3 +1,14 @@
+import { LoadsActions } from './loads/loads-actions';
+import { TripsActions } from './trips/trips-actions';
+import { DriversActions } from './drivers/drivers-actions';
+import { TrucksActions } from './trucks/trucks-actions';
+import { TrailersActions } from './trailers/trailers-actions';
+import { CustomersActions } from './customers/customers-actions';
+import { VendorsActions } from './vendors/vendors-actions';
+import { ExpensesActions } from './expenses/expenses-actions';
+import { FuelActions } from './fuel/fuel-actions';
+import { InvoicesActions } from './invoices/invoices-actions';
+import { SettlementsActions } from './settlements/settlements-actions';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
@@ -66,6 +77,18 @@ describe('resource detail pages', () => {
     get = vi.fn((path: string) => of(response(path)));
     TestBed.configureTestingModule({
       providers: [
+        LoadsActions,
+        TripsActions,
+        DriversActions,
+        TrucksActions,
+        TrailersActions,
+        CustomersActions,
+        VendorsActions,
+        ExpensesActions,
+        FuelActions,
+        InvoicesActions,
+        SettlementsActions,
+
         { provide: AuthStore, useValue: { company, user: signal({ role: 'OWNER' }) } },
         { provide: ActionsService, useValue: { saved } },
         { provide: ApiClient, useValue: { get } },

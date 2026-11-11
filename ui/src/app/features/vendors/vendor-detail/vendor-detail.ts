@@ -22,6 +22,7 @@ import { Vendor } from '../vendors.models';
 import { VendorsService } from '../vendors.service';
 
 @Component({
+  providers: [VendorsActions],
   selector: 'app-vendor-detail',
   imports: [
     MaintenanceTable,
@@ -41,7 +42,7 @@ import { VendorsService } from '../vendors.service';
   templateUrl: './vendor-detail.html',
 })
 export class VendorDetail extends ResourceDetailBase<Vendor, VendorsService> {
-  readonly rowActions = new VendorsActions();
+  readonly rowActions = inject(VendorsActions);
   readonly vendorsTableActions = this.rowActions.vendorsTableActions;
 
   private readonly commandDestroy = inject(DestroyRef);

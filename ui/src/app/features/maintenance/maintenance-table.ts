@@ -14,6 +14,7 @@ import { MaintenanceRecord } from './maintenance.models';
 import { MaintenanceService } from './maintenance.service';
 
 @Component({
+  providers: [MaintenanceActions],
   selector: 'app-maintenance-table',
   imports: [
     InputTextModule,
@@ -27,7 +28,7 @@ import { MaintenanceService } from './maintenance.service';
   templateUrl: './maintenance-table.html',
 })
 export class MaintenanceTable extends ResourceTableBase<MaintenanceRecord> {
-  readonly rowActions = new MaintenanceActions();
+  readonly rowActions = inject(MaintenanceActions);
   readonly maintenanceTableActions = this.rowActions.maintenanceTableActions;
 
   constructor() {

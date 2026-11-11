@@ -18,6 +18,7 @@ import { DriverSettlement, SettlementLineItem } from '../settlements.models';
 import { SettlementsService } from '../settlements.service';
 
 @Component({
+  providers: [SettlementsActions],
   selector: 'app-settlement-detail',
   imports: [
     DetailLoading,
@@ -32,7 +33,7 @@ import { SettlementsService } from '../settlements.service';
   templateUrl: './settlement-detail.html',
 })
 export class SettlementDetail extends ResourceDetailBase<DriverSettlement, SettlementsService> {
-  readonly rowActions = new SettlementsActions();
+  readonly rowActions = inject(SettlementsActions);
   readonly settlementsTableActions = this.rowActions.settlementsTableActions;
 
   constructor() {

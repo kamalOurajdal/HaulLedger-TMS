@@ -20,6 +20,7 @@ import { Trip } from './trips.models';
 import { TripsService } from './trips.service';
 
 @Component({
+  providers: [TripsActions],
   selector: 'app-trips-table',
   imports: [
     TripExecutionDialog,
@@ -36,7 +37,7 @@ import { TripsService } from './trips.service';
   templateUrl: './trips-table.html',
 })
 export class TripsTable extends ResourceTableBase<Trip> {
-  readonly rowActions = new TripsActions();
+  readonly rowActions = inject(TripsActions);
   private readonly clearContext = effect(() => {
     this.table.query();
     this.rowActions.tripExecution.set(null);

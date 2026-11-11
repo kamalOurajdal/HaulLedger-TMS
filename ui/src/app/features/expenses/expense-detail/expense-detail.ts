@@ -18,6 +18,7 @@ import { Expense } from '../expenses.models';
 import { ExpensesService } from '../expenses.service';
 
 @Component({
+  providers: [ExpensesActions],
   selector: 'app-expense-detail',
   imports: [
     DetailLoading,
@@ -34,7 +35,7 @@ import { ExpensesService } from '../expenses.service';
   templateUrl: './expense-detail.html',
 })
 export class ExpenseDetail extends ResourceDetailBase<Expense, ExpensesService> {
-  readonly rowActions = new ExpensesActions();
+  readonly rowActions = inject(ExpensesActions);
   readonly expensesTableActions = this.rowActions.expensesTableActions;
 
   // Template compatibility
