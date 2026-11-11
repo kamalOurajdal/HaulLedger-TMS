@@ -1,11 +1,11 @@
-import type { FinancialSummary } from '../profitability/profitability.models';
-import type { LifecycleRecord } from '../../domain/models/lifecycle';
+import type { RecordState } from '../../domain/models/record-state';
 import type { DocumentRecord } from '../documents/documents.models';
 import type { Driver } from '../drivers/drivers.models';
 import type { Expense } from '../expenses/expenses.models';
 import type { FuelTransaction } from '../fuel/fuel.models';
 import type { Load } from '../loads/loads.models';
 import type { PerDiemEntry } from '../per-diems/per-diems.models';
+import type { FinancialSummary } from '../profitability/profitability.models';
 import type { Trailer } from '../trailers/trailers.models';
 import type { Truck } from '../trucks/trucks.models';
 
@@ -47,7 +47,7 @@ export interface TripLoad {
 }
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface Trip extends LifecycleRecord {
+export interface Trip extends RecordState {
   financials?: Partial<Record<keyof FinancialSummary, string | number | null>>;
   actualMiles?: string | null;
   id: string;

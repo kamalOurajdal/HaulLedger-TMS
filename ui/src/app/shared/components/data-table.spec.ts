@@ -1,6 +1,3 @@
-import { LifecycleAction } from '../../domain/models/lifecycle';
-import { AppRessource } from '../../core/config/domain-options';
-import { LoadStatus } from '../../features/loads/loads.models';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NgModel } from '@angular/forms';
@@ -9,11 +6,10 @@ import { provideRouter } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { DatePicker } from 'primeng/datepicker';
-import { Menu } from 'primeng/menu';
+import { Popover } from 'primeng/popover';
 import { of } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ApiClient } from '../../data-access/http/api-client';
-import { LifecycleRepository } from '../../data-access/http/lifecycle.repository';
 import { DataTable } from './data-table';
 import { ResourceFiltersComponent } from './resource-filters/resource-filters';
 
@@ -25,7 +21,14 @@ describe('DataTable resource controls', () => {
       providers: [
         ConfirmationService,
         MessageService,
-        { provide: AuthStore, useValue: { company: signal(null), user: signal(null) } },
+        {
+          provide: AuthStore,
+          useValue: {
+            company: signal(null),
+            user: signal(null),
+            hasAccess: AuthStore.prototype.hasAccess,
+          },
+        },
         { provide: ApiClient, useValue: { get: vi.fn(() => of({ data: [] })) } },
         provideRouter([]),
         providePrimeNG({ unstyled: true }),
@@ -33,89 +36,105 @@ describe('DataTable resource controls', () => {
     });
   });
 
-  it('combines the row action with clickable lifecycle actions and uses the source record', async () => {
-    TestBed.overrideProvider(AuthStore, {
-      useValue: {
-        company: signal({ id: 'company-1' }),
-        user: signal({ role: 'OWNER' }),
-      },
-    });
-    const execute = vi.fn(() => of({}));
-    TestBed.overrideProvider(LifecycleRepository, { useValue: { execute } });
+  it('opens row actions in a popover, passes the source row, and closes after selection', async () => {
     const fixture = TestBed.createComponent(DataTable);
-    const row = {
-      id: 'load-1',
-      loadNumber: 'L-101',
-      status: LoadStatus.DRAFT,
-      lifecycle: {
-        delete: { allowed: true, reasons: [] },
-        cancel: {
-          allowed: false,
-          reasons: [{ code: 'DELIVERED', message: 'Load has been delivered.' }],
-        },
-      },
-    };
-    fixture.componentRef.setInput('resource', 'loads');
-    fixture.componentRef.setInput('action', 'Edit load');
+    const row = { id: 'load-1', name: 'Load 1' };
+    const clicked = vi.fn();
     fixture.componentRef.setInput('rows', [row]);
-    fixture.componentRef.setInput('columns', [{ field: 'loadNumber', label: 'Load #' }]);
-    const activate = vi.fn();
-    fixture.componentInstance.activate.subscribe(activate);
+    fixture.componentRef.setInput('columns', [{ field: 'name', label: 'Name' }]);
+    fixture.componentRef.setInput('actions', [
+      { icon: 'pi pi-eye', tooltip: 'View details', onClick: clicked },
+      { icon: 'pi pi-eye', tooltip: 'Another action', onClick: vi.fn() },
+    ]);
     fixture.detectChanges();
     await fixture.whenStable();
-    const menus = fixture.debugElement.queryAll(By.directive(Menu));
-    expect(menus).toHaveLength(1);
-    const items = (menus[0].componentInstance as Menu).model()!;
-    expect(items.map((item) => item.label)).toEqual([
-      'View details',
-      'Assign to trip',
-      'Duplicate load',
-      'Delete',
-      'Edit load',
-    ]);
-    items.find((item) => item.label === 'Edit load')!.command?.({});
-    expect(activate).toHaveBeenCalledWith(row);
-    expect(items.some((item) => item.label === 'Cancel load')).toBe(false);
-    items.find((item) => item.label === 'Delete')!.command?.({});
-    expect(execute).not.toHaveBeenCalled();
-    expect(fixture.componentInstance.lifecycleActions.selection()?.action).toBe(
-      LifecycleAction.DELETE,
-    );
-    await fixture.componentInstance.lifecycleActions.submit({});
-    expect(execute).toHaveBeenCalledWith(AppRessource.LOADS, 'load-1', LifecycleAction.DELETE, {});
+    const tr = fixture.nativeElement.querySelector('tbody tr');
+    const rowClick = vi.fn();
+    tr.addEventListener('click', rowClick);
+    tr.querySelector('button[aria-label="Open actions menu"]').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const popover = fixture.debugElement.query(By.directive(Popover)).componentInstance as Popover;
+    expect(popover.overlayVisible()).toBe(true);
+    expect(document.body.querySelector('button[aria-label="Another action"]')).not.toBeNull();
+    document.body.querySelector<HTMLButtonElement>('button[aria-label="View details"]')!.click();
+    expect(clicked).toHaveBeenCalledExactlyOnceWith(row);
+    expect(rowClick).not.toHaveBeenCalled();
+    expect(popover.overlayVisible()).toBe(false);
+    expect(fixture.nativeElement.querySelector('p-menu')).toBeNull();
   });
 
-  it('builds separate menus for each row and preserves custom row actions', async () => {
+  it('combines RBAC with row visibility and disabled state, and reacts to role changes', async () => {
+    const user = signal<{ role: string } | null>({ role: 'ADMIN' });
     TestBed.overrideProvider(AuthStore, {
-      useValue: { company: signal({ id: 'company-1' }), user: signal({ role: 'OWNER' }) },
+      useValue: { user, hasAccess: AuthStore.prototype.hasAccess },
     });
     const fixture = TestBed.createComponent(DataTable);
-    const first = { id: 'draft-1', loadNumber: 'D-1', status: 'DRAFT' };
-    const second = { id: 'paid-1', loadNumber: 'P-1', status: 'PAID' };
-    const selected = vi.fn();
-    fixture.componentRef.setInput('resource', 'loads');
-    fixture.componentRef.setInput('rows', [first, second]);
-    fixture.componentRef.setInput('columns', [{ field: 'loadNumber', label: 'Load #' }]);
-    fixture.componentRef.setInput('actions', (row: typeof first) => [
-      { label: 'Custom', command: () => selected(row.id) },
+    const clicked = vi.fn();
+    fixture.componentRef.setInput('rows', [
+      { id: 'draft', status: 'DRAFT' },
+      { id: 'paid', status: 'PAID' },
+    ]);
+    fixture.componentRef.setInput('actions', [
+      {
+        icon: 'pi pi-pencil',
+        tooltip: 'Edit',
+        allowedRoles: ['ADMIN'],
+        visible: (row: { status: string }) => row.status === 'DRAFT',
+        onClick: clicked,
+      },
+      {
+        icon: 'pi pi-trash',
+        tooltip: 'Delete',
+        allowedRoles: ['ADMIN'],
+        disabled: (row: { status: string }) => row.status === 'PAID',
+        onClick: clicked,
+      },
     ]);
     fixture.detectChanges();
     await fixture.whenStable();
-    const menus = fixture.debugElement
-      .queryAll(By.directive(Menu))
-      .map((node) => (node.componentInstance as Menu).model()!);
-    expect(menus).toHaveLength(2);
-    expect(menus[0].map((item) => item.label)).toContain('Edit load');
-    expect(menus[1].map((item) => item.label)).not.toContain('Edit load');
-    for (const items of menus)
-      expect(items.map((item) => item.label)).toEqual(
-        expect.arrayContaining(['View details', 'Duplicate load']),
-      );
-    expect(menus[1].some((item) => item.label === 'Cancel load' || item.label === 'Delete')).toBe(
-      false,
-    );
-    menus[1].find((item) => item.label === 'Custom')!.command?.({});
-    expect(selected).toHaveBeenCalledWith('paid-1');
+    for (const trigger of fixture.nativeElement.querySelectorAll(
+      'button[aria-label="Open actions menu"]',
+    )) {
+      trigger.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+    }
+    const buttons = (label: string) =>
+      document.body.querySelectorAll<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    expect(buttons('Edit')).toHaveLength(1);
+    expect(buttons('Delete')).toHaveLength(2);
+    expect(buttons('Delete')[1].disabled).toBe(true);
+    buttons('Delete')[1].click();
+    expect(clicked).not.toHaveBeenCalled();
+    user.set({ role: 'DRIVER' });
+    fixture.detectChanges();
+    expect(buttons('Edit')).toHaveLength(0);
+    expect(buttons('Delete')).toHaveLength(0);
+    user.set({ role: 'ADMIN' });
+    fixture.detectChanges();
+    expect(buttons('Edit')).toHaveLength(1);
+    user.set(null);
+    fixture.detectChanges();
+    expect(buttons('Edit')).toHaveLength(0);
+  });
+
+  it('keeps action headers, skeletons, and empty-state colspans aligned', async () => {
+    const fixture = TestBed.createComponent(DataTable);
+    fixture.componentRef.setInput('columns', [{ field: 'name', label: 'Name' }]);
+    fixture.componentRef.setInput('actions', [{ icon: 'pi pi-eye', onClick: vi.fn() }]);
+    fixture.componentRef.setInput('loading', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelectorAll('thead th')).toHaveLength(2);
+    expect(fixture.nativeElement.querySelector('tbody tr').children).toHaveLength(2);
+    fixture.componentRef.setInput('loading', false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('tbody td').colSpan).toBe(2);
+    fixture.componentRef.setInput('actions', []);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('thead th')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('tbody td').colSpan).toBe(1);
   });
 
   it('renders plain headers and preserves server row order', async () => {
@@ -177,10 +196,12 @@ describe('DataTable resource controls', () => {
     filters.open();
     fixture.detectChanges();
     await fixture.whenStable();
-    const reopened = fixture.debugElement.queryAll(By.directive(DatePicker));
-    expect(reopened[0].injector.get(NgModel).model).toEqual(new Date(2026, 9, 1));
-    reopened[0].injector.get(NgModel).viewToModelUpdate(null);
-    reopened[1].injector.get(NgModel).viewToModelUpdate(null);
+    // The drawer can still be finishing its closing animation. Check the restored draft
+    // rather than depending on its transient overlay DOM.
+    const reopened = filters.draft.find((filter) => filter.field === 'date')!;
+    expect(reopened.dateValue).toEqual(new Date(2026, 9, 1));
+    filters.setDate(reopened, 'value', null);
+    filters.setDate(reopened, 'end', null);
     fixture.detectChanges();
     await fixture.whenStable();
     filters.commit();

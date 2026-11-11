@@ -65,23 +65,29 @@
           ></button
           ><button pButton variant="text" size="small" (click)="edit(row.category)">Edit</button>
           @if (row.category.id !== 'CAT-ROOT') {
-            @let lifecycleItems = lifecycleMenuItems(row.category);
-            @if (lifecycleItems.length) {
-              <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
-              <button
-                pButton
-                type="button"
-                variant="outlined"
-                severity="secondary"
-                [attr.aria-label]="
-                  'Actions for ' + lifecycleActions.recordLabel('expense-categories', row.category)
-                "
-                [disabled]="lifecycleActions.busy()"
-                (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
-              >
-                <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
-              </button>
-            }
+            <div class="flex items-center gap-1">
+              @for (action of expenseCategoriesTableActions; track action) {
+                @if (
+                  (action.allowedRoles | hasAccess) &&
+                  (!action.visible || action.visible(row.category))
+                ) {
+                  <button
+                    pButton
+                    type="button"
+                    iconOnly
+                    [pTooltip]="action.tooltip"
+                    tooltipPosition="top"
+                    [attr.aria-label]="action.tooltip || 'Row action'"
+                    [severity]="action.severity || 'secondary'"
+                    [variant]="action.variant || 'text'"
+                    [disabled]="action.disabled ? action.disabled(row.category) : false"
+                    (click)="$event.stopPropagation(); action.onClick(row.category)"
+                  >
+                    <i [class]="action.icon" aria-hidden="true"></i>
+                  </button>
+                }
+              }
+            </div>
           }
         </div>
       </div>

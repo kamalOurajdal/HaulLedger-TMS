@@ -76,7 +76,7 @@
       />
     </p-iconfield>
     <div class="flex items-center gap-2.5">
-      <button pButton variant="outlined" severity="secondary" (click)="documentActions.upload()">
+      <button pButton variant="outlined" severity="secondary" (click)="commands.uploadDocument()">
         <i class="pi pi-upload"></i>Import</button
       ><button
         pButton
@@ -97,7 +97,7 @@
   />
 
   <app-data-table
-    [rowActions]="rowActions"
+    [actions]="loadsTableActions"
     [resource]="resource"
     [loading]="loading()"
     [rows]="rows()"

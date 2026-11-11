@@ -20,6 +20,10 @@ export class AuthStore {
   readonly initials = computed(() =>
     ((this.user()?.firstName[0] ?? '') + (this.user()?.lastName[0] ?? '')).toUpperCase(),
   );
+  hasAccess(allowedRoles?: string[]): boolean {
+    return !allowedRoles?.length || allowedRoles.some((role) => role === this.user()?.role);
+  }
+
   initialize() {
     if (!isPlatformBrowser(this.platform)) return Promise.resolve();
     return (this.initialization ??= this.reload()

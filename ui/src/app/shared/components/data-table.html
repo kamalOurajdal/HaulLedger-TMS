@@ -28,7 +28,7 @@
           {{ c.label }}
         </th>
       }
-      @if (hasActions()) {
+      @if (actions().length > 0) {
         <th>Actions</th>
       }
     </tr>
@@ -40,7 +40,7 @@
         @for (c of columns(); track c.field) {
           <td><p-skeleton width="100%" height="2.25rem" /></td>
         }
-        @if (hasActions()) {
+        @if (actions().length > 0) {
           <td><p-skeleton width="4.5rem" height="2.25rem" /></td>
         }
       } @else {
@@ -89,24 +89,52 @@
           </td>
         }
 
-        @if (hasActions()) {
+        @if (actions().length > 0) {
           <td>
-            @let items = menuItems(row);
-            @if (items.length) {
-              <p-menu #menu [model]="items" [popup]="true" appendTo="body" />
-              <button
-                pButton
+            <!-- 1. The Trigger Button (Three Dots) -->
+            <button
+              pButton
                 iconOnly
                 type="button"
-                [attr.aria-label]="'Actions for ' + lifecycleActions.recordLabel(resource(), row)"
                 variant="outlined"
                 severity="secondary"
-                [disabled]="lifecycleActions.actionBusy()"
-                (click)="$event.stopPropagation(); menu.toggle($event)"
-              >
-                <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
-              </button>
-            }
+              aria-label="Open actions menu"
+              (click)="$event.stopPropagation(); actionMenu.toggle($event)"
+            >
+              <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+            </button>
+
+            <!-- 2. The Popover Menu -->
+            <p-popover
+              #actionMenu
+              styleClass="[--p-popover-background:var(--surface)] [--p-popover-color:var(--text)] [--p-popover-border-color:var(--border)]"
+            >
+              <div class="flex flex-col">
+                @for (action of actions(); track action) {
+                  <!-- RBAC and Business Logic Check -->
+                  @if (
+                    (action.allowedRoles | hasAccess) && (!action.visible || action.visible(row))
+                  ) {
+                    <button
+                      pButton
+                      type="button"
+                      [attr.aria-label]="action.tooltip || 'Row action'"
+                      [severity]="action.severity || 'secondary'"
+                      [variant]="action.variant || 'text'"
+                      [disabled]="action.disabled ? action.disabled(row) : false"
+                      class="w-full flex items-center justify-start gap-2.5 text-sm text-left"
+                      (click)="$event.stopPropagation(); actionMenu.hide(); action.onClick(row)"
+                    >
+                      <!-- Icon projected exactly how you requested -->
+                      <i [class]="action.icon" aria-hidden="true"></i>
+
+                      <!-- Label (Tooltip text becomes the menu text) -->
+                      <span>{{ action.tooltip }}</span>
+                    </button>
+                  }
+                }
+              </div>
+            </p-popover>
           </td>
         }
       }
@@ -115,7 +143,7 @@
 
   <ng-template #emptymessage>
     <tr>
-      <td [attr.colspan]="columns().length + (hasActions() ? 1 : 0)">
+      <td [attr.colspan]="columns().length + (actions().length > 0 ? 1 : 0)">
         <app-empty
           title="No matching records"
           description="Try adjusting or resetting the filters above."

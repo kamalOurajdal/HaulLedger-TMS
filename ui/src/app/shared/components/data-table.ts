@@ -1,21 +1,31 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { MenuModule } from 'primeng/menu';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
-import { ResourceActionsService } from '../../core/services/resource-actions.service';
-import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
+import { AppRessource } from '../../core/config/domain-options';
 import { ApiRecord } from '../../data-access/http/api-types';
+import { ColumnValuePipe } from '../pipes/column-value.pipe';
+import { HasAccessPipe } from '../pipes/has-access.pipe';
 import { ResourceFilterValue } from './resource-filters/resource-filter-registry';
 import { filterQuery, valueFromFilterQuery } from './resource-filters/resource-filter-state';
 import { TableSort } from './table-sorting';
 import { SHARED } from './ui';
-import { AppRessource } from '../../core/config/domain-options';
-import { ColumnValuePipe } from '../pipes/column-value.pipe';
+import { PopoverModule } from 'primeng/popover';
+
+export interface TableAction<T = any> {
+  icon: string;
+  tooltip: string;
+  severity?: 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
+  variant?: 'outlined' | 'text';
+  allowedRoles?: string[];
+  onClick: (row: T) => void;
+  visible?: (row: T) => boolean;
+  disabled?: (row: T) => boolean;
+}
+
 export interface Column<T = any> {
   field: string;
   label: string;
@@ -28,7 +38,7 @@ export interface Column<T = any> {
 @Component({
   selector: 'app-data-table',
   imports: [
-    MenuModule,
+    HasAccessPipe,
     CommonModule,
     FormsModule,
     RouterLink,
@@ -37,46 +47,12 @@ export interface Column<T = any> {
     TableModule,
     ...SHARED,
     ColumnValuePipe,
+    PopoverModule,
   ],
   templateUrl: './data-table.html',
 })
 export class DataTable<T extends ApiRecord = ApiRecord> {
-  readonly lifecycleActions = inject(LifecycleActionsService);
-  readonly resourceActions = inject(ResourceActionsService);
-  actions = input<MenuItem[] | ((row: T) => MenuItem[])>([]);
-  readonly rowActions = input<(row: T) => MenuItem[]>();
-  menuItems(row: T): MenuItem[] {
-    const configured = this.rowActions();
-    if (configured) return configured(row);
-    const custom = this.actions();
-    const extra = typeof custom === 'function' ? custom(row) : custom;
-    return [
-      ...extra,
-      ...this.resourceActions
-        .menuItems(this.actionResource(), row)
-        .filter(
-          (item) =>
-            item.label !== this.action() && !extra.some((custom) => custom.label === item.label),
-        ),
-      ...(this.action()
-        ? [
-            {
-              label: this.action(),
-              icon: this.action().toLowerCase().startsWith('edit')
-                ? 'pi pi-pencil'
-                : 'pi pi-arrow-right',
-              command: () => this.activate.emit(row),
-            },
-          ]
-        : []),
-    ];
-  }
-
-  readonly actionResource = computed(() =>
-    this.resource() === AppRessource.EXPENCE_CATEGORIES
-      ? 'expense-categories'
-      : this.resource().toLowerCase().replaceAll('_', '-'),
-  );
+  actions = input<TableAction<T>[]>([]);
   readonly filterResource = computed(
     () =>
       (this.resource() === 'expense-categories'
@@ -113,11 +89,6 @@ export class DataTable<T extends ApiRecord = ApiRecord> {
   resource = input<string>('');
   rows = input<T[]>([]);
   columns = input<Column[]>([]);
-  action = input('');
-  readonly hasActions = computed(
-    () => !!this.action() || this.rows().some((row) => this.menuItems(row).length > 0),
-  );
-  activate = output<T>();
   listLoading = this.loading;
   protected readonly skeletonRows = computed(() =>
     Array.from({ length: this.skeletonRowCount() }, () => ({})),

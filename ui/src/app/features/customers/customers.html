@@ -57,6 +57,7 @@
     (reset)="resourceFilters.reset()"
   />
   <app-data-table
+    [actions]="customersTableActions"
     [resource]="appResource.CUSTOMERS"
     [loading]="loading()"
     [rows]="rows()"

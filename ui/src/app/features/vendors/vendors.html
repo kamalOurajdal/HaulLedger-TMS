@@ -56,7 +56,13 @@
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"
   />
-  <app-data-table resource="vendors" [loading]="loading()" [rows]="rows()" [columns]="columns" />
+  <app-data-table
+    [actions]="vendorsTableActions"
+    resource="vendors"
+    [loading]="loading()"
+    [rows]="rows()"
+    [columns]="columns"
+  />
 </section>
 
 <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

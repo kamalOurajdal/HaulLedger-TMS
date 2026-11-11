@@ -1,26 +1,28 @@
-import { DocumentActionsService } from '../documents/document-actions.service';
-import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { MenuModule } from 'primeng/menu';
 import { SkeletonModule } from 'primeng/skeleton';
+import { TooltipModule } from 'primeng/tooltip';
 import { firstValueFrom, tap } from 'rxjs';
-import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
-import { LifecycleRecord } from '../../domain/models/lifecycle';
+import { AppRessource } from '../../core/config/domain-options';
+import { ActionsService } from '../../core/services/actions.service';
+import { RecordAction } from '../../domain/models/record-state';
+import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
+import { TableAction } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
+import { HasAccessPipe } from '../../shared/pipes/has-access.pipe';
 import { InboxItem } from './inbox.models';
 import { InboxService } from './inbox.service';
-import { AppRessource } from '../../core/config/domain-options';
 
 @Component({
   selector: 'app-inbox',
   imports: [
-    MenuModule,
+    HasAccessPipe,
+    TooltipModule,
     RemotePageState,
     CommonModule,
     FormsModule,
@@ -43,11 +45,6 @@ export class Inbox extends ResourcePageBase<
     return { purpose: this.showArchived() ? 'archived' : undefined };
   }
 
-  readonly lifecycleActions = inject(LifecycleActionsService);
-  readonly documentActions = inject(DocumentActionsService);
-  lifecycleMenuItems(record: LifecycleRecord) {
-    return this.lifecycleActions.menuItems('inbox', record);
-  }
   private readonly commandDestroy = inject(DestroyRef);
   data = inject(InboxService);
   readonly showArchived = signal(false);
@@ -116,7 +113,7 @@ export class Inbox extends ResourcePageBase<
           ? 'Add Maintenance'
           : 'Upload Document';
     if (title === 'Upload Document') {
-      this.documentActions.upload();
+      this.commands.uploadDocument();
       return;
     }
     await this.actionsService.open(title, '', {
@@ -145,4 +142,34 @@ export class Inbox extends ResourcePageBase<
   process() {
     if (this.item()?.status !== 'PROCESSED') this.edit();
   }
+
+  readonly commands = inject(ActionsService);
+
+  readonly inboxTableActions: TableAction<InboxItem>[] = [
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.INBOX, row, 'InboxItem', RecordAction.DELETE),
+    },
+    {
+      icon: 'pi pi-inbox',
+      tooltip: 'Archive',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.INBOX, row, 'InboxItem', RecordAction.ARCHIVE),
+    },
+    {
+      icon: 'pi pi-times',
+      tooltip: 'Dismiss',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.INBOX, row, 'InboxItem', RecordAction.DISMISS),
+    },
+  ];
 }

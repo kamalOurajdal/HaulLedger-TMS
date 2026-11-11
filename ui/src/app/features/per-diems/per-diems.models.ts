@@ -1,4 +1,4 @@
-import type { LifecycleRecord } from '../../domain/models/lifecycle';
+import type { RecordState } from '../../domain/models/record-state';
 
 export enum PerDiemStatus {
   SUGGESTED = 'SUGGESTED',
@@ -37,7 +37,7 @@ export interface EffectivePerDiemPolicy extends Omit<PerDiemPolicy, 'defaultDail
   source: 'COMPANY_DEFAULT' | 'DRIVER_OVERRIDE';
 }
 
-export interface PerDiemEntry extends LifecycleRecord {
+export interface PerDiemEntry extends RecordState {
   id: string;
   companyId: string;
   driverId: string;

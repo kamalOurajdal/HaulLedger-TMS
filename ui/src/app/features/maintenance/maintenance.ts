@@ -1,21 +1,23 @@
-import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { Subject, combineLatest, startWith, switchMap } from 'rxjs';
-import { Column, DataTable } from '../../shared/components/data-table';
+import { AppRessource } from '../../core/config/domain-options';
+import { ActionsService } from '../../core/services/actions.service';
+import { RecordAction } from '../../domain/models/record-state';
+import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
+import { Column, DataTable, TableAction } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
 import { resourceFilterState } from '../../shared/components/resource-filters/resource-filter-state';
 import { SHARED } from '../../shared/components/ui';
-import { requestState } from '../../shared/utils/request-state';
 import { recordLabel } from '../../shared/utils/record-label';
-import { MaintenanceRecord } from './maintenance.models';
-import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
-import { repeatLabel } from './schedule-fields/schedule-fields';
+import { requestState } from '../../shared/utils/request-state';
+import { MaintenanceRecord, MaintenanceSchedule } from './maintenance.models';
 import { MaintenanceService } from './maintenance.service';
-import { AppRessource } from '../../core/config/domain-options';
+import { repeatLabel } from './schedule-fields/schedule-fields';
 
 @Component({
   selector: 'app-maintenance',
@@ -31,7 +33,6 @@ export class MaintenancePage extends ResourcePageBase<
   }
 
   readonly recordLabel = recordLabel;
-  readonly lifecycle = inject(LifecycleActionsService);
   data = inject(MaintenanceService);
   AppRessource = AppRessource;
   readonly schedulePages = new Subject<{ page: number; pageSize: number }>();
@@ -72,5 +73,77 @@ export class MaintenancePage extends ResourcePageBase<
     { field: 'due', label: 'Next due' },
     { field: 'repeat', label: 'Repeats' },
     { field: 'status', label: 'Status', type: 'status' },
+  ];
+
+  readonly commands = inject(ActionsService);
+  private readonly actionRouter = inject(Router);
+
+  readonly maintenanceTableActions: TableAction<MaintenanceRecord>[] = [
+    {
+      icon: 'pi pi-eye',
+      tooltip: 'View details',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.actionRouter.navigate(['/maintenance', row.id]),
+    },
+    {
+      icon: 'pi pi-pencil',
+      tooltip: 'Edit',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.commands.open('Edit Maintenance', row.id),
+    },
+    {
+      icon: 'pi pi-plus',
+      tooltip: 'Add expense',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.commands.open('Edit Maintenance', row.id, { addExpense: true }),
+    },
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(
+          AppRessource.MAINTENANCE,
+          row,
+          'MaintenanceRecord',
+          RecordAction.DELETE,
+        ),
+    },
+  ];
+
+  readonly maintenanceSchedulesTableActions: TableAction<MaintenanceSchedule>[] = [
+    {
+      icon: 'pi pi-pencil',
+      tooltip: 'Edit schedule',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.commands.open('Edit Maintenance Schedule', row.id),
+    },
+    {
+      icon: 'pi pi-wrench',
+      tooltip: 'Log service',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      visible: (row) => row.status === 'ACTIVE',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.commands.open('Add Maintenance', row.id, { scheduleId: row.id }),
+    },
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(
+          AppRessource.MAINTENANCE_SCHEDULES,
+          row,
+          'MaintenanceSchedule',
+          RecordAction.DELETE,
+        ),
+    },
   ];
 }

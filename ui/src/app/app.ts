@@ -1,4 +1,3 @@
-import { LifecycleDialog } from './core/layout/lifecycle-dialog';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Component, HostListener, inject, PLATFORM_ID, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
@@ -8,9 +7,9 @@ import { ToastModule } from 'primeng/toast';
 import { AuthStore } from './core/auth/auth-store';
 import { ActionDialog } from './core/layout/action-dialog';
 import { AppHeader } from './core/layout/header';
+import { RecordActionDialog } from './core/layout/record-action-dialog';
 import { AppSidebar } from './core/layout/sidebar';
 import { ActionsService } from './core/services/actions.service';
-import { LifecycleActionsService } from './core/services/lifecycle-actions.service';
 @Component({
   selector: 'app-root',
   imports: [
@@ -21,14 +20,13 @@ import { LifecycleActionsService } from './core/services/lifecycle-actions.servi
     AppSidebar,
     AppHeader,
     ActionDialog,
-    LifecycleDialog,
+    RecordActionDialog,
   ],
   templateUrl: './app.html',
 })
 export class App {
   auth = inject(AuthStore);
   actions = inject(ActionsService);
-  lifecycleActions = inject(LifecycleActionsService);
   collapsed = signal(false);
   dark = signal(false);
   mobileNav = false;

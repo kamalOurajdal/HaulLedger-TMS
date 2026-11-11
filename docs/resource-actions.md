@@ -1,21 +1,13 @@
-# Load and trip actions
+# Resource actions
 
-`LifecycleActionsService.actionMenuItems` builds menus from typed definitions and registered handlers. It filters visibility and permission predicates, disables busy actions, marks destructive commands, and rechecks permissions when a menu command runs. `LoadAction`, `TripAction`, `TripStatus`, `TripLoadStatus`, and `LifecycleAction` are uppercase enums. Resources use `AppRessource`. Lifecycle HTTP paths and response eligibility keys remain lowercase through an explicit transport mapping.
+Each resource page declares `TableAction<Resource>[]` beside its other page configuration and passes it to `<app-data-table [actions]="…">`. Related tables on detail pages also receive explicit arrays. The table renders a three-dot trigger with a popover of labeled action buttons. It does not infer actions from the resource name or inject application services.
 
-Policies live in `features/loads/load-actions.ts` and `features/trips/trip-actions.ts`. `ResourceActionsService` registers the actual dialogs and commands, using `ActionsService` for confirmations, notifications, duplicate submission protection, and the saved event. Cancellation and deletion continue through the existing lifecycle dialog/repository, including server rejection details. Known prohibited deletion/cancellation states are omitted from load/trip menus. Backend eligibility and transition checks remain authoritative.
+`TableAction<T>` is exported beside `Column<T>` in `ui/src/app/shared/components/data-table.ts`. An action contains an icon, tooltip, optional severity/variant, allowed roles, row visibility/disabled callbacks, and an `onClick(row)` handler. Give each action a descriptive tooltip; the popover uses it as the visible and accessible label. Detail-page inline buttons use it as their tooltip. Actions are tracked by object identity because different actions can share an icon.
 
-Both list pages pass typed row callbacks to `DataTable`; both detail pages compute menus from the current record. Related tables use the same policies through the existing resource adapter. The base classes refresh on the saved event and cancel obsolete reads with `switchMap`.
+`HasAccessPipe` checks the current `AuthStore.user().role`. Missing or empty `allowedRoles` permits any user; an explicit list requires a matching role. The pipe rechecks after login, logout, or a role change even when the action array stays unchanged. Use `allowedRoles` for RBAC and `visible(row)` for business conditions. The API remains authoritative for permissions and valid transitions.
 
-## Supported operations
+Pages call their resource data services directly. Shared `ActionsService` handles form dialogs, confirmations, mutation notifications, duplicate submission protection, and the `saved` event. Delete/cancel buttons use its record confirmation state, rendered by `RecordActionDialog`, to preserve cancellation reasons, trip end readings, maintenance expense details, and server rejection messages. The former lifecycle repository and action registry are gone; the service sends requests to the existing API endpoints.
 
-- Loads: view, edit an undispatched draft/available load, assign to a trip, remove an assignment before its trip starts, record delivery during execution, create an eligible invoice, duplicate, cancel, and existing eligible deletion/history operations.
-- Trips: view, edit, assign driver or truck/trailer through the trip editor, add/remove loads, dispatch, start, complete, cancel, and existing eligible deletion/history operations. Existing expense/fuel commands remain available.
-- Trip edits after starting permit notes only. Finalized trips cannot be edited. Start and completion reuse the odometer/date dialog and existing `/start` and `/complete` commands. Completion may deliver remaining freight, as implemented by the backend; a trip with an explicitly empty load collection can start and complete without freight.
-- Load assignment policies use the API's `assignment` projection and also accept `tripLoad_load` on embedded/legacy records. Unknown parent-trip state hides delivery/removal. Invoice creation requires the server's `canInvoice` and rejects retained invoice relationships when present. Loads currently do not return lifecycle eligibility; cancellation falls back to status/assignment checks and is revalidated by the existing cancellation endpoint.
+Load and trip action arrays live in their pages. Shared pure predicates in `load-rules.ts` and `trip-rules.ts` describe business eligibility and are also used by execution forms. Trip execution/removal selection is owned by each page and cleared on company changes. Resource base classes continue refreshing on `ActionsService.saved`.
 
-## Missing integration
-
-- POD/document upload is omitted: `ActionsService.open('Upload Document')` currently reports that file storage is not configured. `LoadAction.UPLOAD_POD` has no registered handler. When upload is implemented, add a definition using delivery status and retained `document_load` relationships, plus the real upload handler.
-- The trip update DTO does not accept null trailer IDs or dates. Replacing an assignment/date is supported; clearing an existing trailer or planned start date is rejected explicitly by the editor instead of silently retaining it.
-
-No endpoints or dependencies were added. New resource integrations can provide enum IDs, typed definitions, and a `Partial<Record<ActionEnum, handler>>` registration to the existing lifecycle menu builder.
+Document upload remains unavailable until file storage is configured; existing upload controls display that explanation. No API endpoints or dependencies were added.

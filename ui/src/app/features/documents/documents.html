@@ -11,7 +11,7 @@
     ariaLabel="Document view"
     [allowEmpty]="false"
   />
-  <button pButton type="button" aria-label="Upload document" (click)="documentActions.upload()">
+  <button pButton type="button" aria-label="Upload document" (click)="commands.uploadDocument()">
     <i class="pi pi-upload" aria-hidden="true"></i>
     Upload document
   </button>
@@ -60,12 +60,11 @@
       (reset)="resourceFilters.reset()"
     />
     <app-data-table
+      [actions]="documentsTableActions"
       resource="documents"
       [loading]="loading()"
       [rows]="rows()"
       [columns]="columns"
-      action="Review"
-      (activate)="open($event)"
     />
   } @else {
     <div

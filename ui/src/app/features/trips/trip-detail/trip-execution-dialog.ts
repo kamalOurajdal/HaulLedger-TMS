@@ -1,7 +1,3 @@
-import { ActionsService } from '../../../core/services/actions.service';
-import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
-import { AppRessource } from '../../../core/config/domain-options';
-import { canStartTrip, canCompleteTrip } from '../trip-actions';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,7 +6,10 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { firstValueFrom } from 'rxjs';
+import { AppRessource } from '../../../core/config/domain-options';
+import { ActionsService } from '../../../core/services/actions.service';
 import { TrucksService } from '../../trucks/trucks.service';
+import { canCompleteTrip, canStartTrip } from '../trip-rules';
 import { Trip, TripExecutionMode } from '../trips.models';
 import { TripsService } from '../trips.service';
 
@@ -125,12 +124,11 @@ import { TripsService } from '../trips.service';
 export class TripExecutionDialog {
   readonly executionMode = TripExecutionMode;
   private readonly actions = inject(ActionsService);
-  private readonly lifecycle = inject(LifecycleActionsService);
   readonly canStart = computed(
-    () => this.lifecycle.canManage(AppRessource.TRIPS) && canStartTrip(this.trip()),
+    () => this.actions.canManage(AppRessource.TRIPS) && canStartTrip(this.trip()),
   );
   readonly canComplete = computed(
-    () => this.lifecycle.canManage(AppRessource.TRIPS) && canCompleteTrip(this.trip()),
+    () => this.actions.canManage(AppRessource.TRIPS) && canCompleteTrip(this.trip()),
   );
   readonly trip = input.required<Trip>();
   readonly changed = output<void>();

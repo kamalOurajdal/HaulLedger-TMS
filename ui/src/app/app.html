@@ -69,6 +69,6 @@
 <p-toast position="top-right" />
 <p-confirmdialog styleClass="w-100" />
 
-@defer (when lifecycleActions.selection()) {
-  <app-lifecycle-dialog />
+@defer (when actions.selection()) {
+  <app-record-action-dialog />
 }

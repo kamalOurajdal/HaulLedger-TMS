@@ -48,21 +48,26 @@
       Log service
     </button>
     @if (t) {
-      @let lifecycleItems = lifecycleMenuItems(t);
-      @if (lifecycleItems.length) {
-        <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
-        <button
-          pButton
-          type="button"
-          variant="outlined"
-          severity="secondary"
-          [attr.aria-label]="'Actions for ' + lifecycleActions.recordLabel('trailers', t)"
-          [disabled]="lifecycleActions.busy()"
-          (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
-        >
-          <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
-        </button>
-      }
+      <div class="flex items-center gap-1">
+        @for (action of trailersTableActions; track action) {
+          @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(t))) {
+            <button
+              pButton
+              type="button"
+              iconOnly
+              [pTooltip]="action.tooltip"
+              tooltipPosition="top"
+              [attr.aria-label]="action.tooltip || 'Row action'"
+              [severity]="action.severity || 'secondary'"
+              [variant]="action.variant || 'text'"
+              [disabled]="action.disabled ? action.disabled(t) : false"
+              (click)="$event.stopPropagation(); action.onClick(t)"
+            >
+              <i [class]="action.icon" aria-hidden="true"></i>
+            </button>
+          }
+        }
+      </div>
     }
   </app-page-header>
   <div
@@ -228,6 +233,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [actions]="tripsTableActions"
                   [resource]="appResource.TRIPS"
                   [loading]="tripsState()?.loading ?? true"
                   [serverSorted]="true"
@@ -251,6 +257,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [actions]="loadsTableActions"
                   [resource]="appResource.LOADS"
                   [loading]="loadsState()?.loading ?? true"
                   [serverSorted]="true"
@@ -276,6 +283,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [actions]="expensesTableActions"
                   [resource]="appResource.EXPENSES"
                   [loading]="expensesState()?.loading ?? true"
                   [serverSorted]="true"
@@ -301,6 +309,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [actions]="maintenanceTableActions"
                   [resource]="appResource.MAINTENANCE"
                   [loading]="maintenanceState()?.loading ?? true"
                   [serverSorted]="true"
@@ -326,6 +335,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [actions]="documentsTableActions"
                   [resource]="appResource.DOCUMENTS"
                   [loading]="documentsState()?.loading ?? true"
                   [serverSorted]="true"
@@ -347,4 +357,39 @@
     class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
     >View trailers</a
   >
+}
+
+@if (tripExecution(); as execution) {
+  <app-trip-execution-dialog
+    [trip]="execution.trip"
+    [initialMode]="execution.mode"
+    [showTrigger]="false"
+    (closed)="tripExecution.set(null)"
+    (changed)="tripExecution.set(null)"
+  />
+}
+@if (tripRemoval(); as trip) {
+  <p-dialog
+    header="Remove load from trip"
+    [visible]="true"
+    [modal]="true"
+    [closable]="!commands.mutating()"
+    [closeOnEscape]="!commands.mutating()"
+    (visibleChange)="!$event && tripRemoval.set(null)"
+  >
+    <p>Select the load to remove from {{ trip.tripNumber }}.</p>
+    @for (link of removableLoads(trip); track link.id) {
+      <button
+        pButton
+        type="button"
+        severity="danger"
+        variant="outlined"
+        class="m-2"
+        [disabled]="commands.mutating()"
+        (click)="removeTripLoad(trip, link)"
+      >
+        Remove {{ link.load?.loadNumber ?? link.loadId }}
+      </button>
+    }
+  </p-dialog>
 }

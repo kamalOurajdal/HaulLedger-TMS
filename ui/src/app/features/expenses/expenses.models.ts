@@ -1,4 +1,4 @@
-import type { LifecycleRecord } from '../../domain/models/lifecycle';
+import type { RecordState } from '../../domain/models/record-state';
 import type { DocumentRecord } from '../documents/documents.models';
 import type { Driver } from '../drivers/drivers.models';
 import type { ExpenseCategory } from '../expense-categories/expense-categories.models';
@@ -31,7 +31,7 @@ export interface DriverExpenseAdjustment {
 }
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface Expense extends LifecycleRecord {
+export interface Expense extends RecordState {
   id: string;
   companyId: string;
   date: string;

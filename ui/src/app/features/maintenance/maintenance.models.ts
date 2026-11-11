@@ -1,11 +1,11 @@
-import type { LifecycleRecord } from '../../domain/models/lifecycle';
-import type { Expense, CreateExpenseInput } from '../expenses/expenses.models';
+import type { RecordState } from '../../domain/models/record-state';
+import type { CreateExpenseInput, Expense } from '../expenses/expenses.models';
 import type { Trailer } from '../trailers/trailers.models';
 import type { Truck } from '../trucks/trucks.models';
 import type { Vendor } from '../vendors/vendors.models';
 export type MaintenanceIntervalUnit = 'DAYS' | 'MONTHS' | 'YEARS';
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface MaintenanceSchedule extends LifecycleRecord {
+export interface MaintenanceSchedule extends RecordState {
   id: string;
   companyId: string;
   serviceType: string;
@@ -24,7 +24,7 @@ export interface MaintenanceSchedule extends LifecycleRecord {
 }
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface MaintenanceRecord extends LifecycleRecord {
+export interface MaintenanceRecord extends RecordState {
   id: string;
   companyId: string;
   serviceType: string;

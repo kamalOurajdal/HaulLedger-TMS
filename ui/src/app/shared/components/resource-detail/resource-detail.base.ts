@@ -4,11 +4,9 @@ import { ActivatedRoute } from '@angular/router';
 import { combineLatest, Observable, of, switchMap } from 'rxjs';
 
 import { AuthStore } from '../../../core/auth/auth-store';
-import { ActionsService } from '../../../core/services/actions.service';
-import { LifecycleActionsService } from '../../../core/services/lifecycle-actions.service';
-import { LifecycleRecord } from '../../../domain/models/lifecycle';
-import { requestState } from '../../utils/request-state';
 import { AppRessource } from '../../../core/config/domain-options';
+import { ActionsService } from '../../../core/services/actions.service';
+import { requestState } from '../../utils/request-state';
 
 export interface ResourceDetailApi<T> {
   get(id: string): Observable<T>;
@@ -23,7 +21,6 @@ export abstract class ResourceDetailBase<
   readonly auth = inject(AuthStore);
   readonly activatedRoute = inject(ActivatedRoute);
   readonly actionService = inject(ActionsService);
-  readonly lifecycleActions = inject(LifecycleActionsService);
 
   // Configuration
   readonly number = Number;
@@ -67,11 +64,6 @@ export abstract class ResourceDetailBase<
 
     // Refresh when an action is saved
     this.actionService.saved.pipe(takeUntilDestroyed()).subscribe(() => this.refresh());
-  }
-
-  // Lifecycle actions
-  lifecycleMenuItems(record: LifecycleRecord) {
-    return this.lifecycleActions.menuItems(this.resource, record);
   }
 
   // Refresh

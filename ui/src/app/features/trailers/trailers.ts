@@ -1,17 +1,19 @@
-import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { MenuModule } from 'primeng/menu';
 import { SelectModule } from 'primeng/select';
+import { TooltipModule } from 'primeng/tooltip';
 import { AppRessource, ASSET_STATUSES } from '../../core/config/domain-options';
-import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
-import { LifecycleRecord } from '../../domain/models/lifecycle';
+import { ActionsService } from '../../core/services/actions.service';
+import { RecordAction } from '../../domain/models/record-state';
+import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
+import { TableAction } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
+import { HasAccessPipe } from '../../shared/pipes/has-access.pipe';
 import { financialSummary } from '../../shared/utils/financial-summary';
 import { recordLabel } from '../../shared/utils/record-label';
 import { Trailer } from './trailers.models';
@@ -20,7 +22,8 @@ import { TrailersService } from './trailers.service';
 @Component({
   selector: 'app-trailers',
   imports: [
-    MenuModule,
+    HasAccessPipe,
+    TooltipModule,
     RemotePageState,
     CommonModule,
     FormsModule,
@@ -50,10 +53,6 @@ export class Trailers extends ResourcePageBase<
     };
   }
 
-  readonly lifecycleActions = inject(LifecycleActionsService);
-  lifecycleMenuItems(record: LifecycleRecord) {
-    return this.lifecycleActions.menuItems('trailers', record);
-  }
   readonly recordLabel = recordLabel;
   readEntityFinance(kind: 'truck' | 'trailer' | 'driver', id: string) {
     return financialSummary(this.rows().find((trailer) => trailer.id === id)?.financials);
@@ -75,4 +74,55 @@ export class Trailers extends ResourcePageBase<
     }),
   );
   filtered = computed(() => this.cards());
+
+  readonly commands = inject(ActionsService);
+  private readonly actionRouter = inject(Router);
+
+  readonly trailersTableActions: TableAction<Trailer>[] = [
+    {
+      icon: 'pi pi-eye',
+      tooltip: 'View details',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.actionRouter.navigate(['/trailers', row.id]),
+    },
+    {
+      icon: 'pi pi-pencil',
+      tooltip: 'Edit',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.commands.open('Edit Trailer', row.id),
+    },
+    {
+      icon: 'pi pi-wrench',
+      tooltip: 'Log maintenance',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.commands.open('Add Maintenance', row.id, { trailerId: row.id }),
+    },
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.TRAILERS, row, row.unitNumber, RecordAction.DELETE),
+    },
+    {
+      icon: 'pi pi-ban',
+      tooltip: 'Deactivate',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.TRAILERS, row, row.unitNumber, RecordAction.DEACTIVATE),
+    },
+    {
+      icon: 'pi pi-refresh',
+      tooltip: 'Reactivate',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.TRAILERS, row, row.unitNumber, RecordAction.ACTIVATE),
+    },
+  ];
 }

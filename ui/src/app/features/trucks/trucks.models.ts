@@ -1,10 +1,10 @@
-import type { LifecycleRecord } from '../../domain/models/lifecycle';
+import type { RecordState } from '../../domain/models/record-state';
 import type { Expense } from '../expenses/expenses.models';
 import type { FuelTransaction } from '../fuel/fuel.models';
 import type { MaintenanceRecord, MaintenanceSchedule } from '../maintenance/maintenance.models';
 import type { Trip } from '../trips/trips.models';
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface Truck extends LifecycleRecord {
+export interface Truck extends RecordState {
   financials?: Record<string, any>;
   id: string;
   companyId: string;

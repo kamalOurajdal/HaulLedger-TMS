@@ -1,11 +1,11 @@
-import type { LifecycleRecord } from '../../domain/models/lifecycle';
+import type { RecordState } from '../../domain/models/record-state';
 import type { Driver } from '../drivers/drivers.models';
 import type { Expense } from '../expenses/expenses.models';
 import type { Trip } from '../trips/trips.models';
 import type { Truck } from '../trucks/trucks.models';
 import type { Vendor } from '../vendors/vendors.models';
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface FuelTransaction extends LifecycleRecord {
+export interface FuelTransaction extends RecordState {
   id: string;
   companyId: string;
   date: string;

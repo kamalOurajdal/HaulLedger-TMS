@@ -5,7 +5,6 @@ import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { AuthStore } from '../core/auth/auth-store';
 import { AppRessource } from '../core/config/domain-options';
 import { ActionsService } from '../core/services/actions.service';
-import { LifecycleActionsService } from '../core/services/lifecycle-actions.service';
 import { ApiClient } from '../data-access/http/api-client';
 import { invoiceColumns } from '../shared/components/domain-columns';
 import { Customers } from './customers/customers';
@@ -55,7 +54,6 @@ describe('resource page requests', () => {
         { provide: ApiClient, useValue: { get } },
         { provide: AuthStore, useValue: { company } },
         { provide: ActionsService, useValue: { saved } },
-        { provide: LifecycleActionsService, useValue: { menuItems: vi.fn() } },
         { provide: Router, useValue: { navigate: vi.fn(() => Promise.resolve(true)) } },
         {
           provide: ActivatedRoute,
@@ -167,6 +165,7 @@ describe('resource page requests', () => {
     { resource: 'trailers', create: () => new Trailers() },
   ])('preserves active fleet and status filters for $resource', async ({ resource, create }) => {
     const screen = TestBed.runInInjectionContext(() => create());
+    screen.status.set('ACTIVE_FLEET');
     await flushFilters();
     expect(get).toHaveBeenCalledWith(
       resource,

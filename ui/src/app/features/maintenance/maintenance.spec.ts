@@ -8,8 +8,7 @@ import { of } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { AppRessource } from '../../core/config/domain-options';
 import { ApiClient } from '../../data-access/http/api-client';
-import { LifecycleRepository } from '../../data-access/http/lifecycle.repository';
-import { LifecycleAction } from '../../domain/models/lifecycle';
+import { RecordAction } from '../../domain/models/record-state';
 import { DataTable } from '../../shared/components/data-table';
 import { MaintenancePage } from './maintenance';
 import { MaintenanceService } from './maintenance.service';
@@ -34,7 +33,7 @@ describe('maintenance page actions', () => {
       status: 'ACTIVE',
     };
     const meta = { page: 1, pageSize: 10, total: 1, totalPages: 1 };
-    const repository = { get: vi.fn(() => of(record)), execute: vi.fn(() => of({})) };
+    const api = { get: vi.fn(() => of(record)), delete: vi.fn(() => of({})) };
     TestBed.configureTestingModule({
       imports: [MaintenancePage],
       providers: [
@@ -44,10 +43,13 @@ describe('maintenance page actions', () => {
         providePrimeNG({ unstyled: true }),
         {
           provide: AuthStore,
-          useValue: { company: signal({ id: 'company-1' }), user: signal({ role: 'OWNER' }) },
+          useValue: {
+            company: signal({ id: 'company-1' }),
+            user: signal({ role: 'OWNER' }),
+            hasAccess: AuthStore.prototype.hasAccess,
+          },
         },
-        { provide: ApiClient, useValue: { get: vi.fn(() => of({ data: [] })) } },
-        { provide: LifecycleRepository, useValue: repository },
+        { provide: ApiClient, useValue: api },
         {
           provide: MaintenanceService,
           useValue: {
@@ -69,38 +71,33 @@ describe('maintenance page actions', () => {
     const schedules = tables.find((table) => table.resource() === 'maintenance-schedules')!;
     expect(history).toBeDefined();
     expect(schedules).toBeDefined();
-    const items = history.menuItems(record);
-    expect(items.map((item) => item.label)).toEqual([
+    const items = history.actions();
+    expect(items.map((item) => item.tooltip)).toEqual([
       'View details',
       'Edit',
       'Add expense',
       'Delete',
     ]);
-    expect(schedules.menuItems(schedule).map((item) => item.label)).toEqual([
+    expect(schedules.actions().map((item) => item.tooltip)).toEqual([
       'Edit schedule',
       'Log service',
       'Delete',
     ]);
     schedules
-      .menuItems(schedule)
-      .find((item) => item.label === 'Log service')!
-      .command?.({});
+      .actions()
+      .find((item) => item.tooltip === 'Log service')!
+      .onClick(schedule);
     expect(fixture.componentInstance.actionsService.values['scheduleId']).toBe(schedule.id);
-    items.find((item) => item.label === 'Delete')!.command?.({});
+    items.find((item) => item.tooltip === 'Delete')!.onClick(record);
     await fixture.whenStable();
-    expect(repository.get).toHaveBeenCalledWith(AppRessource.MAINTENANCE, record.id);
-    expect(repository.execute).not.toHaveBeenCalled();
-    expect(history.lifecycleActions.selection()).toMatchObject({
+    expect(api.get).toHaveBeenCalledWith('maintenance/' + record.id);
+    expect(api.delete).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.commands.selection()).toMatchObject({
       resource: AppRessource.MAINTENANCE,
-      action: LifecycleAction.DELETE,
+      action: RecordAction.DELETE,
       record,
     });
-    await history.lifecycleActions.submit({});
-    expect(repository.execute).toHaveBeenCalledExactlyOnceWith(
-      AppRessource.MAINTENANCE,
-      record.id,
-      LifecycleAction.DELETE,
-      {},
-    );
+    await fixture.componentInstance.commands.submit({});
+    expect(api.delete).toHaveBeenCalledExactlyOnceWith('maintenance/' + record.id);
   });
 });

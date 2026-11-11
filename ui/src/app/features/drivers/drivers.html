@@ -125,7 +125,13 @@
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"
   />
-  <app-data-table resource="drivers" [loading]="loading()" [rows]="rows()" [columns]="columns" />
+  <app-data-table
+    [actions]="driversTableActions"
+    resource="drivers"
+    [loading]="loading()"
+    [rows]="rows()"
+    [columns]="columns"
+  />
 </section>
 
 <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

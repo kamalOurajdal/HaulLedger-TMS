@@ -29,21 +29,26 @@
       ><button pButton (click)="a.open('Record Payment', i.id)">Record Payment</button>
     }
     @if (i) {
-      @let lifecycleItems = lifecycleMenuItems(i);
-      @if (lifecycleItems.length) {
-        <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
-        <button
-          pButton
-          type="button"
-          variant="outlined"
-          severity="secondary"
-          [attr.aria-label]="'Actions for ' + lifecycleActions.recordLabel('invoices', i)"
-          [disabled]="lifecycleActions.busy()"
-          (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
-        >
-          <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
-        </button>
-      }
+      <div class="flex items-center gap-1">
+        @for (action of invoicesTableActions; track action) {
+          @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(i))) {
+            <button
+              pButton
+              type="button"
+              iconOnly
+              [pTooltip]="action.tooltip"
+              tooltipPosition="top"
+              [attr.aria-label]="action.tooltip || 'Row action'"
+              [severity]="action.severity || 'secondary'"
+              [variant]="action.variant || 'text'"
+              [disabled]="action.disabled ? action.disabled(i) : false"
+              (click)="$event.stopPropagation(); action.onClick(i)"
+            >
+              <i [class]="action.icon" aria-hidden="true"></i>
+            </button>
+          }
+        }
+      </div>
     }</app-page-header
   ><app-relationships [customer]="i.customerId" [labels]="{ customer: i.customer?.name || '' }" />
   <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
@@ -117,6 +122,7 @@
     >
       <ng-template
         ><app-data-table
+          [actions]="paymentsTableActions"
           resource="payments"
           [loading]="paymentsState()?.loading ?? true"
           [serverSorted]="true"
@@ -153,6 +159,7 @@
     >
       <ng-template
         ><app-data-table
+          [actions]="documentsTableActions"
           resource="documents"
           [loading]="documentsState()?.loading ?? true"
           [serverSorted]="true"

@@ -1,7 +1,3 @@
-import type { MaintenanceRecord } from '../../features/maintenance/maintenance.models';
-import type { Expense } from '../../features/expenses/expenses.models';
-import { AppRessource } from '../config/domain-options';
-import { TripStatus, TripLoadStatus } from '../../features/trips/trips.models';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,19 +6,23 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import {
-  LifecycleAction,
-  lifecycleLabels,
-  lifecycleProgress,
-} from '../../domain/models/lifecycle';
-import { LifecycleActionsService } from '../services/lifecycle-actions.service';
+  RecordAction,
+  recordActionLabels,
+  recordActionProgress,
+} from '../../domain/models/record-state';
+import type { Expense } from '../../features/expenses/expenses.models';
+import type { MaintenanceRecord } from '../../features/maintenance/maintenance.models';
+import { TripLoadStatus, TripStatus } from '../../features/trips/trips.models';
+import { AppRessource } from '../config/domain-options';
+import { ActionsService } from '../services/actions.service';
 
 @Component({
-  selector: 'app-lifecycle-dialog',
+  selector: 'app-record-action-dialog',
   imports: [CommonModule, FormsModule, RouterLink, ButtonModule, DialogModule, InputTextModule],
   template: `<p-dialog
     [visible]="!!actions.selection()"
-    (visibleChange)="!$event && actions.close()"
-    [header]="actions.title()"
+    (visibleChange)="!$event && actions.closeRecordAction()"
+    [header]="actions.recordTitle()"
     [modal]="true"
     [closable]="!actions.busy()"
     [closeOnEscape]="!actions.busy()"
@@ -103,7 +103,10 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
               <li>
                 {{ reason.message }}
                 @if (reason.href) {
-                  <a [routerLink]="reason.href" (click)="actions.close()" class="underline"
+                  <a
+                    [routerLink]="reason.href"
+                    (click)="actions.closeRecordAction()"
+                    class="underline"
                     >View related record</a
                   >
                 }
@@ -112,10 +115,10 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
           </ul>
         }
         @if (requiresReason()) {
-          <label for="lifecycle-reason">Reason *</label>
+          <label for="record-action-reason">Reason *</label>
           <textarea
             pInputText
-            id="lifecycle-reason"
+            id="record-action-reason"
             name="reason"
             rows="3"
             required
@@ -130,10 +133,10 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
             Start: {{ selected.record.startDate | date: 'medium' }} ·
             {{ selected.record.startOdometer | number }} mi
           </p>
-          <label for="lifecycle-end">End date and time *</label>
+          <label for="record-action-end">End date and time *</label>
           <input
             pInputText
-            id="lifecycle-end"
+            id="record-action-end"
             type="datetime-local"
             name="endDate"
             required
@@ -142,10 +145,10 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
             (ngModelChange)="endDate.set($event)"
           />
           <small>Your local time ({{ timezone }}).</small>
-          <label for="lifecycle-odometer">End odometer *</label>
+          <label for="record-action-odometer">End odometer *</label>
           <input
             pInputText
-            id="lifecycle-odometer"
+            id="record-action-odometer"
             type="number"
             min="0"
             step="0.01"
@@ -159,8 +162,8 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
             Actual miles: {{ miles() === null ? '—' : (miles() | number: '1.0-2') }}
           </p>
         }
-        @if (actions.error() || validation()) {
-          <p class="error-text" role="alert">{{ actions.error() || validation() }}</p>
+        @if (actions.recordError() || validation()) {
+          <p class="error-text" role="alert">{{ actions.recordError() || validation() }}</p>
         }
         <div class="flex flex-wrap justify-end gap-3 mt-4">
           <button
@@ -169,7 +172,7 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
             severity="secondary"
             variant="outlined"
             [disabled]="actions.busy()"
-            (click)="actions.close()"
+            (click)="actions.closeRecordAction()"
           >
             {{ deletionConfirmation() ? 'Cancel' : selected.action ? 'Back' : 'Close' }}
           </button>
@@ -188,18 +191,17 @@ import { LifecycleActionsService } from '../services/lifecycle-actions.service';
               }}
             </button>
           }
-
         </div>
       </form>
     }
   </p-dialog>`,
 })
-export class LifecycleDialog {
-  readonly action = LifecycleAction;
+export class RecordActionDialog {
+  readonly action = RecordAction;
   readonly resource = AppRessource;
-  readonly actions = inject(LifecycleActionsService);
-  readonly labels = lifecycleLabels;
-  readonly progress = lifecycleProgress;
+  readonly actions = inject(ActionsService);
+  readonly labels = recordActionLabels;
+  readonly progress = recordActionProgress;
   readonly timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   readonly reason = signal('');
   readonly endDate = signal('');
@@ -216,13 +218,13 @@ export class LifecycleDialog {
     }
   });
   readonly requiresReason = computed(
-    () => this.actions.selection()?.action === LifecycleAction.CANCEL,
+    () => this.actions.selection()?.action === RecordAction.CANCEL,
   );
   readonly startedCancellation = computed(() => {
     const s = this.actions.selection();
     return (
       s?.resource === AppRessource.TRIPS &&
-      s.action === LifecycleAction.CANCEL &&
+      s.action === RecordAction.CANCEL &&
       [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS].some(
         (status) => status === s.record.status,
       ) &&
@@ -274,13 +276,13 @@ export class LifecycleDialog {
   readonly maintenanceDeletion = computed(() => {
     const selected = this.actions.selection();
     return selected?.resource === AppRessource.MAINTENANCE &&
-      selected.action === LifecycleAction.DELETE
+      selected.action === RecordAction.DELETE
       ? (selected.record as MaintenanceRecord)
       : null;
   });
   readonly deletionConfirmation = computed(() => {
     const selected = this.actions.selection();
-    if (selected?.action !== LifecycleAction.DELETE) return null;
+    if (selected?.action !== RecordAction.DELETE) return null;
     switch (selected.resource) {
       case AppRessource.PER_DIEMS:
         return {
@@ -317,17 +319,17 @@ export class LifecycleDialog {
   readonly description = computed(() => {
     const s = this.actions.selection();
     if (!s?.action) return '';
-    if (s.action === LifecycleAction.CANCEL)
+    if (s.action === RecordAction.CANCEL)
       return s.resource === AppRessource.TRIPS
         ? 'Cancel this trip and preserve its expenses, fuel, mileage, documents, and completed deliveries.'
         : 'Cancel this load and retain its operational and financial history. This does not cancel a trip.';
-    if (s.action === LifecycleAction.DEACTIVATE)
+    if (s.action === RecordAction.DEACTIVATE)
       return 'This record will be excluded from new assignments and selections. Existing trips, costs, invoices, and driver obligations remain unchanged.';
-    if (s.action === LifecycleAction.ACTIVATE)
+    if (s.action === RecordAction.ACTIVATE)
       return 'Make this record available for new assignments and selections again.';
-    if (s.action === LifecycleAction.REMOVE_ADJUSTMENT)
+    if (s.action === RecordAction.REMOVE_ADJUSTMENT)
       return 'Remove this unsettled reimbursement or deduction. The original business expense remains unchanged.';
-    if (s.action === LifecycleAction.ARCHIVE || s.action === LifecycleAction.DISMISS)
+    if (s.action === RecordAction.ARCHIVE || s.action === RecordAction.DISMISS)
       return 'Keep this item and its source history. Its documents and any created loads, expenses, or fuel purchases remain unchanged.';
     if (s.resource === AppRessource.DOCUMENTS)
       return 'Remove this document from active views. This does not delete its parent business record. The stored file is retained.';

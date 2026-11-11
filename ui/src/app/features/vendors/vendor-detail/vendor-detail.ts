@@ -1,18 +1,18 @@
-import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
-import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
-import { AppRessource } from '../../../core/config/domain-options';
-import { Vendor } from '../vendors.models';
-import { MenuModule } from 'primeng/menu';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TabsModule } from 'primeng/tabs';
 import { TextareaModule } from 'primeng/textarea';
+import { TooltipModule } from 'primeng/tooltip';
 import { firstValueFrom, tap } from 'rxjs';
-import { DataTable } from '../../../shared/components/data-table';
+import { AppRessource } from '../../../core/config/domain-options';
+import { ActionsService } from '../../../core/services/actions.service';
+import { ApiClient } from '../../../data-access/http/api-client';
+import { RecordAction } from '../../../domain/models/record-state';
+import { DataTable, TableAction } from '../../../shared/components/data-table';
 import {
   documentColumns,
   expenseColumns,
@@ -20,18 +20,23 @@ import {
   maintenanceColumns,
 } from '../../../shared/components/domain-columns';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
+import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
+import { HasAccessPipe } from '../../../shared/pipes/has-access.pipe';
+import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
 import { DetailLoading } from '../../detail-loading';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Expense } from '../../expenses/expenses.models';
 import { FuelTransaction } from '../../fuel/fuel.models';
 import { MaintenanceRecord } from '../../maintenance/maintenance.models';
+import { Vendor } from '../vendors.models';
 import { VendorsService } from '../vendors.service';
 
 @Component({
   selector: 'app-vendor-detail',
   imports: [
-    MenuModule,
+    HasAccessPipe,
+    TooltipModule,
     DetailLoading,
     RemotePageState,
     CommonModule,
@@ -153,4 +158,207 @@ export class VendorDetail extends ResourceDetailBase<Vendor, VendorsService> {
   fuelColumns = fuelColumns;
   documentColumns = documentColumns;
   maintenanceColumns = maintenanceColumns;
+
+  readonly commands = inject(ActionsService);
+  private readonly actionRouter = inject(Router);
+  private readonly actionApi = inject(ApiClient);
+
+  readonly documentsTableActions: TableAction<DocumentRecord>[] = [
+    {
+      icon: 'pi pi-eye',
+      tooltip: 'Review',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.actionRouter.navigate(['/documents'], { queryParams: { documentId: row.id } }),
+    },
+    {
+      icon: 'pi pi-check',
+      tooltip: 'Mark verified',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
+      visible: (row) => row.status === 'UPLOADED',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.run(() =>
+          this.commands.mutate(
+            this.actionApi.patch(`documents/${row.id}`, { status: 'VERIFIED' }),
+            'Document verified.',
+          ),
+        ),
+    },
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.DOCUMENTS, row, row.fileName, RecordAction.DELETE),
+    },
+    {
+      icon: 'pi pi-inbox',
+      tooltip: 'Archive',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.DOCUMENTS, row, row.fileName, RecordAction.ARCHIVE),
+    },
+  ];
+
+  readonly expensesTableActions: TableAction<Expense>[] = [
+    {
+      icon: 'pi pi-eye',
+      tooltip: 'View details',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.actionRouter.navigate(['/expenses', row.id]),
+    },
+    {
+      icon: 'pi pi-wrench',
+      tooltip: 'Manage maintenance expenses',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      visible: (row) => !!row.maintenanceRecordId,
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.commands.open('Edit Maintenance', row.maintenanceRecordId!),
+    },
+    {
+      icon: 'pi pi-upload',
+      tooltip: 'Upload document',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.commands.uploadDocument(),
+    },
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.EXPENSES, row, 'Expense', RecordAction.DELETE),
+    },
+    {
+      icon: 'pi pi-minus-circle',
+      tooltip: 'Remove driver adjustment',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(
+          AppRessource.EXPENSES,
+          row,
+          'Expense',
+          RecordAction.REMOVE_ADJUSTMENT,
+        ),
+    },
+  ];
+
+  readonly fuelTableActions: TableAction<FuelTransaction>[] = [
+    {
+      icon: 'pi pi-eye',
+      tooltip: 'View details',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.actionRouter.navigate(['/fuel', row.id]),
+    },
+    {
+      icon: 'pi pi-receipt',
+      tooltip: 'View expense',
+      visible: (row) => !!row.expenseId,
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.actionRouter.navigate(['/expenses', row.expenseId]),
+    },
+    {
+      icon: 'pi pi-upload',
+      tooltip: 'Upload document',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
+      visible: (row) => !!row.expenseId,
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.commands.uploadDocument(),
+    },
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.FUEL, row, 'FuelTransaction', RecordAction.DELETE),
+    },
+  ];
+
+  readonly maintenanceTableActions: TableAction<MaintenanceRecord>[] = [
+    {
+      icon: 'pi pi-eye',
+      tooltip: 'View details',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.actionRouter.navigate(['/maintenance', row.id]),
+    },
+    {
+      icon: 'pi pi-pencil',
+      tooltip: 'Edit',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.commands.open('Edit Maintenance', row.id),
+    },
+    {
+      icon: 'pi pi-plus',
+      tooltip: 'Add expense',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.commands.open('Edit Maintenance', row.id, { addExpense: true }),
+    },
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(
+          AppRessource.MAINTENANCE,
+          row,
+          'MaintenanceRecord',
+          RecordAction.DELETE,
+        ),
+    },
+  ];
+
+  readonly vendorsTableActions: TableAction<Vendor>[] = [
+    {
+      icon: 'pi pi-eye',
+      tooltip: 'View details',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.actionRouter.navigate(['/vendors', row.id]),
+    },
+    {
+      icon: 'pi pi-pencil',
+      tooltip: 'Edit',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.commands.open('Edit Vendor', row.id),
+    },
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.VENDORS, row, row.name, RecordAction.DELETE),
+    },
+    {
+      icon: 'pi pi-ban',
+      tooltip: 'Deactivate',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.VENDORS, row, row.name, RecordAction.DEACTIVATE),
+    },
+    {
+      icon: 'pi pi-refresh',
+      tooltip: 'Reactivate',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.VENDORS, row, row.name, RecordAction.ACTIVATE),
+    },
+  ];
 }

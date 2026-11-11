@@ -29,28 +29,29 @@
     </button>
   </app-loading-content>
   @if (record) {
-    @for (id of [loadAction.EDIT, loadAction.ASSIGN, loadAction.MARK_DELIVERED]; track id) {
-      @if (action(id); as item) {
-        <button pButton [disabled]="item.disabled" (click)="execute(id)">
-          <i [class]="item.icon" aria-hidden="true"></i>{{ item.label }}
-        </button>
+    <div class="flex items-center gap-1">
+      @for (action of loadsTableActions; track action) {
+        @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(record))) {
+          <button
+            pButton
+            type="button"
+            iconOnly
+            [pTooltip]="action.tooltip"
+            tooltipPosition="top"
+            [attr.aria-label]="action.tooltip || 'Row action'"
+            [severity]="action.severity || 'secondary'"
+            [variant]="action.variant || 'text'"
+            [disabled]="action.disabled ? action.disabled(record) : false"
+            (click)="$event.stopPropagation(); action.onClick(record)"
+          >
+            <i [class]="action.icon" aria-hidden="true"></i>
+          </button>
+        }
       }
-    }
+    </div>
     @if (detail?.tripId) {
       <a pButton [routerLink]="'/trips/' + detail?.tripId">View Trip</a>
     }
-    <p-menu #resourceMenu [model]="availableActions()" [popup]="true" appendTo="body" />
-    <button
-      pButton
-      type="button"
-      variant="outlined"
-      severity="secondary"
-      [attr.aria-label]="'Actions for ' + record.loadNumber"
-      [disabled]="lifecycleActions.actionBusy()"
-      (click)="resourceMenu.toggle($event)"
-    >
-      <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
-    </button>
   }
 </app-page-header>
 
@@ -237,7 +238,9 @@
                         </dd>
                       </div>
                     </dl>
-                  } @else if (!!action(loadAction.ASSIGN)) {
+                  } @else if (
+                    (['OWNER', 'ADMIN', 'DISPATCHER'] | hasAccess) && canAssignLoad(record!)
+                  ) {
                     <app-loading-content class="mb-4 w-full" [loading]="loading()"
                       ><p class="text-sm leading-relaxed text-(--muted)">
                         Equipment and driver will come from the trip you select.
@@ -247,7 +250,11 @@
                       [loading]="loading()"
                       radius="var(--p-button-border-radius)"
                     >
-                      <button pButton [disabled]="loading()" (click)="execute(loadAction.ASSIGN)">
+                      <button
+                        pButton
+                        [disabled]="loading()"
+                        (click)="commands.open('Dispatch Load', record!.id)"
+                      >
                         <i class="pi pi-send" aria-hidden="true"></i>Dispatch Load
                       </button>
                     </app-loading-content>
@@ -276,6 +283,7 @@
                   class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) shadow-(--shadow)"
                 >
                   <app-data-table
+                    [actions]="invoicesTableActions"
                     [resource]="appResource.INVOICES"
                     [loading]="loading() || (invoicesState()?.loading ?? true)"
                     [serverSorted]="true"
@@ -305,6 +313,7 @@
                     <h2>Load documents</h2>
                   </div>
                   <app-data-table
+                    [actions]="documentsTableActions"
                     [resource]="appResource.DOCUMENTS"
                     [loading]="loading() || (documentsState()?.loading ?? true)"
                     [serverSorted]="true"

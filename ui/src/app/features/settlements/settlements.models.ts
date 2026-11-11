@@ -1,10 +1,10 @@
-import type { LifecycleRecord } from '../../domain/models/lifecycle';
+import type { RecordState } from '../../domain/models/record-state';
 import type { Driver } from '../drivers/drivers.models';
 import type { DriverExpenseAdjustment } from '../expenses/expenses.models';
 import type { Load } from '../loads/loads.models';
 import type { PerDiemEntry } from '../per-diems/per-diems.models';
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface DriverSettlement extends LifecycleRecord {
+export interface DriverSettlement extends RecordState {
   id: string;
   companyId: string;
   settlementNumber: string;

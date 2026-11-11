@@ -34,21 +34,26 @@
     }
     <button pButton type="button" (click)="a.open('Edit Customer', e.id)">Edit Customer</button>
     @if (e) {
-      @let lifecycleItems = lifecycleMenuItems(e);
-      @if (lifecycleItems.length) {
-        <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
-        <button
-          pButton
-          type="button"
-          variant="outlined"
-          severity="secondary"
-          [attr.aria-label]="'Actions for ' + lifecycleActions.recordLabel('customers', e)"
-          [disabled]="lifecycleActions.busy()"
-          (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
-        >
-          <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
-        </button>
-      }
+      <div class="flex items-center gap-1">
+        @for (action of customersTableActions; track action) {
+          @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(e))) {
+            <button
+              pButton
+              type="button"
+              iconOnly
+              [pTooltip]="action.tooltip"
+              tooltipPosition="top"
+              [attr.aria-label]="action.tooltip || 'Row action'"
+              [severity]="action.severity || 'secondary'"
+              [variant]="action.variant || 'text'"
+              [disabled]="action.disabled ? action.disabled(e) : false"
+              (click)="$event.stopPropagation(); action.onClick(e)"
+            >
+              <i [class]="action.icon" aria-hidden="true"></i>
+            </button>
+          }
+        }
+      </div>
     }
   </app-page-header>
   <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
@@ -148,6 +153,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [actions]="loadsTableActions"
                   [resource]="appResource.LOADS"
                   [loading]="loadsState()?.loading ?? true"
                   [serverSorted]="true"
@@ -171,6 +177,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [actions]="invoicesTableActions"
                   [resource]="appResource.INVOICES"
                   [loading]="invoicesState()?.loading ?? true"
                   [serverSorted]="true"
@@ -194,6 +201,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [actions]="paymentsTableActions"
                   [resource]="appResource.PAYMENTS"
                   [loading]="paymentsState()?.loading ?? true"
                   [serverSorted]="true"
@@ -217,6 +225,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [actions]="documentsTableActions"
                   [resource]="appResource.DOCUMENTS"
                   [loading]="documentsState()?.loading ?? true"
                   [serverSorted]="true"

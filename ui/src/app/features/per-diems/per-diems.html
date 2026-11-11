@@ -53,11 +53,11 @@
     (reset)="resourceFilters.reset()"
   />
   <app-data-table
+    [actions]="perDiemsTableActions"
     resource="per-diems"
     [loading]="loading()"
     [rows]="rows()"
     [columns]="columns"
-    [rowActions]="rowActions"
   />
 </section>
 <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

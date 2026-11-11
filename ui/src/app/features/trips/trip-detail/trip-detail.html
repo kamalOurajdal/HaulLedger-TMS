@@ -16,34 +16,26 @@
     <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><app-status
       [value]="trip.status"
     />
-    @for (
-      id of [
-        tripAction.START,
-        tripAction.COMPLETE,
-        tripAction.ADD_LOAD,
-        tripAction.ADD_EXPENSE,
-        tripAction.ADD_FUEL,
-      ];
-      track id
-    ) {
-      @if (action(id); as item) {
-        <button pButton variant="outlined" [disabled]="item.disabled" (click)="execute(id)">
-          {{ item.label }}
-        </button>
+    <div class="flex items-center gap-1">
+      @for (action of tripsTableActions; track action) {
+        @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(trip))) {
+          <button
+            pButton
+            type="button"
+            iconOnly
+            [pTooltip]="action.tooltip"
+            tooltipPosition="top"
+            [attr.aria-label]="action.tooltip || 'Row action'"
+            [severity]="action.severity || 'secondary'"
+            [variant]="action.variant || 'text'"
+            [disabled]="action.disabled ? action.disabled(trip) : false"
+            (click)="$event.stopPropagation(); action.onClick(trip)"
+          >
+            <i [class]="action.icon" aria-hidden="true"></i>
+          </button>
+        }
       }
-    }
-    <p-menu #resourceMenu [model]="availableActions()" [popup]="true" appendTo="body" />
-    <button
-      pButton
-      type="button"
-      variant="outlined"
-      severity="secondary"
-      [attr.aria-label]="'Actions for ' + trip.tripNumber"
-      [disabled]="lifecycleActions.actionBusy()"
-      (click)="resourceMenu.toggle($event)"
-    >
-      <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
-    </button>
+    </div>
   </app-page-header>
   <app-relationships
     [truck]="trip.truckId"
@@ -211,7 +203,7 @@
                         pButton
                         variant="text"
                         severity="danger"
-                        [disabled]="lifecycleActions.actionBusy()"
+                        [disabled]="commands.actionBusy()"
                         (click)="remove(load.id)"
                       >
                         Remove
@@ -222,8 +214,8 @@
                   <app-empty
                     title="No loads assigned"
                     description="A trip can start without freight."
-                    [action]="action(tripAction.ADD_LOAD) ? 'Add Load' : ''"
-                    (activate)="execute(tripAction.ADD_LOAD)"
+                    [action]="canAddLoad() ? 'Add Load' : ''"
+                    (activate)="commands.open('Assign Existing Load', trip.id)"
                   />
                 }</section></ng-template
           ></app-related-panel>
@@ -239,6 +231,7 @@
             (pageChange)="expensesPageChanges.next($event)"
             ><ng-template
               ><app-data-table
+                [actions]="expensesTableActions"
                 [resource]="appResource.EXPENSES"
                 [loading]="expensesState()?.loading ?? true"
                 [serverSorted]="true"
@@ -259,6 +252,7 @@
             (pageChange)="fuelsPageChanges.next($event)"
             ><ng-template
               ><app-data-table
+                [actions]="fuelTableActions"
                 [resource]="appResource.FUEL"
                 [loading]="fuelsState()?.loading ?? true"
                 [serverSorted]="true"
@@ -279,6 +273,7 @@
             (pageChange)="documentsPageChanges.next($event)"
             ><ng-template
               ><app-data-table
+                [actions]="documentsTableActions"
                 [resource]="appResource.DOCUMENTS"
                 [loading]="documentsState()?.loading ?? true"
                 [serverSorted]="true"
@@ -308,4 +303,39 @@
   >
 } @else if (!loading() && !error()) {
   <app-empty title="Trip not found" description="Return to trips to choose an existing record." />
+}
+
+@if (tripExecution(); as execution) {
+  <app-trip-execution-dialog
+    [trip]="execution.trip"
+    [initialMode]="execution.mode"
+    [showTrigger]="false"
+    (closed)="tripExecution.set(null)"
+    (changed)="tripExecution.set(null)"
+  />
+}
+@if (tripRemoval(); as trip) {
+  <p-dialog
+    header="Remove load from trip"
+    [visible]="true"
+    [modal]="true"
+    [closable]="!commands.mutating()"
+    [closeOnEscape]="!commands.mutating()"
+    (visibleChange)="!$event && tripRemoval.set(null)"
+  >
+    <p>Select the load to remove from {{ trip.tripNumber }}.</p>
+    @for (link of removableLoads(trip); track link.id) {
+      <button
+        pButton
+        type="button"
+        severity="danger"
+        variant="outlined"
+        class="m-2"
+        [disabled]="commands.mutating()"
+        (click)="removeTripLoad(trip, link)"
+      >
+        Remove {{ link.load?.loadNumber ?? link.loadId }}
+      </button>
+    }
+  </p-dialog>
 }

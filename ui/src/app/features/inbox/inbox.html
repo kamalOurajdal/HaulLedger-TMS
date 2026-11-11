@@ -10,7 +10,7 @@
   >
     <i aria-hidden="true" class="pi pi-sparkles"> </i> Recorded inbox items</span
   >
-  <button pButton type="button" aria-label="Upload document" (click)="documentActions.upload()">
+  <button pButton type="button" aria-label="Upload document" (click)="commands.uploadDocument()">
     <i class="pi pi-upload" aria-hidden="true"></i>
     Upload document
   </button>
@@ -237,23 +237,29 @@
               >
                 {{ isOffer() ? 'Edit extracted data' : 'Edit / change load' }}
               </button>
-              @let lifecycleItems = lifecycleMenuItems(selectedItem);
-              @if (lifecycleItems.length) {
-                <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
-                <button
-                  pButton
-                  type="button"
-                  variant="outlined"
-                  severity="secondary"
-                  [attr.aria-label]="
-                    'Actions for ' + lifecycleActions.recordLabel('inbox', selectedItem)
-                  "
-                  [disabled]="lifecycleActions.busy()"
-                  (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
-                >
-                  <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
-                </button>
-              }
+              <div class="flex items-center gap-1">
+                @for (action of inboxTableActions; track action) {
+                  @if (
+                    (action.allowedRoles | hasAccess) &&
+                    (!action.visible || action.visible(selectedItem))
+                  ) {
+                    <button
+                      pButton
+                      type="button"
+                      iconOnly
+                      [pTooltip]="action.tooltip"
+                      tooltipPosition="top"
+                      [attr.aria-label]="action.tooltip || 'Row action'"
+                      [severity]="action.severity || 'secondary'"
+                      [variant]="action.variant || 'text'"
+                      [disabled]="action.disabled ? action.disabled(selectedItem) : false"
+                      (click)="$event.stopPropagation(); action.onClick(selectedItem)"
+                    >
+                      <i [class]="action.icon" aria-hidden="true"></i>
+                    </button>
+                  }
+                }
+              </div>
               @if (selectedItem.processedEntityId) {
                 <a
                   [routerLink]="[

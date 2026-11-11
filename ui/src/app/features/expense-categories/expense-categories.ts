@@ -1,25 +1,28 @@
-import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
-import { MenuModule } from 'primeng/menu';
+import { TooltipModule } from 'primeng/tooltip';
 import { tap } from 'rxjs';
-import { LifecycleActionsService } from '../../core/services/lifecycle-actions.service';
-import { LifecycleRecord } from '../../domain/models/lifecycle';
+import { AppRessource } from '../../core/config/domain-options';
+import { ActionsService } from '../../core/services/actions.service';
+import { RecordAction } from '../../domain/models/record-state';
+import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
+import { TableAction } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
+import { HasAccessPipe } from '../../shared/pipes/has-access.pipe';
 import { CategoryDraft, ExpenseCategory } from './expense-categories.models';
 import { ExpenseCategoriesService } from './expense-categories.service';
 import { ExpenseCategoryForm } from './expense-category-form/expense-category-form';
-import { AppRessource } from '../../core/config/domain-options';
 
 @Component({
   selector: 'app-expense-categories',
   imports: [
-    MenuModule,
+    HasAccessPipe,
+    TooltipModule,
     RemotePageState,
     ExpenseCategoryForm,
     CommonModule,
@@ -39,10 +42,6 @@ export class ExpenseCategories extends ResourcePageBase<
     super(AppRessource.EXPENCE_CATEGORIES, inject(ExpenseCategoriesService), { loadStats: false });
   }
 
-  readonly lifecycleActions = inject(LifecycleActionsService);
-  lifecycleMenuItems(record: LifecycleRecord) {
-    return this.lifecycleActions.menuItems('expense-categories', record);
-  }
   data = inject(ExpenseCategoriesService);
   visible = false;
   draft: CategoryDraft | undefined;
@@ -88,4 +87,44 @@ export class ExpenseCategories extends ResourcePageBase<
         .pipe(tap(() => this.refresh())),
     );
   }
+
+  readonly commands = inject(ActionsService);
+
+  readonly expenseCategoriesTableActions: TableAction<ExpenseCategory>[] = [
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.EXPENCE_CATEGORIES, row, row.name, RecordAction.DELETE),
+    },
+    {
+      icon: 'pi pi-ban',
+      tooltip: 'Deactivate',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(
+          AppRessource.EXPENCE_CATEGORIES,
+          row,
+          row.name,
+          RecordAction.DEACTIVATE,
+        ),
+    },
+    {
+      icon: 'pi pi-refresh',
+      tooltip: 'Reactivate',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(
+          AppRessource.EXPENCE_CATEGORIES,
+          row,
+          row.name,
+          RecordAction.ACTIVATE,
+        ),
+    },
+  ];
 }

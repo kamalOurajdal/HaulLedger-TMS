@@ -1,8 +1,8 @@
-import type { LifecycleRecord } from '../../domain/models/lifecycle';
+import type { RecordState } from '../../domain/models/record-state';
 import type { Customer } from '../customers/customers.models';
 import type { Invoice } from '../invoices/invoices.models';
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface Payment extends LifecycleRecord {
+export interface Payment extends RecordState {
   id: string;
   companyId: string;
   paymentDate: string;

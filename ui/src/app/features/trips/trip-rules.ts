@@ -1,25 +1,7 @@
-import { TrailerStatus } from '../trailers/trailers.models';
-import { AppRessource } from '../../core/config/domain-options';
-import { ResourceActionDefinition } from '../../domain/models/resource-action';
 import { LoadStatus } from '../loads/loads.models';
+import { TrailerStatus } from '../trailers/trailers.models';
 import { Trip, TripLoad, TripLoadStatus, TripStatus } from './trips.models';
 
-export enum TripAction {
-  VIEW = 'VIEW',
-  EDIT = 'EDIT',
-  ASSIGN_DRIVER = 'ASSIGN_DRIVER',
-  ASSIGN_EQUIPMENT = 'ASSIGN_EQUIPMENT',
-  ADD_LOAD = 'ADD_LOAD',
-  REMOVE_LOAD = 'REMOVE_LOAD',
-  DISPATCH = 'DISPATCH',
-  START = 'START',
-  COMPLETE = 'COMPLETE',
-  CANCEL = 'CANCEL',
-  ADD_EXPENSE = 'ADD_EXPENSE',
-  ADD_FUEL = 'ADD_FUEL',
-}
-
-export type TripActionHandlers = Partial<Record<TripAction, (trip: Trip) => unknown>>;
 const live = (trip: Trip) => !trip.deletedAt;
 export const canAssignTrip = (trip: Trip) =>
   live(trip) && [TripStatus.PLANNED, TripStatus.DISPATCHED].includes(trip.status);
@@ -99,85 +81,3 @@ export const canCompleteTrip = (trip: Trip) =>
         (link.status === TripLoadStatus.COMPLETED &&
           [LoadStatus.DELIVERED, LoadStatus.INVOICED, LoadStatus.PAID].includes(link.load.status))),
   );
-
-export const tripActionDefinitions: readonly ResourceActionDefinition<Trip, TripAction>[] = [
-  { id: TripAction.VIEW, label: 'View details', icon: 'pi pi-eye' },
-  {
-    id: TripAction.EDIT,
-    label: 'Edit trip',
-    icon: 'pi pi-pencil',
-    permission: AppRessource.TRIPS,
-    visible: canEditTrip,
-  },
-  {
-    id: TripAction.ASSIGN_DRIVER,
-    label: 'Assign driver',
-    icon: 'pi pi-user',
-    permission: AppRessource.TRIPS,
-    visible: canAssignTrip,
-  },
-  {
-    id: TripAction.ASSIGN_EQUIPMENT,
-    label: 'Assign truck / trailer',
-    icon: 'pi pi-truck',
-    permission: AppRessource.TRIPS,
-    visible: canAssignTrip,
-  },
-  {
-    id: TripAction.ADD_LOAD,
-    label: 'Add load',
-    icon: 'pi pi-plus',
-    permission: AppRessource.TRIPS,
-    visible: canAssignTrip,
-  },
-  {
-    id: TripAction.REMOVE_LOAD,
-    label: 'Remove load',
-    icon: 'pi pi-times',
-    permission: AppRessource.TRIPS,
-    visible: (trip) => removableTripLoads(trip).length > 0,
-    destructive: true,
-  },
-  {
-    id: TripAction.DISPATCH,
-    label: 'Dispatch trip',
-    icon: 'pi pi-send',
-    permission: AppRessource.TRIPS,
-    visible: canDispatchTrip,
-  },
-  {
-    id: TripAction.START,
-    label: 'Start trip',
-    icon: 'pi pi-play',
-    permission: AppRessource.TRIPS,
-    visible: canStartTrip,
-  },
-  {
-    id: TripAction.COMPLETE,
-    label: 'Complete trip',
-    icon: 'pi pi-check-circle',
-    permission: AppRessource.TRIPS,
-    visible: canCompleteTrip,
-  },
-  {
-    id: TripAction.CANCEL,
-    label: 'Cancel trip',
-    icon: 'pi pi-ban',
-    permission: AppRessource.TRIPS,
-    destructive: true,
-  },
-  {
-    id: TripAction.ADD_EXPENSE,
-    label: 'Add expense',
-    icon: 'pi pi-receipt',
-    permission: AppRessource.EXPENSES,
-    visible: live,
-  },
-  {
-    id: TripAction.ADD_FUEL,
-    label: 'Add fuel',
-    icon: 'pi pi-gauge',
-    permission: AppRessource.FUEL,
-    visible: live,
-  },
-];

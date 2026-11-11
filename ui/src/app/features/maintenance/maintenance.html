@@ -41,7 +41,7 @@
     class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
   >
     <h2>Maintenance schedules</h2>
-    @if (lifecycle.canManage(AppRessource.MAINTENANCE_SCHEDULES)) {
+    @if (commands.canManage(AppRessource.MAINTENANCE_SCHEDULES)) {
       <button
         pButton
         type="button"
@@ -61,6 +61,7 @@
     (reset)="scheduleFilters.reset()"
   />
   <app-data-table
+    [actions]="maintenanceSchedulesTableActions"
     resource="maintenance-schedules"
     [loading]="scheduleState()?.loading ?? true"
     [rows]="schedule()"
@@ -88,6 +89,7 @@
     (reset)="resourceFilters.reset()"
   />
   <app-data-table
+    [actions]="maintenanceTableActions"
     resource="maintenance"
     [loading]="loading()"
     [rows]="history()"

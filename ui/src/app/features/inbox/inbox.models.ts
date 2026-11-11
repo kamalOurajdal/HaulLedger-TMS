@@ -1,4 +1,4 @@
-import type { LifecycleRecord } from '../../domain/models/lifecycle';
+import type { RecordState } from '../../domain/models/record-state';
 import type { DocumentRecord } from '../documents/documents.models';
 export interface ExtractionField {
   field: string;
@@ -8,7 +8,7 @@ export interface ExtractionField {
 }
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface InboxItem extends LifecycleRecord {
+export interface InboxItem extends RecordState {
   archivedAt?: string | null;
   processedEntityId?: string | null;
   processedEntityType?: 'Load' | 'Expense' | null;

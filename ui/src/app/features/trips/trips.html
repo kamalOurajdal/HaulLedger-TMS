@@ -76,7 +76,7 @@
     (reset)="resourceFilters.reset()"
   />
   <app-data-table
-    [rowActions]="rowActions"
+    [actions]="tripsTableActions"
     [resource]="resource"
     [loading]="loading()"
     [rows]="rows()"
@@ -85,3 +85,38 @@
 </section>
 
 <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />
+
+@if (tripExecution(); as execution) {
+  <app-trip-execution-dialog
+    [trip]="execution.trip"
+    [initialMode]="execution.mode"
+    [showTrigger]="false"
+    (closed)="tripExecution.set(null)"
+    (changed)="tripExecution.set(null)"
+  />
+}
+@if (tripRemoval(); as trip) {
+  <p-dialog
+    header="Remove load from trip"
+    [visible]="true"
+    [modal]="true"
+    [closable]="!commands.mutating()"
+    [closeOnEscape]="!commands.mutating()"
+    (visibleChange)="!$event && tripRemoval.set(null)"
+  >
+    <p>Select the load to remove from {{ trip.tripNumber }}.</p>
+    @for (link of removableLoads(trip); track link.id) {
+      <button
+        pButton
+        type="button"
+        severity="danger"
+        variant="outlined"
+        class="m-2"
+        [disabled]="commands.mutating()"
+        (click)="removeTripLoad(trip, link)"
+      >
+        Remove {{ link.load?.loadNumber ?? link.loadId }}
+      </button>
+    }
+  </p-dialog>
+}

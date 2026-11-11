@@ -1,4 +1,4 @@
-import type { LifecycleRecord } from '../../domain/models/lifecycle';
+import type { RecordState } from '../../domain/models/record-state';
 import type { Expense } from '../expenses/expenses.models';
 import type { MaintenanceRecord, MaintenanceSchedule } from '../maintenance/maintenance.models';
 import type { Trip } from '../trips/trips.models';
@@ -24,7 +24,7 @@ interface TrailerFinancials {
 }
 
 /** JSON record returned by the API. Decimal and date values remain strings. */
-export interface Trailer extends LifecycleRecord {
+export interface Trailer extends RecordState {
   financials?: TrailerFinancials;
   id: string;
   companyId: string;

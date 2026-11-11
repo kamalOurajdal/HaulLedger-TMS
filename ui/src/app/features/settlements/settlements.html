@@ -48,6 +48,7 @@
     (reset)="resourceFilters.reset()"
   />
   <app-data-table
+    [actions]="settlementsTableActions"
     resource="settlements"
     [loading]="loading()"
     [rows]="displayRows()"

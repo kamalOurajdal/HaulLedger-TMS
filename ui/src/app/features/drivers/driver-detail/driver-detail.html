@@ -43,16 +43,26 @@
       Add Expense
     </button>
     <button pButton (click)="a.open('Add Per Diem', d.id)">Add Per Diem</button>
-    <button
-      pButton
-      type="button"
-      severity="secondary"
-      variant="outlined"
-      (click)="more.toggle($event)"
-    >
-      More
-    </button>
-    <p-menu #more [model]="driverMenuItems(d)" [popup]="true" appendTo="body" />
+    <div class="flex items-center gap-1">
+      @for (action of driversTableActions; track action) {
+        @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(d))) {
+          <button
+            pButton
+            type="button"
+            iconOnly
+            [pTooltip]="action.tooltip"
+            tooltipPosition="top"
+            [attr.aria-label]="action.tooltip || 'Row action'"
+            [severity]="action.severity || 'secondary'"
+            [variant]="action.variant || 'text'"
+            [disabled]="action.disabled ? action.disabled(d) : false"
+            (click)="$event.stopPropagation(); action.onClick(d)"
+          >
+            <i [class]="action.icon" aria-hidden="true"></i>
+          </button>
+        }
+      }
+    </div>
   </app-page-header>
   <div
     class="truck-context flex gap-7 flex-wrap mt-0 mr-0 mb-6.25 ml-0 text-sm text-(--muted) [&_span]:flex [&_span]:gap-1.75 [&_span]:items-center [&_.pi]:text-sm max-[480.01px]:gap-3.75"
@@ -207,6 +217,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [actions]="tripsTableActions"
                   [resource]="appResource.TRIPS"
                   [loading]="tripsState()?.loading ?? true"
                   [serverSorted]="true"
@@ -237,6 +248,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [actions]="loadsTableActions"
                   [resource]="appResource.LOADS"
                   [loading]="loadsState()?.loading ?? true"
                   [serverSorted]="true"
@@ -321,6 +333,7 @@
                   <h2>Settlement history</h2>
                 </div>
                 <app-data-table
+                  [actions]="settlementsTableActions"
                   [resource]="appResource.SETTLEMENTS"
                   [loading]="settlementsState()?.loading ?? true"
                   [serverSorted]="true"
@@ -346,7 +359,8 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
-                  [resource]="appResource.EXPENCE_CATEGORIES"
+                  [actions]="expensesTableActions"
+                  [resource]="appResource.EXPENSES"
                   [loading]="expensesState()?.loading ?? true"
                   [serverSorted]="true"
                   [sort]="expensesSort()"
@@ -366,17 +380,17 @@
             [meta]="perDiemsState()?.value?.meta"
             (pageChange)="perDiemsPageChanges.next($event)"
             ><ng-template>
-              @if (lifecycleActions.canManage(appResource.PER_DIEMS)) {
+              @if (commands.canManage(appResource.PER_DIEMS)) {
                 <button pButton (click)="actionService.open('Add Per Diem', d.id)">
                   Add per diem
                 </button>
               }
               <app-data-table
+                [actions]="perDiemsTableActions"
                 resource="per-diems"
                 [rows]="perDiemsState()?.value?.data ?? []"
                 [loading]="perDiemsState()?.loading ?? true"
                 [columns]="perDiemColumns"
-                [rowActions]="perDiemActions"
                 [serverSorted]="true"
                 [sort]="perDiemsSort()"
                 (sortChange)="perDiemsSort.set($event)" /></ng-template
@@ -396,6 +410,7 @@
                 class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
               >
                 <app-data-table
+                  [actions]="documentsTableActions"
                   [resource]="appResource.DOCUMENTS"
                   [loading]="documentsState()?.loading ?? true"
                   [serverSorted]="true"
@@ -486,4 +501,39 @@
     class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
     >View drivers</a
   >
+}
+
+@if (tripExecution(); as execution) {
+  <app-trip-execution-dialog
+    [trip]="execution.trip"
+    [initialMode]="execution.mode"
+    [showTrigger]="false"
+    (closed)="tripExecution.set(null)"
+    (changed)="tripExecution.set(null)"
+  />
+}
+@if (tripRemoval(); as trip) {
+  <p-dialog
+    header="Remove load from trip"
+    [visible]="true"
+    [modal]="true"
+    [closable]="!commands.mutating()"
+    [closeOnEscape]="!commands.mutating()"
+    (visibleChange)="!$event && tripRemoval.set(null)"
+  >
+    <p>Select the load to remove from {{ trip.tripNumber }}.</p>
+    @for (link of removableLoads(trip); track link.id) {
+      <button
+        pButton
+        type="button"
+        severity="danger"
+        variant="outlined"
+        class="m-2"
+        [disabled]="commands.mutating()"
+        (click)="removeTripLoad(trip, link)"
+      >
+        Remove {{ link.load?.loadNumber ?? link.loadId }}
+      </button>
+    }
+  </p-dialog>
 }

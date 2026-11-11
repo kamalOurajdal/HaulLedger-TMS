@@ -18,21 +18,26 @@
       <button pButton (click)="pay()">Mark paid</button>
     }
     @if (s) {
-      @let lifecycleItems = lifecycleMenuItems(s);
-      @if (lifecycleItems.length) {
-        <p-menu #lifecycleMenu [model]="lifecycleItems" [popup]="true" appendTo="body" />
-        <button
-          pButton
-          type="button"
-          variant="outlined"
-          severity="secondary"
-          [attr.aria-label]="'Actions for ' + lifecycleActions.recordLabel('settlements', s)"
-          [disabled]="lifecycleActions.busy()"
-          (click)="$event.stopPropagation(); lifecycleMenu.toggle($event)"
-        >
-          <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
-        </button>
-      }
+      <div class="flex items-center gap-1">
+        @for (action of settlementsTableActions; track action) {
+          @if ((action.allowedRoles | hasAccess) && (!action.visible || action.visible(s))) {
+            <button
+              pButton
+              type="button"
+              iconOnly
+              [pTooltip]="action.tooltip"
+              tooltipPosition="top"
+              [attr.aria-label]="action.tooltip || 'Row action'"
+              [severity]="action.severity || 'secondary'"
+              [variant]="action.variant || 'text'"
+              [disabled]="action.disabled ? action.disabled(s) : false"
+              (click)="$event.stopPropagation(); action.onClick(s)"
+            >
+              <i [class]="action.icon" aria-hidden="true"></i>
+            </button>
+          }
+        }
+      </div>
     }</app-page-header
   ><app-relationships
     [driver]="s.driverId"

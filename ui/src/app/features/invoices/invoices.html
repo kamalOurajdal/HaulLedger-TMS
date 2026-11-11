@@ -63,7 +63,13 @@
     (apply)="resourceFilters.apply($event)"
     (reset)="resourceFilters.reset()"
   />
-  <app-data-table resource="invoices" [loading]="loading()" [rows]="rows()" [columns]="columns" />
+  <app-data-table
+    [actions]="invoicesTableActions"
+    resource="invoices"
+    [loading]="loading()"
+    [rows]="rows()"
+    [columns]="columns"
+  />
 </section>
 
 <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

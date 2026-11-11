@@ -36,6 +36,8 @@ export const actionTrip = (overrides: Partial<Trip> = {}): Trip => ({
     engagementType: 'EMPLOYEE',
     defaultPayMethod: 'PER_MILE',
     defaultPayRate: '0.65',
+    defaultReimbursementPercent: '100',
+    defaultDeductionPercent: '100',
     createdAt: '',
     updatedAt: '',
   },

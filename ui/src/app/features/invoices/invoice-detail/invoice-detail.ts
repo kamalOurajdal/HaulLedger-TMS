@@ -1,15 +1,10 @@
-import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
-import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
-import { AppRessource } from '../../../core/config/domain-options';
-import { MenuModule } from 'primeng/menu';
-import { DetailLoading } from '../../detail-loading';
-import { TableSort } from '../../../shared/components/table-sorting';
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { TooltipModule } from 'primeng/tooltip';
 import {
   combineLatest,
   filter,
@@ -21,13 +16,22 @@ import {
   take,
   tap,
 } from 'rxjs';
-import { Column, DataTable } from '../../../shared/components/data-table';
+import { AppRessource } from '../../../core/config/domain-options';
+import { ActionsService } from '../../../core/services/actions.service';
+import { ApiClient } from '../../../data-access/http/api-client';
+import { RecordAction } from '../../../domain/models/record-state';
+import { Column, DataTable, TableAction } from '../../../shared/components/data-table';
 import { documentColumns } from '../../../shared/components/domain-columns';
 import { RelationshipStrip } from '../../../shared/components/relationship-strip';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
+import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
+import { TableSort } from '../../../shared/components/table-sorting';
 import { SHARED } from '../../../shared/components/ui';
-import { requestState } from '../../../shared/utils/request-state';
+import { HasAccessPipe } from '../../../shared/pipes/has-access.pipe';
+import { createDetailTabState } from '../../../shared/utils/detail-tab-state';
 import { recordLabel } from '../../../shared/utils/record-label';
+import { requestState } from '../../../shared/utils/request-state';
+import { DetailLoading } from '../../detail-loading';
 import { DocumentRecord } from '../../documents/documents.models';
 import { Payment } from '../../payments/payments.models';
 import { PaymentsService } from '../../payments/payments.service';
@@ -37,7 +41,8 @@ import { InvoicesService } from '../invoices.service';
 @Component({
   selector: 'app-invoice-detail',
   imports: [
-    MenuModule,
+    HasAccessPipe,
+    TooltipModule,
     DetailLoading,
     RemotePageState,
     CommonModule,
@@ -189,4 +194,120 @@ export class InvoiceDetail extends ResourceDetailBase<Invoice, InvoicesService> 
         this.a.notify('Invoice paid in full.');
     });
   }
+
+  readonly commands = inject(ActionsService);
+  private readonly actionRouter = inject(Router);
+  private readonly actionApi = inject(ApiClient);
+
+  readonly documentsTableActions: TableAction<DocumentRecord>[] = [
+    {
+      icon: 'pi pi-eye',
+      tooltip: 'Review',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.actionRouter.navigate(['/documents'], { queryParams: { documentId: row.id } }),
+    },
+    {
+      icon: 'pi pi-check',
+      tooltip: 'Mark verified',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
+      visible: (row) => row.status === 'UPLOADED',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.run(() =>
+          this.commands.mutate(
+            this.actionApi.patch(`documents/${row.id}`, { status: 'VERIFIED' }),
+            'Document verified.',
+          ),
+        ),
+    },
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.DOCUMENTS, row, row.fileName, RecordAction.DELETE),
+    },
+    {
+      icon: 'pi pi-inbox',
+      tooltip: 'Archive',
+      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.DOCUMENTS, row, row.fileName, RecordAction.ARCHIVE),
+    },
+  ];
+
+  readonly invoicesTableActions: TableAction<Invoice>[] = [
+    {
+      icon: 'pi pi-eye',
+      tooltip: 'View details',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.actionRouter.navigate(['/invoices', row.id]),
+    },
+    {
+      icon: 'pi pi-pencil',
+      tooltip: 'Edit',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      visible: (row) => row.status === 'DRAFT',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.commands.open('Edit Invoice', row.id),
+    },
+    {
+      icon: 'pi pi-send',
+      tooltip: 'Mark sent',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      visible: (row) => row.status === 'DRAFT',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.confirmFor(AppRessource.INVOICES, 'Mark this invoice as sent?', () =>
+          this.commands.mutate(
+            this.actionApi.post(`invoices/${row.id}/send`, {}),
+            'Invoice marked as sent.',
+          ),
+        ),
+    },
+    {
+      icon: 'pi pi-dollar',
+      tooltip: 'Record payment',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      visible: (row) => !['DRAFT', 'PAID'].includes(row.status) && Number(row.balance) > 0,
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.open('Record Payment', row.id, {
+          invoiceId: row.id,
+          amount: Number(row.balance),
+        }),
+    },
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.INVOICES, row, row.invoiceNumber, RecordAction.DELETE),
+    },
+  ];
+
+  readonly paymentsTableActions: TableAction<Payment>[] = [
+    {
+      icon: 'pi pi-user',
+      tooltip: 'View customer',
+      visible: (row) => !!row.customerId,
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.actionRouter.navigate(['/customers', row.customerId]),
+    },
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.PAYMENTS, row, 'Payment', RecordAction.DELETE),
+    },
+  ];
 }

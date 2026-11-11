@@ -1,17 +1,19 @@
-import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { Column, DataTable } from '../../shared/components/data-table';
+import { AppRessource } from '../../core/config/domain-options';
+import { ActionsService } from '../../core/services/actions.service';
+import { RecordAction } from '../../domain/models/record-state';
+import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
+import { Column, DataTable, TableAction } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
 import { recordLabel } from '../../shared/utils/record-label';
 import { Payment } from './payments.models';
 import { PaymentsService } from './payments.service';
-import { AppRessource } from '../../core/config/domain-options';
 
 @Component({
   selector: 'app-payments',
@@ -51,5 +53,27 @@ export class Payments extends ResourcePageBase<
     { field: 'amount', label: 'Amount', type: 'money' },
     { field: 'method', label: 'Method' },
     { field: 'referenceNumber', label: 'Reference' },
+  ];
+
+  readonly commands = inject(ActionsService);
+  private readonly actionRouter = inject(Router);
+
+  readonly paymentsTableActions: TableAction<Omit<Payment, 'customer' | 'invoice'>>[] = [
+    {
+      icon: 'pi pi-user',
+      tooltip: 'View customer',
+      visible: (row) => !!row.customerId,
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.actionRouter.navigate(['/customers', row.customerId]),
+    },
+    {
+      icon: 'pi pi-trash',
+      tooltip: 'Delete',
+      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.perform(AppRessource.PAYMENTS, row, 'Payment', RecordAction.DELETE),
+    },
   ];
 }

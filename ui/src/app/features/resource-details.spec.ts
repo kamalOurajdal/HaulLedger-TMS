@@ -4,7 +4,6 @@ import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/ro
 import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { AuthStore } from '../core/auth/auth-store';
 import { ActionsService } from '../core/services/actions.service';
-import { LifecycleActionsService } from '../core/services/lifecycle-actions.service';
 import { ApiClient } from '../data-access/http/api-client';
 import { CustomerDetail } from './customers/customer-detail/customer-detail';
 import { DriverDetail } from './drivers/driver-detail/driver-detail';
@@ -44,7 +43,6 @@ describe('resource detail pages', () => {
   let company: ReturnType<typeof signal<{ id: string } | null>>;
   let params: BehaviorSubject<ParamMap>;
   let saved: Subject<void>;
-  let menuItems: ReturnType<typeof vi.fn>;
 
   const response = (path: string) =>
     path.includes('/')
@@ -65,13 +63,11 @@ describe('resource detail pages', () => {
     company = signal({ id: 'company-1' });
     params = new BehaviorSubject(convertToParamMap({ id: 'record-1' }));
     saved = new Subject<void>();
-    menuItems = vi.fn(() => []);
     get = vi.fn((path: string) => of(response(path)));
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthStore, useValue: { company, user: signal({ role: 'OWNER' }) } },
         { provide: ActionsService, useValue: { saved } },
-        { provide: LifecycleActionsService, useValue: { menuItems } },
         { provide: ApiClient, useValue: { get } },
         { provide: Router, useValue: { navigate: vi.fn() } },
         {
@@ -84,36 +80,30 @@ describe('resource detail pages', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it.each(details)(
-    'loads and refreshes only the $resource detail and routes lifecycle actions correctly',
-    ({ resource, create }) => {
-      const screen = TestBed.runInInjectionContext(() => create());
-      TestBed.tick();
-      expect(get).toHaveBeenCalledExactlyOnceWith(resource + '/record-1');
-      expect(screen.readDetail()?.id).toBe('record-1');
-      expect(screen.loading()).toBe(false);
-      expect(screen.error()).toBe('');
-      const record = { id: 'record-1' };
-      screen.lifecycleMenuItems(record);
-      expect(menuItems).toHaveBeenCalledWith(screen.resource, record);
-      get.mockClear();
-      saved.next();
-      TestBed.tick();
-      expect(get).toHaveBeenCalledExactlyOnceWith(resource + '/record-1');
-      params.next(convertToParamMap({ id: 'record-2' }));
-      TestBed.tick();
-      expect(get).toHaveBeenLastCalledWith(resource + '/record-2');
-      expect(screen.readDetail()?.id).toBe('record-2');
-      get.mockClear();
-      company.set({ id: 'company-2' });
-      TestBed.tick();
-      expect(get).toHaveBeenCalledExactlyOnceWith(resource + '/record-2');
-      TestBed.resetTestingModule();
-      get.mockClear();
-      saved.next();
-      expect(get).not.toHaveBeenCalled();
-    },
-  );
+  it.each(details)('loads and refreshes only the $resource detail', ({ resource, create }) => {
+    const screen = TestBed.runInInjectionContext(() => create());
+    TestBed.tick();
+    expect(get).toHaveBeenCalledExactlyOnceWith(resource + '/record-1');
+    expect(screen.readDetail()?.id).toBe('record-1');
+    expect(screen.loading()).toBe(false);
+    expect(screen.error()).toBe('');
+    get.mockClear();
+    saved.next();
+    TestBed.tick();
+    expect(get).toHaveBeenCalledExactlyOnceWith(resource + '/record-1');
+    params.next(convertToParamMap({ id: 'record-2' }));
+    TestBed.tick();
+    expect(get).toHaveBeenLastCalledWith(resource + '/record-2');
+    expect(screen.readDetail()?.id).toBe('record-2');
+    get.mockClear();
+    company.set({ id: 'company-2' });
+    TestBed.tick();
+    expect(get).toHaveBeenCalledExactlyOnceWith(resource + '/record-2');
+    TestBed.resetTestingModule();
+    get.mockClear();
+    saved.next();
+    expect(get).not.toHaveBeenCalled();
+  });
 
   it.each(details)(
     'clears stale $resource data during replacement requests and recovers from errors',
