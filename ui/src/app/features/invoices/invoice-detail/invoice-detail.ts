@@ -1,10 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { firstValueFrom, tap } from 'rxjs';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { Column, DataTable } from '../../../shared/components/data-table';
@@ -16,9 +14,8 @@ import { recordLabel } from '../../../shared/utils/record-label';
 import { DetailLoading } from '../../detail-loading';
 import { DocumentsTable } from '../../documents/documents-table';
 import { PaymentsTable } from '../../payments/payments-table';
-import { PaymentsService } from '../../payments/payments.service';
 import { InvoicesActions } from '../invoices-actions';
-import { Invoice, InvoiceLineItem, InvoiceStatus } from '../invoices.models';
+import { Invoice, InvoiceLineItem } from '../invoices.models';
 import { InvoicesService } from '../invoices.service';
 
 @Component({
@@ -48,8 +45,6 @@ export class InvoiceDetail extends ResourceDetailBase<Invoice, InvoicesService> 
   }
 
   readonly recordLabel = recordLabel;
-  private readonly commandDestroy = inject(DestroyRef);
-  private paymentsService = inject(PaymentsService);
   readonly selectedTab = signal('Overview');
   readonly documentLoad = signal('');
   readonly documentLoads = computed(() => [
@@ -92,36 +87,13 @@ export class InvoiceDetail extends ResourceDetailBase<Invoice, InvoicesService> 
     { field: 'rate', label: 'Rate', type: 'money' },
     { field: 'amount', label: 'Amount', type: 'money' },
   ];
-  async send() {
-    await this.a.run(async () => {
-      await firstValueFrom(
-        this.data.setInvoiceStatus(this.id(), InvoiceStatus.SENT).pipe(
-          tap(() => this.refresh()),
-          takeUntilDestroyed(this.commandDestroy),
-        ),
-      );
-      this.a.notify('Invoice marked as sent. No message was sent.');
-    });
+  send() {
+    const invoice = this.invoice();
+    if (invoice) this.rowActions.sendInvoice(invoice);
   }
   markPaid() {
-    this.a.confirm('Record the remaining balance as a payment?', async () => {
-      if (
-        await firstValueFrom(
-          this.paymentsService
-            .recordPayment(this.id(), {
-              amount: this.readBalance().toFixed(2),
-              method: 'OTHER',
-              referenceNumber: 'Manual balance payment',
-              paymentDate: new Date().toISOString(),
-            })
-            .pipe(
-              tap(() => this.refresh()),
-              takeUntilDestroyed(this.commandDestroy),
-            ),
-        )
-      )
-        this.a.notify('Invoice paid in full.');
-    });
+    const invoice = this.invoice();
+    if (invoice) this.rowActions.payInvoice(invoice);
   }
 
   readonly commands = inject(ActionsService);

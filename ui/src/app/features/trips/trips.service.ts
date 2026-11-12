@@ -3,10 +3,10 @@ import { Observable, map } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
 import { ApiRecord } from '../../data-access/http/api-types';
 import {
-  CreateTripInput,
-  Trip,
-  StartTripInput,
   CompleteTripInput,
+  CreateTripInput,
+  StartTripInput,
+  Trip,
   UpdateTripInput,
 } from './trips.models';
 
@@ -74,5 +74,13 @@ export class TripsService {
   }
   update(id: string, input: UpdateTripInput) {
     return this.api.patch<Trip>('trips/' + id, input);
+  }
+
+  delete(id: string) {
+    return this.api.delete<Trip>(`trips/${id}`);
+  }
+
+  cancel(id: string, input: { endDate?: string; endOdometer?: string } = {}) {
+    return this.api.post<Trip>(`trips/${id}/cancel`, input);
   }
 }

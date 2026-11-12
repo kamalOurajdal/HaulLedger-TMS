@@ -31,4 +31,8 @@ export class PaymentsService {
   recordPayment(invoiceId: string, input: InvoicePaymentInput) {
     return this.api.post<Payment>('invoices/' + invoiceId + '/payments', input);
   }
+
+  delete(id: string) {
+    return this.api.delete<Payment>(`payments/${id}`);
+  }
 }

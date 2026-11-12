@@ -52,4 +52,8 @@ export class InvoicesService {
       throw Error('Invoice payment status is calculated from recorded payments.');
     return this.api.post<Invoice>('invoices/' + id + '/send', {});
   }
+
+  delete(id: string) {
+    return this.api.delete<Invoice>(`invoices/${id}`);
+  }
 }

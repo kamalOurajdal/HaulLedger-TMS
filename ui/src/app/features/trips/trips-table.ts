@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, computed, inject } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ActionsService } from '../../core/services/actions.service';
+import { TripCancelDialog } from './trip-cancel-dialog';
 import { TripExecutionDialog } from './trip-detail/trip-execution-dialog';
 import { removableTripLoads } from './trip-rules';
 import { TripsActions } from './trips-actions';
@@ -23,6 +24,7 @@ import { TripsService } from './trips.service';
   providers: [TripsActions],
   selector: 'app-trips-table',
   imports: [
+    TripCancelDialog,
     TripExecutionDialog,
     DialogModule,
     CommonModule,
@@ -41,6 +43,7 @@ export class TripsTable extends ResourceTableBase<Trip> {
   private readonly clearContext = effect(() => {
     this.table.query();
     this.rowActions.tripExecution.set(null);
+    this.rowActions.cancellation.set(null);
   });
   readonly tripsTableActions = this.rowActions.tripsTableActions;
   readonly tripExecution = this.rowActions.tripExecution;

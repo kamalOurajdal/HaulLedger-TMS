@@ -4,7 +4,7 @@ import { Load, LoadStatus } from './loads.models';
 const live = (load: Load) => !load.deletedAt;
 
 export const canEditLoad = (load: Load) =>
-  [LoadStatus.DRAFT, LoadStatus.AVAILABLE].includes(load.status);
+  [LoadStatus.DRAFT, LoadStatus.AVAILABLE, LoadStatus.DISPATCHED].includes(load.status);
 
 export const canAssignLoad = (load: Load) =>
   [LoadStatus.DRAFT, LoadStatus.AVAILABLE].includes(load.status);

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { AppRessource } from '../../../core/config/domain-options';
@@ -10,12 +10,14 @@ import { SHARED } from '../../../shared/components/ui';
 import { DetailLoading } from '../../detail-loading';
 import { ExpensesTable } from '../../expenses/expenses-table';
 import { MaintenanceActions } from '../maintenance-actions';
+import { MaintenanceDeleteDialog } from '../maintenance-delete-dialog';
 import { MaintenanceRecord } from '../maintenance.models';
 import { MaintenanceService } from '../maintenance.service';
 @Component({
   providers: [MaintenanceActions],
   selector: 'app-maintenance-detail',
   imports: [
+    MaintenanceDeleteDialog,
     ExpensesTable,
     CommonModule,
     RouterLink,
@@ -95,10 +97,18 @@ import { MaintenanceService } from '../maintenance.service';
         }
       </section>
     }
+
+    @if (rowActions.deletion()) {
+      <app-maintenance-delete-dialog />
+    }
   `,
 })
 export class MaintenanceDetail extends ResourceDetailBase<MaintenanceRecord, MaintenanceService> {
   readonly rowActions = inject(MaintenanceActions);
+  private readonly clearDeletion = effect(() => {
+    this.recordId();
+    this.rowActions.deletion.set(null);
+  });
   readonly maintenanceTableActions = this.rowActions.maintenanceTableActions;
 
   constructor() {

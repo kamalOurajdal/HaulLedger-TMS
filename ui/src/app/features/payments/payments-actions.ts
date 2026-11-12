@@ -1,10 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { AppRessource } from '../../core/config/domain-options';
+import { ACCOUNTING_ROLES } from '../../core/auth/action-permissions';
+import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
-import { RecordAction } from '../../domain/models/record-state';
 import { TableAction } from '../../shared/components/data-table';
+import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { Payment } from './payments.models';
+import { PaymentsService } from './payments.service';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
@@ -20,13 +22,43 @@ export class PaymentsActions {
     {
       icon: 'pi pi-trash',
       tooltip: 'Delete',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      allowedRoles: ACCOUNTING_ROLES,
       severity: 'danger',
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(AppRessource.PAYMENTS, row, 'Payment', RecordAction.DELETE),
+      onClick: (row) => this.deletePayment(row),
     },
   ];
   readonly commands = inject(ActionsService);
   private readonly actionRouter = inject(Router);
+
+  private readonly permissions = inject(AuthStore);
+  private readonly resourceData = inject(PaymentsService);
+
+  deletePayment(row: Payment) {
+    if (!row.id || !this.permissions.hasAccess(ACCOUNTING_ROLES)) return;
+    this.commands.confirmFor(
+      {
+        header: 'Delete payment?',
+        message: 'You are about to permanently delete this payment.',
+        effects: [
+          'The payment will be permanently deleted.',
+          'The invoice balance, invoice status, and linked load statuses will be recalculated.',
+        ],
+        warning: 'This cannot be undone.',
+        acceptLabel: 'Delete payment',
+      },
+      async () => {
+        if (!this.permissions.hasAccess(ACCOUNTING_ROLES)) return;
+        const companyId = this.permissions.company()?.id;
+        await this.commands.mutate(this.resourceData.delete(row.id), 'Payment deleted.');
+        await navigateAfterDeletion(
+          this.actionRouter,
+          this.permissions,
+          companyId,
+          'payments',
+          row.id,
+        );
+      },
+    );
+  }
 }

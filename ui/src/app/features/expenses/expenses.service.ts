@@ -26,4 +26,12 @@ export class ExpensesService {
   addExpense(input: CreateExpenseInput) {
     return this.create(input);
   }
+
+  delete(id: string) {
+    return this.api.delete<Expense>(`expenses/${id}`);
+  }
+
+  removeAdjustment(id: string) {
+    return this.api.delete<Expense>(`expenses/${id}/driver-adjustment`);
+  }
 }

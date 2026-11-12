@@ -70,4 +70,16 @@ export class VendorsService {
   saveVendorNotes(id: string, notes: string) {
     return this.update(id, { notes });
   }
+
+  delete(id: string) {
+    return this.api.delete<Vendor>(`vendors/${id}`);
+  }
+
+  deactivate(id: string) {
+    return this.api.post<Vendor>(`vendors/${id}/deactivate`, {});
+  }
+
+  activate(id: string) {
+    return this.api.post<Vendor>(`vendors/${id}/activate`, {});
+  }
 }

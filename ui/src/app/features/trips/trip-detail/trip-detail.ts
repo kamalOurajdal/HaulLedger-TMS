@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -18,6 +18,7 @@ import { ExpensesTable } from '../../expenses/expenses-table';
 import { FuelTable } from '../../fuel/fuel-table';
 import { LoadsTable } from '../../loads/loads-table';
 import { TripPerDiem } from '../../per-diems/trip-per-diem/trip-per-diem';
+import { TripCancelDialog } from '../trip-cancel-dialog';
 import { canAssignTrip, removableTripLoads } from '../trip-rules';
 import { TripsActions } from '../trips-actions';
 import { Trip, TripLoad, TripLoadStatus, TripStatus } from '../trips.models';
@@ -28,6 +29,7 @@ import { TripExecutionDialog } from './trip-execution-dialog';
   providers: [TripsActions],
   selector: 'app-trip-detail',
   imports: [
+    TripCancelDialog,
     LoadsTable,
     FuelTable,
     ExpensesTable,
@@ -53,6 +55,7 @@ export class TripDetail extends ResourceDetailBase<Trip, TripsService> {
   private readonly clearContext = effect(() => {
     this.recordId();
     this.rowActions.tripExecution.set(null);
+    this.rowActions.cancellation.set(null);
   });
   readonly removableLoads = removableTripLoads;
   readonly tripsTableActions = this.rowActions.tripsTableActions;

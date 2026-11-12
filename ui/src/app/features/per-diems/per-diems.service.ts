@@ -56,4 +56,8 @@ export class PerDiemsService {
       actualEndDate: end,
     });
   }
+
+  delete(id: string) {
+    return this.api.delete<PerDiemEntry>(`per-diems/${id}`);
+  }
 }

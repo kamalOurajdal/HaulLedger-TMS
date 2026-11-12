@@ -1,10 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, throwError } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
-import { CreateTripInput } from '../trips/trips.models';
-import { CreateLoadInput, Load, LoadStatus, UpdateLoadInput } from './loads.models';
 import { DocumentRecord } from '../documents/documents.models';
 import { Invoice } from '../invoices/invoices.models';
+import { CreateTripInput } from '../trips/trips.models';
+import { CreateLoadInput, Load, LoadStatus, UpdateLoadInput } from './loads.models';
 
 @Injectable({ providedIn: 'root' })
 export class LoadsService {
@@ -86,5 +86,9 @@ export class LoadsService {
 
   delete(id: string) {
     return this.api.delete<Load>('loads/' + id);
+  }
+
+  cancel(id: string) {
+    return this.api.post<Load>(`loads/${id}/cancel`, {});
   }
 }

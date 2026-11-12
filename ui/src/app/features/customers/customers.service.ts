@@ -68,4 +68,16 @@ export class CustomersService {
   saveCustomerNotes(id: string, notes: string) {
     return this.update(id, { notes });
   }
+
+  delete(id: string) {
+    return this.api.delete<Customer>(`customers/${id}`);
+  }
+
+  deactivate(id: string) {
+    return this.api.post<Customer>(`customers/${id}/deactivate`, {});
+  }
+
+  activate(id: string) {
+    return this.api.post<Customer>(`customers/${id}/activate`, {});
+  }
 }

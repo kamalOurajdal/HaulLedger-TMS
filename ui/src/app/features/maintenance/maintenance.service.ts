@@ -48,4 +48,12 @@ export class MaintenanceService {
   addMaintenance(input: CreateMaintenanceInput) {
     return this.create(input);
   }
+
+  deleteSchedule(id: string) {
+    return this.api.delete<MaintenanceSchedule>(`maintenance-schedules/${id}`);
+  }
+
+  delete(id: string) {
+    return this.api.delete<MaintenanceRecord>(`maintenance/${id}`);
+  }
 }

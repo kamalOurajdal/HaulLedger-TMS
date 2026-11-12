@@ -38,3 +38,7 @@
   />
   <app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />
 </section>
+
+@if (rowActions.deletion()) {
+  <app-maintenance-delete-dialog />
+}

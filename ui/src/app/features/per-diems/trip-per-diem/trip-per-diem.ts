@@ -1,11 +1,13 @@
+import { PerDiemsActions } from '../per-diems-actions';
+import { ACCOUNTING_ROLES, DISPATCH_ROLES } from '../../../core/auth/action-permissions';
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
-import { combineLatest, firstValueFrom, switchMap } from 'rxjs';
+import { combineLatest, switchMap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
 import { ErrorState, LoadingSkeleton } from '../../../shared/components/presentation-state';
@@ -13,6 +15,7 @@ import { requestState } from '../../../shared/utils/request-state';
 import { PerDiemsTable } from '../per-diems-table';
 import { PerDiemsService } from '../per-diems.service';
 @Component({
+  providers: [PerDiemsActions],
   selector: 'app-trip-per-diem',
   imports: [
     PerDiemsTable,
@@ -68,7 +71,7 @@ import { PerDiemsService } from '../per-diems.service';
                   {{ s.entries.length ? 'Regenerate suggestions' : 'Generate suggestions' }}
                 </button>
               }
-              @if (canRecordDates) {
+              @if (canRecordDates()) {
                 <button pButton variant="text" (click)="openDates()">Record actual dates</button>
               }
             </div>
@@ -175,10 +178,7 @@ export class TripPerDiem {
   constructor() {
     this.actions.saved.pipe(takeUntilDestroyed()).subscribe(() => this.load());
   }
-  readonly canManage = computed(() =>
-    ['OWNER', 'ADMIN', 'ACCOUNTANT'].includes(this.auth.user()?.role ?? ''),
-  );
-  private readonly commandDestroy = inject(DestroyRef);
+  readonly canManage = computed(() => this.auth.hasAccess(ACCOUNTING_ROLES));
   tripId = input.required<string>();
   store = inject(PerDiemsService);
   private auth = inject(AuthStore);
@@ -194,13 +194,20 @@ export class TripPerDiem {
   readonly summary = computed(() => this.summaryState()?.value ?? null);
   readonly loading = computed(() => this.summaryState()?.loading ?? true);
   readonly loadError = computed(() => this.summaryState()?.error ?? '');
-  error = signal('');
-  busy = signal(false);
+  readonly rowActions = inject(PerDiemsActions);
+  readonly error = this.rowActions.commandError;
+  readonly busy = this.actions.actionBusy;
   reviewOpen = false;
   generateOpen = false;
   datesOpen = false;
+  private readonly companyContext = effect(() => {
+    this.auth.company();
+    this.generateOpen = false;
+    this.datesOpen = false;
+    this.error.set('');
+  });
   browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  canRecordDates = ['OWNER', 'ADMIN', 'DISPATCHER'].includes(this.auth.user()?.role ?? '');
+  readonly canRecordDates = computed(() => this.auth.hasAccess(DISPATCH_ROLES));
   dates = this.fb.group({ start: ['', Validators.required], end: ['', Validators.required] });
   load() {
     this.refresh.update((value) => value + 1);
@@ -228,20 +235,7 @@ export class TripPerDiem {
     );
   }
   async generate() {
-    if (this.busy()) return;
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      await firstValueFrom(
-        this.store.generate(this.tripId(), true).pipe(takeUntilDestroyed(this.commandDestroy)),
-      );
-      this.generateOpen = false;
-      await this.load();
-    } catch (e) {
-      this.error.set((e as Error).message);
-    } finally {
-      this.busy.set(false);
-    }
+    if (await this.rowActions.generateForTrip(this.tripId())) this.generateOpen = false;
   }
   openDates() {
     const local = (v: string | null | undefined) => {
@@ -258,26 +252,15 @@ export class TripPerDiem {
   async saveDates() {
     this.dates.markAllAsTouched();
     if (this.dates.invalid || this.busy()) return;
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      const v = this.dates.getRawValue();
-      await firstValueFrom(
-        this.store
-          .actualDates(
-            this.tripId(),
-            new Date(v.start).toISOString(),
-            new Date(v.end).toISOString(),
-          )
-          .pipe(takeUntilDestroyed(this.commandDestroy)),
-      );
+    const values = this.dates.getRawValue();
+    if (
+      await this.rowActions.saveTripDates(
+        this.tripId(),
+        new Date(values.start).toISOString(),
+        new Date(values.end).toISOString(),
+      )
+    )
       this.datesOpen = false;
-      await this.load();
-    } catch (e) {
-      this.error.set((e as Error).message);
-    } finally {
-      this.busy.set(false);
-    }
   }
 
   readonly commands = inject(ActionsService);

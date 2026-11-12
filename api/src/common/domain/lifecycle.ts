@@ -1,5 +1,5 @@
 import { ErrorCode } from './error-code.js';
-import { DomainError, invariant } from './domain-error.js';
+import { DomainError } from './domain-error.js';
 
 export interface LifecycleReason {
   code: ErrorCode;
@@ -52,14 +52,4 @@ export function assertEligible(value: LifecycleEligibility) {
       409,
       value.reasons,
     );
-}
-export function lifecycleReason(reason: string) {
-  const trimmed = reason?.trim();
-  invariant(
-    trimmed && trimmed.length <= 2000,
-    ErrorCode.REASON_REQUIRED,
-    'Enter a reason (up to 2,000 characters).',
-    422,
-  );
-  return trimmed;
 }

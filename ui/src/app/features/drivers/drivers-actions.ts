@@ -1,10 +1,16 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { AppRessource } from '../../core/config/domain-options';
+import {
+  ACCOUNTING_ROLES,
+  DISPATCH_ROLES,
+  DOCUMENT_ROLES,
+} from '../../core/auth/action-permissions';
+import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
-import { RecordAction } from '../../domain/models/record-state';
 import { TableAction } from '../../shared/components/data-table';
+import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { Driver } from './drivers.models';
+import { DriversService } from './drivers.service';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
@@ -13,13 +19,13 @@ export class DriversActions {
     {
       icon: 'pi pi-upload',
       tooltip: 'Upload document',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
+      allowedRoles: DOCUMENT_ROLES,
       onClick: () => this.commands.uploadDocument(),
     },
     {
       icon: 'pi pi-gauge',
       tooltip: 'Add Expense',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      allowedRoles: ACCOUNTING_ROLES,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.commands.open('Add Expense', row.id, { driverId: row.id }),
     },
@@ -32,60 +38,110 @@ export class DriversActions {
     {
       icon: 'pi pi-pencil',
       tooltip: 'Edit',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
+      allowedRoles: DISPATCH_ROLES,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.commands.open('Edit Driver', row.id),
     },
     {
       icon: 'pi pi-wallet',
       tooltip: 'Create settlement',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
+      allowedRoles: ACCOUNTING_ROLES,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.commands.open('Create Settlement', row.id, { driverId: row.id }),
     },
     {
       icon: 'pi pi-ban',
       tooltip: 'Deactivate',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
+      allowedRoles: DISPATCH_ROLES,
       disabled: () => this.commands.actionBusy(),
       visible: (row) => ['ACTIVE'].includes(row.status),
-      onClick: (row) =>
-        this.commands.perform(
-          AppRessource.DRIVERS,
-          row,
-          row.firstName + ' ' + row.lastName,
-          RecordAction.DEACTIVATE,
-        ),
+      onClick: (row) => this.deactivateDriver(row),
     },
     {
       icon: 'pi pi-refresh',
       tooltip: 'Reactivate',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
+      allowedRoles: DISPATCH_ROLES,
       visible: (row) => ['INACTIVE', 'ON_LEAVE'].includes(row.status),
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(
-          AppRessource.DRIVERS,
-          row,
-          row.firstName + ' ' + row.lastName,
-          RecordAction.ACTIVATE,
-        ),
+      onClick: (row) => this.activateDriver(row),
     },
     {
       icon: 'pi pi-trash',
       tooltip: 'Delete',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER'],
+      allowedRoles: DISPATCH_ROLES,
       severity: 'danger',
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(
-          AppRessource.DRIVERS,
-          row,
-          row.firstName + ' ' + row.lastName,
-          RecordAction.DELETE,
-        ),
+      onClick: (row) => this.deleteDriver(row),
     },
   ];
   readonly commands = inject(ActionsService);
   private readonly actionRouter = inject(Router);
+
+  private readonly permissions = inject(AuthStore);
+  private readonly resourceData = inject(DriversService);
+
+  deactivateDriver(row: Driver) {
+    if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
+    this.commands.confirmFor(
+      {
+        header: 'Deactivate driver?',
+        message: 'You are about to deactivate this driver.',
+        effects: [
+          'This driver will be excluded from new assignments and selections.',
+          'Existing trips, costs, invoices, and driver obligations remain unchanged.',
+        ],
+        warning: 'Existing history is retained.',
+        acceptLabel: 'Deactivate driver',
+      },
+      async () => {
+        if (!this.permissions.hasAccess(DISPATCH_ROLES)) return;
+        await this.commands.mutate(this.resourceData.deactivate(row.id), 'Driver deactivated.');
+      },
+    );
+  }
+
+  activateDriver(row: Driver) {
+    if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
+    this.commands.confirmFor(
+      {
+        header: 'Reactivate driver?',
+        message: 'You are about to reactivate this driver.',
+        effects: ['This driver will be available for new assignments and selections again.'],
+        warning: '',
+        acceptLabel: 'Reactivate driver',
+      },
+      async () => {
+        if (!this.permissions.hasAccess(DISPATCH_ROLES)) return;
+        await this.commands.mutate(this.resourceData.activate(row.id), 'Driver reactivated.');
+      },
+    );
+  }
+
+  deleteDriver(row: Driver) {
+    if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
+    this.commands.confirmFor(
+      {
+        header: 'Delete driver?',
+        message: 'You are about to delete this driver.',
+        effects: [
+          'This unused or safely removable driver will be removed from active views.',
+          'Existing business relationships and protected history are retained.',
+        ],
+        warning: 'This cannot be undone.',
+        acceptLabel: 'Delete driver',
+      },
+      async () => {
+        if (!this.permissions.hasAccess(DISPATCH_ROLES)) return;
+        const companyId = this.permissions.company()?.id;
+        await this.commands.mutate(this.resourceData.delete(row.id), 'Driver deleted.');
+        await navigateAfterDeletion(
+          this.actionRouter,
+          this.permissions,
+          companyId,
+          'drivers',
+          row.id,
+        );
+      },
+    );
+  }
 }

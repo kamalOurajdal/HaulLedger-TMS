@@ -86,4 +86,16 @@ export class TrucksService {
   saveTruck(id: string, input: UpdateTruckInput) {
     return this.update(id, input);
   }
+
+  delete(id: string) {
+    return this.api.delete<Truck>(`trucks/${id}`);
+  }
+
+  deactivate(id: string) {
+    return this.api.post<Truck>(`trucks/${id}/deactivate`, {});
+  }
+
+  activate(id: string) {
+    return this.api.post<Truck>(`trucks/${id}/activate`, {});
+  }
 }

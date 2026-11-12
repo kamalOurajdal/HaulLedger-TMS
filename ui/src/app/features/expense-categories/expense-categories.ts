@@ -5,20 +5,19 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
-import { tap } from 'rxjs';
 import { AppRessource } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
-import { RecordAction } from '../../domain/models/record-state';
 import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
-import { TableAction } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
 import { HasAccessPipe } from '../../shared/pipes/has-access.pipe';
+import { ExpenseCategoriesActions } from './expense-categories-actions';
 import { CategoryDraft, ExpenseCategory } from './expense-categories.models';
 import { ExpenseCategoriesService } from './expense-categories.service';
 import { ExpenseCategoryForm } from './expense-category-form/expense-category-form';
 
 @Component({
+  providers: [ExpenseCategoriesActions],
   selector: 'app-expense-categories',
   imports: [
     HasAccessPipe,
@@ -71,60 +70,12 @@ export class ExpenseCategories extends ResourcePageBase<
     this.visible = true;
   }
 
-  async move(c: ExpenseCategory, delta: number) {
-    const siblings = this.rows()
-      .filter((x) => x.parentId === c.parentId)
-      .sort((a, b) => a.sortOrder - b.sortOrder);
-    const target = siblings[siblings.findIndex((x) => x.id === c.id) + delta];
-    if (!target) return;
-    await this.actionsService.run(() =>
-      this.data
-        .reorder(
-          this.rows().map((row) =>
-            row.id === c.id ? target.id : row.id === target.id ? c.id : row.id,
-          ),
-        )
-        .pipe(tap(() => this.refresh())),
-    );
+  move(category: ExpenseCategory, delta: number) {
+    return this.rowActions.moveCategory(category, delta, this.rows());
   }
 
   readonly commands = inject(ActionsService);
 
-  readonly expenseCategoriesTableActions: TableAction<ExpenseCategory>[] = [
-    {
-      icon: 'pi pi-trash',
-      tooltip: 'Delete',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(AppRessource.EXPENCE_CATEGORIES, row, row.name, RecordAction.DELETE),
-    },
-    {
-      icon: 'pi pi-ban',
-      tooltip: 'Deactivate',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(
-          AppRessource.EXPENCE_CATEGORIES,
-          row,
-          row.name,
-          RecordAction.DEACTIVATE,
-        ),
-    },
-    {
-      icon: 'pi pi-refresh',
-      tooltip: 'Reactivate',
-      allowedRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'],
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(
-          AppRessource.EXPENCE_CATEGORIES,
-          row,
-          row.name,
-          RecordAction.ACTIVATE,
-        ),
-    },
-  ];
+  readonly rowActions = inject(ExpenseCategoriesActions);
+  readonly expenseCategoriesTableActions = this.rowActions.expenseCategoriesTableActions;
 }

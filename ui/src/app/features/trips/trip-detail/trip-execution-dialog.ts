@@ -8,19 +8,30 @@ import { InputTextModule } from 'primeng/inputtext';
 import { firstValueFrom } from 'rxjs';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
+import { CommandError } from '../../../shared/components/command-error';
 import { TrucksService } from '../../trucks/trucks.service';
 import { canCompleteTrip, canStartTrip } from '../trip-rules';
+import { TripsActions } from '../trips-actions';
 import { Trip, TripExecutionMode } from '../trips.models';
-import { TripsService } from '../trips.service';
 
 @Component({
   selector: 'app-trip-execution-dialog',
-  imports: [CommonModule, FormsModule, ButtonModule, DialogModule, InputTextModule],
+  imports: [CommandError, CommonModule, FormsModule, ButtonModule, DialogModule, InputTextModule],
   template: `
     @if (showTrigger() && canStart()) {
-      <button pButton (click)="open(executionMode.START)" [disabled]="busy()">Start Trip</button>
+      <button
+        pButton
+        (click)="open(executionMode.START)"
+        [disabled]="actions.actionBusy() || busy()"
+      >
+        Start Trip
+      </button>
     } @else if (showTrigger() && canComplete()) {
-      <button pButton (click)="open(executionMode.COMPLETE)" [disabled]="busy()">
+      <button
+        pButton
+        (click)="open(executionMode.COMPLETE)"
+        [disabled]="actions.actionBusy() || busy()"
+      >
         Complete Trip
       </button>
     }
@@ -31,11 +42,12 @@ import { TripsService } from '../trips.service';
       [(visible)]="visible"
       (onHide)="closed.emit()"
       [modal]="true"
-      [closable]="!busy()"
-      [closeOnEscape]="!busy()"
+      [closable]="!actions.actionBusy() && !busy()"
+      [closeOnEscape]="!actions.actionBusy() && !busy()"
       styleClass="w-120 max-w-[95vw]"
     >
       <form (ngSubmit)="submit()" class="flex flex-col gap-4">
+        <app-command-error [error]="rowActions.executionError()" />
         <p>Truck {{ trip().truck?.unitNumber }}</p>
         @if (mode() === executionMode.COMPLETE) {
           <dl class="grid grid-cols-2 gap-2">
@@ -56,7 +68,7 @@ import { TripsService } from '../trips.service';
           required
           [ngModel]="date()"
           (ngModelChange)="date.set($event)"
-          [disabled]="busy()"
+          [disabled]="actions.actionBusy() || busy()"
         />
         <small class="text-(--muted)">Your local time ({{ timezone }}).</small>
         <label for="trip-execution-odometer"
@@ -72,7 +84,7 @@ import { TripsService } from '../trips.service';
           required
           [ngModel]="odometer()"
           (ngModelChange)="odometer.set($event)"
-          [disabled]="busy()"
+          [disabled]="actions.actionBusy() || busy()"
           aria-describedby="trip-odometer-help trip-execution-error"
         />
         @if (mode() === executionMode.START) {
@@ -100,14 +112,19 @@ import { TripsService } from '../trips.service';
             type="button"
             variant="outlined"
             severity="secondary"
-            [disabled]="busy()"
+            [disabled]="actions.actionBusy() || busy()"
             (click)="visible = false"
           >
             Cancel
           </button>
-          <button pButton type="submit" [loading]="busy()" [disabled]="busy() || !ready()">
+          <button
+            pButton
+            type="submit"
+            [loading]="busy() || actions.mutating()"
+            [disabled]="actions.actionBusy() || busy() || !ready()"
+          >
             {{
-              busy()
+              busy() || actions.mutating()
                 ? mode() === executionMode.START
                   ? 'Starting...'
                   : 'Completing...'
@@ -123,7 +140,7 @@ import { TripsService } from '../trips.service';
 })
 export class TripExecutionDialog {
   readonly executionMode = TripExecutionMode;
-  private readonly actions = inject(ActionsService);
+  readonly actions = inject(ActionsService);
   readonly canStart = computed(
     () => this.actions.canManage(AppRessource.TRIPS) && canStartTrip(this.trip()),
   );
@@ -139,7 +156,7 @@ export class TripExecutionDialog {
     const mode = this.initialMode();
     if (mode) void this.open(mode);
   }
-  private readonly trips = inject(TripsService);
+  readonly rowActions = inject(TripsActions);
   private readonly trucks = inject(TrucksService);
   private readonly destroyRef = inject(DestroyRef);
   readonly timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -184,10 +201,15 @@ export class TripExecutionDialog {
   });
   readonly ready = computed(() => this.odometer() !== null && !!this.date() && !this.validation());
   async open(mode: TripExecutionMode) {
-    if (this.busy() || !(mode === TripExecutionMode.START ? this.canStart() : this.canComplete()))
+    if (
+      this.actions.actionBusy() ||
+      this.busy() ||
+      !(mode === TripExecutionMode.START ? this.canStart() : this.canComplete())
+    )
       return;
     this.mode.set(mode);
     this.error.set('');
+    this.rowActions.executionError.set(null);
     this.odometer.set(null);
     this.currentOdometer.set(null);
     const now = new Date();
@@ -219,29 +241,16 @@ export class TripExecutionDialog {
       !(this.mode() === TripExecutionMode.START ? this.canStart() : this.canComplete())
     )
       return;
-    this.busy.set(true);
-    this.actions.mutating.set(true);
     this.error.set('');
-    try {
-      const date = new Date(this.date()).toISOString(),
-        odometer = String(this.odometer());
-      const request =
-        this.mode() === TripExecutionMode.START
-          ? this.trips.startTrip(this.trip().id, { startDate: date, startOdometer: odometer })
-          : this.trips.completeTrip(this.trip().id, { endDate: date, endOdometer: odometer });
-      await firstValueFrom(request.pipe(takeUntilDestroyed(this.destroyRef)));
+    const success = await this.rowActions.submitExecution(
+      this.trip(),
+      this.mode(),
+      new Date(this.date()).toISOString(),
+      String(this.odometer()),
+    );
+    if (success) {
       this.visible = false;
-      this.actions.saved.next();
-      this.actions.notify(
-        this.mode() === TripExecutionMode.START ? 'Trip started.' : 'Trip completed.',
-      );
       this.changed.emit();
-    } catch (error) {
-      this.error.set((error as Error).message);
-      this.actions.notify((error as Error).message, 'Could not save', 'error');
-    } finally {
-      this.actions.mutating.set(false);
-      this.busy.set(false);
     }
   }
 }

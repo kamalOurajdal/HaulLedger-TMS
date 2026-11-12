@@ -66,9 +66,16 @@
 @defer (when actions.visible()) {
   <app-action-dialog />
 }
-<p-toast position="top-right" />
-<p-confirmdialog styleClass="w-100" />
-
-@defer (when actions.selection()) {
-  <app-record-action-dialog />
-}
+<p-toast position="top-right">
+  <ng-template #message let-message>
+    <div class="flex flex-col gap-2">
+      <strong>{{ message.summary }}</strong>
+      @if (message.data?.reasons?.length) {
+        <app-command-error [error]="message.data" />
+      } @else {
+        <p>{{ message.detail }}</p>
+      }
+    </div>
+  </ng-template>
+</p-toast>
+<app-confirm-dialog />

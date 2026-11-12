@@ -28,4 +28,8 @@ export class FuelService {
   addFuel(input: CreateFuelInput) {
     return this.create(input);
   }
+
+  delete(id: string) {
+    return this.api.delete<FuelTransaction>(`fuel/${id}`);
+  }
 }

@@ -42,4 +42,8 @@ export class SettlementsService {
       paidDate: new Date().toISOString(),
     });
   }
+
+  delete(id: string) {
+    return this.api.delete<Omit<DriverSettlement, 'driver'>>(`settlements/${id}`);
+  }
 }

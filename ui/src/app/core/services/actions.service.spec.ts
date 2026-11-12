@@ -1,135 +1,137 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { of, Subject, throwError } from 'rxjs';
-import { ApiClient } from '../../data-access/http/api-client';
-import { RecordAction } from '../../domain/models/record-state';
 import { AuthStore } from '../auth/auth-store';
-import { AppRessource } from '../config/domain-options';
 import { ActionsService } from './actions.service';
 
-describe('shared action execution', () => {
+describe('shared command execution', () => {
   const company = signal({ id: 'company-1' });
-  const user = signal({ role: 'OWNER' });
-  const record = { id: 'record-1' };
   let service: ActionsService;
-  let api: {
-    get: ReturnType<typeof vi.fn>;
-    post: ReturnType<typeof vi.fn>;
-    delete: ReturnType<typeof vi.fn>;
-  };
+  let confirmations: { confirm: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> };
   let messages: { add: ReturnType<typeof vi.fn> };
-  let confirmations: { confirm: ReturnType<typeof vi.fn> };
-  let router: { url: string; navigate: ReturnType<typeof vi.fn> };
-
   beforeEach(() => {
     company.set({ id: 'company-1' });
-    user.set({ role: 'OWNER' });
-    api = {
-      get: vi.fn(() => of({ data: record })),
-      post: vi.fn(() => of({})),
-      delete: vi.fn(() => of({})),
-    };
+    confirmations = { confirm: vi.fn(), close: vi.fn() };
     messages = { add: vi.fn() };
-    confirmations = { confirm: vi.fn() };
-    router = { url: '/loads', navigate: vi.fn().mockResolvedValue(true) };
     TestBed.configureTestingModule({
       providers: [
-        { provide: ApiClient, useValue: api },
-        {
-          provide: AuthStore,
-          useValue: { company, user, hasAccess: AuthStore.prototype.hasAccess },
-        },
-        { provide: MessageService, useValue: messages },
+        { provide: AuthStore, useValue: { company } },
         { provide: ConfirmationService, useValue: confirmations },
-        { provide: Router, useValue: router },
+        { provide: MessageService, useValue: messages },
       ],
     });
     service = TestBed.inject(ActionsService);
     TestBed.tick();
   });
-
-  it('confirms deletion, refreshes records, and leaves a deleted detail page', async () => {
-    router.url = '/loads/record-1?tab=overview';
+  it('runs an accepted command exactly once, inside run(), and refreshes on success', async () => {
     const saved = vi.fn();
     service.saved.subscribe(saved);
-    await service.perform(AppRessource.LOADS, record, 'L-1', RecordAction.DELETE);
-    expect(api.delete).not.toHaveBeenCalled();
-    await service.submit({});
-    expect(api.delete).toHaveBeenCalledExactlyOnceWith('loads/record-1');
-    expect(router.navigate).toHaveBeenCalledWith(['/', 'loads']);
-    expect(saved).toHaveBeenCalledOnce();
-    expect(service.selection()).toBeNull();
-  });
-
-  it('loads the full maintenance record before confirming its expenses', async () => {
-    const maintenance = { ...record, expenses: [{ id: 'expense-1', amount: '100' }], cost: '100' };
-    api.get.mockReturnValue(of({ data: maintenance }));
-    await service.perform(AppRessource.MAINTENANCE, record, 'Service', RecordAction.DELETE);
-    expect(api.get).toHaveBeenCalledWith('maintenance/record-1');
-    expect(service.selection()?.record).toEqual(maintenance);
-    expect(api.delete).not.toHaveBeenCalled();
-  });
-
-  it('submits cancellation details and retains server rejection reasons for retry', async () => {
-    const reasons = [
-      { code: 'DEPENDENCY', message: 'Resolve the active trip first.', href: '/trips/1' },
-    ];
-    api.post.mockReturnValueOnce(
-      throwError(() => Object.assign(new Error('Conflict'), { reasons })),
+    const command = vi.fn(() => {
+      expect(service.mutating()).toBe(true);
+      return service.mutate(of({}), 'Updated.');
+    });
+    service.confirmFor(
+      {
+        header: 'Delete?',
+        message: 'Delete this item.',
+        effects: ['One consequence'],
+        warning: 'Cannot be undone.',
+        acceptLabel: 'Delete',
+      },
+      command,
     );
-    await service.perform(AppRessource.TRIPS, record, 'T-1', RecordAction.CANCEL);
-    const input = {
-      endDate: '2026-11-11T12:00:00Z',
-      endOdometer: '100',
-    };
-    await service.submit(input);
-    expect(api.post).toHaveBeenCalledWith('trips/record-1/cancel', input);
-    expect(service.reasons()).toEqual(reasons);
-    expect(service.recordError()).toBe('Conflict');
-    expect(service.selection()).not.toBeNull();
-    expect(service.busy()).toBe(false);
-    await service.submit(input);
-    expect(service.selection()).toBeNull();
+    expect(command).not.toHaveBeenCalled();
+    const confirmation = confirmations.confirm.mock.calls[0][0];
+    expect(confirmation.effects).toEqual(['One consequence']);
+    await confirmation.accept();
+    await confirmation.accept();
+    expect(command).toHaveBeenCalledOnce();
+    expect(saved).toHaveBeenCalledOnce();
+    expect(messages.add).toHaveBeenCalledWith(
+      expect.objectContaining({ detail: 'Updated.', severity: 'success' }),
+    );
   });
-
-  it('rechecks permissions before submitting an already-open confirmation', async () => {
-    await service.perform(AppRessource.INVOICES, record, 'Invoice', RecordAction.DELETE);
-    user.set({ role: 'DISPATCHER' });
-    await service.submit({});
-    expect(api.delete).not.toHaveBeenCalled();
+  it('rejects without running and replaces rich content with a simple confirmation', async () => {
+    const command = vi.fn();
+    service.confirmFor({ header: 'Delete', message: 'Delete?', effects: ['Old effect'] }, command);
+    const old = confirmations.confirm.mock.calls[0][0];
+    old.reject();
+    await old.accept();
+    service.confirmFor('Continue?', command);
+    const simple = confirmations.confirm.mock.calls[1][0];
+    expect(simple.effects).toBeUndefined();
+    expect(simple.warning).toBeUndefined();
+    await simple.accept();
+    expect(command).toHaveBeenCalledOnce();
   });
-
-  it('rejects stale confirmations after a company change', async () => {
-    const mutate = vi.fn();
-    service.confirmFor(AppRessource.LOADS, 'Continue?', mutate);
+  it('invalidates a replaced confirmation and one opened in another company', async () => {
+    const command = vi.fn();
+    service.confirmFor('First?', command);
+    const first = confirmations.confirm.mock.calls[0][0];
+    service.confirmFor('Second?', command);
+    await first.accept();
+    expect(command).not.toHaveBeenCalled();
     company.set({ id: 'company-2' });
-    await confirmations.confirm.mock.calls[0][0].accept();
-    expect(mutate).not.toHaveBeenCalled();
-  });
-
-  it('prevents duplicate submission and ignores a previous company response', async () => {
-    const response = new Subject<unknown>();
-    api.delete.mockReturnValue(response);
-    const saved = vi.fn();
-    service.saved.subscribe(saved);
-    await service.perform(AppRessource.LOADS, record, 'L-1', RecordAction.DELETE);
-    const pending = service.submit({});
-    await service.submit({});
-    expect(api.delete).toHaveBeenCalledOnce();
-    company.set({ id: 'company-2' });
+    await confirmations.confirm.mock.calls[1][0].accept();
     TestBed.tick();
+    expect(command).not.toHaveBeenCalled();
+    expect(confirmations.close).toHaveBeenCalledOnce();
+  });
+  it('prevents concurrent actions and suppresses refresh/toasts after a company change', async () => {
+    const response = new Subject<unknown>(),
+      saved = vi.fn(),
+      duplicate = vi.fn();
+    service.saved.subscribe(saved);
+    const pending = service.run(() => service.mutate(response, 'Saved.'));
+    await service.run(duplicate);
+    service.confirmFor('Continue?', duplicate);
+    expect(duplicate).not.toHaveBeenCalled();
+    expect(confirmations.confirm).not.toHaveBeenCalled();
+    company.set({ id: 'company-2' });
     response.next({});
     response.complete();
     await pending;
     expect(saved).not.toHaveBeenCalled();
     expect(messages.add).not.toHaveBeenCalled();
-    expect(service.busy()).toBe(false);
+    expect(service.actionBusy()).toBe(false);
   });
-
-  it('uses the existing adjustment endpoint', async () => {
-    await service.perform(AppRessource.EXPENSES, record, 'Expense', RecordAction.REMOVE_ADJUSTMENT);
-    expect(api.delete).toHaveBeenCalledExactlyOnceWith('expenses/record-1/driver-adjustment');
+  it('preserves structured blocking reasons and links without refreshing or claiming success', async () => {
+    const saved = vi.fn();
+    service.saved.subscribe(saved);
+    const reasons = [
+      { code: 'DEPENDENCY', message: 'Remove active trip first.', href: '/trips/1' },
+    ];
+    const success = await service.run(() =>
+      service.mutate(
+        throwError(() => Object.assign(new Error('Blocked'), { reasons })),
+        'Deleted.',
+      ),
+    );
+    expect(success).toBe(false);
+    expect(saved).not.toHaveBeenCalled();
+    expect(messages.add).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        severity: 'error',
+        sticky: true,
+        data: { message: 'Blocked', reasons },
+      }),
+    );
+  });
+  it('keeps form open, close and finish behavior', async () => {
+    const saved = vi.fn();
+    service.saved.subscribe(saved);
+    await service.open('Edit', 'id', { value: 1 });
+    service.dirtyCheck = () => true;
+    service.close();
+    expect(service.visible()).toBe(true);
+    await confirmations.confirm.mock.calls[0][0].accept();
+    expect(service.visible()).toBe(false);
+    await service.open('Edit');
+    const afterSave = vi.fn();
+    service.afterSave = afterSave;
+    await service.finish('Saved.');
+    expect(saved).toHaveBeenCalledOnce();
+    expect(afterSave).toHaveBeenCalledOnce();
   });
 });

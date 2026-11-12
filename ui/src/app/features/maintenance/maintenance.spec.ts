@@ -6,11 +6,11 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { of } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
-import { AppRessource } from '../../core/config/domain-options';
 import { ApiClient } from '../../data-access/http/api-client';
-import { RecordAction } from '../../domain/models/record-state';
 import { DataTable } from '../../shared/components/data-table';
 import { MaintenancePage } from './maintenance';
+import { MaintenanceActions } from './maintenance-actions';
+import { MaintenanceTable } from './maintenance-table';
 import { MaintenanceService } from './maintenance.service';
 
 describe('maintenance page actions', () => {
@@ -33,7 +33,10 @@ describe('maintenance page actions', () => {
       status: 'ACTIVE',
     };
     const meta = { page: 1, pageSize: 10, total: 1, totalPages: 1 };
-    const api = { get: vi.fn(() => of(record)), delete: vi.fn(() => of({})) };
+    const api = {
+      get: vi.fn((_path: string) => of(record)),
+      delete: vi.fn((_path: string) => of({})),
+    };
     TestBed.configureTestingModule({
       imports: [MaintenancePage],
       providers: [
@@ -53,6 +56,11 @@ describe('maintenance page actions', () => {
         {
           provide: MaintenanceService,
           useValue: {
+            get: vi.fn(() => {
+              api.get('maintenance/' + record.id);
+              return of(record);
+            }),
+            delete: vi.fn((id: string) => api.delete('maintenance/' + id)),
             list: vi.fn(() => of({ data: [record], meta })),
             schedules: vi.fn(() => of({ data: [schedule], meta })),
             stats: vi.fn(() => of({ cost: 150, total: 1, due: 0 })),
@@ -92,12 +100,15 @@ describe('maintenance page actions', () => {
     await fixture.whenStable();
     expect(api.get).toHaveBeenCalledWith('maintenance/' + record.id);
     expect(api.delete).not.toHaveBeenCalled();
-    expect(fixture.componentInstance.commands.selection()).toMatchObject({
-      resource: AppRessource.MAINTENANCE,
-      action: RecordAction.DELETE,
-      record,
-    });
-    await fixture.componentInstance.commands.submit({});
+    const actions = fixture.debugElement
+      .query(By.directive(MaintenanceTable))
+      .injector.get(MaintenanceActions);
+    expect(actions.deletion()).toEqual(record);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain('Total cost being removed:');
+    expect(document.body.textContent).toContain('$150.00');
+    await actions.submitDeletion();
     expect(api.delete).toHaveBeenCalledExactlyOnceWith('maintenance/' + record.id);
   });
 });

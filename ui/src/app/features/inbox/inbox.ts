@@ -1,24 +1,22 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
-import { firstValueFrom, tap } from 'rxjs';
 import { AppRessource } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
-import { RecordAction } from '../../domain/models/record-state';
 import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
-import { TableAction } from '../../shared/components/data-table';
 import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
 import { HasAccessPipe } from '../../shared/pipes/has-access.pipe';
+import { InboxActions } from './inbox-actions';
 import { InboxItem } from './inbox.models';
 import { InboxService } from './inbox.service';
 
 @Component({
+  providers: [InboxActions],
   selector: 'app-inbox',
   imports: [
     HasAccessPipe,
@@ -45,7 +43,6 @@ export class Inbox extends ResourcePageBase<
     return { purpose: this.showArchived() ? 'archived' : undefined };
   }
 
-  private readonly commandDestroy = inject(DestroyRef);
   data = inject(InboxService);
   readonly showArchived = signal(false);
   category = signal('All');
@@ -88,56 +85,13 @@ export class Inbox extends ResourcePageBase<
     this.selected.set(id);
   }
 
-  async edit() {
+  edit() {
     const item = this.item();
-    if (
-      !item ||
-      item.archivedAt ||
-      item.processedEntityId ||
-      !['NEW', 'NEEDS_REVIEW'].includes(item.status)
-    )
-      return;
-    if (item.extractionResult_inboxItem?.some((f) => !f.confirmed)) {
-      this.actionsService.notify(
-        'Review and confirm each extracted field first.',
-        'Review required',
-        'warn',
-      );
-      return;
-    }
-    const title = this.isOffer()
-      ? 'New Load'
-      : this.isReceipt()
-        ? 'Add Fuel'
-        : item.document?.type === 'MAINTENANCE_INVOICE'
-          ? 'Add Maintenance'
-          : 'Upload Document';
-    if (title === 'Upload Document') {
-      this.commands.uploadDocument();
-      return;
-    }
-    await this.actionsService.open(title, '', {
-      ...Object.fromEntries(
-        (item.extractionResult_inboxItem || []).map((f) => [f.field, f.extractedValue]),
-      ),
-      sourceInboxId: item.id,
-    });
+    return item ? this.rowActions.editItem(item) : undefined;
   }
-  async confirmField(id: string, field: string) {
-    const extraction = this.rows()
-      .find((item) => item.id === id)
-      ?.extractionResult_inboxItem?.find((value) => value.field === field);
-    if (!extraction) return;
-    try {
-      await firstValueFrom(
-        this.data.confirmExtraction(id, extraction.id, String(extraction.extractedValue)).pipe(
-          tap(() => this.refresh()),
-          takeUntilDestroyed(this.commandDestroy),
-        ),
-      );
-    } catch (error) {
-      this.actionsService.notify((error as Error).message, 'Confirmation failed', 'error');
-    }
+  confirmField(id: string, field: string) {
+    const item = this.rows().find((item) => item.id === id);
+    return item ? this.rowActions.confirmField(item, field) : undefined;
   }
   process() {
     if (this.item()?.status !== 'PROCESSED') this.edit();
@@ -145,31 +99,6 @@ export class Inbox extends ResourcePageBase<
 
   readonly commands = inject(ActionsService);
 
-  readonly inboxTableActions: TableAction<InboxItem>[] = [
-    {
-      icon: 'pi pi-trash',
-      tooltip: 'Delete',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(AppRessource.INBOX, row, 'InboxItem', RecordAction.DELETE),
-    },
-    {
-      icon: 'pi pi-inbox',
-      tooltip: 'Archive',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(AppRessource.INBOX, row, 'InboxItem', RecordAction.ARCHIVE),
-    },
-    {
-      icon: 'pi pi-times',
-      tooltip: 'Dismiss',
-      allowedRoles: ['OWNER', 'ADMIN', 'DISPATCHER', 'ACCOUNTANT'],
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.perform(AppRessource.INBOX, row, 'InboxItem', RecordAction.DISMISS),
-    },
-  ];
+  readonly rowActions = inject(InboxActions);
+  readonly inboxTableActions = this.rowActions.inboxTableActions;
 }

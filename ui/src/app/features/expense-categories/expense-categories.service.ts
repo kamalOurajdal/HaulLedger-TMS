@@ -27,4 +27,16 @@ export class ExpenseCategoriesService {
   reorder(categoryIds: string[]) {
     return this.api.post<ExpenseCategory[]>('expense-categories/reorder', { categoryIds });
   }
+
+  delete(id: string) {
+    return this.api.delete<ExpenseCategory>(`expense-categories/${id}`);
+  }
+
+  deactivate(id: string) {
+    return this.api.post<ExpenseCategory>(`expense-categories/${id}/deactivate`, {});
+  }
+
+  activate(id: string) {
+    return this.api.post<ExpenseCategory>(`expense-categories/${id}/activate`, {});
+  }
 }

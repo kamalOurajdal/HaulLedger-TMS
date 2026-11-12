@@ -1,5 +1,3 @@
-import { TrucksActions } from './trucks/trucks-actions';
-import { TrailersActions } from './trailers/trailers-actions';
 import { signal, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -14,6 +12,7 @@ import { DriversTable } from './drivers/drivers-table';
 import { ExpensesTable } from './expenses/expenses-table';
 import { FuelTable } from './fuel/fuel-table';
 import { Inbox } from './inbox/inbox';
+import { InboxActions } from './inbox/inbox-actions';
 import { InvoicesTable } from './invoices/invoices-table';
 import { Loads } from './loads/loads';
 import { LoadsTable } from './loads/loads-table';
@@ -23,8 +22,10 @@ import { PaymentsTable } from './payments/payments-table';
 import { PerDiemsTable } from './per-diems/per-diems-table';
 import { SettlementsTable } from './settlements/settlements-table';
 import { Trailers } from './trailers/trailers';
+import { TrailersActions } from './trailers/trailers-actions';
 import { TripsTable } from './trips/trips-table';
 import { Trucks } from './trucks/trucks';
+import { TrucksActions } from './trucks/trucks-actions';
 import { VendorsTable } from './vendors/vendors-table';
 
 const emptyPage = {
@@ -59,6 +60,7 @@ describe('self-contained resource tables and page statistics', () => {
     get = vi.fn((path: string) => of(path.endsWith('/stats') ? { total: 30 } : emptyPage));
     TestBed.configureTestingModule({
       providers: [
+        InboxActions,
         TrucksActions,
         TrailersActions,
 

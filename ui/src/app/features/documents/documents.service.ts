@@ -28,4 +28,12 @@ export class DocumentsService {
   updateDocument(id: string, input: UpdateDocumentInput) {
     return this.update(id, input);
   }
+
+  delete(id: string) {
+    return this.api.delete<DocumentRecord>(`documents/${id}`);
+  }
+
+  archive(id: string) {
+    return this.api.post<DocumentRecord>(`documents/${id}/archive`, {});
+  }
 }

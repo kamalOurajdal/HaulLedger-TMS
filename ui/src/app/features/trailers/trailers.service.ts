@@ -78,4 +78,16 @@ export class TrailersService {
   saveTrailer(id: string, input: UpdateTrailerInput) {
     return this.update(id, input);
   }
+
+  delete(id: string) {
+    return this.api.delete<Trailer>(`trailers/${id}`);
+  }
+
+  deactivate(id: string) {
+    return this.api.post<Trailer>(`trailers/${id}/deactivate`, {});
+  }
+
+  activate(id: string) {
+    return this.api.post<Trailer>(`trailers/${id}/activate`, {});
+  }
 }

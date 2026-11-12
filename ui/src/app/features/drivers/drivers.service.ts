@@ -87,4 +87,16 @@ export class DriversService {
   updateDriver(id: string, input: UpdateDriverInput) {
     return this.update(id, input);
   }
+
+  deactivate(id: string) {
+    return this.api.post<Driver>(`drivers/${id}/deactivate`, {});
+  }
+
+  activate(id: string) {
+    return this.api.post<Driver>(`drivers/${id}/activate`, {});
+  }
+
+  delete(id: string) {
+    return this.api.delete<Driver>(`drivers/${id}`);
+  }
 }

@@ -1,12 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TabsModule } from 'primeng/tabs';
 import { TextareaModule } from 'primeng/textarea';
-import { firstValueFrom, tap } from 'rxjs';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
@@ -45,7 +43,6 @@ export class VendorDetail extends ResourceDetailBase<Vendor, VendorsService> {
   readonly rowActions = inject(VendorsActions);
   readonly vendorsTableActions = this.rowActions.vendorsTableActions;
 
-  private readonly commandDestroy = inject(DestroyRef);
   readonly financials = computed(() => this.readDetail()?.financials ?? {});
   readonly selectedTab = signal('Overview');
   readonly a = this.actionService;
@@ -77,16 +74,8 @@ export class VendorDetail extends ResourceDetailBase<Vendor, VendorsService> {
     ];
     return fields;
   }
-  async saveNotes() {
-    await this.a.run(async () => {
-      await firstValueFrom(
-        this.data.saveVendorNotes(this.id(), this.notes).pipe(
-          tap(() => this.refresh()),
-          takeUntilDestroyed(this.commandDestroy),
-        ),
-      );
-      this.a.notify('Customer notes saved.');
-    });
+  saveNotes() {
+    return this.rowActions.saveNotes(this.id(), this.notes);
   }
 
   readonly commands = inject(ActionsService);

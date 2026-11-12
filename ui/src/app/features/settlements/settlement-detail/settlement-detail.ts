@@ -1,10 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { firstValueFrom, tap } from 'rxjs';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { RelationshipStrip } from '../../../shared/components/relationship-strip';
@@ -41,7 +39,6 @@ export class SettlementDetail extends ResourceDetailBase<DriverSettlement, Settl
   }
 
   readonly recordLabel = recordLabel;
-  private readonly commandDestroy = inject(DestroyRef);
   readonly readSettlementLines = computed<SettlementLineItem[]>(
     () => this.readDetail()?.settlementLineItem_settlement ?? [],
   );
@@ -54,27 +51,13 @@ export class SettlementDetail extends ResourceDetailBase<DriverSettlement, Settl
       .filter((l) => l.type === 'ADVANCE')
       .reduce((sum, line) => sum + Number(line.amount), 0),
   );
-  async approve() {
-    await this.a.run(async () => {
-      await firstValueFrom(
-        this.data.approveSettlement(this.id()).pipe(
-          tap(() => this.refresh()),
-          takeUntilDestroyed(this.commandDestroy),
-        ),
-      );
-      this.a.notify('Settlement approved.');
-    });
+  approve() {
+    const settlement = this.settlement();
+    if (settlement) this.rowActions.approveSettlement(settlement);
   }
   pay() {
-    this.a.confirm('Mark this settlement paid?', async () => {
-      await firstValueFrom(
-        this.data.paySettlement(this.id()).pipe(
-          tap(() => this.refresh()),
-          takeUntilDestroyed(this.commandDestroy),
-        ),
-      );
-      this.a.notify('Settlement and source adjustments marked settled. No funds were transferred.');
-    });
+    const settlement = this.settlement();
+    if (settlement) this.rowActions.paySettlement(settlement);
   }
 
   readonly commands = inject(ActionsService);

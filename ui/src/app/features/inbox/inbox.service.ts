@@ -23,4 +23,16 @@ export class InboxService {
       confirmed: true,
     });
   }
+
+  delete(id: string) {
+    return this.api.delete<InboxItem>(`inbox/${id}`);
+  }
+
+  archive(id: string) {
+    return this.api.post<InboxItem>(`inbox/${id}/archive`, {});
+  }
+
+  dismiss(id: string) {
+    return this.api.post<InboxItem>(`inbox/${id}/dismiss`, {});
+  }
 }
