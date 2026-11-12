@@ -1,9 +1,6 @@
 import { ErrorCode } from '../../common/domain/error-code.js';
 import { consumeInbox } from '../inbox/consume-inbox.js';
-import {
-  assertEligible,
-  lifecycleReason,
-} from '../../common/domain/lifecycle.js';
+import { assertEligible } from '../../common/domain/lifecycle.js';
 import { loadLifecycle, loadLifecycleInclude } from './loads.lifecycle.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
@@ -146,8 +143,7 @@ export class LoadsService {
     });
   }
 
-  cancel(a: Actor, id: string, reason: string) {
-    reason = lifecycleReason(reason);
+  cancel(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
       const load = found(
         await tx.load.findFirst({
@@ -168,12 +164,11 @@ export class LoadsService {
           status: LoadStatus.CANCELLED,
           cancelledAt: new Date(),
           cancelledByUserId: a.id,
-          cancellationReason: reason,
         },
       });
       await this.audit.write(tx, a, 'Load', id, 'LOAD_CANCELLED', {
         oldValue: { status: load.status },
-        newValue: { status: result.status, reason },
+        newValue: { status: result.status },
       });
       return result;
     });

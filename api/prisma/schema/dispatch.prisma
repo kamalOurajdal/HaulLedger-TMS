@@ -1,7 +1,6 @@
 model Load {
   cancelledAt        DateTime?
   cancelledByUserId  String?
-  cancellationReason String?
 
   id                      String               @id @default(uuid()) @db.Uuid
   companyId               String               @db.Uuid
@@ -70,7 +69,6 @@ model Trip {
   deletedByUserId    String?
   cancelledAt        DateTime?
   cancelledByUserId  String?
-  cancellationReason String?
   startedAt          DateTime?
 
   id                   String            @id @default(uuid()) @db.Uuid

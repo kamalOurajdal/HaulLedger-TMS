@@ -1,4 +1,3 @@
-import { LifecycleReasonDto } from '../../common/dto/lifecycle.dto.js';
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsOptional, ValidateNested } from 'class-validator';
@@ -56,7 +55,7 @@ export class TripActualDatesDto {
   @DateInput() actualEndDate: Date;
 }
 
-export class CancelTripDto extends LifecycleReasonDto {
+export class CancelTripDto {
   @DateInput(false) endDate?: Date;
   @DecimalInput(false) endOdometer?: string;
 }

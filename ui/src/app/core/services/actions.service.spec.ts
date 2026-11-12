@@ -81,7 +81,6 @@ describe('shared action execution', () => {
     );
     await service.perform(AppRessource.TRIPS, record, 'T-1', RecordAction.CANCEL);
     const input = {
-      reason: 'Cancelled by customer',
       endDate: '2026-11-11T12:00:00Z',
       endOdometer: '100',
     };

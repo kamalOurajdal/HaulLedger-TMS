@@ -1,8 +1,5 @@
 import { ErrorCode } from '../../common/domain/error-code.js';
-import {
-  assertEligible,
-  lifecycleReason,
-} from '../../common/domain/lifecycle.js';
+import { assertEligible } from '../../common/domain/lifecycle.js';
 import { tripLifecycle, tripLifecycleInclude } from './trips.lifecycle.js';
 import {
   CancelTripDto,
@@ -582,7 +579,6 @@ export class TripsService {
     });
   }
   cancel(a: Actor, id: string, input: CancelTripDto) {
-    const reason = lifecycleReason(input.reason);
     return this.db.transaction(async (tx) => {
       const trip = found(
         await tx.trip.findFirst({
@@ -665,7 +661,6 @@ export class TripsService {
             newValue: {
               assignmentStatus: TripLoadStatus.REMOVED,
               released: result.count > 0,
-              reason,
             },
           },
         );
@@ -676,7 +671,6 @@ export class TripsService {
           status: TripStatus.CANCELLED,
           cancelledAt: new Date(),
           cancelledByUserId: a.id,
-          cancellationReason: reason,
           ...(started ? { endDate: input.endDate, endOdometer: end } : {}),
         },
       });
@@ -684,7 +678,6 @@ export class TripsService {
         oldValue: { status: trip.status },
         newValue: {
           status: result.status,
-          reason,
           releasedLoads: links.length,
           endDate: result.endDate?.toISOString() ?? null,
           endOdometer: result.endOdometer?.toString() ?? null,

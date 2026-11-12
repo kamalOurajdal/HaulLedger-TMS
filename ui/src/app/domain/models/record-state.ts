@@ -38,13 +38,11 @@ export interface RecordState {
   startDate?: string | null;
   startOdometer?: string | number | null;
   cancelledAt?: string | null;
-  cancellationReason?: string | null;
   deletedAt?: string | null;
   _count?: Record<string, number>;
   tripLoad_trip?: { status: string }[];
 }
 export interface RecordInput {
-  reason?: string;
   endDate?: string;
   endOdometer?: string;
 }

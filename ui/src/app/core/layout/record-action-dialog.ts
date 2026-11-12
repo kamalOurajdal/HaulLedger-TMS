@@ -85,9 +85,6 @@ import { ActionsService } from '../services/actions.service';
             Cancelled
             {{ selected.record.cancelledAt | date: 'medium' }}.
           </p>
-          <p>
-            {{ selected.record.cancellationReason }}
-          </p>
         }
         @if (selected.resource === resource.TRIPS && selected.action === action.CANCEL) {
           <p>
@@ -113,20 +110,6 @@ import { ActionsService } from '../services/actions.service';
               </li>
             }
           </ul>
-        }
-        @if (requiresReason()) {
-          <label for="record-action-reason">Reason *</label>
-          <textarea
-            pInputText
-            id="record-action-reason"
-            name="reason"
-            rows="3"
-            required
-            maxlength="2000"
-            [disabled]="actions.busy()"
-            [ngModel]="reason()"
-            (ngModelChange)="reason.set($event)"
-          ></textarea>
         }
         @if (startedCancellation()) {
           <p>
@@ -203,7 +186,6 @@ export class RecordActionDialog {
   readonly labels = recordActionLabels;
   readonly progress = recordActionProgress;
   readonly timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  readonly reason = signal('');
   readonly endDate = signal('');
   readonly endOdometer = signal<number | null>(null);
   private selectedId = '';
@@ -211,15 +193,11 @@ export class RecordActionDialog {
     const selected = this.actions.selection(),
       key = selected ? `${selected.resource}/${selected.record.id}/${selected.action ?? ''}` : '';
     if (key !== this.selectedId) {
-      this.reason.set('');
       this.endDate.set('');
       this.endOdometer.set(null);
       this.selectedId = key;
     }
   });
-  readonly requiresReason = computed(
-    () => this.actions.selection()?.action === RecordAction.CANCEL,
-  );
   readonly startedCancellation = computed(() => {
     const s = this.actions.selection();
     return (
@@ -269,7 +247,6 @@ export class RecordActionDialog {
   });
   readonly ready = computed(
     () =>
-      (!this.requiresReason() || !!this.reason().trim()) &&
       !this.validation() &&
       (!this.startedCancellation() || (!!this.endDate() && this.endOdometer() != null)),
   );
@@ -349,7 +326,6 @@ export class RecordActionDialog {
   submit() {
     if (!this.ready()) return;
     return this.actions.submit({
-      ...(this.requiresReason() ? { reason: this.reason().trim() } : {}),
       ...(this.startedCancellation()
         ? {
             endDate: new Date(this.endDate()).toISOString(),

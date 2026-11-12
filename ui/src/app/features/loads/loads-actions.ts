@@ -11,6 +11,7 @@ import { LoadsService } from './loads.service';
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
 export class LoadsActions {
+  api = inject(LoadsService)
   readonly loadsTableActions: TableAction<Load>[] = [
     {
       icon: 'pi pi-eye',

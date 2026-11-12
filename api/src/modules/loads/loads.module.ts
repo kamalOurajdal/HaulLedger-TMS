@@ -1,4 +1,3 @@
-import { LifecycleReasonDto } from '../../common/dto/lifecycle.dto.js';
 import {
   Body,
   Controller,
@@ -69,9 +68,8 @@ export class LoadsController {
   @Post(':id/cancel') cancel(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() d: LifecycleReasonDto,
   ) {
-    return this.service.cancel(a, id, d.reason);
+    return this.service.cancel(a, id);
   }
 
   @Post(':id/dispatch') dispatchLoad(
