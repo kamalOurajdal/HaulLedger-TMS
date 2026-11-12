@@ -21,7 +21,7 @@ describe('shared rich confirmation template', () => {
       commands = TestBed.inject(ActionsService);
     fixture.detectChanges();
     const command = vi.fn();
-    commands.confirmFor(
+    commands.confirm(
       {
         header: 'Delete invoice?',
         message: 'Permanently delete this invoice.',
@@ -46,7 +46,7 @@ describe('shared rich confirmation template', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(command).not.toHaveBeenCalled();
-    commands.confirmFor('Continue?', command);
+    commands.confirm('Continue?', command);
     fixture.detectChanges();
     await fixture.whenStable();
     expect(document.body.textContent).not.toContain('All payment records');

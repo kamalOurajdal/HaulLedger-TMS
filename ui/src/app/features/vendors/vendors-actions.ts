@@ -56,7 +56,7 @@ export class VendorsActions {
 
   deleteVendor(row: Vendor) {
     if (!row.id || !this.permissions.hasAccess(ACCOUNTING_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete vendor?',
         message: 'You are about to delete this vendor.',
@@ -84,7 +84,7 @@ export class VendorsActions {
 
   deactivateVendor(row: Vendor) {
     if (!row.id || !this.permissions.hasAccess(ACCOUNTING_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Deactivate vendor?',
         message: 'You are about to deactivate this vendor.',
@@ -104,7 +104,7 @@ export class VendorsActions {
 
   activateVendor(row: Vendor) {
     if (!row.id || !this.permissions.hasAccess(ACCOUNTING_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Reactivate vendor?',
         message: 'You are about to reactivate this vendor.',

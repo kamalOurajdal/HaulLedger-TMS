@@ -63,7 +63,7 @@ export class CustomersActions {
 
   deleteCustomer(row: Customer) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete customer?',
         message: 'You are about to delete this customer.',
@@ -91,7 +91,7 @@ export class CustomersActions {
 
   deactivateCustomer(row: Customer) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Deactivate customer?',
         message: 'You are about to deactivate this customer.',
@@ -111,7 +111,7 @@ export class CustomersActions {
 
   activateCustomer(row: Customer) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Reactivate customer?',
         message: 'You are about to reactivate this customer.',

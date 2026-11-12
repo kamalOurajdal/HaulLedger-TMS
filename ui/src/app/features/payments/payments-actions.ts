@@ -36,7 +36,7 @@ export class PaymentsActions {
 
   deletePayment(row: Payment) {
     if (!row.id || !this.permissions.hasAccess(ACCOUNTING_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete payment?',
         message: 'You are about to permanently delete this payment.',

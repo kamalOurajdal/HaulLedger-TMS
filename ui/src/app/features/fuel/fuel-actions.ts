@@ -50,7 +50,7 @@ export class FuelActions {
 
   deleteFuel(row: FuelTransaction) {
     if (!row.id || !this.permissions.hasAccess(ACCOUNTING_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete fuel purchase?',
         message: 'You are about to delete this fuel purchase.',

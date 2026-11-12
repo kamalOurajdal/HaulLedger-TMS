@@ -101,11 +101,6 @@ export class ActionsService {
     this.confirmations.confirm(confirmation);
   }
 
-  confirmFor(message: string | ConfirmOptions, command: () => unknown | Promise<unknown>) {
-    if (this.actionBusy()) return;
-    this.confirm(message, command);
-  }
-
   async open(
     type: string,
     context = '',

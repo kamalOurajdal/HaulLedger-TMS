@@ -70,7 +70,7 @@ export class TrucksActions {
 
   deleteTruck(row: Truck) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete truck?',
         message: 'You are about to delete this truck.',
@@ -98,7 +98,7 @@ export class TrucksActions {
 
   deactivateTruck(row: Truck) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Deactivate truck?',
         message: 'You are about to deactivate this truck.',
@@ -118,7 +118,7 @@ export class TrucksActions {
 
   activateTruck(row: Truck) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Reactivate truck?',
         message: 'You are about to reactivate this truck.',

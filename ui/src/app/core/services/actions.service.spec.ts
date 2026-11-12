@@ -31,7 +31,7 @@ describe('shared command execution', () => {
       expect(service.mutating()).toBe(true);
       return service.mutate(of({}), 'Updated.');
     });
-    service.confirmFor(
+    service.confirm(
       {
         header: 'Delete?',
         message: 'Delete this item.',
@@ -54,11 +54,11 @@ describe('shared command execution', () => {
   });
   it('rejects without running and replaces rich content with a simple confirmation', async () => {
     const command = vi.fn();
-    service.confirmFor({ header: 'Delete', message: 'Delete?', effects: ['Old effect'] }, command);
+    service.confirm({ header: 'Delete', message: 'Delete?', effects: ['Old effect'] }, command);
     const old = confirmations.confirm.mock.calls[0][0];
     old.reject();
     await old.accept();
-    service.confirmFor('Continue?', command);
+    service.confirm('Continue?', command);
     const simple = confirmations.confirm.mock.calls[1][0];
     expect(simple.effects).toBeUndefined();
     expect(simple.warning).toBeUndefined();
@@ -67,9 +67,9 @@ describe('shared command execution', () => {
   });
   it('invalidates a replaced confirmation and one opened in another company', async () => {
     const command = vi.fn();
-    service.confirmFor('First?', command);
+    service.confirm('First?', command);
     const first = confirmations.confirm.mock.calls[0][0];
-    service.confirmFor('Second?', command);
+    service.confirm('Second?', command);
     await first.accept();
     expect(command).not.toHaveBeenCalled();
     company.set({ id: 'company-2' });
@@ -85,7 +85,7 @@ describe('shared command execution', () => {
     service.saved.subscribe(saved);
     const pending = service.run(() => service.mutate(response, 'Saved.'));
     await service.run(duplicate);
-    service.confirmFor('Continue?', duplicate);
+    service.confirm('Continue?', duplicate);
     expect(duplicate).not.toHaveBeenCalled();
     expect(confirmations.confirm).not.toHaveBeenCalled();
     company.set({ id: 'company-2' });

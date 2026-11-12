@@ -43,7 +43,7 @@ export class DocumentsActions {
 
   deleteDocument(row: DocumentRecord) {
     if (!row.id || !this.permissions.hasAccess(DOCUMENT_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete document?',
         message: 'You are about to delete this document.',
@@ -71,7 +71,7 @@ export class DocumentsActions {
 
   archiveDocument(row: DocumentRecord) {
     if (!row.id || !this.permissions.hasAccess(DOCUMENT_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Archive document?',
         message: 'You are about to archive this document.',

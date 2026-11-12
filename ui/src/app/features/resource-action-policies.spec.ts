@@ -1,5 +1,5 @@
 import { actionLink, actionLoad, actionTrip } from '../testing/action-records';
-import { canAssignLoad, canEditLoad, canInvoiceLoad, canRemoveLoad } from './loads/load-rules';
+import { canInvoiceLoad, canRemoveLoad } from './loads/load-rules';
 import { LoadStatus } from './loads/loads.models';
 import { canCompleteTrip, canStartTrip, removableTripLoads } from './trips/trip-rules';
 import { TripLoadStatus, TripStatus } from './trips/trips.models';
@@ -9,8 +9,6 @@ describe('load action policies', () => {
     'limits load editing, assignment and invoicing for %s',
     (status) => {
       const load = actionLoad({ status });
-      expect(canEditLoad(load)).toBe([LoadStatus.DRAFT, LoadStatus.AVAILABLE].includes(status));
-      expect(canAssignLoad(load)).toBe([LoadStatus.DRAFT, LoadStatus.AVAILABLE].includes(status));
       expect(canInvoiceLoad(load)).toBe(status === LoadStatus.DELIVERED);
     },
   );

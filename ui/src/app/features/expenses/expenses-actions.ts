@@ -58,7 +58,7 @@ export class ExpensesActions {
 
   deleteExpense(row: Expense) {
     if (!row.id || !this.permissions.hasAccess(ACCOUNTING_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete expense?',
         message: 'You are about to delete this expense.',
@@ -91,7 +91,7 @@ export class ExpensesActions {
 
   removeDriverAdjustment(row: Expense) {
     if (!row.id || !this.permissions.hasAccess(ACCOUNTING_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Remove driver adjustment from expense?',
         message: 'You are about to remove driver adjustment from this expense.',

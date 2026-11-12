@@ -45,7 +45,7 @@ export class PerDiemsActions {
 
   deletePerDiem(row: PerDiemEntry) {
     if (!row.id || !this.permissions.hasAccess(ACCOUNTING_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete per diem?',
         message: 'You are about to permanently delete this per diem.',
@@ -77,7 +77,7 @@ export class PerDiemsActions {
       row.settlementId
     )
       return;
-    this.commands.confirmFor(`Approve the per diem for ${row.date.slice(0, 10)}?`, () => {
+    this.commands.confirm(`Approve the per diem for ${row.date.slice(0, 10)}?`, () => {
       if (
         !this.permissions.hasAccess(ACCOUNTING_ROLES) ||
         row.status !== 'SUGGESTED' ||

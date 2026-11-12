@@ -153,7 +153,7 @@ export class TripsActions {
       !removableTripLoads(trip).some((item) => item.id === link.id)
     )
       return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       `Remove ${link.load?.loadNumber ?? link.loadId} from ${trip.tripNumber}? The load will become available for dispatch again.`,
       async () => {
         if (
@@ -175,7 +175,7 @@ export class TripsActions {
 
   deleteTrip(row: Trip) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete trip?',
         message: 'You are about to delete this trip.',
@@ -202,7 +202,7 @@ export class TripsActions {
   }
   dispatchTrip(row: Trip) {
     if (!this.permissions.hasAccess(DISPATCH_ROLES) || !canDispatchTrip(row)) return;
-    this.commands.confirmFor(`Dispatch ${row.tripNumber}?`, () => {
+    this.commands.confirm(`Dispatch ${row.tripNumber}?`, () => {
       if (!this.permissions.hasAccess(DISPATCH_ROLES) || !canDispatchTrip(row)) return;
       return this.commands.mutate(
         this.resourceData.setTripStatus(row.id, TripStatus.DISPATCHED),
@@ -264,7 +264,7 @@ export class TripsActions {
       this.cancellation.set(trip);
       return;
     }
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: `Cancel ${trip.tripNumber}?`,
         message: 'Cancel this trip and preserve its operational and financial history.',

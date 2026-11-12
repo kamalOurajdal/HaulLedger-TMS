@@ -64,7 +64,7 @@ export class InvoicesActions {
 
   deleteInvoice(row: Invoice) {
     if (!row.id || !this.permissions.hasAccess(ACCOUNTING_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete invoice?',
         message: 'You are about to permanently delete this invoice.',
@@ -92,7 +92,7 @@ export class InvoicesActions {
   }
   sendInvoice(row: Invoice) {
     if (!this.permissions.hasAccess(ACCOUNTING_ROLES) || row.status !== 'DRAFT') return;
-    this.commands.confirmFor('Mark this invoice as sent? No message will be sent.', () => {
+    this.commands.confirm('Mark this invoice as sent? No message will be sent.', () => {
       if (!this.permissions.hasAccess(ACCOUNTING_ROLES) || row.status !== 'DRAFT') return;
       return this.commands.mutate(
         this.resourceData.setInvoiceStatus(row.id, InvoiceStatus.SENT),
@@ -108,7 +108,7 @@ export class InvoicesActions {
       Number(row.balance) <= 0
     )
       return;
-    this.commands.confirmFor('Record the remaining balance as a payment?', () => {
+    this.commands.confirm('Record the remaining balance as a payment?', () => {
       if (!this.permissions.hasAccess(ACCOUNTING_ROLES)) return;
       return this.commands.mutate(
         this.payments.recordPayment(row.id, {

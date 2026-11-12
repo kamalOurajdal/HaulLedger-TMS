@@ -5,7 +5,7 @@ import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
-import { canAssignLoad, canEditLoad, canInvoiceLoad, canRemoveLoad } from './load-rules';
+import { canInvoiceLoad, canRemoveLoad } from './load-rules';
 import { Load, LoadStatus } from './loads.models';
 import { LoadsService } from './loads.service';
 
@@ -86,7 +86,7 @@ export class LoadsActions {
   removeLoad(load: Load) {
     const tripId = load.assignment?.tripId;
     if (!this.permissions.hasAccess(DISPATCH_ROLES) || !tripId || !canRemoveLoad(load)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       `Remove ${load.loadNumber} from its trip? The load will become available for dispatch again.`,
       () => {
         if (!this.permissions.hasAccess(DISPATCH_ROLES) || !canRemoveLoad(load)) return;
@@ -103,7 +103,7 @@ export class LoadsActions {
 
   deleteLoad(row: Load) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete load?',
         message: 'You are about to delete this load.',
@@ -131,7 +131,7 @@ export class LoadsActions {
 
   cancelLoad(row: Load) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Cancel load?',
         message: 'You are about to cancel this load.',

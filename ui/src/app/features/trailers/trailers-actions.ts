@@ -63,7 +63,7 @@ export class TrailersActions {
 
   deleteTrailer(row: Trailer) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete trailer?',
         message: 'You are about to delete this trailer.',
@@ -91,7 +91,7 @@ export class TrailersActions {
 
   deactivateTrailer(row: Trailer) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Deactivate trailer?',
         message: 'You are about to deactivate this trailer.',
@@ -111,7 +111,7 @@ export class TrailersActions {
 
   activateTrailer(row: Trailer) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Reactivate trailer?',
         message: 'You are about to reactivate this trailer.',

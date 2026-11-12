@@ -46,7 +46,7 @@ export class InboxActions {
 
   deleteInboxItem(row: InboxItem) {
     if (!row.id || !this.permissions.hasAccess(DOCUMENT_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete inbox item?',
         message: 'You are about to delete this inbox item.',
@@ -74,7 +74,7 @@ export class InboxActions {
 
   archiveInboxItem(row: InboxItem) {
     if (!row.id || !this.permissions.hasAccess(DOCUMENT_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Archive inbox item?',
         message: 'You are about to archive this inbox item.',
@@ -94,7 +94,7 @@ export class InboxActions {
 
   dismissInboxItem(row: InboxItem) {
     if (!row.id || !this.permissions.hasAccess(DOCUMENT_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Dismiss inbox item?',
         message: 'You are about to dismiss this inbox item.',

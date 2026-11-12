@@ -51,7 +51,7 @@ export class SettlementsActions {
 
   deleteSettlement(row: Omit<DriverSettlement, 'driver'>) {
     if (!row.id || !this.permissions.hasAccess(ACCOUNTING_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete settlement?',
         message: 'You are about to permanently delete this settlement.',
@@ -78,7 +78,7 @@ export class SettlementsActions {
   }
   approveSettlement(row: Omit<DriverSettlement, 'driver'>) {
     if (!this.permissions.hasAccess(ACCOUNTING_ROLES) || row.status !== 'DRAFT') return;
-    this.commands.confirmFor('Approve this settlement?', () => {
+    this.commands.confirm('Approve this settlement?', () => {
       if (!this.permissions.hasAccess(ACCOUNTING_ROLES) || row.status !== 'DRAFT') return;
       return this.commands.mutate(
         this.resourceData.approveSettlement(row.id),
@@ -88,7 +88,7 @@ export class SettlementsActions {
   }
   paySettlement(row: Omit<DriverSettlement, 'driver'>) {
     if (!this.permissions.hasAccess(ACCOUNTING_ROLES) || row.status !== 'APPROVED') return;
-    this.commands.confirmFor('Mark this settlement paid? No funds will be transferred.', () => {
+    this.commands.confirm('Mark this settlement paid? No funds will be transferred.', () => {
       if (!this.permissions.hasAccess(ACCOUNTING_ROLES) || row.status !== 'APPROVED') return;
       return this.commands.mutate(
         this.resourceData.paySettlement(row.id),

@@ -82,7 +82,7 @@ export class DriversActions {
 
   deactivateDriver(row: Driver) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Deactivate driver?',
         message: 'You are about to deactivate this driver.',
@@ -102,7 +102,7 @@ export class DriversActions {
 
   activateDriver(row: Driver) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Reactivate driver?',
         message: 'You are about to reactivate this driver.',
@@ -119,7 +119,7 @@ export class DriversActions {
 
   deleteDriver(row: Driver) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
-    this.commands.confirmFor(
+    this.commands.confirm(
       {
         header: 'Delete driver?',
         message: 'You are about to delete this driver.',
