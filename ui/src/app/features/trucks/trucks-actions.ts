@@ -7,6 +7,9 @@ import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { Truck } from './trucks.models';
 import { TrucksService } from './trucks.service';
+import { FuelForm } from '../fuel/fuel-form/fuel-form';
+import { MaintenanceForm } from '../maintenance/maintenance-form/maintenance-form';
+import { TruckForm } from './truck-form/truck-form';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
@@ -23,21 +26,33 @@ export class TrucksActions {
       tooltip: 'Edit',
       allowedRoles: DISPATCH_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Truck', row.id),
+      onClick: (row) =>
+        this.commands.show(TruckForm, {
+          header: 'Edit Truck',
+          data: { context: row.id },
+        }),
     },
     {
       icon: 'pi pi-gauge',
       tooltip: 'Add fuel',
       allowedRoles: ACCOUNTING_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Add Fuel', row.id, { truckId: row.id }),
+      onClick: (row) =>
+        this.commands.show(FuelForm, {
+          header: 'Add Fuel',
+          data: { context: row.id, values: { truckId: row.id } },
+        }),
     },
     {
       icon: 'pi pi-wrench',
       tooltip: 'Log maintenance',
       allowedRoles: ACCOUNTING_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Add Maintenance', row.id, { truckId: row.id }),
+      onClick: (row) =>
+        this.commands.show(MaintenanceForm, {
+          header: 'Add Maintenance',
+          data: { context: row.id, values: { truckId: row.id } },
+        }),
     },
     {
       icon: 'pi pi-trash',

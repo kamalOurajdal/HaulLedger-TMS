@@ -7,6 +7,7 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
 import { decimalString } from '../../../shared/forms/input-values';
 import { paymentsFormSections } from '../payments.form-fields';
 import { InvoicePaymentInput } from '../payments.models';
@@ -20,15 +21,16 @@ import { PaymentsService } from '../payments.service';
 })
 export class PaymentForm {
   readonly actions = inject(ActionsService);
+  readonly dialog = injectDialogFormContext();
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly form = this.fb.group({
     invoiceId: [
-      String(this.actions.values['invoiceId'] ?? this.actions.context),
+      String(this.dialog.values['invoiceId'] ?? this.dialog.context),
       Validators.required,
     ],
     amount: [
-      Number(this.actions.values['amount'] ?? 0),
+      Number(this.dialog.values['amount'] ?? 0),
       [Validators.required, Validators.min(0.01)],
     ],
     method: this.fb.control<NonNullable<InvoicePaymentInput['method']> | ''>(

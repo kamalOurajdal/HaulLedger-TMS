@@ -27,6 +27,7 @@ import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
 import { isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { recordLabel } from '../../../shared/utils/record-label';
@@ -60,6 +61,7 @@ import { LoadsService } from '../loads.service';
 })
 export class DispatchLoad {
   readonly actions = inject(ActionsService);
+  readonly dialog = injectDialogFormContext();
   private readonly destroyRef = inject(DestroyRef);
   readonly recordLabel = recordLabel;
   data = inject(LoadsService);
@@ -271,7 +273,7 @@ export class DispatchLoad {
   }
   constructor() {
     this.wizard.init(this.form, this.sections);
-    if (this.actions.context) this.loadRecord();
+    if (this.dialog.context) this.loadRecord();
     effect(() => {
       this.auth.company();
       this.driversOptionRows.set([]);
@@ -287,7 +289,7 @@ export class DispatchLoad {
     this.initializing.set(true);
     this.initializationError.set('');
     this.loadSubscription = this.data
-      .get(this.actions.context)
+      .get(this.dialog.context)
       .pipe(
         take(1),
         throwIfEmpty(() => new Error('The load was not found.')),

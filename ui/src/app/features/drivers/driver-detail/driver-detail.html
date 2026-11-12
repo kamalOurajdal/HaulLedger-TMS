@@ -282,7 +282,7 @@
       <p-tabpanel value="Per Diems">
         @if (selectedTab() === 'Per Diems') {
           @if (commands.canManage(appResource.PER_DIEMS)) {
-            <button pButton (click)="actionService.open('Add Per Diem', d.id)">Add per diem</button>
+            <button pButton (click)="addPerDiem(d.id)">Add per diem</button>
           }
           <app-per-diems-table
             view="driver"

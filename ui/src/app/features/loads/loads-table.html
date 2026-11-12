@@ -37,7 +37,7 @@
           title="No loads assigned"
           description="A trip can start without freight."
           [action]="canAddLoad() ? 'Add Load' : ''"
-          (activate)="commands.open('Assign Existing Load', tripContext()?.id)"
+          (activate)="assignLoad()"
         />
       }
     </section>

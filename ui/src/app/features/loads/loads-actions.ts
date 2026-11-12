@@ -2,12 +2,15 @@ import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { ACCOUNTING_ROLES, DISPATCH_ROLES } from '../../core/auth/action-permissions';
 import { AuthStore } from '../../core/auth/auth-store';
-import { ActionsService } from '../../core/services/actions.service';
+import { ActionsService, FormMode } from '../../core/services/actions.service';
 import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { canInvoiceLoad, canRemoveLoad } from './load-rules';
 import { Load, LoadStatus } from './loads.models';
 import { LoadsService } from './loads.service';
+import { InvoiceEditor } from '../invoices/invoice-editor/invoice-editor';
+import { DispatchLoad } from './dispatch-load/dispatch-load';
+import { LoadForm } from './load-form/load-form';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
@@ -23,17 +26,29 @@ export class LoadsActions {
       icon: 'pi pi-pencil',
       tooltip: 'Edit load',
       allowedRoles: DISPATCH_ROLES,
-      visible: (load: Load) => [LoadStatus.DRAFT, LoadStatus.AVAILABLE, LoadStatus.DISPATCHED].includes(load.status),
+      visible: (load: Load) =>
+        [LoadStatus.DRAFT, LoadStatus.AVAILABLE, LoadStatus.DISPATCHED].includes(load.status),
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Load', row.id),
+      onClick: (row) =>
+        this.commands.show(LoadForm, {
+          header: 'Edit load',
+          inputValues: {
+            data: row,
+            mode: FormMode.Edit,
+          },
+        }),
     },
     {
       icon: 'pi pi-send',
-      tooltip: 'Assign to trip',
+      tooltip: 'Dispatch',
       allowedRoles: DISPATCH_ROLES,
       visible: (load: Load) => [LoadStatus.DRAFT, LoadStatus.AVAILABLE].includes(load.status),
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Dispatch Load', row.id),
+      onClick: (row) =>
+        this.commands.show(DispatchLoad, {
+          header: 'Dispatch Load',
+          data: { context: row.id },
+        }),
     },
     {
       icon: 'pi pi-times',
@@ -51,9 +66,12 @@ export class LoadsActions {
       visible: (row) => canInvoiceLoad(row),
       disabled: () => this.commands.actionBusy(),
       onClick: (row) =>
-        this.commands.open('Create Invoice', row.id, {
-          customerId: row.customerId,
-          loadId: row.id,
+        this.commands.show(InvoiceEditor, {
+          header: 'Create Invoice',
+          data: {
+            context: row.id,
+            values: { customerId: row.customerId, loadId: row.id },
+          },
         }),
     },
     {
@@ -62,7 +80,14 @@ export class LoadsActions {
       allowedRoles: DISPATCH_ROLES,
       visible: (row) => !row.deletedAt,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Duplicate Load', row.id),
+      onClick: (row) =>
+        this.commands.show(LoadForm, {
+          header: 'Duplicate load',
+          inputValues: {
+            data: row,
+            mode: FormMode.Duplicate,
+          },
+        }),
     },
     {
       icon: 'pi pi-trash',

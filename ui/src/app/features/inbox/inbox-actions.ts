@@ -11,6 +11,9 @@ import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { InboxItem } from './inbox.models';
 import { InboxService } from './inbox.service';
+import { FuelForm } from '../fuel/fuel-form/fuel-form';
+import { LoadForm } from '../loads/load-form/load-form';
+import { MaintenanceForm } from '../maintenance/maintenance-form/maintenance-form';
 
 @Injectable()
 export class InboxActions {
@@ -139,11 +142,17 @@ export class InboxActions {
     if (title === 'Upload Document') return this.commands.uploadDocument();
     if (!this.permissions.hasAccess(type === 'LOAD_OFFER' ? DISPATCH_ROLES : ACCOUNTING_ROLES))
       return;
-    return this.commands.open(title, '', {
+    const values = {
       ...Object.fromEntries(
         (item.extractionResult_inboxItem ?? []).map((field) => [field.field, field.extractedValue]),
       ),
       sourceInboxId: item.id,
+    };
+    const component =
+      type === 'LOAD_OFFER' ? LoadForm : type === 'FUEL_RECEIPT' ? FuelForm : MaintenanceForm;
+    return this.commands.show(component, {
+      header: title,
+      data: { values },
     });
   }
   confirmField(item: InboxItem, field: string) {

@@ -4,7 +4,7 @@ import { ConfirmationService } from 'primeng/api';
 import { ActionsService } from '../services/actions.service';
 export const unsavedChangesGuard: CanDeactivateFn<unknown> = () => {
   const actions = inject(ActionsService);
-  if (!actions.visible() || !actions.dirtyCheck?.()) return true;
+  if (!actions.dialogOpen() || !actions.dirtyCheck?.()) return true;
   const confirmation = inject(ConfirmationService);
   return new Promise<boolean>((resolve) =>
     confirmation.confirm({
@@ -14,7 +14,7 @@ export const unsavedChangesGuard: CanDeactivateFn<unknown> = () => {
       rejectLabel: 'Keep editing',
       accept: () => {
         actions.dirtyCheck = null;
-        actions.visible.set(false);
+        actions.dialogOpen.set(false);
         resolve(true);
       },
       reject: () => resolve(false),

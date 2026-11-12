@@ -13,6 +13,13 @@ import { requestState } from '../../shared/utils/request-state';
 import { AuthStore } from '../auth/auth-store';
 import { ActionsService } from '../services/actions.service';
 import { SearchService } from '../services/search.service';
+import { ExpenseForm } from '../../features/expenses/expense-form/expense-form';
+import { FuelForm } from '../../features/fuel/fuel-form/fuel-form';
+import { InvoiceEditor } from '../../features/invoices/invoice-editor/invoice-editor';
+import { LoadForm } from '../../features/loads/load-form/load-form';
+import { MaintenanceForm } from '../../features/maintenance/maintenance-form/maintenance-form';
+import { PerDiemForm } from '../../features/per-diems/per-diem-form/per-diem-form';
+import { TripForm } from '../../features/trips/trip-form/trip-form';
 @Component({
   selector: 'app-header',
   imports: [
@@ -63,8 +70,29 @@ export class AppHeader {
   ].map((label) => ({
     label,
     icon: 'pi pi-plus',
-    command: () => (label === 'Upload Document' ? this.a.uploadDocument() : this.a.open(label)),
+    command: () => this.openQuickAction(label),
   }));
+
+  private openQuickAction(label: string) {
+    switch (label) {
+      case 'New Trip':
+        return this.a.show(TripForm, { header: label });
+      case 'New Load':
+        return this.a.show(LoadForm, { header: label });
+      case 'Add Expense':
+        return this.a.show(ExpenseForm, { header: label });
+      case 'Add Fuel':
+        return this.a.show(FuelForm, { header: label });
+      case 'Add Maintenance':
+        return this.a.show(MaintenanceForm, { header: label });
+      case 'Create Invoice':
+        return this.a.show(InvoiceEditor, { header: label });
+      case 'Add Per Diem':
+        return this.a.show(PerDiemForm, { header: label });
+      default:
+        return this.a.uploadDocument();
+    }
+  }
   profileItems = computed(() => [
     { label: [this.auth.user()?.firstName, this.auth.user()?.lastName].join(' '), disabled: true },
     { label: 'Company settings', icon: 'pi pi-cog', routerLink: '/settings' },

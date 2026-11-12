@@ -58,7 +58,7 @@ it('renders loading, failure, retry, hydrated fields, and cancel with the actual
     (button) => button.textContent?.trim() === 'Cancel',
   );
   cancel!.click();
-  expect(actions.visible()).toBe(false);
+  expect(actions.dialogOpen()).toBe(false);
   fixture.destroy();
   expect(actions.dirtyCheck).toBeNull();
 });

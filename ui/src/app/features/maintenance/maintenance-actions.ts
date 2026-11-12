@@ -9,6 +9,7 @@ import { CommandFailure, commandFailure } from '../../shared/utils/command-failu
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { MaintenanceRecord } from './maintenance.models';
 import { MaintenanceService } from './maintenance.service';
+import { MaintenanceForm } from './maintenance-form/maintenance-form';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
@@ -25,14 +26,22 @@ export class MaintenanceActions {
       tooltip: 'Edit',
       allowedRoles: ACCOUNTING_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Maintenance', row.id),
+      onClick: (row) =>
+        this.commands.show(MaintenanceForm, {
+          header: 'Edit Maintenance',
+          data: { context: row.id },
+        }),
     },
     {
       icon: 'pi pi-plus',
       tooltip: 'Add expense',
       allowedRoles: ACCOUNTING_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Maintenance', row.id, { addExpense: true }),
+      onClick: (row) =>
+        this.commands.show(MaintenanceForm, {
+          header: 'Edit Maintenance',
+          data: { context: row.id, values: { addExpense: true } },
+        }),
     },
     {
       icon: 'pi pi-trash',

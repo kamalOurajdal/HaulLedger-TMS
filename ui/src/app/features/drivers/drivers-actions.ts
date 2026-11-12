@@ -9,6 +9,9 @@ import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
+import { ExpenseForm } from '../expenses/expense-form/expense-form';
+import { SettlementForm } from '../settlements/settlement-form/settlement-form';
+import { DriverForm } from './driver-form/driver-form';
 import { Driver } from './drivers.models';
 import { DriversService } from './drivers.service';
 
@@ -27,7 +30,11 @@ export class DriversActions {
       tooltip: 'Add Expense',
       allowedRoles: ACCOUNTING_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Add Expense', row.id, { driverId: row.id }),
+      onClick: (row) =>
+        this.commands.show(ExpenseForm, {
+          header: 'Add Expense',
+          data: { context: row.id, values: { driverId: row.id } },
+        }),
     },
     {
       icon: 'pi pi-eye',
@@ -40,14 +47,22 @@ export class DriversActions {
       tooltip: 'Edit',
       allowedRoles: DISPATCH_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Driver', row.id),
+      onClick: (row) =>
+        this.commands.show(DriverForm, {
+          header: 'Edit Driver',
+          data: { context: row.id },
+        }),
     },
     {
       icon: 'pi pi-wallet',
       tooltip: 'Create settlement',
       allowedRoles: ACCOUNTING_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Create Settlement', row.id, { driverId: row.id }),
+      onClick: (row) =>
+        this.commands.show(SettlementForm, {
+          header: 'Create Settlement',
+          data: { context: row.id, values: { driverId: row.id } },
+        }),
     },
     {
       icon: 'pi pi-ban',

@@ -3,7 +3,7 @@
   [initializationError]="initializationError()"
   (retry)="load()"
   [wizard]="wizard"
-  [saveLabel]="isEditMode ? 'Save Load' : 'Create Load'"
+  [saveLabel]="isEditMode() ? 'Save' : 'Create'"
   (cancel)="actions.close()"
   (save)="save()"
 >

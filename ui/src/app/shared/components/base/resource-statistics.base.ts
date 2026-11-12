@@ -3,10 +3,11 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { Observable, of, switchMap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { AppRessource } from '../../../core/config/domain-options';
-import { ActionsService } from '../../../core/services/actions.service';
+import { ActionsService, FormMode } from '../../../core/services/actions.service';
 import { requestState } from '../../utils/request-state';
 import { sameQuery } from '../../utils/resource-table-state';
 import { ResourceQuery } from './resource-page.base';
+import { LoadForm } from '../../../features/loads/load-form/load-form';
 
 /** Page statistics consume the table's query without fetching or owning its rows. */
 @Directive()
@@ -58,5 +59,12 @@ export abstract class ResourceStatisticsBase<TStats> {
   refresh() {
     this.refreshTick.update((n) => n + 1);
     this.statsTick.update((n) => n + 1);
+  }
+
+  new() {
+    this.actionsService.show(LoadForm, {
+      header: 'New Load',
+      inputValues: { mode: FormMode.Create },
+    });
   }
 }

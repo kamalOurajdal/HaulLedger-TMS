@@ -1,15 +1,18 @@
-import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsNumber,
+  IsOptional,
+  Max,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import {
   Choice,
   DateInput,
-  DecimalInput,
   Id,
   Jurisdiction,
   Text,
@@ -32,18 +35,55 @@ export class LoadStopDto {
   @Text(false) referenceNumber?: string;
   @Text(false, 5000) notes?: string;
 }
+
 export class CreateLoadDto {
-  @Id() sourceInboxId?: string;
-  @Id(true) customerId: string;
-  @Text(false) customerLoadNumber?: string;
-  @Text(false) poNumber?: string;
-  @DecimalInput() rate: string;
-  @Text(false) commodity?: string;
-  @DecimalInput(false) weightLb?: string;
-  @Choice(EquipmentType) equipmentRequired?: EquipmentType;
-  @DecimalInput(false) estimatedRouteMiles?: string;
-  @Choice(LoadStatus) status?: LoadStatus;
-  @Text(false, 5000) notes?: string;
+  @Id()
+  sourceInboxId?: string;
+
+  @Id(true)
+  customerId: string;
+
+  @Text(false)
+  customerLoadNumber?: string;
+
+  @Text(false)
+  poNumber?: string;
+
+  @ApiProperty({ type: Number, example: 1250.50 })
+  @IsNumber(
+    { maxDecimalPlaces: 2 },
+    { message: 'Rate must have at most 2 decimal places' },
+  )
+  @Min(0.01)
+  @Max(9999999999.99)
+  rate: number;
+
+  @Text(false)
+  commodity?: string;
+
+  @ApiPropertyOptional({ type: Number, example: 45000.5 })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(9999999999.99)
+  weightLb?: number;
+
+  @Choice(EquipmentType)
+  equipmentRequired?: EquipmentType;
+
+  @ApiPropertyOptional({ type: Number, example: 1200.75 })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(9999999999.99)
+  estimatedRouteMiles?: number;
+
+  @Choice(LoadStatus)
+  status?: LoadStatus;
+
+  @Text(false, 5000)
+  notes?: string;
+
   @ApiProperty({ type: [LoadStopDto] })
   @IsArray()
   @ArrayMinSize(2)

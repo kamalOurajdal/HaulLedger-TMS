@@ -15,6 +15,7 @@ import { PAY_METHOD_LABELS } from '../../../core/utils/driver';
 import { FormFields, FormSection, options } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
 import { compact, decimalString, calendarDate, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import {
@@ -38,6 +39,7 @@ import { DriversService } from '../drivers.service';
 })
 export class DriverForm {
   readonly actions = inject(ActionsService);
+  readonly dialog = injectDialogFormContext();
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly data = inject(DriversService);
@@ -47,9 +49,9 @@ export class DriverForm {
 
   // Mode & permissions
 
-  readonly isEditMode = !!this.actions.context;
+  readonly isEditMode = !!this.dialog.context;
 
-  private readonly editId = this.isEditMode ? this.actions.context : null;
+  private readonly editId = this.isEditMode ? this.dialog.context : null;
 
   readonly canManage = computed(() =>
     ['OWNER', 'ADMIN', 'ACCOUNTANT'].includes(this.auth.user()?.role ?? ''),

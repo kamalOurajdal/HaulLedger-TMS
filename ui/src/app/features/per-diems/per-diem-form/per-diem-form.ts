@@ -7,6 +7,7 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
 import { calendarDate, numberOrNull, isoDate } from '../../../shared/forms/input-values';
 import { perDiemsFormSections } from '../per-diems.form-fields';
 import { PerDiemsService } from '../per-diems.service';
@@ -19,30 +20,31 @@ import { PerDiemsService } from '../per-diems.service';
 })
 export class PerDiemForm {
   readonly actions = inject(ActionsService);
+  readonly dialog = injectDialogFormContext();
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly form = this.fb.group({
-    driverId: [String(this.actions.values['driverId'] ?? ''), Validators.required],
-    tripId: [String(this.actions.values['tripId'] ?? '')],
+    driverId: [String(this.dialog.values['driverId'] ?? ''), Validators.required],
+    tripId: [String(this.dialog.values['tripId'] ?? '')],
     date: this.fb.control<Date | null>(
-      calendarDate(String(this.actions.values['date'] ?? '')),
+      calendarDate(String(this.dialog.values['date'] ?? '')),
       Validators.required,
     ),
-    baseRate: this.fb.control<number | null>(Number(this.actions.values['baseRate'] ?? 0), [
+    baseRate: this.fb.control<number | null>(Number(this.dialog.values['baseRate'] ?? 0), [
       Validators.required,
       Validators.min(0.01),
     ]),
-    percentage: this.fb.control<number | null>(Number(this.actions.values['percentage'] ?? 0), [
+    percentage: this.fb.control<number | null>(Number(this.dialog.values['percentage'] ?? 0), [
       Validators.required,
       Validators.min(0.01),
       Validators.max(100),
     ]),
-    notes: [String(this.actions.values['notes'] ?? '')],
+    notes: [String(this.dialog.values['notes'] ?? '')],
   });
   readonly sections = perDiemsFormSections();
   readonly wizard = inject(FormWorkflow);
   readonly saveLabel = 'Save';
-  readonly editing = !!this.actions.context;
+  readonly editing = !!this.dialog.context;
   readonly initializing = signal(false);
   readonly initializationError = signal('');
   private loadSubscription?: Subscription;
@@ -63,11 +65,11 @@ export class PerDiemForm {
       };
       await firstValueFrom(
         (this.editing
-          ? this.service.edit(this.actions.context, input)
+          ? this.service.edit(this.dialog.context, input)
           : this.service.create(input)
         ).pipe(takeUntilDestroyed(this.destroyRef)),
       );
-    }, `${this.actions.title()} saved.`);
+    }, `${this.dialog.title} saved.`);
   }
 
   constructor() {
@@ -81,7 +83,7 @@ export class PerDiemForm {
     this.initializing.set(true);
     this.initializationError.set('');
     this.loadSubscription = this.service
-      .get(this.actions.context)
+      .get(this.dialog.context)
       .pipe(
         take(1),
         throwIfEmpty(() => new Error('The record was not found.')),

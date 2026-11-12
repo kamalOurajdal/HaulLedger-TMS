@@ -7,6 +7,7 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
 import { compact, decimalString, numberOrNull } from '../../../shared/forms/input-values';
 import { customersFormSections } from '../customers.form-fields';
 import { CreateCustomerInput, CustomerStatus } from '../customers.models';
@@ -20,6 +21,7 @@ import { CustomersService } from '../customers.service';
 })
 export class CustomerForm {
   readonly actions = inject(ActionsService);
+  readonly dialog = injectDialogFormContext();
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly form = this.fb.group({
@@ -42,7 +44,7 @@ export class CustomerForm {
   readonly sections = customersFormSections();
   readonly wizard = inject(FormWorkflow);
   readonly saveLabel = 'Save';
-  readonly editing = !!this.actions.context;
+  readonly editing = !!this.dialog.context;
   readonly initializing = signal(false);
   readonly initializationError = signal('');
   private loadSubscription?: Subscription;
@@ -70,14 +72,14 @@ export class CustomerForm {
       if (this.editing)
         await firstValueFrom(
           this.service
-            .update(this.actions.context, customer)
+            .update(this.dialog.context, customer)
             .pipe(takeUntilDestroyed(this.destroyRef)),
         );
       else
         await firstValueFrom(
           this.service.create(customer).pipe(takeUntilDestroyed(this.destroyRef)),
         );
-    }, `${this.actions.title()} saved.`);
+    }, `${this.dialog.title} saved.`);
   }
 
   constructor() {
@@ -91,7 +93,7 @@ export class CustomerForm {
     this.initializing.set(true);
     this.initializationError.set('');
     this.loadSubscription = this.service
-      .get(this.actions.context)
+      .get(this.dialog.context)
       .pipe(
         take(1),
         throwIfEmpty(() => new Error('The record was not found.')),

@@ -13,6 +13,7 @@ import { MaintenanceActions } from '../maintenance-actions';
 import { MaintenanceDeleteDialog } from '../maintenance-delete-dialog';
 import { MaintenanceRecord } from '../maintenance.models';
 import { MaintenanceService } from '../maintenance.service';
+import { MaintenanceForm } from '../maintenance-form/maintenance-form';
 @Component({
   providers: [MaintenanceActions],
   selector: 'app-maintenance-detail',
@@ -115,7 +116,10 @@ export class MaintenanceDetail extends ResourceDetailBase<MaintenanceRecord, Mai
     super(AppRessource.MAINTENANCE, inject(MaintenanceService));
   }
   edit(addExpense = false) {
-    this.actionService.open('Edit Maintenance', this.recordId(), { addExpense });
+    this.actionService.show(MaintenanceForm, {
+      header: 'Edit Maintenance',
+      data: { context: this.recordId(), values: { addExpense } },
+    });
   }
 
   readonly commands = inject(ActionsService);

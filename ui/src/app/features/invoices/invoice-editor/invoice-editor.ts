@@ -29,6 +29,7 @@ import { FormField, FormFields, FormSection } from '../../../shared/forms/form-f
 import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
 import { calendarDate, compact, decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { Customer } from '../../customers/customers.models';
@@ -47,9 +48,10 @@ import { InvoicesService } from '../invoices.service';
 })
 export class InvoiceEditor {
   readonly actions = inject(ActionsService);
+  readonly dialog = injectDialogFormContext();
   private readonly destroyRef = inject(DestroyRef);
   data = inject(InvoicesService);
-  readonly editing = this.actions.title().startsWith('Edit ');
+  readonly editing = this.dialog.title.startsWith('Edit ');
   readonly initializing = signal(false);
   readonly initializationError = signal('');
   private loadSubscription?: Subscription;
@@ -75,7 +77,7 @@ export class InvoiceEditor {
   existing: Invoice | undefined;
   form = this.fb.group({
     customerId: [
-      String(this.actions.values['customerId'] ?? this.actions.context ?? ''),
+      String(this.dialog.values['customerId'] ?? this.dialog.context ?? ''),
       Validators.required,
     ],
     invoiceDate: [new Date(), Validators.required],
@@ -159,7 +161,7 @@ export class InvoiceEditor {
   ];
   constructor() {
     this.wizard.init(this.form, this.sections);
-    if (this.editing || this.actions.values['loadId']) this.load();
+    if (this.editing || this.dialog.values['loadId']) this.load();
     this.form.controls.customerId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -244,7 +246,7 @@ export class InvoiceEditor {
     this.initializationError.set('');
     if (this.editing) {
       this.loadSubscription = this.data
-        .get(this.actions.context)
+        .get(this.dialog.context)
         .pipe(
           take(1),
           throwIfEmpty(() => new Error('The invoice was not found.')),
@@ -287,7 +289,7 @@ export class InvoiceEditor {
         });
     } else {
       this.loadSubscription = this.loadsService
-        .get(String(this.actions.values['loadId']))
+        .get(String(this.dialog.values['loadId']))
         .pipe(
           take(1),
           throwIfEmpty(() => new Error('The load was not found.')),

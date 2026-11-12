@@ -5,6 +5,7 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
 import { documentsFormSections } from '../documents.form-fields';
 
 @Component({
@@ -15,6 +16,7 @@ import { documentsFormSections } from '../documents.form-fields';
 })
 export class DocumentForm {
   readonly actions = inject(ActionsService);
+  readonly dialog = injectDialogFormContext();
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly form = this.fb.group({
     type: ['', Validators.required],
@@ -41,6 +43,6 @@ export class DocumentForm {
     return this.wizard.submit(async () => {
       if (!this.file) throw Error('Choose a document.');
       throw Error('File storage is not configured. Document uploads are unavailable.');
-    }, `${this.actions.title()} saved.`);
+    }, `${this.dialog.title} saved.`);
   }
 }

@@ -7,6 +7,7 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
 import { loadsFormSections } from '../loads.form-fields';
 import { LoadsService } from '../loads.service';
 
@@ -18,6 +19,7 @@ import { LoadsService } from '../loads.service';
 })
 export class AssignLoadForm {
   readonly actions = inject(ActionsService);
+  readonly dialog = injectDialogFormContext();
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly form = this.fb.group({
@@ -39,9 +41,9 @@ export class AssignLoadForm {
       const value = this.form.getRawValue();
       await firstValueFrom(
         this.service
-          .dispatchToTrip(value.loadId, this.actions.context)
+          .dispatchToTrip(value.loadId, this.dialog.context)
           .pipe(takeUntilDestroyed(this.destroyRef)),
       );
-    }, `${this.actions.title()} saved.`);
+    }, `${this.dialog.title} saved.`);
   }
 }

@@ -22,6 +22,7 @@ import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
 import { decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { requestState } from '../../../shared/utils/request-state';
@@ -129,6 +130,7 @@ import { SettlementsService } from '../settlements.service';
 })
 export class SettlementForm {
   readonly actions = inject(ActionsService);
+  readonly dialog = injectDialogFormContext();
   private readonly destroyRef = inject(DestroyRef);
   data = inject(SettlementsService);
   readonly auth = inject(AuthStore);
@@ -146,7 +148,7 @@ export class SettlementForm {
   fb = inject(FormBuilder).nonNullable;
   form = this.fb.group({
     driverId: [
-      String(this.actions.values['driverId'] ?? this.actions.context ?? ''),
+      String(this.dialog.values['driverId'] ?? this.dialog.context ?? ''),
       Validators.required,
     ],
     periodStart: [

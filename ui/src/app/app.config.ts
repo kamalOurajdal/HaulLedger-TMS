@@ -7,6 +7,7 @@ import { MessageService, ConfirmationService } from 'primeng/api';
 import Aura from '@primeuix/themes/aura';
 import { definePreset } from '@primeuix/themes';
 import { routes } from './app.routes';
+import { DialogService } from 'primeng/dynamicdialog';
 const HaulTheme = definePreset(Aura, {
   semantic: {
     primary: {
@@ -41,6 +42,7 @@ export const appConfig: ApplicationConfig = {
       },
       ripple: false,
     }),
+    DialogService,
     MessageService,
     ConfirmationService,
   ],

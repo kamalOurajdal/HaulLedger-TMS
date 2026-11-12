@@ -7,6 +7,8 @@ import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { MaintenanceSchedule } from './maintenance.models';
 import { MaintenanceService } from './maintenance.service';
+import { MaintenanceForm } from './maintenance-form/maintenance-form';
+import { MaintenanceScheduleForm } from './maintenance-schedule-form/maintenance-schedule-form';
 
 @Injectable()
 export class MaintenanceSchedulesActions {
@@ -16,7 +18,11 @@ export class MaintenanceSchedulesActions {
       tooltip: 'Edit schedule',
       allowedRoles: ACCOUNTING_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Maintenance Schedule', row.id),
+      onClick: (row) =>
+        this.commands.show(MaintenanceScheduleForm, {
+          header: 'Edit Maintenance Schedule',
+          data: { context: row.id },
+        }),
     },
     {
       icon: 'pi pi-wrench',
@@ -24,7 +30,11 @@ export class MaintenanceSchedulesActions {
       allowedRoles: ACCOUNTING_ROLES,
       visible: (row) => row.status === 'ACTIVE',
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Add Maintenance', row.id, { scheduleId: row.id }),
+      onClick: (row) =>
+        this.commands.show(MaintenanceForm, {
+          header: 'Add Maintenance',
+          data: { context: row.id, values: { scheduleId: row.id } },
+        }),
     },
     {
       icon: 'pi pi-trash',

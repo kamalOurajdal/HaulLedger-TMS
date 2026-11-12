@@ -7,6 +7,7 @@ import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { Expense } from './expenses.models';
 import { ExpensesService } from './expenses.service';
+import { MaintenanceForm } from '../maintenance/maintenance-form/maintenance-form';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
@@ -24,7 +25,11 @@ export class ExpensesActions {
       allowedRoles: ACCOUNTING_ROLES,
       visible: (row) => !!row.maintenanceRecordId,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Maintenance', row.maintenanceRecordId!),
+      onClick: (row) =>
+        this.commands.show(MaintenanceForm, {
+          header: 'Edit Maintenance',
+          data: { context: row.maintenanceRecordId! },
+        }),
     },
     {
       icon: 'pi pi-upload',

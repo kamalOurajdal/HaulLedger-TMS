@@ -8,7 +8,6 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { Column } from '../../../shared/components/data-table';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
-import { HasAccessPipe } from '../../../shared/pipes/has-access.pipe';
 import { DocumentsTable } from '../../documents/documents-table';
 import { InvoicesTable } from '../../invoices/invoices-table';
 import { loadView } from '../load-presentation';
@@ -24,7 +23,6 @@ import { LoadRoute } from './route/route';
   imports: [
     InvoicesTable,
     DocumentsTable,
-    HasAccessPipe,
     CommonModule,
     RouterLink,
     ButtonModule,

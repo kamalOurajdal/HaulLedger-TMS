@@ -12,6 +12,7 @@ import { FormField, FormFields, FormSection } from '../../../shared/forms/form-f
 import { recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
 import { calendarDate, compact, decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { ExpenseCategoriesService } from '../../expense-categories/expense-categories.service';
@@ -50,6 +51,7 @@ import {
 })
 export class MaintenanceForm {
   readonly actions = inject(ActionsService);
+  readonly dialog = injectDialogFormContext();
   private readonly destroyRef = inject(DestroyRef);
   private readonly Maintenanceservice = inject(MaintenanceService);
   private readonly authStore = inject(AuthStore);
@@ -58,7 +60,7 @@ export class MaintenanceForm {
   private readonly vendors = inject(VendorsService);
   private readonly categories = inject(ExpenseCategoriesService);
   private readonly fb = inject(FormBuilder).nonNullable;
-  readonly editing = this.actions.title().startsWith('Edit');
+  readonly editing = this.dialog.title.startsWith('Edit');
   private readonly reload = new Subject<void>();
   private loadVersion = 0;
   readonly loading = signal(false);
@@ -71,11 +73,11 @@ export class MaintenanceForm {
   readonly charges = new FormArray<ReturnType<typeof expenseChargeForm>>([]);
   readonly form = this.fb.group(
     {
-      serviceType: [String(this.actions.values['serviceType'] ?? ''), Validators.required],
+      serviceType: [String(this.dialog.values['serviceType'] ?? ''), Validators.required],
       serviceDate: [new Date(), Validators.required],
-      truckId: [String(this.actions.values['truckId'] ?? '')],
-      trailerId: [String(this.actions.values['trailerId'] ?? '')],
-      vendorId: [String(this.actions.values['vendorId'] ?? '')],
+      truckId: [String(this.dialog.values['truckId'] ?? '')],
+      trailerId: [String(this.dialog.values['trailerId'] ?? '')],
+      vendorId: [String(this.dialog.values['vendorId'] ?? '')],
       description: [''],
       odometer: this.fb.control<number | null>(null, Validators.min(0)),
       scheduleEnabled: [false],
@@ -180,7 +182,7 @@ export class MaintenanceForm {
       this.defaultCategory = categories.data.find((c) => c.systemKey === 'MAINTENANCE')?.id ?? '';
       if (this.editing) {
         const row = await firstValueFrom(
-          this.Maintenanceservice.get(this.actions.context).pipe(
+          this.Maintenanceservice.get(this.dialog.context).pipe(
             takeUntil(this.reload),
             takeUntilDestroyed(this.destroyRef),
           ),
@@ -224,13 +226,13 @@ export class MaintenanceForm {
         }
         this.sections[0].fields = this.fields();
         this.form.markAsPristine();
-        if (this.actions.values['addExpense']) {
+        if (this.dialog.values['addExpense']) {
           this.addExpense();
           this.wizard.step.set(1);
         }
-      } else if (this.actions.values['scheduleId']) {
+      } else if (this.dialog.values['scheduleId']) {
         const schedule = await firstValueFrom(
-          this.Maintenanceservice.getSchedule(String(this.actions.values['scheduleId'])).pipe(
+          this.Maintenanceservice.getSchedule(String(this.dialog.values['scheduleId'])).pipe(
             takeUntil(this.reload),
             takeUntilDestroyed(this.destroyRef),
           ),
@@ -257,9 +259,9 @@ export class MaintenanceForm {
           intervalUnit: schedule.intervalUnit ?? 'DAYS',
         });
         this.sections[0].fields = this.fields();
-      } else if (this.actions.values['sourceInboxId']) {
+      } else if (this.dialog.values['sourceInboxId']) {
         this.addExpense();
-        this.charges.at(0).patchValue({ amount: Number(this.actions.values['amount'] ?? 0) });
+        this.charges.at(0).patchValue({ amount: Number(this.dialog.values['amount'] ?? 0) });
       }
     } catch (error) {
       if (version === this.loadVersion && !this.destroyRef.destroyed)
@@ -322,7 +324,7 @@ export class MaintenanceForm {
               },
         );
         await firstValueFrom(
-          this.Maintenanceservice.update(this.actions.context, { ...values, expenses }).pipe(
+          this.Maintenanceservice.update(this.dialog.context, { ...values, expenses }).pipe(
             takeUntilDestroyed(this.destroyRef),
           ),
         );
@@ -331,8 +333,8 @@ export class MaintenanceForm {
           this.Maintenanceservice.create({
             ...values,
             scheduleId: this.schedule()?.id,
-            sourceInboxId: this.actions.values['sourceInboxId']
-              ? String(this.actions.values['sourceInboxId'])
+            sourceInboxId: this.dialog.values['sourceInboxId']
+              ? String(this.dialog.values['sourceInboxId'])
               : undefined,
             expenses: this.charges.controls.map(expenseChargeInput),
           }).pipe(takeUntilDestroyed(this.destroyRef)),

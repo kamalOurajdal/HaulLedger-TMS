@@ -95,7 +95,7 @@ describe('maintenance page actions', () => {
       .actions()
       .find((item) => item.tooltip === 'Log service')!
       .onClick(schedule);
-    expect(fixture.componentInstance.actionsService.values['scheduleId']).toBe(schedule.id);
+    expect(fixture.componentInstance.actionsService.dialogOpen()).toBe(true);
     items.find((item) => item.tooltip === 'Delete')!.onClick(record);
     await fixture.whenStable();
     expect(api.get).toHaveBeenCalledWith('maintenance/' + record.id);

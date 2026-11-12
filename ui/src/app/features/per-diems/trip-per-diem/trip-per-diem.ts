@@ -14,6 +14,7 @@ import { ErrorState, LoadingSkeleton } from '../../../shared/components/presenta
 import { requestState } from '../../../shared/utils/request-state';
 import { PerDiemsTable } from '../per-diems-table';
 import { PerDiemsService } from '../per-diems.service';
+import { PerDiemForm } from '../per-diem-form/per-diem-form';
 @Component({
   providers: [PerDiemsActions],
   selector: 'app-trip-per-diem',
@@ -94,9 +95,14 @@ import { PerDiemsService } from '../per-diems.service';
           <button
             pButton
             (click)="
-              actions.open('Add Per Diem', '', {
-                tripId: tripId(),
-                driverId: summary()?.driver?.id ?? '',
+              actions.show(perDiemForm, {
+                header: 'Add Per Diem',
+                data: {
+                  values: {
+                    tripId: tripId(),
+                    driverId: summary()?.driver?.id ?? '',
+                  },
+                },
               })
             "
           >
@@ -174,6 +180,7 @@ import { PerDiemsService } from '../per-diems.service';
     </p-dialog>`,
 })
 export class TripPerDiem {
+  readonly perDiemForm = PerDiemForm;
   readonly actions = inject(ActionsService);
   constructor() {
     this.actions.saved.pipe(takeUntilDestroyed()).subscribe(() => this.load());

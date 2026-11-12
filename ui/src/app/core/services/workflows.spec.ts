@@ -56,7 +56,7 @@ describe('connected frontend workflows', () => {
     const load = await firstValueFrom(
       loads.create({
         customerId: 'customer-1',
-        rate: '2500.00',
+        rate: 2500,
         equipmentRequired: EquipmentType.DRY_VAN,
         stops: [
           { type: LoadStopType.PICKUP, city: 'Chicago', state: 'IL' },
@@ -69,7 +69,7 @@ describe('connected frontend workflows', () => {
     expect(repo.command).toHaveBeenCalledWith(
       'POST',
       'loads',
-      expect.objectContaining({ rate: '2500.00', customerId: 'customer-1' }),
+      expect.objectContaining({ rate: 2500, customerId: 'customer-1' }),
     );
   });
   it('sends trip transitions and propagates server validation errors', async () => {

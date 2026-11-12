@@ -7,6 +7,7 @@ import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { Vendor } from './vendors.models';
 import { VendorsService } from './vendors.service';
+import { VendorForm } from './vendor-form/vendor-form';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
@@ -23,7 +24,11 @@ export class VendorsActions {
       tooltip: 'Edit',
       allowedRoles: ACCOUNTING_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Vendor', row.id),
+      onClick: (row) =>
+        this.commands.show(VendorForm, {
+          header: 'Edit Vendor',
+          data: { context: row.id },
+        }),
     },
     {
       icon: 'pi pi-trash',

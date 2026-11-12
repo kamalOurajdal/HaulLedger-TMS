@@ -5,6 +5,8 @@ import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
+import { InvoiceEditor } from '../invoices/invoice-editor/invoice-editor';
+import { CustomerForm } from './customer-form/customer-form';
 import { Customer } from './customers.models';
 import { CustomersService } from './customers.service';
 
@@ -23,14 +25,22 @@ export class CustomersActions {
       tooltip: 'Edit',
       allowedRoles: DISPATCH_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Customer', row.id),
+      onClick: (row) =>
+        this.commands.show(CustomerForm, {
+          header: 'Edit Customer',
+          data: { context: row.id },
+        }),
     },
     {
       icon: 'pi pi-receipt',
       tooltip: 'Create invoice',
       allowedRoles: ACCOUNTING_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Create Invoice', row.id, { customerId: row.id }),
+      onClick: (row) =>
+        this.commands.show(InvoiceEditor, {
+          header: 'Create Invoice',
+          data: { context: row.id, values: { customerId: row.id } },
+        }),
     },
     {
       icon: 'pi pi-trash',

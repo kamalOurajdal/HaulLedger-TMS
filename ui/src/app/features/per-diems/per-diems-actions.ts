@@ -7,6 +7,7 @@ import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { PerDiemEntry } from './per-diems.models';
 import { PerDiemsService } from './per-diems.service';
+import { PerDiemForm } from './per-diem-form/per-diem-form';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
@@ -18,7 +19,11 @@ export class PerDiemsActions {
       allowedRoles: ACCOUNTING_ROLES,
       visible: (row) => row.status === 'SUGGESTED' && !row.settlementId,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Per Diem', row.id),
+      onClick: (row) =>
+        this.commands.show(PerDiemForm, {
+          header: 'Edit Per Diem',
+          data: { context: row.id },
+        }),
     },
     {
       icon: 'pi pi-check',

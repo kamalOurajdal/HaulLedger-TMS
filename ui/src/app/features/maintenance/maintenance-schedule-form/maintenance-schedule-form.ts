@@ -11,6 +11,7 @@ import { FormField, FormFields, FormSection } from '../../../shared/forms/form-f
 import { recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
 import { calendarDate, compact, numberOrNull } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { TrailersService } from '../../trailers/trailers.service';
@@ -32,13 +33,14 @@ import {
 })
 export class MaintenanceScheduleForm {
   readonly actions = inject(ActionsService);
+  readonly dialog = injectDialogFormContext();
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthStore);
   private readonly service = inject(MaintenanceService);
   private readonly trucks = inject(TrucksService);
   private readonly trailers = inject(TrailersService);
   private readonly fb = inject(FormBuilder).nonNullable;
-  readonly editing = this.actions.title().startsWith('Edit');
+  readonly editing = this.dialog.title.startsWith('Edit');
   private loadSubscription?: Subscription;
   readonly loading = signal(false);
   readonly error = signal('');
@@ -48,8 +50,8 @@ export class MaintenanceScheduleForm {
   readonly form = this.fb.group(
     {
       serviceType: ['', [Validators.required, Validators.maxLength(100)]],
-      truckId: [String(this.actions.values['truckId'] ?? '')],
-      trailerId: [String(this.actions.values['trailerId'] ?? '')],
+      truckId: [String(this.dialog.values['truckId'] ?? '')],
+      trailerId: [String(this.dialog.values['trailerId'] ?? '')],
       planning: this.planning,
     },
     {
@@ -108,7 +110,7 @@ export class MaintenanceScheduleForm {
     this.error.set('');
     const companyId = this.auth.company()?.id;
     this.loadSubscription = this.service
-      .getSchedule(this.actions.context)
+      .getSchedule(this.dialog.context)
       .pipe(
         take(1),
         throwIfEmpty(() => new Error('The maintenance schedule was not found.')),
@@ -170,7 +172,7 @@ export class MaintenanceScheduleForm {
       });
       await firstValueFrom(
         (this.editing
-          ? this.service.updateSchedule(this.actions.context, input)
+          ? this.service.updateSchedule(this.dialog.context, input)
           : this.service.createSchedule(input)
         ).pipe(takeUntilDestroyed(this.destroyRef)),
       );

@@ -4,6 +4,7 @@ import { FormBuilder } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
+import { DynamicDialogConfig } from 'primeng/dynamicdialog';
 import { defer, Subject } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
@@ -95,6 +96,7 @@ beforeEach(() => {
   TestBed.configureTestingModule({
     providers: [
       { provide: ApiClient, useFactory: apiFixture },
+      { provide: DynamicDialogConfig, useValue: { header: 'Add Per Diem', data: {} } },
       {
         provide: ActionsService,
         useValue: {
@@ -281,9 +283,9 @@ describe('per diem policy and review UI', () => {
     });
   });
   it('loads an existing suggestion and edits its calculation without creating another entry', async () => {
-    const actions = TestBed.inject(ActionsService);
-    actions.title.set('Edit Per Diem');
-    actions.context = entry.id;
+    const dialog = TestBed.inject(DynamicDialogConfig);
+    dialog.header = 'Edit Per Diem';
+    dialog.data = { context: entry.id };
     const fixture = TestBed.createComponent(PerDiemForm);
     fixture.detectChanges();
     await fixture.whenStable();

@@ -6,6 +6,8 @@ import { ActionsService } from '../../core/services/actions.service';
 import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { PaymentsService } from '../payments/payments.service';
+import { PaymentForm } from '../payments/payment-form/payment-form';
+import { InvoiceEditor } from './invoice-editor/invoice-editor';
 import { Invoice, InvoiceStatus } from './invoices.models';
 import { InvoicesService } from './invoices.service';
 
@@ -25,7 +27,11 @@ export class InvoicesActions {
       allowedRoles: ACCOUNTING_ROLES,
       visible: (row) => row.status === 'DRAFT',
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Invoice', row.id),
+      onClick: (row) =>
+        this.commands.show(InvoiceEditor, {
+          header: 'Edit Invoice',
+          data: { context: row.id },
+        }),
     },
     {
       icon: 'pi pi-send',
@@ -42,9 +48,12 @@ export class InvoicesActions {
       visible: (row) => !['DRAFT', 'PAID'].includes(row.status) && Number(row.balance) > 0,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) =>
-        this.commands.open('Record Payment', row.id, {
-          invoiceId: row.id,
-          amount: Number(row.balance),
+        this.commands.show(PaymentForm, {
+          header: 'Record Payment',
+          data: {
+            context: row.id,
+            values: { invoiceId: row.id, amount: Number(row.balance) },
+          },
         }),
     },
     {

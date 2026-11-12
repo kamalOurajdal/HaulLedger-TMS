@@ -28,6 +28,10 @@ import {
   TripStatus,
 } from './trips.models';
 import { TripsService } from './trips.service';
+import { ExpenseForm } from '../expenses/expense-form/expense-form';
+import { FuelForm } from '../fuel/fuel-form/fuel-form';
+import { AssignLoadForm } from '../loads/assign-load/assign-load';
+import { TripForm } from './trip-form/trip-form';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
@@ -45,7 +49,11 @@ export class TripsActions {
       allowedRoles: DISPATCH_ROLES,
       visible: (row) => canEditTrip(row),
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Trip', row.id),
+      onClick: (row) =>
+        this.commands.show(TripForm, {
+          header: 'Edit Trip',
+          data: { context: row.id },
+        }),
     },
     {
       icon: 'pi pi-plus',
@@ -53,7 +61,11 @@ export class TripsActions {
       allowedRoles: DISPATCH_ROLES,
       visible: (row) => canAssignTrip(row),
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Assign Existing Load', row.id),
+      onClick: (row) =>
+        this.commands.show(AssignLoadForm, {
+          header: 'Assign Existing Load',
+          data: { context: row.id },
+        }),
     },
     {
       icon: 'pi pi-send',
@@ -86,11 +98,17 @@ export class TripsActions {
       visible: (row) => !row.deletedAt,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) =>
-        this.commands.open('Add Expense', row.id, {
-          tripId: row.id,
-          truckId: row.truckId,
-          driverId: row.driverId,
-          trailerId: row.trailerId ?? '',
+        this.commands.show(ExpenseForm, {
+          header: 'Add Expense',
+          data: {
+            context: row.id,
+            values: {
+              tripId: row.id,
+              truckId: row.truckId,
+              driverId: row.driverId,
+              trailerId: row.trailerId ?? '',
+            },
+          },
         }),
     },
     {
@@ -100,11 +118,17 @@ export class TripsActions {
       visible: (row) => !row.deletedAt,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) =>
-        this.commands.open('Add Fuel', row.id, {
-          tripId: row.id,
-          truckId: row.truckId,
-          driverId: row.driverId,
-          trailerId: row.trailerId ?? '',
+        this.commands.show(FuelForm, {
+          header: 'Add Fuel',
+          data: {
+            context: row.id,
+            values: {
+              tripId: row.id,
+              truckId: row.truckId,
+              driverId: row.driverId,
+              trailerId: row.trailerId ?? '',
+            },
+          },
         }),
     },
     {

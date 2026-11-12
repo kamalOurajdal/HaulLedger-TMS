@@ -7,6 +7,7 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
 import { dateTime, iso } from '../../../shared/forms/input-values';
 import { tripFormSections } from '../trips.form-fields';
 import { CreateTripInput } from '../trips.models';
@@ -20,6 +21,7 @@ import { TripsService } from '../trips.service';
 })
 export class TripForm {
   readonly actions = inject(ActionsService);
+  readonly dialog = injectDialogFormContext();
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
 
@@ -33,7 +35,7 @@ export class TripForm {
 
   readonly sections = tripFormSections();
   readonly wizard = inject(FormWorkflow);
-  readonly editing = !!this.actions.context;
+  readonly editing = !!this.dialog.context;
   readonly initializing = signal(false);
   readonly initializationError = signal('');
 
@@ -51,7 +53,7 @@ export class TripForm {
         };
         await firstValueFrom(
           (this.editing
-            ? this.data.update(this.actions.context, input)
+            ? this.data.update(this.dialog.context, input)
             : this.data.create(input)
           ).pipe(takeUntilDestroyed(this.destroyRef)),
         );
@@ -70,7 +72,7 @@ export class TripForm {
     this.initializing.set(true);
     this.initializationError.set('');
     this.data
-      .get(this.actions.context)
+      .get(this.dialog.context)
       .pipe(
         take(1),
         throwIfEmpty(() => new Error('The record was not found.')),

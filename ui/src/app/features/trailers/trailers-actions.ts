@@ -7,6 +7,8 @@ import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { Trailer } from './trailers.models';
 import { TrailersService } from './trailers.service';
+import { MaintenanceForm } from '../maintenance/maintenance-form/maintenance-form';
+import { TrailerForm } from './trailer-form/trailer-form';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
@@ -23,14 +25,22 @@ export class TrailersActions {
       tooltip: 'Edit',
       allowedRoles: DISPATCH_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Edit Trailer', row.id),
+      onClick: (row) =>
+        this.commands.show(TrailerForm, {
+          header: 'Edit Trailer',
+          data: { context: row.id },
+        }),
     },
     {
       icon: 'pi pi-wrench',
       tooltip: 'Log maintenance',
       allowedRoles: ACCOUNTING_ROLES,
       disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.commands.open('Add Maintenance', row.id, { trailerId: row.id }),
+      onClick: (row) =>
+        this.commands.show(MaintenanceForm, {
+          header: 'Add Maintenance',
+          data: { context: row.id, values: { trailerId: row.id } },
+        }),
     },
     {
       icon: 'pi pi-trash',

@@ -121,17 +121,14 @@ describe('shared command execution', () => {
   it('keeps form open, close and finish behavior', async () => {
     const saved = vi.fn();
     service.saved.subscribe(saved);
-    await service.open('Edit', 'id', { value: 1 });
+    await service.open('Edit Truck', 'id', { value: 1 });
     service.dirtyCheck = () => true;
     service.close();
-    expect(service.visible()).toBe(true);
+    expect(service.dialogOpen()).toBe(true);
     await confirmations.confirm.mock.calls[0][0].accept();
-    expect(service.visible()).toBe(false);
-    await service.open('Edit');
-    const afterSave = vi.fn();
-    service.afterSave = afterSave;
+    expect(service.dialogOpen()).toBe(false);
+    await service.open('Edit Truck');
     await service.finish('Saved.');
     expect(saved).toHaveBeenCalledOnce();
-    expect(afterSave).toHaveBeenCalledOnce();
   });
 });

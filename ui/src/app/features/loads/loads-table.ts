@@ -23,6 +23,7 @@ import { canRemoveLoad } from './load-rules';
 import { LoadsActions } from './loads-actions';
 import { Load } from './loads.models';
 import { LoadsService } from './loads.service';
+import { AssignLoadForm } from './assign-load/assign-load';
 
 @Component({
   providers: [LoadsActions],
@@ -58,6 +59,14 @@ export class LoadsTable extends ResourceTableBase<Load> {
   canAddLoad() {
     const trip = this.tripContext();
     return !!trip && this.auth.hasAccess(['OWNER', 'ADMIN', 'DISPATCHER']) && canAssignTrip(trip);
+  }
+  assignLoad() {
+    const tripId = this.tripContext()?.id;
+    if (!tripId) return;
+    this.commands.show(AssignLoadForm, {
+      header: 'Assign Existing Load',
+      data: { context: tripId },
+    });
   }
   constructor() {
     super(AppRessource.LOADS, inject(LoadsService));

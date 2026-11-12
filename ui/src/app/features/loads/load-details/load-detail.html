@@ -219,32 +219,6 @@
                         </dd>
                       </div>
                     </dl>
-                  } @else if (
-                    (['OWNER', 'ADMIN', 'DISPATCHER'] | hasAccess) && canAssignLoad(record!)
-                  ) {
-                    <app-loading-content class="mb-4 w-full" [loading]="loading()"
-                      ><p class="text-sm leading-relaxed text-(--muted)">
-                        Equipment and driver will come from the trip you select.
-                      </p></app-loading-content
-                    >
-                    <app-loading-content
-                      [loading]="loading()"
-                      radius="var(--p-button-border-radius)"
-                    >
-                      <button
-                        pButton
-                        [disabled]="loading()"
-                        (click)="commands.open('Dispatch Load', record!.id)"
-                      >
-                        <i class="pi pi-send" aria-hidden="true"></i>Dispatch Load
-                      </button>
-                    </app-loading-content>
-                  } @else {
-                    <app-loading-content class="w-full" [loading]="loading()"
-                      ><p class="text-sm text-(--muted)">
-                        No trip assigned to this load.
-                      </p></app-loading-content
-                    >
                   }
                 </section>
               </div>
@@ -280,53 +254,7 @@
               />
             </section>
           }</p-tabpanel
-        ><p-tabpanel value="Timeline">
-          @if (selectedTab() === 'Timeline') {
-            @if (record; as load) {
-              @if (detail; as view) {
-                <app-loading-content class="w-full" [loading]="loading()" radius="0.75rem">
-                  <section
-                    class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) p-5 shadow-(--shadow) sm:p-6"
-                  >
-                    <div class="mt-2">
-                      <div
-                        class="relative flex gap-4 pb-7 before:absolute before:top-9 before:bottom-1 before:left-4 before:w-px before:bg-(--border) last:pb-0 last:before:hidden [&_>_span]:flex [&_>_span]:size-8 [&_>_span]:shrink-0 [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-full [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_small]:text-xs [&_small]:text-(--muted) [&_h3]:mt-1 [&_h3]:text-sm [&_h3]:wrap-anywhere"
-                      >
-                        <span><i class="pi pi-plus"></i></span>
-                        <div>
-                          <small>{{ load.createdAt | date: 'MMM d, h:mm a' }}</small>
-                          <h3>Commercial load created</h3>
-                        </div>
-                      </div>
-                      @for (stop of view.stops; track stop.id) {
-                        <div
-                          class="relative flex gap-4 pb-7 before:absolute before:top-9 before:bottom-1 before:left-4 before:w-px before:bg-(--border) last:pb-0 last:before:hidden [&_>_span]:flex [&_>_span]:size-8 [&_>_span]:shrink-0 [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-full [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_small]:text-xs [&_small]:text-(--muted) [&_h3]:mt-1 [&_h3]:text-sm [&_h3]:wrap-anywhere"
-                        >
-                          <span><i class="pi pi-map-marker"></i></span>
-                          <div>
-                            <small>{{ stop.appointmentStart | date: 'MMM d, h:mm a' }}</small>
-                            <h3>{{ stop.type }} · {{ stop.city }}, {{ stop.state }}</h3>
-                          </div>
-                        </div>
-                      }
-                      @if (view.tripId) {
-                        <div
-                          class="relative flex gap-4 pb-7 before:absolute before:top-9 before:bottom-1 before:left-4 before:w-px before:bg-(--border) last:pb-0 last:before:hidden [&_>_span]:flex [&_>_span]:size-8 [&_>_span]:shrink-0 [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-full [&_>_span]:bg-(--accent-soft) [&_>_span]:text-(--accent) [&_small]:text-xs [&_small]:text-(--muted) [&_h3]:mt-1 [&_h3]:text-sm [&_h3]:wrap-anywhere"
-                        >
-                          <span><i class="pi pi-send"></i></span>
-                          <div>
-                            <small>{{ view.tripLoad?.dispatchedAt | date: 'MMM d, h:mm a' }}</small>
-                            <h3>Dispatched to {{ view.tripId }}</h3>
-                          </div>
-                        </div>
-                      }
-                    </div>
-                  </section>
-                </app-loading-content>
-              }
-            }
-          }
-        </p-tabpanel>
+        >
       </p-tabpanels>
     </p-tabs>
   </div>

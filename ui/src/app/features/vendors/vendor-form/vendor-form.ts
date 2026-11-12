@@ -7,6 +7,7 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
+import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
 import { compact } from '../../../shared/forms/input-values';
 import { vendorsFormSections } from '../vendors.form-fields';
 import { CreateVendorInput } from '../vendors.models';
@@ -20,6 +21,7 @@ import { VendorsService } from '../vendors.service';
 })
 export class VendorForm {
   readonly actions = inject(ActionsService);
+  readonly dialog = injectDialogFormContext();
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly form = this.fb.group({
@@ -33,7 +35,7 @@ export class VendorForm {
   readonly sections = vendorsFormSections();
   readonly wizard = inject(FormWorkflow);
   readonly saveLabel = 'Save';
-  readonly editing = !!this.actions.context;
+  readonly editing = !!this.dialog.context;
   readonly initializing = signal(false);
   readonly initializationError = signal('');
   private loadSubscription?: Subscription;
@@ -56,12 +58,12 @@ export class VendorForm {
       if (this.editing)
         await firstValueFrom(
           this.service
-            .update(this.actions.context, vendor)
+            .update(this.dialog.context, vendor)
             .pipe(takeUntilDestroyed(this.destroyRef)),
         );
       else
         await firstValueFrom(this.service.create(vendor).pipe(takeUntilDestroyed(this.destroyRef)));
-    }, `${this.actions.title()} saved.`);
+    }, `${this.dialog.title} saved.`);
   }
 
   constructor() {
@@ -75,7 +77,7 @@ export class VendorForm {
     this.initializing.set(true);
     this.initializationError.set('');
     this.loadSubscription = this.service
-      .get(this.actions.context)
+      .get(this.dialog.context)
       .pipe(
         take(1),
         throwIfEmpty(() => new Error('The record was not found.')),

@@ -4,7 +4,6 @@ import { RouterOutlet } from '@angular/router';
 import { Drawer } from 'primeng/drawer';
 import { ToastModule } from 'primeng/toast';
 import { AuthStore } from './core/auth/auth-store';
-import { ActionDialog } from './core/layout/action-dialog';
 import { AppHeader } from './core/layout/header';
 import { AppSidebar } from './core/layout/sidebar';
 import { ActionsService } from './core/services/actions.service';
@@ -12,16 +11,7 @@ import { CommandError } from './shared/components/command-error';
 import { ConfirmDialog } from './shared/components/confirm-dialog/confirm-dialog';
 @Component({
   selector: 'app-root',
-  imports: [
-    RouterOutlet,
-    Drawer,
-    ToastModule,
-    ConfirmDialog,
-    CommandError,
-    AppSidebar,
-    AppHeader,
-    ActionDialog,
-  ],
+  imports: [RouterOutlet, Drawer, ToastModule, ConfirmDialog, CommandError, AppSidebar, AppHeader],
   templateUrl: './app.html',
 })
 export class App {
@@ -43,7 +33,7 @@ export class App {
   }
   @HostListener('window:beforeunload', ['$event'])
   beforeUnload(event: BeforeUnloadEvent) {
-    if (this.actions.visible() && this.actions.dirtyCheck?.()) {
+    if (this.actions.dialogOpen() && this.actions.dirtyCheck?.()) {
       event.preventDefault();
       event.returnValue = '';
     }

@@ -27,6 +27,7 @@ import { DocumentsTable } from '../../documents/documents-table';
 import { ExpensesTable } from '../../expenses/expenses-table';
 import { LoadsTable } from '../../loads/loads-table';
 import { PerDiemsTable } from '../../per-diems/per-diems-table';
+import { PerDiemForm } from '../../per-diems/per-diem-form/per-diem-form';
 import { DriverPerDiemSummary } from '../../per-diems/policy-summary/policy-summary';
 import { SettlementsTable } from '../../settlements/settlements-table';
 import { TripsTable } from '../../trips/trips-table';
@@ -65,6 +66,13 @@ import { DriversService } from '../drivers.service';
 export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
   readonly rowActions = inject(DriversActions);
   readonly driversTableActions = this.rowActions.driversTableActions;
+
+  addPerDiem(driverId: string) {
+    this.actionService.show(PerDiemForm, {
+      header: 'Add Per Diem',
+      data: { context: driverId, values: { driverId } },
+    });
+  }
 
   constructor() {
     super(AppRessource.DRIVERS, inject(DriversService));

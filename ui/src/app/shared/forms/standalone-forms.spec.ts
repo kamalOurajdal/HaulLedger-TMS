@@ -480,11 +480,9 @@ describe('Standalone form lifecycle and requests', () => {
     expect(api.post.mock.calls[0][1]).not.toHaveProperty('perDiemConfig');
   });
 
-  it('retains dirty changes after save failure, blocks double saves, and runs completion only on success', async () => {
+  it('retains dirty changes after save failure and blocks double saves', async () => {
     const actions = TestBed.inject(ActionsService);
     await actions.open('Add Truck');
-    const afterSave = vi.fn();
-    actions.afterSave = afterSave;
     const form = TestBed.createComponent(TruckForm).componentInstance;
     form.form.patchValue({ unitNumber: 'T01', status: 'AVAILABLE' });
     form.form.markAsDirty();
@@ -497,13 +495,12 @@ describe('Standalone form lifecycle and requests', () => {
     request.error(new Error('Save failed'));
     await pending;
     expect(form.wizard.error).toBe('Save failed');
-    expect(actions.visible()).toBe(true);
+    expect(actions.dialogOpen()).toBe(true);
     expect(form.form.dirty).toBe(true);
     api.post.mockReturnValue(of({}));
     await form.save();
     expect(form.form.pristine).toBe(true);
-    expect(actions.visible()).toBe(false);
-    expect(afterSave).toHaveBeenCalledOnce();
+    expect(actions.dialogOpen()).toBe(false);
   });
 
   it('confirms cancellation and cleans dirty checks without clearing a newer form callback', async () => {
@@ -516,7 +513,7 @@ describe('Standalone form lifecycle and requests', () => {
     expect(confirm).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'Discard unsaved changes?' }),
     );
-    expect(actions.visible()).toBe(true);
+    expect(actions.dialogOpen()).toBe(true);
     fixture.destroy();
     expect(actions.dirtyCheck).toBeNull();
     const first = TestBed.createComponent(TruckForm);
@@ -544,7 +541,7 @@ describe('Standalone form lifecycle and requests', () => {
     second.destroy();
     await pending;
     expect(request.observed).toBe(false);
-    expect(actions.visible()).toBe(true);
+    expect(actions.dialogOpen()).toBe(true);
   });
 
   it('loads nested planning, retries failures, validates equipment, and saves a flat schedule payload', async () => {

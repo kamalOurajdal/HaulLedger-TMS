@@ -63,9 +63,6 @@
     <app-sidebar (navigate)="mobileNav = false" />
   </p-drawer>
 }
-@defer (when actions.visible()) {
-  <app-action-dialog />
-}
 <p-toast position="top-right">
   <ng-template #message let-message>
     <div class="flex flex-col gap-2">
