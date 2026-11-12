@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../../testing/form-dialog';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -14,6 +15,7 @@ describe('Loads table subscriptions', () => {
     get = vi.fn(() => of(page));
     TestBed.configureTestingModule({
       providers: [
+        ...provideFormDialog(false),
         provideRouter([]),
         { provide: ApiClient, useValue: { get } },
         { provide: AuthStore, useValue: { company: signal({ id: 'company-1' }) } },

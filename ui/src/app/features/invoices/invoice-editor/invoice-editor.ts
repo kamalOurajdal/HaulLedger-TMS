@@ -29,7 +29,7 @@ import { FormField, FormFields, FormSection } from '../../../shared/forms/form-f
 import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { calendarDate, compact, decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { Customer } from '../../customers/customers.models';
@@ -48,10 +48,13 @@ import { InvoicesService } from '../invoices.service';
 })
 export class InvoiceEditor {
   readonly actions = inject(ActionsService);
-  readonly dialog = injectDialogFormContext();
+  readonly dialogData = injectFormDialogData<
+    ReturnType<InvoiceEditor['form']['getRawValue']> & { loadId?: string }
+  >();
+  readonly recordId = this.dialogData.recordId ?? '';
   private readonly destroyRef = inject(DestroyRef);
   data = inject(InvoicesService);
-  readonly editing = this.dialog.title.startsWith('Edit ');
+  readonly editing = this.dialogData.mode === FormMode.Edit;
   readonly initializing = signal(false);
   readonly initializationError = signal('');
   private loadSubscription?: Subscription;
@@ -76,10 +79,7 @@ export class InvoiceEditor {
   fb = inject(FormBuilder).nonNullable;
   existing: Invoice | undefined;
   form = this.fb.group({
-    customerId: [
-      String(this.dialog.values['customerId'] ?? this.dialog.context ?? ''),
-      Validators.required,
-    ],
+    customerId: ['', Validators.required],
     invoiceDate: [new Date(), Validators.required],
     dueDate: [new Date(Date.now() + 30 * 86400000), Validators.required],
     adjustments: [0],
@@ -161,7 +161,10 @@ export class InvoiceEditor {
   ];
   constructor() {
     this.wizard.init(this.form, this.sections);
-    if (this.editing || this.dialog.values['loadId']) this.load();
+    if (this.dialogData.mode === FormMode.Create && this.dialogData.values) {
+      this.form.patchValue(this.dialogData.values, { emitEvent: false });
+    }
+    if (this.dialogData.mode !== FormMode.Create || this.dialogData.values?.loadId) this.load();
     this.form.controls.customerId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -240,13 +243,17 @@ export class InvoiceEditor {
     }, 'Invoice draft created.');
   }
   load(): void {
+    if (this.dialogData.mode !== FormMode.Create && !this.recordId) {
+      this.initializationError.set('Choose an invoice to edit or duplicate.');
+      return;
+    }
     if (this.form.dirty) return;
     this.loadSubscription?.unsubscribe();
     this.initializing.set(true);
     this.initializationError.set('');
-    if (this.editing) {
+    if (this.dialogData.mode !== FormMode.Create) {
       this.loadSubscription = this.data
-        .get(this.dialog.context)
+        .get(this.recordId)
         .pipe(
           take(1),
           throwIfEmpty(() => new Error('The invoice was not found.')),
@@ -265,7 +272,7 @@ export class InvoiceEditor {
               );
               return;
             }
-            this.existing = record;
+            this.existing = this.editing ? record : undefined;
             this.form.patchValue(
               {
                 customerId: record.customerId,
@@ -289,7 +296,7 @@ export class InvoiceEditor {
         });
     } else {
       this.loadSubscription = this.loadsService
-        .get(String(this.dialog.values['loadId']))
+        .get(String(this.dialogData.values?.loadId))
         .pipe(
           take(1),
           throwIfEmpty(() => new Error('The load was not found.')),

@@ -4,7 +4,7 @@
   (retry)="load()"
   [wizard]="wizard"
   saveLabel="Save Maintenance"
-  (cancel)="actions.close()"
+  (cancel)="wizard.close()"
   (save)="save()"
 >
   @if (wizard.step() === 0) {

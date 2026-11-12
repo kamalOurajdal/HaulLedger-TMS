@@ -1,3 +1,5 @@
+import { FormMode } from '../../../shared/forms/form-dialog-data';
+import { ExpenseForm } from '../../expenses/expense-form/expense-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -64,13 +66,16 @@ import { DriversService } from '../drivers.service';
   templateUrl: './driver-detail.html',
 })
 export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
+  readonly ExpenseForm = ExpenseForm;
+  readonly FormMode = FormMode;
+  readonly PerDiemForm = PerDiemForm;
   readonly rowActions = inject(DriversActions);
   readonly driversTableActions = this.rowActions.driversTableActions;
 
   addPerDiem(driverId: string) {
     this.actionService.show(PerDiemForm, {
       header: 'Add Per Diem',
-      data: { context: driverId, values: { driverId } },
+      data: { mode: FormMode.Create, values: { driverId } },
     });
   }
 

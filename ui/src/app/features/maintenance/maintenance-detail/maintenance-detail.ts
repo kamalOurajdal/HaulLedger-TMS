@@ -1,3 +1,4 @@
+import { FormMode } from '../../../shared/forms/form-dialog-data';
 import { CommonModule } from '@angular/common';
 import { Component, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -118,7 +119,7 @@ export class MaintenanceDetail extends ResourceDetailBase<MaintenanceRecord, Mai
   edit(addExpense = false) {
     this.actionService.show(MaintenanceForm, {
       header: 'Edit Maintenance',
-      data: { context: this.recordId(), values: { addExpense } },
+      data: { mode: FormMode.Edit, recordId: this.recordId(), values: { addExpense } },
     });
   }
 

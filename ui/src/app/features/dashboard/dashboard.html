@@ -9,7 +9,7 @@
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
     pButton
-    (click)="a.open('New Trip')"
+    (click)="a.show(TripForm, { header: 'New Trip', data: { mode: FormMode.Create } })"
   >
     <i class="pi pi-plus"></i>New Trip
   </button></app-page-header
@@ -114,7 +114,7 @@
         title="No trip margins to show yet"
         description="Create a trip to track revenue and direct costs."
         action="Create a trip"
-        (activate)="a.open('New Trip')"
+        (activate)="a.show(TripForm, { header: 'New Trip', data: { mode: FormMode.Create } })"
       />
     }
     <a

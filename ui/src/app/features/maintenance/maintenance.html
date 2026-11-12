@@ -5,7 +5,12 @@
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
     pButton
-    (click)="actionsService.open('Add Maintenance')"
+    (click)="
+      actionsService.show(MaintenanceForm, {
+        header: 'Add Maintenance',
+        data: { mode: FormMode.Create },
+      })
+    "
   >
     Add Maintenance
   </button></app-page-header

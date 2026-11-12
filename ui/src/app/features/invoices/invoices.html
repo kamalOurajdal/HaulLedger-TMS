@@ -9,7 +9,15 @@
     variant="outlined"
     routerLink="/payments"
     >Payments</a
-  ><button pButton (click)="actionsService.open('Create Invoice')">
+  ><button
+    pButton
+    (click)="
+      actionsService.show(InvoiceEditor, {
+        header: 'Create Invoice',
+        data: { mode: FormMode.Create },
+      })
+    "
+  >
     Create Invoice
   </button></app-page-header
 >

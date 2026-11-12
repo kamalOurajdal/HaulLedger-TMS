@@ -1,3 +1,7 @@
+import { FormMode } from '../../../shared/forms/form-dialog-data';
+import { CustomerForm } from '../customer-form/customer-form';
+import { ExpenseForm } from '../../expenses/expense-form/expense-form';
+import { InvoiceEditor } from '../../invoices/invoice-editor/invoice-editor';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -40,6 +44,10 @@ import { CustomersService } from '../customers.service';
   templateUrl: './customer-detail.html',
 })
 export class CustomerDetail extends ResourceDetailBase<Customer, CustomersService> {
+  readonly InvoiceEditor = InvoiceEditor;
+  readonly FormMode = FormMode;
+  readonly ExpenseForm = ExpenseForm;
+  readonly CustomerForm = CustomerForm;
   readonly rowActions = inject(CustomersActions);
   readonly customersTableActions = this.rowActions.customersTableActions;
 

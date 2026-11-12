@@ -1,3 +1,4 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { ACCOUNTING_ROLES } from '../../core/auth/action-permissions';
@@ -30,7 +31,7 @@ export class InvoicesActions {
       onClick: (row) =>
         this.commands.show(InvoiceEditor, {
           header: 'Edit Invoice',
-          data: { context: row.id },
+          data: { mode: FormMode.Edit, recordId: row.id },
         }),
     },
     {
@@ -51,7 +52,7 @@ export class InvoicesActions {
         this.commands.show(PaymentForm, {
           header: 'Record Payment',
           data: {
-            context: row.id,
+            mode: FormMode.Create,
             values: { invoiceId: row.id, amount: Number(row.balance) },
           },
         }),

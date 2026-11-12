@@ -5,7 +5,12 @@
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
     pButton
-    (click)="actionsService.open('Create Settlement')"
+    (click)="
+      actionsService.show(SettlementForm, {
+        header: 'Create Settlement',
+        data: { mode: FormMode.Create },
+      })
+    "
   >
     Create Settlement
   </button></app-page-header

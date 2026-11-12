@@ -5,7 +5,15 @@
 >
   <app-refresh-button [loading]="table.loading()" (refresh)="refresh()" />
   @if (canManage()) {
-    <button pButton (click)="actionsService.open('Add Per Diem')">
+    <button
+      pButton
+      (click)="
+        actionsService.show(PerDiemForm, {
+          header: 'Add Per Diem',
+          data: { mode: FormMode.Create },
+        })
+      "
+    >
       <i class="pi pi-plus" aria-hidden="true"></i>
       Add per diem
     </button>

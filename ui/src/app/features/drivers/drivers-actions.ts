@@ -1,3 +1,4 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -33,7 +34,7 @@ export class DriversActions {
       onClick: (row) =>
         this.commands.show(ExpenseForm, {
           header: 'Add Expense',
-          data: { context: row.id, values: { driverId: row.id } },
+          data: { mode: FormMode.Create, values: { driverId: row.id } },
         }),
     },
     {
@@ -50,7 +51,7 @@ export class DriversActions {
       onClick: (row) =>
         this.commands.show(DriverForm, {
           header: 'Edit Driver',
-          data: { context: row.id },
+          data: { mode: FormMode.Edit, recordId: row.id },
         }),
     },
     {
@@ -61,7 +62,7 @@ export class DriversActions {
       onClick: (row) =>
         this.commands.show(SettlementForm, {
           header: 'Create Settlement',
-          data: { context: row.id, values: { driverId: row.id } },
+          data: { mode: FormMode.Create, values: { driverId: row.id } },
         }),
     },
     {

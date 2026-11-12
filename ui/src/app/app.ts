@@ -33,7 +33,7 @@ export class App {
   }
   @HostListener('window:beforeunload', ['$event'])
   beforeUnload(event: BeforeUnloadEvent) {
-    if (this.actions.dialogOpen() && this.actions.dirtyCheck?.()) {
+    if (this.actions.hasUnsavedChanges()) {
       event.preventDefault();
       event.returnValue = '';
     }

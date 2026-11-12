@@ -5,7 +5,7 @@
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
     pButton
-    (click)="actionsService.open('Add Fuel')"
+    (click)="actionsService.show(FuelForm, { header: 'Add Fuel', data: { mode: FormMode.Create } })"
   >
     Add Fuel
   </button></app-page-header

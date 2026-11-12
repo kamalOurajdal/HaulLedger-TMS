@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../testing/form-dialog';
 import { signal, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -60,6 +61,7 @@ describe('self-contained resource tables and page statistics', () => {
     get = vi.fn((path: string) => of(path.endsWith('/stats') ? { total: 30 } : emptyPage));
     TestBed.configureTestingModule({
       providers: [
+        ...provideFormDialog(false),
         InboxActions,
         TrucksActions,
         TrailersActions,

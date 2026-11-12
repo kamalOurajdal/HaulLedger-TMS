@@ -65,7 +65,7 @@ export class LoadsTable extends ResourceTableBase<Load> {
     if (!tripId) return;
     this.commands.show(AssignLoadForm, {
       header: 'Assign Existing Load',
-      data: { context: tripId },
+      data: { tripId: tripId },
     });
   }
   constructor() {

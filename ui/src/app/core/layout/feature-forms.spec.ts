@@ -1,3 +1,6 @@
+import { provideFormDialog } from '../../testing/form-dialog';
+import { configureFormDialog } from '../../testing/form-dialog';
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { signal, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -40,6 +43,7 @@ describe('Feature-owned form requests', () => {
     };
     TestBed.configureTestingModule({
       providers: [
+        ...provideFormDialog(true),
         provideRouter([]),
         providePrimeNG({ unstyled: true }),
         MessageService,
@@ -65,7 +69,7 @@ describe('Feature-owned form requests', () => {
   ];
   for (const [title, component] of cases) {
     it(`${title} renders without preloading other feature collections`, async () => {
-      await TestBed.inject(ActionsService).open(title);
+      await configureFormDialog({ mode: FormMode.Create });
       const fixture = TestBed.createComponent(component);
       fixture.detectChanges();
       await fixture.whenStable();
@@ -76,7 +80,7 @@ describe('Feature-owned form requests', () => {
     });
   }
   it('loads an edited load through LoadsService only', async () => {
-    await TestBed.inject(ActionsService).open('Edit Load', 'HL-1058');
+    await configureFormDialog({ mode: FormMode.Edit, recordId: 'HL-1058' });
     const fixture = TestBed.createComponent(LoadForm);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -109,7 +113,7 @@ describe('Feature-owned form requests', () => {
         },
       }),
     );
-    await TestBed.inject(ActionsService).open('Duplicate Load', 'load-paid');
+    await configureFormDialog({ mode: FormMode.Duplicate, recordId: 'load-paid' });
     const fixture = TestBed.createComponent(LoadForm);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -138,7 +142,7 @@ describe('Feature-owned form requests', () => {
   it('does not create a duplicate before the source load has populated the form', async () => {
     const api = TestBed.inject(ApiClient);
     vi.mocked(api.get).mockReturnValue(new Subject());
-    await TestBed.inject(ActionsService).open('Duplicate Load', 'load-pending');
+    await configureFormDialog({ mode: FormMode.Duplicate, recordId: 'load-pending' });
     const fixture = TestBed.createComponent(LoadForm);
     fixture.detectChanges();
     const form = fixture.componentInstance;
@@ -167,9 +171,12 @@ describe('Feature-owned form requests', () => {
         },
       }),
     );
-    await TestBed.inject(ActionsService).open('Create Invoice', 'load-1', {
-      customerId: 'customer-1',
-      loadId: 'load-1',
+    await configureFormDialog({
+      mode: FormMode.Create,
+      values: {
+        customerId: 'customer-1',
+        loadId: 'load-1',
+      },
     });
     const fixture = TestBed.createComponent(InvoiceEditor);
     fixture.detectChanges();
@@ -181,16 +188,19 @@ describe('Feature-owned form requests', () => {
   });
 
   it('loads a dispatch parent without prefetching asset or trip options', async () => {
-    await TestBed.inject(ActionsService).open('Dispatch Load', 'HL-1058');
+    await configureFormDialog({ loadId: 'HL-1058' });
     const fixture = TestBed.createComponent(DispatchLoad);
     fixture.detectChanges();
     await fixture.whenStable();
     expect(TestBed.inject(ApiClient).get).toHaveBeenCalledExactlyOnceWith('loads/HL-1058');
   });
   it('retains explicit expense associations without looking up a record graph', async () => {
-    await TestBed.inject(ActionsService).open('Add Expense', 'trip-1', {
-      tripId: 'trip-1',
-      truckId: 'truck-1',
+    await configureFormDialog({
+      mode: FormMode.Create,
+      values: {
+        tripId: 'trip-1',
+        truckId: 'truck-1',
+      },
     });
     const fixture = TestBed.createComponent(ExpenseForm);
     fixture.detectChanges();
@@ -203,7 +213,7 @@ describe('Feature-owned form requests', () => {
   it('cancels obsolete settlement previews and unsubscribes on destroy', async () => {
     vi.useFakeTimers();
     try {
-      await TestBed.inject(ActionsService).open('Create Settlement', 'driver-1');
+      await configureFormDialog({ mode: FormMode.Create, values: { driverId: 'driver-1', ...{} } });
       const cancelled = vi.fn();
       vi.mocked(TestBed.inject(ApiClient).get).mockReturnValue(new Observable(() => cancelled));
       const fixture = TestBed.createComponent(SettlementForm);

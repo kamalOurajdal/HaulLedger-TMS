@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { PerDiemForm } from './per-diem-form/per-diem-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -15,6 +17,8 @@ import { PerDiemsTable } from './per-diems-table';
   templateUrl: './per-diems.html',
 })
 export class PerDiems {
+  readonly PerDiemForm = PerDiemForm;
+  readonly FormMode = FormMode;
   readonly actionsService = inject(ActionsService);
   readonly commands = this.actionsService;
   readonly resource = AppRessource.PER_DIEMS;

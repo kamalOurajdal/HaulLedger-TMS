@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../../../testing/form-dialog';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -11,6 +12,7 @@ describe('shared rich confirmation template', () => {
     TestBed.configureTestingModule({
       imports: [ConfirmDialog],
       providers: [
+        ...provideFormDialog(true),
         ConfirmationService,
         MessageService,
         providePrimeNG({ unstyled: true }),

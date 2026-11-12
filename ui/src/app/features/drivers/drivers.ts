@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { DriverForm } from './driver-form/driver-form';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +30,8 @@ import { DriversTable } from './drivers-table';
 export class Drivers extends ResourceStatisticsBase<
   ObservableValue<ReturnType<DriversService['stats']>>
 > {
+  readonly DriverForm = DriverForm;
+  readonly FormMode = FormMode;
   constructor() {
     super(AppRessource.DRIVERS, inject(DriversService));
   }

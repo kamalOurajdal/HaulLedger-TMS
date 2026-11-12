@@ -12,7 +12,7 @@ import { FormField, FormFields, FormSection } from '../../../shared/forms/form-f
 import { recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { calendarDate, compact, decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { ExpenseCategoriesService } from '../../expense-categories/expense-categories.service';
@@ -51,7 +51,15 @@ import {
 })
 export class MaintenanceForm {
   readonly actions = inject(ActionsService);
-  readonly dialog = injectDialogFormContext();
+  readonly dialogData = injectFormDialogData<
+    ReturnType<MaintenanceForm['form']['getRawValue']> & {
+      scheduleId?: string;
+      addExpense?: boolean;
+      sourceInboxId?: string;
+      amount?: number;
+    }
+  >();
+  readonly recordId = this.dialogData.recordId ?? '';
   private readonly destroyRef = inject(DestroyRef);
   private readonly Maintenanceservice = inject(MaintenanceService);
   private readonly authStore = inject(AuthStore);
@@ -60,7 +68,7 @@ export class MaintenanceForm {
   private readonly vendors = inject(VendorsService);
   private readonly categories = inject(ExpenseCategoriesService);
   private readonly fb = inject(FormBuilder).nonNullable;
-  readonly editing = this.dialog.title.startsWith('Edit');
+  readonly editing = this.dialogData.mode === FormMode.Edit;
   private readonly reload = new Subject<void>();
   private loadVersion = 0;
   readonly loading = signal(false);
@@ -73,11 +81,11 @@ export class MaintenanceForm {
   readonly charges = new FormArray<ReturnType<typeof expenseChargeForm>>([]);
   readonly form = this.fb.group(
     {
-      serviceType: [String(this.dialog.values['serviceType'] ?? ''), Validators.required],
+      serviceType: ['', Validators.required],
       serviceDate: [new Date(), Validators.required],
-      truckId: [String(this.dialog.values['truckId'] ?? '')],
-      trailerId: [String(this.dialog.values['trailerId'] ?? '')],
-      vendorId: [String(this.dialog.values['vendorId'] ?? '')],
+      truckId: [''],
+      trailerId: [''],
+      vendorId: [''],
       description: [''],
       odometer: this.fb.control<number | null>(null, Validators.min(0)),
       scheduleEnabled: [false],
@@ -111,6 +119,9 @@ export class MaintenanceForm {
   readonly wizard = inject(FormWorkflow);
   constructor() {
     this.wizard.init(this.form, this.sections);
+    if (this.dialogData.mode === FormMode.Create && this.dialogData.values) {
+      this.form.patchValue(this.dialogData.values, { emitEvent: false });
+    }
     this.planning.disable();
     this.form.controls.scheduleEnabled.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -162,6 +173,10 @@ export class MaintenanceForm {
     ];
   }
   async load() {
+    if (this.dialogData.mode !== FormMode.Create && !this.recordId) {
+      this.loadError.set('Choose a maintenance record to edit or duplicate.');
+      return;
+    }
     if (this.form.dirty) return;
     const version = ++this.loadVersion;
     this.reload.next();
@@ -180,9 +195,9 @@ export class MaintenanceForm {
       if (this.form.dirty)
         throw new Error('The form has unsaved changes. Reopen it to load the record.');
       this.defaultCategory = categories.data.find((c) => c.systemKey === 'MAINTENANCE')?.id ?? '';
-      if (this.editing) {
+      if (this.dialogData.mode !== FormMode.Create) {
         const row = await firstValueFrom(
-          this.Maintenanceservice.get(this.dialog.context).pipe(
+          this.Maintenanceservice.get(this.recordId).pipe(
             takeUntil(this.reload),
             takeUntilDestroyed(this.destroyRef),
           ),
@@ -226,13 +241,13 @@ export class MaintenanceForm {
         }
         this.sections[0].fields = this.fields();
         this.form.markAsPristine();
-        if (this.dialog.values['addExpense']) {
+        if (this.dialogData.values?.addExpense) {
           this.addExpense();
           this.wizard.step.set(1);
         }
-      } else if (this.dialog.values['scheduleId']) {
+      } else if (this.dialogData.values?.scheduleId) {
         const schedule = await firstValueFrom(
-          this.Maintenanceservice.getSchedule(String(this.dialog.values['scheduleId'])).pipe(
+          this.Maintenanceservice.getSchedule(String(this.dialogData.values?.scheduleId)).pipe(
             takeUntil(this.reload),
             takeUntilDestroyed(this.destroyRef),
           ),
@@ -259,9 +274,9 @@ export class MaintenanceForm {
           intervalUnit: schedule.intervalUnit ?? 'DAYS',
         });
         this.sections[0].fields = this.fields();
-      } else if (this.dialog.values['sourceInboxId']) {
+      } else if (this.dialogData.values?.sourceInboxId) {
         this.addExpense();
-        this.charges.at(0).patchValue({ amount: Number(this.dialog.values['amount'] ?? 0) });
+        this.charges.at(0).patchValue({ amount: Number(this.dialogData.values?.amount ?? 0) });
       }
     } catch (error) {
       if (version === this.loadVersion && !this.destroyRef.destroyed)
@@ -324,7 +339,7 @@ export class MaintenanceForm {
               },
         );
         await firstValueFrom(
-          this.Maintenanceservice.update(this.dialog.context, { ...values, expenses }).pipe(
+          this.Maintenanceservice.update(this.recordId, { ...values, expenses }).pipe(
             takeUntilDestroyed(this.destroyRef),
           ),
         );
@@ -333,8 +348,8 @@ export class MaintenanceForm {
           this.Maintenanceservice.create({
             ...values,
             scheduleId: this.schedule()?.id,
-            sourceInboxId: this.dialog.values['sourceInboxId']
-              ? String(this.dialog.values['sourceInboxId'])
+            sourceInboxId: this.dialogData.values?.sourceInboxId
+              ? String(this.dialogData.values?.sourceInboxId)
               : undefined,
             expenses: this.charges.controls.map(expenseChargeInput),
           }).pipe(takeUntilDestroyed(this.destroyRef)),

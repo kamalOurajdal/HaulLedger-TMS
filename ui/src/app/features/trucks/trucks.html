@@ -5,7 +5,14 @@
   eyebrow="THE ENGINES OF YOUR BUSINESS"
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
-  <button pButton type="button" aria-label="Add truck" (click)="actionsService.open('Add Truck')">
+  <button
+    pButton
+    type="button"
+    aria-label="Add truck"
+    (click)="
+      actionsService.show(TruckForm, { header: 'Add Truck', data: { mode: FormMode.Create } })
+    "
+  >
     <i class="pi pi-plus" aria-hidden="true"></i>
     Add truck
   </button>

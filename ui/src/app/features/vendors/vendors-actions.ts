@@ -1,3 +1,4 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { ACCOUNTING_ROLES } from '../../core/auth/action-permissions';
@@ -27,7 +28,7 @@ export class VendorsActions {
       onClick: (row) =>
         this.commands.show(VendorForm, {
           header: 'Edit Vendor',
-          data: { context: row.id },
+          data: { mode: FormMode.Edit, recordId: row.id },
         }),
     },
     {

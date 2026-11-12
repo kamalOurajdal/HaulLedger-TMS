@@ -4,7 +4,7 @@
     [initializing]="initializing()"
     [initializationError]="initializationError()"
     (retry)="loadRecord()"
-    (cancel)="actions.close()"
+    (cancel)="wizard.close()"
   />
 } @else {
   @if (load && view) {
@@ -128,7 +128,7 @@
     <div
       class="dialog-footer flex justify-end gap-2.5 pt-6 mt-6 [border-top-width:1px] [border-top-style:solid] border-t-(--border)"
     >
-      <button pButton severity="secondary" variant="outlined" (click)="actions.close()">
+      <button pButton severity="secondary" variant="outlined" (click)="wizard.close()">
         Cancel</button
       ><button
         pButton
@@ -146,7 +146,7 @@
       (retry)="loadRecord()"
       [wizard]="wizard"
       [saveLabel]="load ? 'Create Trip & Dispatch' : 'Create Trip'"
-      (cancel)="actions.close()"
+      (cancel)="wizard.close()"
       (save)="dispatch()"
     >
       @if (wizard.step() < sections.length) {

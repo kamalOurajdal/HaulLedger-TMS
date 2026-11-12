@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../../../testing/form-dialog';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of, Subject } from 'rxjs';
@@ -17,6 +18,7 @@ it('adds loads from any loaded page and resets the picker when the customer chan
   );
   TestBed.configureTestingModule({
     providers: [
+      ...provideFormDialog(false),
       {
         provide: ActionsService,
         useValue: {

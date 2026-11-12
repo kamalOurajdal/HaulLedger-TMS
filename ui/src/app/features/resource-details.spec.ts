@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../testing/form-dialog';
 import { LoadsActions } from './loads/loads-actions';
 import { TripsActions } from './trips/trips-actions';
 import { DriversActions } from './drivers/drivers-actions';
@@ -77,6 +78,7 @@ describe('resource detail pages', () => {
     get = vi.fn((path: string) => of(response(path)));
     TestBed.configureTestingModule({
       providers: [
+        ...provideFormDialog(false),
         LoadsActions,
         TripsActions,
         DriversActions,

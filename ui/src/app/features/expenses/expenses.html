@@ -5,7 +5,9 @@
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
     pButton
-    (click)="actionsService.open('Add Expense')"
+    (click)="
+      actionsService.show(ExpenseForm, { header: 'Add Expense', data: { mode: FormMode.Create } })
+    "
   >
     <i class="pi pi-plus"></i>Add Expense
   </button></app-page-header

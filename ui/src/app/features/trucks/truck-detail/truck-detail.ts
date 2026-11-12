@@ -1,3 +1,7 @@
+import { FormMode } from '../../../shared/forms/form-dialog-data';
+import { MaintenanceForm } from '../../maintenance/maintenance-form/maintenance-form';
+import { ExpenseForm } from '../../expenses/expense-form/expense-form';
+import { TruckForm } from '../truck-form/truck-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -47,6 +51,10 @@ import { TrucksService } from '../trucks.service';
   templateUrl: './truck-detail.html',
 })
 export class TruckDetail extends ResourceDetailBase<Truck, TrucksService> {
+  readonly TruckForm = TruckForm;
+  readonly FormMode = FormMode;
+  readonly ExpenseForm = ExpenseForm;
+  readonly MaintenanceForm = MaintenanceForm;
   readonly rowActions = inject(TrucksActions);
   readonly trucksTableActions = this.rowActions.trucksTableActions;
 

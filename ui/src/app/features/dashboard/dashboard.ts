@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { TripForm } from '../trips/trip-form/trip-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -35,6 +37,8 @@ import { DashboardService } from './dashboard.service';
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
+  readonly TripForm = TripForm;
+  readonly FormMode = FormMode;
   readonly number = Number;
   data = inject(DashboardService);
   readonly auth = inject(AuthStore);

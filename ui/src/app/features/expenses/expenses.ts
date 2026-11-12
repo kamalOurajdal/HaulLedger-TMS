@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { ExpenseForm } from './expense-form/expense-form';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +30,8 @@ import { ExpensesTable } from './expenses-table';
 export class Expenses extends ResourceStatisticsBase<
   ObservableValue<ReturnType<ExpensesService['stats']>>
 > {
+  readonly ExpenseForm = ExpenseForm;
+  readonly FormMode = FormMode;
   constructor() {
     super(AppRessource.EXPENSES, inject(ExpensesService));
   }

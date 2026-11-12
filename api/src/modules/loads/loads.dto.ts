@@ -1,4 +1,9 @@
-import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  OmitType,
+  PartialType,
+} from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -49,7 +54,7 @@ export class CreateLoadDto {
   @Text(false)
   poNumber?: string;
 
-  @ApiProperty({ type: Number, example: 1250.50 })
+  @ApiProperty({ type: Number, example: 1250.5 })
   @IsNumber(
     { maxDecimalPlaces: 2 },
     { message: 'Rate must have at most 2 decimal places' },

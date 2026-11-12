@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { FuelForm } from './fuel-form/fuel-form';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +30,8 @@ import { FuelTable } from './fuel-table';
 export class Fuel extends ResourceStatisticsBase<
   ObservableValue<ReturnType<FuelService['stats']>>
 > {
+  readonly FuelForm = FuelForm;
+  readonly FormMode = FormMode;
   constructor() {
     super(AppRessource.FUEL, inject(FuelService));
   }

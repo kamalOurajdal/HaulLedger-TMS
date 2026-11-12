@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../testing/form-dialog';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -59,6 +60,7 @@ describe('resource tables in driver detail', () => {
     );
     TestBed.configureTestingModule({
       providers: [
+        ...provideFormDialog(false),
         provideRouter([]),
         providePrimeNG({ unstyled: true }),
         { provide: ApiClient, useValue: { get } },
@@ -163,6 +165,7 @@ describe('canonical resource actions', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [
+        ...provideFormDialog(false),
         ExpensesActions,
         LoadsActions,
         TripsActions,

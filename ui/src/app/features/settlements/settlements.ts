@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { SettlementForm } from './settlement-form/settlement-form';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -18,6 +20,8 @@ import { SettlementsTable } from './settlements-table';
 export class Settlements extends ResourceStatisticsBase<
   ObservableValue<ReturnType<SettlementsService['stats']>>
 > {
+  readonly SettlementForm = SettlementForm;
+  readonly FormMode = FormMode;
   constructor() {
     super(AppRessource.SETTLEMENTS, inject(SettlementsService));
   }

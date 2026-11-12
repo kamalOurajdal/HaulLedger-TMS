@@ -1,3 +1,4 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ACCOUNTING_ROLES, DISPATCH_ROLES } from '../../core/auth/action-permissions';
@@ -22,7 +23,7 @@ export class PerDiemsActions {
       onClick: (row) =>
         this.commands.show(PerDiemForm, {
           header: 'Edit Per Diem',
-          data: { context: row.id },
+          data: { mode: FormMode.Edit, recordId: row.id },
         }),
     },
     {

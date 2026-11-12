@@ -3,6 +3,8 @@ import { FormGroup } from '@angular/forms';
 import { firstValueFrom, isObservable } from 'rxjs';
 import { ActionsService } from '../../core/services/actions.service';
 import { FormSection } from './form-fields';
+import { DynamicDialogRef } from 'primeng/dynamicdialog';
+import { AuthStore } from '../../core/auth/auth-store';
 /** One form owns all sections, so moving between steps never discards input. */
 @Injectable()
 export class FormWorkflow {
@@ -24,17 +26,45 @@ export class FormWorkflow {
 
   private readonly actions = inject(ActionsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly ref = inject(DynamicDialogRef, { optional: true });
+  private readonly auth = inject(AuthStore);
+  private readonly companyId = this.auth.company()?.id;
+  private readonly closeRef = this.ref?.close.bind(this.ref);
   form!: FormGroup;
   sections!: FormSection[];
 
   init(form: FormGroup, sections: FormSection[]) {
     this.form = form;
     this.sections = sections;
-    const dirtyCheck = () => form.dirty;
-    this.actions.dirtyCheck = dirtyCheck;
-    this.destroyRef.onDestroy(() => {
-      if (this.actions.dirtyCheck === dirtyCheck) this.actions.dirtyCheck = null;
-    });
+    if (this.ref) {
+      this.ref.close = () => this.close();
+      const unregister = this.actions.registerDialog(
+        this.ref,
+        () => form.dirty,
+        () => this.closeRef?.(),
+      );
+      const closed = this.ref.onClose.subscribe(unregister);
+      this.destroyRef.onDestroy(() => {
+        closed.unsubscribe();
+        unregister();
+      });
+    }
+  }
+
+  close() {
+    if (this.saving) return;
+    if (this.form?.dirty)
+      this.actions.confirm('Discard unsaved changes?', () => {
+        if (!this.destroyRef.destroyed) this.closeRef?.();
+      });
+    else this.closeRef?.();
+  }
+
+  finish(message: string) {
+    if (this.destroyRef.destroyed || this.companyId !== this.auth.company()?.id) return;
+    this.form.markAsPristine();
+    this.closeRef?.();
+    this.actions.finish(message);
   }
 
   private sectionKeys(section: FormSection): string[] {
@@ -92,8 +122,7 @@ export class FormWorkflow {
       if (isObservable(result)) await firstValueFrom(result);
       else await result;
       if (this.destroyRef?.destroyed) return;
-      this.form.markAsPristine();
-      await this.actions.finish(message);
+      this.finish(message);
     } catch (error) {
       if (this.destroyRef.destroyed) return;
       this.error =

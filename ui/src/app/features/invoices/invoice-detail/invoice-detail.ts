@@ -1,3 +1,6 @@
+import { FormMode } from '../../../shared/forms/form-dialog-data';
+import { PaymentForm } from '../../payments/payment-form/payment-form';
+import { InvoiceEditor } from '../invoice-editor/invoice-editor';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -37,6 +40,9 @@ import { InvoicesService } from '../invoices.service';
   templateUrl: './invoice-detail.html',
 })
 export class InvoiceDetail extends ResourceDetailBase<Invoice, InvoicesService> {
+  readonly InvoiceEditor = InvoiceEditor;
+  readonly FormMode = FormMode;
+  readonly PaymentForm = PaymentForm;
   readonly rowActions = inject(InvoicesActions);
   readonly invoicesTableActions = this.rowActions.invoicesTableActions;
 

@@ -4,7 +4,11 @@
   eyebrow="THE MOVEMENT BEHIND THE MONEY"
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
-  <button pButton ariaLabel="New trip" (click)="actionsService.open('New Trip')">
+  <button
+    pButton
+    ariaLabel="New trip"
+    (click)="actionsService.show(TripForm, { header: 'New Trip', data: { mode: FormMode.Create } })"
+  >
     <i class="pi pi-plus" aria-hidden="true"></i>
     New trip
   </button>
@@ -12,7 +16,6 @@
 @if (statsError()) {
   <app-error-state title="Unable to load statistics" [message]="statsError()" (retry)="refresh()" />
 }
-
 
 <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
   <app-stat

@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { TrailerForm } from './trailer-form/trailer-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -35,6 +37,8 @@ export class Trailers extends ResourcePageBase<
   Trailer,
   ObservableValue<ReturnType<TrailersService['stats']>>
 > {
+  readonly TrailerForm = TrailerForm;
+  readonly FormMode = FormMode;
   readonly rowActions = inject(TrailersActions);
   readonly trailersTableActions = this.rowActions.trailersTableActions;
 

@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { MaintenanceForm } from './maintenance-form/maintenance-form';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
@@ -17,6 +19,8 @@ import { MaintenanceTable } from './maintenance-table';
 export class MaintenancePage extends ResourceStatisticsBase<
   ObservableValue<ReturnType<MaintenanceService['stats']>>
 > {
+  readonly MaintenanceForm = MaintenanceForm;
+  readonly FormMode = FormMode;
   constructor() {
     super(AppRessource.MAINTENANCE, inject(MaintenanceService));
   }

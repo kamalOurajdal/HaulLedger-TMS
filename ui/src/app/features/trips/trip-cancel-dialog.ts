@@ -11,7 +11,15 @@ import { DatePicker } from 'primeng/datepicker';
 
 @Component({
   selector: 'app-trip-cancel-dialog',
-  imports: [CommonModule, FormsModule, ButtonModule, DialogModule, InputTextModule, CommandError, DatePicker],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ButtonModule,
+    DialogModule,
+    InputTextModule,
+    CommandError,
+    DatePicker,
+  ],
   template: `@if (actions.cancellation(); as trip) {
     <p-dialog
       [visible]="true"

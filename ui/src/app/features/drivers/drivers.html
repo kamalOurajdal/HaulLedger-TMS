@@ -4,7 +4,14 @@
   eyebrow="YOUR TEAM ON THE ROAD"
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
-  <button pButton type="button" aria-label="Add driver" (click)="actionsService.open('Add Driver')">
+  <button
+    pButton
+    type="button"
+    aria-label="Add driver"
+    (click)="
+      actionsService.show(DriverForm, { header: 'Add Driver', data: { mode: FormMode.Create } })
+    "
+  >
     <i class="pi pi-user-plus" aria-hidden="true"></i>
     Add driver
   </button>
@@ -73,7 +80,7 @@
             severity="secondary"
             variant="text"
             [attr.aria-label]="'Edit ' + (d.firstName + ' ' + d.lastName)"
-            (click)="actionsService.open('Edit Driver', d.id)"
+            (click)="actionsService.show(DriverForm, { header: 'Edit Driver', data: { mode: FormMode.Edit, recordId: d.id } })"
           >
             <i class="pi pi-pencil" aria-hidden="true"></i>
           </button>

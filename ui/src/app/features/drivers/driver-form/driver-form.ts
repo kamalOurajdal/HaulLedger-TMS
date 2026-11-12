@@ -15,7 +15,7 @@ import { PAY_METHOD_LABELS } from '../../../core/utils/driver';
 import { FormFields, FormSection, options } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { compact, decimalString, calendarDate, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import {
@@ -39,7 +39,8 @@ import { DriversService } from '../drivers.service';
 })
 export class DriverForm {
   readonly actions = inject(ActionsService);
-  readonly dialog = injectDialogFormContext();
+  readonly dialogData = injectFormDialogData<ReturnType<DriverForm['form']['getRawValue']>>();
+  readonly recordId = this.dialogData.recordId ?? '';
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthStore);
   readonly data = inject(DriversService);
@@ -49,9 +50,9 @@ export class DriverForm {
 
   // Mode & permissions
 
-  readonly isEditMode = !!this.dialog.context;
+  readonly isEditMode = this.dialogData.mode === FormMode.Edit;
 
-  private readonly editId = this.isEditMode ? this.dialog.context : null;
+  private readonly editId = this.recordId;
 
   readonly canManage = computed(() =>
     ['OWNER', 'ADMIN', 'ACCOUNTANT'].includes(this.auth.user()?.role ?? ''),
@@ -234,7 +235,8 @@ export class DriverForm {
 
   constructor() {
     this.wizard.init(this.form, this.sections);
-    if (this.isEditMode) this.load();
+    if (this.dialogData.mode !== FormMode.Create) this.load();
+    else if (this.dialogData.values) this.form.patchValue(this.dialogData.values);
     effect(() => {
       if (this.isEditMode) return;
 
@@ -255,12 +257,16 @@ export class DriverForm {
   }
 
   load(): void {
+    if (!this.recordId) {
+      this.initializationError.set('Choose a record to edit or duplicate.');
+      return;
+    }
     if (this.form.dirty) return;
     this.loadSubscription?.unsubscribe();
     this.initializing.set(true);
     this.initializationError.set('');
     this.loadSubscription = this.data
-      .get(this.editId!)
+      .get(this.editId)
       .pipe(
         take(1),
         throwIfEmpty(() => new Error('The driver was not found.')),

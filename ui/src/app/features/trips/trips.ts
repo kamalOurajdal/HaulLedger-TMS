@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { TripForm } from './trip-form/trip-form';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -33,6 +35,8 @@ import { TripsTable } from './trips-table';
 export class Trips extends ResourceStatisticsBase<
   ObservableValue<ReturnType<TripsService['stats']>>
 > {
+  readonly TripForm = TripForm;
+  readonly FormMode = FormMode;
   constructor() {
     super(AppRessource.TRIPS, inject(TripsService));
   }

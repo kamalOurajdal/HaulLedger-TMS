@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../../testing/form-dialog';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { providePrimeNG } from 'primeng/config';
@@ -53,6 +54,7 @@ function setup(title: 'Add Truck' | 'Edit Truck') {
   TestBed.configureTestingModule({
     imports: [TruckForm],
     providers: [
+      ...provideFormDialog(false),
       providePrimeNG({ unstyled: true }),
       { provide: ActionsService, useValue: actions },
       { provide: TrucksService, useValue: workspace },

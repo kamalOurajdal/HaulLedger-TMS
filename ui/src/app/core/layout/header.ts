@@ -1,3 +1,4 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -76,19 +77,19 @@ export class AppHeader {
   private openQuickAction(label: string) {
     switch (label) {
       case 'New Trip':
-        return this.a.show(TripForm, { header: label });
+        return this.a.show(TripForm, { header: label, data: { mode: FormMode.Create } });
       case 'New Load':
-        return this.a.show(LoadForm, { header: label });
+        return this.a.show(LoadForm, { header: label, data: { mode: FormMode.Create } });
       case 'Add Expense':
-        return this.a.show(ExpenseForm, { header: label });
+        return this.a.show(ExpenseForm, { header: label, data: { mode: FormMode.Create } });
       case 'Add Fuel':
-        return this.a.show(FuelForm, { header: label });
+        return this.a.show(FuelForm, { header: label, data: { mode: FormMode.Create } });
       case 'Add Maintenance':
-        return this.a.show(MaintenanceForm, { header: label });
+        return this.a.show(MaintenanceForm, { header: label, data: { mode: FormMode.Create } });
       case 'Create Invoice':
-        return this.a.show(InvoiceEditor, { header: label });
+        return this.a.show(InvoiceEditor, { header: label, data: { mode: FormMode.Create } });
       case 'Add Per Diem':
-        return this.a.show(PerDiemForm, { header: label });
+        return this.a.show(PerDiemForm, { header: label, data: { mode: FormMode.Create } });
       default:
         return this.a.uploadDocument();
     }

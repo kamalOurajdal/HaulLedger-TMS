@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../../testing/form-dialog';
 import { ExpensesActions } from './expenses-actions';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -24,6 +25,7 @@ describe('expense list and detail sort requests', () => {
     );
     TestBed.configureTestingModule({
       providers: [
+        ...provideFormDialog(false),
         ExpensesActions,
 
         { provide: Router, useValue: { navigate: vi.fn(() => Promise.resolve(true)) } },

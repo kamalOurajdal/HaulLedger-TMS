@@ -1,9 +1,10 @@
+import { FormMode } from '../../forms/form-dialog-data';
 import { computed, Directive, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, of, switchMap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { AppRessource } from '../../../core/config/domain-options';
-import { ActionsService, FormMode } from '../../../core/services/actions.service';
+import { ActionsService } from '../../../core/services/actions.service';
 import { requestState } from '../../utils/request-state';
 import { sameQuery } from '../../utils/resource-table-state';
 import { ResourceQuery } from './resource-page.base';
@@ -62,9 +63,6 @@ export abstract class ResourceStatisticsBase<TStats> {
   }
 
   new() {
-    this.actionsService.show(LoadForm, {
-      header: 'New Load',
-      inputValues: { mode: FormMode.Create },
-    });
+    this.actionsService.show(LoadForm, { header: 'New Load', data: { mode: FormMode.Create } });
   }
 }

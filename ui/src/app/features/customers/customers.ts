@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { CustomerForm } from './customer-form/customer-form';
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +30,8 @@ import { CustomersTable } from './customers-table';
 export class Customers extends ResourceStatisticsBase<
   ObservableValue<ReturnType<CustomersService['stats']>>
 > {
+  readonly CustomerForm = CustomerForm;
+  readonly FormMode = FormMode;
   constructor() {
     super(AppRessource.CUSTOMERS, inject(CustomersService), false);
   }

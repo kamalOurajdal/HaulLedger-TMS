@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal, DestroyRef, input, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, DestroyRef } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AccordionModule } from 'primeng/accordion';
@@ -18,18 +18,25 @@ import {
 
 import { AuthStore } from '../../../core/auth/auth-store';
 import { EQUIPMENT_TYPES, LOAD_STOP_TYPES } from '../../../core/config/domain-options';
-import { ActionsService, FormMode } from '../../../core/services/actions.service';
+import { ActionsService } from '../../../core/services/actions.service';
 import { FormField, FormFields, FormSection, options } from '../../../shared/forms/form-fields';
 import { recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
-import { compact, decimalString, dateTime } from '../../../shared/forms/input-values';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
+import { dateTime } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { CustomersService } from '../../customers/customers.service';
 import { EquipmentType } from '../../trailers/trailers.models';
 import { Load, LoadStop, LoadStopType } from '../loads.models';
 import { LoadsService } from '../loads.service';
+
+export type LoadFormValues = Omit<Partial<Load>, 'rate' | 'weightLb' | 'estimatedRouteMiles'> & {
+  rate?: number | string;
+  weightLb?: number | string | null;
+  estimatedRouteMiles?: number | string | null;
+  sourceInboxId?: string;
+};
 
 @Component({
   selector: 'app-load-form',
@@ -45,10 +52,11 @@ import { LoadsService } from '../loads.service';
   ],
   templateUrl: './load-form.html',
 })
-export class LoadForm implements OnInit {
+export class LoadForm {
   // --- INJECTIONS ---
   readonly actions = inject(ActionsService);
-  readonly dialog = injectDialogFormContext();
+  readonly dialogData = injectFormDialogData<LoadFormValues>();
+  readonly recordId = this.dialogData.recordId ?? '';
   readonly loadService = inject(LoadsService);
   readonly authStore = inject(AuthStore);
   readonly wizard = inject(FormWorkflow);
@@ -58,12 +66,8 @@ export class LoadForm implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
 
   // --- INPUTS & COMPUTED STATE ---
-  readonly data = input<Load>();
-  readonly mode = input<FormMode>(FormMode.Create);
-
-  readonly recordId = computed(() => this.data()?.id ?? null);
-  readonly isDuplicateMode = computed(() => this.mode() === FormMode.Duplicate);
-  readonly isEditMode = computed(() => this.mode() === FormMode.Edit);
+  readonly isDuplicateMode = this.dialogData.mode === FormMode.Duplicate;
+  readonly isEditMode = this.dialogData.mode === FormMode.Edit;
 
   // --- COMPONENT STATE ---
   readonly initializing = signal(false);
@@ -176,20 +180,20 @@ export class LoadForm implements OnInit {
   ];
 
   // --- LIFECYCLE ---
-  ngOnInit(): void {
+  constructor() {
     this.wizard.init(this.form, this.sections);
 
-    if (this.mode() === FormMode.Create) {
-      const initialData = this.data();
+    if (this.dialogData.mode === FormMode.Create) {
+      const initialData = this.dialogData.values;
       if (initialData) {
         this.applyData(initialData);
       }
       return;
     }
 
-    if (!this.recordId()) {
+    if (!this.recordId) {
       this.initializationError.set(
-        this.isDuplicateMode() ? 'Choose a load to duplicate.' : 'Choose a load.',
+        this.isDuplicateMode ? 'Choose a load to duplicate.' : 'Choose a load.',
       );
       return;
     }
@@ -241,7 +245,7 @@ export class LoadForm implements OnInit {
     this.form.markAsDirty();
   }
 
-  private applyData(data: Partial<Load>): void {
+  private applyData(data: Partial<LoadFormValues>): void {
     this.form.patchValue({
       customerId: data.customerId ?? '',
       customerLoadNumber: data.customerLoadNumber ?? '',
@@ -269,7 +273,7 @@ export class LoadForm implements OnInit {
   load(): void {
     if (this.form.dirty) return;
 
-    const id = this.recordId();
+    const id = this.recordId;
     if (!id) return;
 
     this.loadSubscription?.unsubscribe();
@@ -311,8 +315,8 @@ export class LoadForm implements OnInit {
     return this.wizard.submit(async () => {
       const data = this.form.getRawValue();
 
-      if (this.isEditMode()) {
-        const id = this.recordId();
+      if (this.isEditMode) {
+        const id = this.recordId;
         if (!id) throw new Error('Choose a load to edit.');
 
         await firstValueFrom(
@@ -325,8 +329,8 @@ export class LoadForm implements OnInit {
         this.loadService
           .create({
             ...data,
-            sourceInboxId: this.dialog.values['sourceInboxId']
-              ? String(this.dialog.values['sourceInboxId'])
+            sourceInboxId: this.dialogData.values?.sourceInboxId
+              ? String(this.dialogData.values?.sourceInboxId)
               : undefined,
           })
           .pipe(takeUntilDestroyed(this.destroyRef)),

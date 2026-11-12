@@ -12,7 +12,7 @@ import { FormField, FormFields, FormSection, options } from '../../../shared/for
 import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { compact, decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { Driver } from '../../drivers/drivers.models';
@@ -40,8 +40,14 @@ import { ExpensesService } from '../expenses.service';
   templateUrl: './expense-form.html',
 })
 export class ExpenseForm {
+  protected get fuelEntry(): boolean {
+    return false;
+  }
   readonly actions = inject(ActionsService);
-  readonly dialog = injectDialogFormContext();
+  readonly dialogData = injectFormDialogData<
+    ReturnType<ExpenseForm['form']['getRawValue']> & { sourceInboxId?: string; vendor?: string }
+  >();
+  readonly recordId = this.dialogData.recordId ?? '';
   private readonly destroyRef = inject(DestroyRef);
   private maintenanceService = inject(MaintenanceService);
   private fuelService = inject(FuelService);
@@ -112,11 +118,9 @@ export class ExpenseForm {
   form = this.fb.group({
     date: [new Date(), Validators.required],
     categoryId: [
-      this.dialog.title === 'Add Fuel'
+      this.fuelEntry
         ? (this.readExpenseCategories().find((c) => c.systemKey === 'FUEL')?.id ?? '')
-        : this.dialog.title.includes('Maintenance')
-          ? (this.readExpenseCategories().find((c) => c.systemKey === 'MAINTENANCE')?.id ?? '')
-          : '',
+        : '',
       Validators.required,
     ],
     amount: [0, [Validators.required, Validators.min(0.01)]],
@@ -150,13 +154,16 @@ export class ExpenseForm {
   receipt = '';
   constructor() {
     this.wizard.init(this.form, this.sections);
+    if (this.dialogData.mode === FormMode.Create && this.dialogData.values) {
+      this.form.patchValue(this.dialogData.values, { emitEvent: false });
+    }
     this.form.patchValue({
-      truckId: String(this.dialog.values['truckId'] ?? ''),
-      trailerId: String(this.dialog.values['trailerId'] ?? ''),
-      tripId: String(this.dialog.values['tripId'] ?? ''),
-      driverId: String(this.dialog.values['driverId'] ?? ''),
-      vendorId: String(this.dialog.values['vendorId'] ?? ''),
-      serviceType: String(this.dialog.values['serviceType'] ?? ''),
+      truckId: String(this.dialogData.values?.truckId ?? ''),
+      trailerId: String(this.dialogData.values?.trailerId ?? ''),
+      tripId: String(this.dialogData.values?.tripId ?? ''),
+      driverId: String(this.dialogData.values?.driverId ?? ''),
+      vendorId: String(this.dialogData.values?.vendorId ?? ''),
+      serviceType: String(this.dialogData.values?.serviceType ?? ''),
     });
     this.form.controls.tripId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -196,7 +203,7 @@ export class ExpenseForm {
           if (v.gallons > 0 && v.pricePerGallon > 0)
             this.form.controls.amount.setValue(money(v.gallons * v.pricePerGallon));
         });
-    const hints = this.dialog.values;
+    const hints = this.dialogData.values ?? {};
     if (hints['amount']) {
       this.form.patchValue({
         amount: Number(hints['amount']),
@@ -219,16 +226,10 @@ export class ExpenseForm {
     });
   }
   isFuel() {
-    return (
-      this.dialog.title === 'Add Fuel' ||
-      this.readCategoryKey(this.form.controls.categoryId.value) === 'FUEL'
-    );
+    return this.fuelEntry || this.readCategoryKey(this.form.controls.categoryId.value) === 'FUEL';
   }
   isMaintenance() {
-    return (
-      this.dialog.title.includes('Maintenance') ||
-      this.readCategoryKey(this.form.controls.categoryId.value) === 'MAINTENANCE'
-    );
+    return this.readCategoryKey(this.form.controls.categoryId.value) === 'MAINTENANCE';
   }
   configure() {
     const v = this.form.getRawValue(),
@@ -433,8 +434,8 @@ export class ExpenseForm {
       if (service && !!v.truckId === !!v.trailerId)
         throw Error('Select exactly one truck or trailer for this service.');
       const shared = compact({
-        sourceInboxId: this.dialog.values['sourceInboxId']
-          ? String(this.dialog.values['sourceInboxId'])
+        sourceInboxId: this.dialogData.values?.sourceInboxId
+          ? String(this.dialogData.values?.sourceInboxId)
           : undefined,
         vendorId: v.vendorId || undefined,
         truckId: v.truckId || undefined,

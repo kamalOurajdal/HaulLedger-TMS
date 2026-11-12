@@ -1,3 +1,7 @@
+import { FormMode } from '../../../shared/forms/form-dialog-data';
+import { MaintenanceForm } from '../../maintenance/maintenance-form/maintenance-form';
+import { ExpenseForm } from '../../expenses/expense-form/expense-form';
+import { TrailerForm } from '../trailer-form/trailer-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -48,6 +52,10 @@ import { TrailersService } from '../trailers.service';
   templateUrl: './trailer-detail.html',
 })
 export class TrailerDetail extends ResourceDetailBase<Trailer, TrailersService> {
+  readonly TrailerForm = TrailerForm;
+  readonly FormMode = FormMode;
+  readonly ExpenseForm = ExpenseForm;
+  readonly MaintenanceForm = MaintenanceForm;
   readonly rowActions = inject(TrailersActions);
   readonly trailersTableActions = this.rowActions.trailersTableActions;
 

@@ -4,7 +4,7 @@
   (retry)="load()"
   [wizard]="wizard"
   saveLabel="Save Invoice"
-  (cancel)="actions.close()"
+  (cancel)="wizard.close()"
   (save)="save()"
 >
   @if (wizard.step() === 0 || wizard.step() === 2) {

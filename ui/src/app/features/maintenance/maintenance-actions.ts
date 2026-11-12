@@ -1,3 +1,4 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -29,7 +30,7 @@ export class MaintenanceActions {
       onClick: (row) =>
         this.commands.show(MaintenanceForm, {
           header: 'Edit Maintenance',
-          data: { context: row.id },
+          data: { mode: FormMode.Edit, recordId: row.id },
         }),
     },
     {
@@ -40,7 +41,7 @@ export class MaintenanceActions {
       onClick: (row) =>
         this.commands.show(MaintenanceForm, {
           header: 'Edit Maintenance',
-          data: { context: row.id, values: { addExpense: true } },
+          data: { mode: FormMode.Edit, recordId: row.id, values: { addExpense: true } },
         }),
     },
     {

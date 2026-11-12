@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { TruckForm } from './truck-form/truck-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -37,6 +39,8 @@ export class Trucks extends ResourcePageBase<
   Truck,
   ObservableValue<ReturnType<TrucksService['stats']>>
 > {
+  readonly TruckForm = TruckForm;
+  readonly FormMode = FormMode;
   readonly rowActions = inject(TrucksActions);
   readonly trucksTableActions = this.rowActions.trucksTableActions;
 

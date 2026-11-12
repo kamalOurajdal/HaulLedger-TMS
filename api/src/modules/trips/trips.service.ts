@@ -322,37 +322,32 @@ export class TripsService {
         }),
         'Trip',
       );
-  
+
       // Closed trips cannot be modified.
       invariant(
         activeTrips.includes(old.status),
         ErrorCode.INVALID_STATE,
         'Closed trips are immutable.',
       );
-  
+
       // Execution status changes must use dedicated workflows.
       invariant(
         !input.status ||
-          isOneOf(input.status, [
-            TripStatus.PLANNED,
-            TripStatus.DISPATCHED,
-          ]),
+          isOneOf(input.status, [TripStatus.PLANNED, TripStatus.DISPATCHED]),
         ErrorCode.TRIP_WORKFLOW_REQUIRED,
         'Use Start Trip, Complete Trip, or Cancel Trip to record execution changes.',
         422,
       );
-  
+
       if (input.status && input.status !== old.status) {
         invariant(
-          isOneOf(old.status, [
-            TripStatus.PLANNED,
-            TripStatus.DISPATCHED,
-          ]) && input.status !== TripStatus.PLANNED,
+          isOneOf(old.status, [TripStatus.PLANNED, TripStatus.DISPATCHED]) &&
+            input.status !== TripStatus.PLANNED,
           ErrorCode.INVALID_STATE,
           `Cannot change trip from ${old.status} to ${input.status}.`,
         );
       }
-  
+
       // Validate updated asset assignments in any active status.
       if (
         input.truckId !== undefined ||
@@ -366,19 +361,17 @@ export class TripsService {
             truckId: input.truckId ?? old.truckId,
             driverId: input.driverId ?? old.driverId,
             trailerId:
-              input.trailerId !== undefined
-                ? input.trailerId
-                : old.trailerId,
+              input.trailerId !== undefined ? input.trailerId : old.trailerId,
           },
           id,
         );
       }
-  
+
       // Validate the date when provided and non-null.
       if (input.startDate != null) {
         this.validateDate(input.startDate, 'Start');
       }
-  
+
       const updated = await tx.trip.update({
         where: {
           companyId_id: {
@@ -395,16 +388,16 @@ export class TripsService {
           status: input.status,
         },
       });
-  
+
       await this.audit.write(tx, a, 'Trip', id, 'UPDATE', {
         oldValue: { status: old.status },
         newValue: { status: updated.status },
       });
-  
+
       return updated;
     });
   }
-  
+
   updateActualDates(
     a: Actor,
     id: string,

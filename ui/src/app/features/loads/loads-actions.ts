@@ -1,8 +1,9 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { ACCOUNTING_ROLES, DISPATCH_ROLES } from '../../core/auth/action-permissions';
 import { AuthStore } from '../../core/auth/auth-store';
-import { ActionsService, FormMode } from '../../core/services/actions.service';
+import { ActionsService } from '../../core/services/actions.service';
 import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { canInvoiceLoad, canRemoveLoad } from './load-rules';
@@ -32,10 +33,7 @@ export class LoadsActions {
       onClick: (row) =>
         this.commands.show(LoadForm, {
           header: 'Edit load',
-          inputValues: {
-            data: row,
-            mode: FormMode.Edit,
-          },
+          data: { mode: FormMode.Edit, recordId: row.id },
         }),
     },
     {
@@ -45,10 +43,7 @@ export class LoadsActions {
       visible: (load: Load) => [LoadStatus.DRAFT, LoadStatus.AVAILABLE].includes(load.status),
       disabled: () => this.commands.actionBusy(),
       onClick: (row) =>
-        this.commands.show(DispatchLoad, {
-          header: 'Dispatch Load',
-          data: { context: row.id },
-        }),
+        this.commands.show(DispatchLoad, { header: 'Dispatch Load', data: { loadId: row.id } }),
     },
     {
       icon: 'pi pi-times',
@@ -68,10 +63,7 @@ export class LoadsActions {
       onClick: (row) =>
         this.commands.show(InvoiceEditor, {
           header: 'Create Invoice',
-          data: {
-            context: row.id,
-            values: { customerId: row.customerId, loadId: row.id },
-          },
+          data: { mode: FormMode.Create, values: { customerId: row.customerId, loadId: row.id } },
         }),
     },
     {
@@ -83,10 +75,7 @@ export class LoadsActions {
       onClick: (row) =>
         this.commands.show(LoadForm, {
           header: 'Duplicate load',
-          inputValues: {
-            data: row,
-            mode: FormMode.Duplicate,
-          },
+          data: { mode: FormMode.Duplicate, recordId: row.id },
         }),
     },
     {

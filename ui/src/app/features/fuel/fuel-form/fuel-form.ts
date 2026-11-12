@@ -10,4 +10,8 @@ import { FormWorkflow } from '../../../shared/forms/form-workflow';
   imports: [CommonModule, FormFields, FormShell],
   templateUrl: '../../expenses/expense-form/expense-form.html',
 })
-export class FuelForm extends ExpenseForm {}
+export class FuelForm extends ExpenseForm {
+  protected override get fuelEntry(): boolean {
+    return true;
+  }
+}

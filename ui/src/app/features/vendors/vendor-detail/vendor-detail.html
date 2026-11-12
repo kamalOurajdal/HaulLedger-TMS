@@ -22,17 +22,35 @@
         label="Create invoice"
         ariaLabel="Create customer invoice"
         icon="pi pi-plus"
-        (onClick)="a.open('Create Invoice', e.id)"
+        (onClick)="
+          a.show(InvoiceEditor, {
+            header: 'Create Invoice',
+            data: { mode: FormMode.Create, values: { customerId: e.id } },
+          })
+        "
       />
     } @else if (kind === 'vendors') {
       <p-button
         label="Add expense"
         ariaLabel="Add expense"
         icon="pi pi-plus"
-        (onClick)="a.open('Add Expense', e.id, { vendorId: e.id })"
+        (onClick)="
+          a.show(ExpenseForm, {
+            header: 'Add Expense',
+            data: { mode: FormMode.Create, values: { vendorId: e.id } },
+          })
+        "
       />
     }
-    <button pButton type="button" (click)="a.open('Edit Vendor', e.id)">Edit Vendor</button>
+    <button
+      pButton
+      type="button"
+      (click)="
+        a.show(VendorForm, { header: 'Edit Vendor', data: { mode: FormMode.Edit, recordId: e.id } })
+      "
+    >
+      Edit Vendor
+    </button>
     @if (e) {
       <app-record-actions [actions]="vendorsTableActions" [record]="e" />
     }

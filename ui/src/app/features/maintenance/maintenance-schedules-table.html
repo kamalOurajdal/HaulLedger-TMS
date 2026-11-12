@@ -12,7 +12,12 @@
         type="button"
         icon="pi pi-calendar-plus"
         severity="secondary"
-        (click)="actionsService.open('Add Maintenance Schedule')"
+        (click)="
+          actionsService.show(MaintenanceScheduleForm, {
+            header: 'Add Maintenance Schedule',
+            data: { mode: FormMode.Create },
+          })
+        "
       >
         Add schedule
       </button>

@@ -4,7 +4,7 @@
   (retry)="load()"
   [wizard]="wizard"
   [saveLabel]="editing ? 'Save Trip' : 'Create Trip'"
-  (cancel)="actions.close()"
+  (cancel)="wizard.close()"
   (save)="save()"
 >
   @if (wizard.step() < sections.length) {

@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../../testing/form-dialog';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
@@ -95,6 +96,7 @@ beforeEach(() => {
   };
   TestBed.configureTestingModule({
     providers: [
+      ...provideFormDialog(false),
       { provide: ApiClient, useFactory: apiFixture },
       { provide: DynamicDialogConfig, useValue: { header: 'Add Per Diem', data: {} } },
       {

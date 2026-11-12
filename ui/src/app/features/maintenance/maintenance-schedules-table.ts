@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { MaintenanceScheduleForm } from './maintenance-schedule-form/maintenance-schedule-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -30,6 +32,8 @@ import { repeatLabel } from './schedule-fields/schedule-fields';
   templateUrl: './maintenance-schedules-table.html',
 })
 export class MaintenanceSchedulesTable extends ResourceTableBase<MaintenanceSchedule> {
+  readonly MaintenanceScheduleForm = MaintenanceScheduleForm;
+  readonly FormMode = FormMode;
   constructor() {
     const injectService = inject(MaintenanceService);
     super(AppRessource.MAINTENANCE_SCHEDULES, { list: (query) => injectService.schedules(query) });

@@ -16,7 +16,12 @@
         pButton
         severity="secondary"
         variant="outlined"
-        (click)="a.open('Edit Invoice', i.id)"
+        (click)="
+          a.show(InvoiceEditor, {
+            header: 'Edit Invoice',
+            data: { mode: FormMode.Edit, recordId: i.id },
+          })
+        "
       >
         Edit
       </button>
@@ -26,7 +31,17 @@
       <button pButton (click)="send()">Send</button>
     } @else if (readBalance() > 0) {
       <button pButton severity="secondary" variant="outlined" (click)="markPaid()">Mark Paid</button
-      ><button pButton (click)="a.open('Record Payment', i.id)">Record Payment</button>
+      ><button
+        pButton
+        (click)="
+          a.show(PaymentForm, {
+            header: 'Record Payment',
+            data: { mode: FormMode.Create, values: { invoiceId: i.id } },
+          })
+        "
+      >
+        Record Payment
+      </button>
     }
     @if (i) {
       <app-record-actions [actions]="invoicesTableActions" [record]="i" />

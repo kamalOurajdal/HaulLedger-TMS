@@ -1,3 +1,7 @@
+import { DynamicDialogRef } from 'primeng/dynamicdialog';
+import { provideFormDialog } from '../../testing/form-dialog';
+import { configureFormDialog } from '../../testing/form-dialog';
+import { FormMode } from './form-dialog-data';
 import { signal, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormGroup } from '@angular/forms';
@@ -296,6 +300,7 @@ describe('Standalone form lifecycle and requests', () => {
     });
     TestBed.configureTestingModule({
       providers: [
+        ...provideFormDialog(true),
         { provide: ApiClient, useValue: api },
         { provide: AuthStore, useValue: { company, user } },
         ConfirmationService,
@@ -318,7 +323,7 @@ describe('Standalone form lifecycle and requests', () => {
 
   for (const test of cases) {
     it(`${test.name} hydrates typed controls and updates the selected record`, async () => {
-      await TestBed.inject(ActionsService).open(`Edit ${test.name}`, 'record-1');
+      await configureFormDialog({ mode: FormMode.Edit, recordId: 'record-1' });
       api.get.mockReturnValue(
         of(
           test.name === 'Per Diem'
@@ -341,7 +346,7 @@ describe('Standalone form lifecycle and requests', () => {
     });
 
     it(`${test.name} blocks pending/failed loads, cancels stale requests, and retries`, async () => {
-      await TestBed.inject(ActionsService).open(`Edit ${test.name}`, 'record-1');
+      await configureFormDialog({ mode: FormMode.Edit, recordId: 'record-1' });
       const old = new Subject<{ data: object }>();
       api.get.mockReturnValue(old);
       const fixture = TestBed.createComponent(test.component);
@@ -371,7 +376,7 @@ describe('Standalone form lifecycle and requests', () => {
     });
 
     it(`${test.name} handles missing records and protects edits made during loading`, async () => {
-      await TestBed.inject(ActionsService).open(`Edit ${test.name}`, 'record-1');
+      await configureFormDialog({ mode: FormMode.Edit, recordId: 'record-1' });
       api.get.mockReturnValue(of(test.name === 'Per Diem' ? null : { data: null }));
       const fixture = TestBed.createComponent(test.component);
       const editor = fixture.componentInstance;
@@ -397,7 +402,7 @@ describe('Standalone form lifecycle and requests', () => {
 
   it('creates all simple records from their typed controls', async () => {
     for (const test of cases.slice(0, 7)) {
-      await TestBed.inject(ActionsService).open(`Add ${test.name}`);
+      await configureFormDialog({ mode: FormMode.Create });
       const fixture = TestBed.createComponent(test.component);
       fixture.componentInstance.form.patchValue(test.values);
       await fixture.componentInstance.save();
@@ -409,7 +414,7 @@ describe('Standalone form lifecycle and requests', () => {
 
   it('duplicates sorted stops into a new load and preserves stop operations', async () => {
     const test = cases.find((c) => c.name === 'Load')!;
-    await TestBed.inject(ActionsService).open('Duplicate Load', 'record-1');
+    await configureFormDialog({ mode: FormMode.Duplicate, recordId: 'record-1' });
     api.get.mockReturnValue(
       of({
         data: {
@@ -440,11 +445,14 @@ describe('Standalone form lifecycle and requests', () => {
   });
 
   it('prefills a new load from inbox values and validates its default stops', async () => {
-    await TestBed.inject(ActionsService).open('New Load', '', {
-      sourceInboxId: 'inbox-1',
-      customerId: 'customer-1',
-      rate: '750.50',
-      poNumber: 'PO1',
+    await configureFormDialog({
+      mode: FormMode.Create,
+      values: {
+        sourceInboxId: 'inbox-1',
+        customerId: 'customer-1',
+        rate: '750.50',
+        poNumber: 'PO1',
+      },
     });
     const form = TestBed.createComponent(LoadForm).componentInstance;
     expect(form.stops.getRawValue().map((s) => s.type)).toEqual(['PICKUP', 'DELIVERY']);
@@ -460,7 +468,7 @@ describe('Standalone form lifecycle and requests', () => {
   });
 
   it('keeps company defaults reactive without overwriting user changes or exposing restricted driver policy writes', async () => {
-    await TestBed.inject(ActionsService).open('Add Driver');
+    await configureFormDialog({ mode: FormMode.Create });
     user.set({ role: 'DISPATCHER' });
     const fixture = TestBed.createComponent(DriverForm);
     const form = fixture.componentInstance;
@@ -482,7 +490,7 @@ describe('Standalone form lifecycle and requests', () => {
 
   it('retains dirty changes after save failure and blocks double saves', async () => {
     const actions = TestBed.inject(ActionsService);
-    await actions.open('Add Truck');
+    await configureFormDialog({ mode: FormMode.Create });
     const form = TestBed.createComponent(TruckForm).componentInstance;
     form.form.patchValue({ unitNumber: 'T01', status: 'AVAILABLE' });
     form.form.markAsDirty();
@@ -505,35 +513,35 @@ describe('Standalone form lifecycle and requests', () => {
 
   it('confirms cancellation and cleans dirty checks without clearing a newer form callback', async () => {
     const actions = TestBed.inject(ActionsService);
-    await actions.open('Add Truck');
+    await configureFormDialog({ mode: FormMode.Create });
     const fixture = TestBed.createComponent(TruckForm);
     fixture.componentInstance.form.markAsDirty();
     const confirm = vi.spyOn(TestBed.inject(ConfirmationService), 'confirm');
-    actions.close();
+    TestBed.inject(DynamicDialogRef).close();
     expect(confirm).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'Discard unsaved changes?' }),
     );
     expect(actions.dialogOpen()).toBe(true);
     fixture.destroy();
-    expect(actions.dirtyCheck).toBeNull();
+    expect(actions.hasUnsavedChanges()).toBe(false);
     const first = TestBed.createComponent(TruckForm);
     const second = TestBed.createComponent(TruckForm);
     second.componentInstance.form.markAsDirty();
     first.destroy();
-    expect(actions.dirtyCheck?.()).toBe(true);
+    expect(actions.hasUnsavedChanges()).toBe(true);
     second.destroy();
-    expect(actions.dirtyCheck).toBeNull();
+    expect(actions.hasUnsavedChanges()).toBe(false);
   });
 
   it('cancels pending record and save requests when destroyed', async () => {
     const actions = TestBed.inject(ActionsService);
-    await actions.open('Edit Truck', 'truck-1');
+    await configureFormDialog({ mode: FormMode.Edit, recordId: 'truck-1' });
     const request = new Subject<object>();
     api.get.mockReturnValue(request);
     const fixture = TestBed.createComponent(TruckForm);
     fixture.destroy();
     expect(request.observed).toBe(false);
-    await actions.open('Add Truck');
+    await configureFormDialog({ mode: FormMode.Create });
     const second = TestBed.createComponent(TruckForm);
     second.componentInstance.form.patchValue({ unitNumber: 'T01', status: 'AVAILABLE' });
     api.post.mockReturnValue(request);
@@ -545,7 +553,7 @@ describe('Standalone form lifecycle and requests', () => {
   });
 
   it('loads nested planning, retries failures, validates equipment, and saves a flat schedule payload', async () => {
-    await TestBed.inject(ActionsService).open('Edit Schedule', 'schedule-1');
+    await configureFormDialog({ mode: FormMode.Edit, recordId: 'schedule-1' });
     api.get.mockReturnValue(throwError(() => new Error('Offline')));
     const form = TestBed.createComponent(MaintenanceScheduleForm).componentInstance;
     await form.save();
@@ -590,7 +598,7 @@ describe('Standalone form lifecycle and requests', () => {
   });
 
   it('creates schedules and blocks saving without a due threshold', async () => {
-    await TestBed.inject(ActionsService).open('New Schedule');
+    await configureFormDialog({ mode: FormMode.Create });
     const form = TestBed.createComponent(MaintenanceScheduleForm).componentInstance;
     form.form.patchValue({ serviceType: 'Inspection', trailerId: 'trailer-1' });
     await form.save();
@@ -604,7 +612,7 @@ describe('Standalone form lifecycle and requests', () => {
   });
 
   it('blocks dispatch while its parent load is unavailable and retries', async () => {
-    await TestBed.inject(ActionsService).open('Dispatch Load', 'load-1');
+    await configureFormDialog({ loadId: 'load-1' });
     api.get.mockReturnValue(throwError(() => new Error('Offline')));
     const form = TestBed.createComponent(DispatchLoad).componentInstance;
     form.form.patchValue({ truckId: 'truck-1', driverId: 'driver-1' });
@@ -619,9 +627,12 @@ describe('Standalone form lifecycle and requests', () => {
   });
 
   it('submits an expense using its associations and decimal payload', async () => {
-    await TestBed.inject(ActionsService).open('Add Expense', '', {
-      tripId: 'trip-1',
-      truckId: 'truck-1',
+    await configureFormDialog({
+      mode: FormMode.Create,
+      values: {
+        tripId: 'trip-1',
+        truckId: 'truck-1',
+      },
     });
     const form = TestBed.createComponent(ExpenseForm).componentInstance;
     form.form.patchValue({ categoryId: 'category-1', amount: 125.75, description: 'Parking' });
@@ -640,7 +651,7 @@ describe('Standalone form lifecycle and requests', () => {
   it('waits for settlement previews and keeps confirmed pay in the request', async () => {
     vi.useFakeTimers();
     try {
-      await TestBed.inject(ActionsService).open('Create Settlement', 'driver-1');
+      await configureFormDialog({ mode: FormMode.Create, values: { driverId: 'driver-1', ...{} } });
       api.get.mockReturnValue(
         of({
           lines: [
@@ -681,9 +692,12 @@ describe('Standalone form lifecycle and requests', () => {
   });
 
   it('creates an invoice from its selected load after retrying initialization', async () => {
-    await TestBed.inject(ActionsService).open('Create Invoice', 'load-1', {
-      loadId: 'load-1',
-      customerId: 'customer-1',
+    await configureFormDialog({
+      mode: FormMode.Create,
+      values: {
+        loadId: 'load-1',
+        customerId: 'customer-1',
+      },
     });
     api.get.mockReturnValue(throwError(() => new Error('Offline')));
     const form = TestBed.createComponent(InvoiceEditor).componentInstance;
@@ -713,7 +727,7 @@ describe('Standalone form lifecycle and requests', () => {
   });
 
   it('cannot create a duplicate with a missing source identity', async () => {
-    await TestBed.inject(ActionsService).open('Duplicate Load');
+    await configureFormDialog({ mode: FormMode.Duplicate });
     const form = TestBed.createComponent(LoadForm).componentInstance;
     expect(form.initializationError()).toContain('Choose a load');
     await form.save();
@@ -721,7 +735,7 @@ describe('Standalone form lifecycle and requests', () => {
   });
 
   it('cancels a stale schedule load and guards edits made before it arrives', async () => {
-    await TestBed.inject(ActionsService).open('Edit Schedule', 'schedule-1');
+    await configureFormDialog({ mode: FormMode.Edit, recordId: 'schedule-1' });
     const first = new Subject<object>();
     const second = new Subject<object>();
     api.get.mockReturnValue(first);
@@ -743,7 +757,10 @@ describe('Standalone form lifecycle and requests', () => {
 
   it('records payments, assigns loads, and reports unavailable uploads through the workflow', async () => {
     const actions = TestBed.inject(ActionsService);
-    await actions.open('Record Payment', 'invoice-1', { amount: 250 });
+    await configureFormDialog({
+      mode: FormMode.Create,
+      values: { invoiceId: 'invoice-1', ...{ amount: 250 } },
+    });
     const payment = TestBed.createComponent(PaymentForm).componentInstance;
     payment.form.controls.method.setValue('ACH');
     await payment.save();
@@ -751,12 +768,12 @@ describe('Standalone form lifecycle and requests', () => {
       'invoices/invoice-1/payments',
       expect.objectContaining({ amount: '250.00', method: 'ACH' }),
     );
-    await actions.open('Assign Load', 'trip-1');
+    await configureFormDialog({ tripId: 'trip-1' });
     const assignment = TestBed.createComponent(AssignLoadForm).componentInstance;
     assignment.form.controls.loadId.setValue('load-1');
     await assignment.save();
     expect(api.post).toHaveBeenCalledWith('loads/load-1/dispatch', { tripId: 'trip-1' });
-    await actions.open('Upload Document');
+    await configureFormDialog({ mode: FormMode.Create });
     const document = TestBed.createComponent(DocumentForm).componentInstance;
     document.form.controls.type.setValue('OTHER');
     document.file = 'receipt.pdf';

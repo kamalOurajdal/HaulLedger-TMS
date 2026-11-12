@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { InvoiceEditor } from './invoice-editor/invoice-editor';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -30,6 +32,8 @@ import { InvoicesTable } from './invoices-table';
 export class Invoices extends ResourceStatisticsBase<
   ObservableValue<ReturnType<InvoicesService['stats']>>
 > {
+  readonly InvoiceEditor = InvoiceEditor;
+  readonly FormMode = FormMode;
   constructor() {
     super(AppRessource.INVOICES, inject(InvoicesService));
   }

@@ -1,3 +1,4 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -152,7 +153,7 @@ export class InboxActions {
       type === 'LOAD_OFFER' ? LoadForm : type === 'FUEL_RECEIPT' ? FuelForm : MaintenanceForm;
     return this.commands.show(component, {
       header: title,
-      data: { values },
+      data: { mode: FormMode.Create, values: values },
     });
   }
   confirmField(item: InboxItem, field: string) {

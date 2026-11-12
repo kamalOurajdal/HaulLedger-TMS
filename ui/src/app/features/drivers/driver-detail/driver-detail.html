@@ -19,11 +19,26 @@
       pButton
       severity="secondary"
       variant="outlined"
-      (click)="a.open('Add Expense', d.id, { driverId: d.id })"
+      (click)="
+        a.show(ExpenseForm, {
+          header: 'Add Expense',
+          data: { mode: FormMode.Create, values: { driverId: d.id } },
+        })
+      "
     >
       Add Expense
     </button>
-    <button pButton (click)="a.open('Add Per Diem', d.id)">Add Per Diem</button>
+    <button
+      pButton
+      (click)="
+        a.show(PerDiemForm, {
+          header: 'Add Per Diem',
+          data: { mode: FormMode.Create, values: { driverId: d.id } },
+        })
+      "
+    >
+      Add Per Diem
+    </button>
     <app-record-actions [actions]="driversTableActions" [record]="d" />
   </app-page-header>
   <div

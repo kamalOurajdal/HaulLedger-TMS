@@ -7,7 +7,7 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { dateTime, iso } from '../../../shared/forms/input-values';
 import { tripFormSections } from '../trips.form-fields';
 import { CreateTripInput } from '../trips.models';
@@ -21,7 +21,8 @@ import { TripsService } from '../trips.service';
 })
 export class TripForm {
   readonly actions = inject(ActionsService);
-  readonly dialog = injectDialogFormContext();
+  readonly dialogData = injectFormDialogData<ReturnType<TripForm['form']['getRawValue']>>();
+  readonly recordId = this.dialogData.recordId ?? '';
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
 
@@ -35,7 +36,7 @@ export class TripForm {
 
   readonly sections = tripFormSections();
   readonly wizard = inject(FormWorkflow);
-  readonly editing = !!this.dialog.context;
+  readonly editing = this.dialogData.mode === FormMode.Edit;
   readonly initializing = signal(false);
   readonly initializationError = signal('');
 
@@ -52,10 +53,9 @@ export class TripForm {
           startDate: iso(value.startDate),
         };
         await firstValueFrom(
-          (this.editing
-            ? this.data.update(this.dialog.context, input)
-            : this.data.create(input)
-          ).pipe(takeUntilDestroyed(this.destroyRef)),
+          (this.editing ? this.data.update(this.recordId, input) : this.data.create(input)).pipe(
+            takeUntilDestroyed(this.destroyRef),
+          ),
         );
       },
       this.editing ? 'Trip saved.' : 'Trip created.',
@@ -64,15 +64,20 @@ export class TripForm {
 
   constructor() {
     this.wizard.init(this.form, this.sections);
-    if (this.editing) this.load();
+    if (this.dialogData.mode !== FormMode.Create) this.load();
+    else if (this.dialogData.values) this.form.patchValue(this.dialogData.values);
   }
 
   load(): void {
+    if (!this.recordId) {
+      this.initializationError.set('Choose a record to edit or duplicate.');
+      return;
+    }
     if (this.form.dirty) return;
     this.initializing.set(true);
     this.initializationError.set('');
     this.data
-      .get(this.dialog.context)
+      .get(this.recordId)
       .pipe(
         take(1),
         throwIfEmpty(() => new Error('The record was not found.')),

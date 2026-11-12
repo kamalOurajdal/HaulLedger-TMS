@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../../testing/form-dialog';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
@@ -17,6 +18,7 @@ describe('backend table sorting', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [
+        ...provideFormDialog(false),
         provideRouter([]),
         providePrimeNG({ unstyled: true }),
         { provide: ActionsService, useValue: {} },

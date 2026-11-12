@@ -5,7 +5,7 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { documentsFormSections } from '../documents.form-fields';
 
 @Component({
@@ -16,7 +16,10 @@ import { documentsFormSections } from '../documents.form-fields';
 })
 export class DocumentForm {
   readonly actions = inject(ActionsService);
-  readonly dialog = injectDialogFormContext();
+  readonly dialogData = injectFormDialogData<
+    ReturnType<DocumentForm['form']['getRawValue']> & {}
+  >();
+  readonly recordId = this.dialogData.recordId ?? '';
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly form = this.fb.group({
     type: ['', Validators.required],
@@ -28,6 +31,9 @@ export class DocumentForm {
 
   constructor() {
     this.wizard.init(this.form, this.sections);
+    if (this.dialogData.mode === FormMode.Create && this.dialogData.values) {
+      this.form.patchValue(this.dialogData.values, { emitEvent: false });
+    }
   }
 
   readonly saveLabel = 'Save';
@@ -43,6 +49,6 @@ export class DocumentForm {
     return this.wizard.submit(async () => {
       if (!this.file) throw Error('Choose a document.');
       throw Error('File storage is not configured. Document uploads are unavailable.');
-    }, `${this.dialog.title} saved.`);
+    }, 'Record saved.');
   }
 }

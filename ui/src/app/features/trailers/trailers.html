@@ -9,7 +9,9 @@
     pButton
     type="button"
     aria-label="Add trailer"
-    (click)="actionsService.open('Add Trailer')"
+    (click)="
+      actionsService.show(TrailerForm, { header: 'Add Trailer', data: { mode: FormMode.Create } })
+    "
   >
     <i class="pi pi-plus" aria-hidden="true"></i>
     Add trailer

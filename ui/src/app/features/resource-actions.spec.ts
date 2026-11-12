@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../testing/form-dialog';
 import { Component, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -28,7 +29,10 @@ import { Trip } from './trips/trips.models';
 import { TrucksActions } from './trucks/trucks-actions';
 import { VendorsActions } from './vendors/vendors-actions';
 
-@Component({ template: '', providers: [TripsActions, MaintenanceActions] })
+@Component({
+  template: '',
+  providers: [...provideFormDialog(true), TripsActions, MaintenanceActions],
+})
 class ActionHost {
   trips = inject(TripsActions);
   maintenance = inject(MaintenanceActions);
@@ -67,6 +71,7 @@ describe('explicit resource actions', () => {
     messages = { add: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
+        ...provideFormDialog(true),
         InvoicesActions,
         SettlementsActions,
         PerDiemsActions,

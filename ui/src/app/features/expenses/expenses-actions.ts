@@ -1,3 +1,4 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { ACCOUNTING_ROLES, DOCUMENT_ROLES } from '../../core/auth/action-permissions';
@@ -28,7 +29,7 @@ export class ExpensesActions {
       onClick: (row) =>
         this.commands.show(MaintenanceForm, {
           header: 'Edit Maintenance',
-          data: { context: row.maintenanceRecordId! },
+          data: { mode: FormMode.Edit, recordId: row.maintenanceRecordId! },
         }),
     },
     {

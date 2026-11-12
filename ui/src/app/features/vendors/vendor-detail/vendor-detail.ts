@@ -1,3 +1,7 @@
+import { FormMode } from '../../../shared/forms/form-dialog-data';
+import { VendorForm } from '../vendor-form/vendor-form';
+import { ExpenseForm } from '../../expenses/expense-form/expense-form';
+import { InvoiceEditor } from '../../invoices/invoice-editor/invoice-editor';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -40,6 +44,10 @@ import { VendorsService } from '../vendors.service';
   templateUrl: './vendor-detail.html',
 })
 export class VendorDetail extends ResourceDetailBase<Vendor, VendorsService> {
+  readonly InvoiceEditor = InvoiceEditor;
+  readonly FormMode = FormMode;
+  readonly ExpenseForm = ExpenseForm;
+  readonly VendorForm = VendorForm;
   readonly rowActions = inject(VendorsActions);
   readonly vendorsTableActions = this.rowActions.vendorsTableActions;
 

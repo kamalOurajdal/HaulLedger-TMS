@@ -69,12 +69,11 @@ export function calculatePerDiems(
   start?: Date | null,
   end?: Date | null,
 ): { entries: CalculatedPerDiem[]; reason: SuggestionReason | null } {
-  
   // 1. Early Exits & Validation
   if (!policy.enabled) {
     return { entries: [], reason: SuggestionReason.DISABLED };
   }
-  
+
   if (!start || !end) {
     return { entries: [], reason: SuggestionReason.MISSING_ACTUAL_DATES };
   }
@@ -83,15 +82,21 @@ export function calculatePerDiems(
   const endTime = end.getTime();
 
   invariant(
-    Number.isFinite(startTime) && Number.isFinite(endTime) && endTime >= startTime,
+    Number.isFinite(startTime) &&
+      Number.isFinite(endTime) &&
+      endTime >= startTime,
     ErrorCode.VALIDATION_ERROR,
     'Actual trip end must follow actual start.',
     422,
   );
 
   // 2. Date Boundary Math
-  const firstDayMs = new Date(`${calendarDate(start, policy.timezone)}T00:00:00Z`).getTime();
-  const lastDayMs = new Date(`${calendarDate(end, policy.timezone)}T00:00:00Z`).getTime();
+  const firstDayMs = new Date(
+    `${calendarDate(start, policy.timezone)}T00:00:00Z`,
+  ).getTime();
+  const lastDayMs = new Date(
+    `${calendarDate(end, policy.timezone)}T00:00:00Z`,
+  ).getTime();
   const totalDays = Math.round((lastDayMs - firstDayMs) / MS_PER_DAY) + 1;
 
   invariant(
@@ -114,7 +119,10 @@ export function calculatePerDiems(
     },
     [PerDiemDayType.DEPARTURE]: {
       isZero: percentOf(policy.dailyRate, policy.departureDayPercent).eq(0),
-      snapshot: calculationSnapshot(policy.dailyRate, policy.departureDayPercent),
+      snapshot: calculationSnapshot(
+        policy.dailyRate,
+        policy.departureDayPercent,
+      ),
     },
     [PerDiemDayType.RETURN]: {
       isZero: percentOf(policy.dailyRate, policy.returnDayPercent).eq(0),

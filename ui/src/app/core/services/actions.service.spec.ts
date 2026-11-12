@@ -1,3 +1,7 @@
+import { DynamicDialogRef } from 'primeng/dynamicdialog';
+import { provideFormDialog } from '../../testing/form-dialog';
+import { configureFormDialog } from '../../testing/form-dialog';
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -16,6 +20,7 @@ describe('shared command execution', () => {
     messages = { add: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
+        ...provideFormDialog(true),
         { provide: AuthStore, useValue: { company } },
         { provide: ConfirmationService, useValue: confirmations },
         { provide: MessageService, useValue: messages },
@@ -121,13 +126,14 @@ describe('shared command execution', () => {
   it('keeps form open, close and finish behavior', async () => {
     const saved = vi.fn();
     service.saved.subscribe(saved);
-    await service.open('Edit Truck', 'id', { value: 1 });
-    service.dirtyCheck = () => true;
-    service.close();
+    const ref = TestBed.inject(DynamicDialogRef);
+    const discard = vi.fn();
+    service.registerDialog(ref, () => true, discard);
+    service.confirm('Discard unsaved changes?', () => service.discardDialogs());
     expect(service.dialogOpen()).toBe(true);
     await confirmations.confirm.mock.calls[0][0].accept();
     expect(service.dialogOpen()).toBe(false);
-    await service.open('Edit Truck');
+    expect(discard).toHaveBeenCalledOnce();
     await service.finish('Saved.');
     expect(saved).toHaveBeenCalledOnce();
   });

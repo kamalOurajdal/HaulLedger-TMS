@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../../testing/form-dialog';
 import { TestBed } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActionsService } from '../../core/services/actions.service';
@@ -11,7 +12,11 @@ function setup() {
   const finish = vi.fn().mockResolvedValue(undefined);
   const notify = vi.fn();
   TestBed.configureTestingModule({
-    providers: [FormWorkflow, { provide: ActionsService, useValue: { finish, notify } }],
+    providers: [
+      ...provideFormDialog(false),
+      FormWorkflow,
+      { provide: ActionsService, useValue: { finish, notify } },
+    ],
   });
   const workflow = TestBed.inject(FormWorkflow);
   workflow.init(form, [

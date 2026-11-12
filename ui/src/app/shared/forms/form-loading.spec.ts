@@ -1,3 +1,6 @@
+import { provideFormDialog } from '../../testing/form-dialog';
+import { configureFormDialog } from '../../testing/form-dialog';
+import { FormMode } from './form-dialog-data';
 import { TestBed } from '@angular/core/testing';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
@@ -28,6 +31,7 @@ it('renders loading, failure, retry, hydrated fields, and cancel with the actual
   const get = vi.fn().mockReturnValue(pending);
   TestBed.configureTestingModule({
     providers: [
+      ...provideFormDialog(true),
       providePrimeNG({ unstyled: true }),
       ConfirmationService,
       MessageService,
@@ -35,7 +39,7 @@ it('renders loading, failure, retry, hydrated fields, and cancel with the actual
     ],
   });
   const actions = TestBed.inject(ActionsService);
-  await actions.open('Edit Truck', 'truck-1');
+  await configureFormDialog({ mode: FormMode.Edit, recordId: 'truck-1' });
   const fixture = TestBed.createComponent(TruckForm);
   const host: HTMLElement = fixture.nativeElement;
   fixture.detectChanges();
@@ -60,5 +64,5 @@ it('renders loading, failure, retry, hydrated fields, and cancel with the actual
   cancel!.click();
   expect(actions.dialogOpen()).toBe(false);
   fixture.destroy();
-  expect(actions.dirtyCheck).toBeNull();
+  expect(actions.hasUnsavedChanges()).toBe(false);
 });

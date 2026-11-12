@@ -4,7 +4,7 @@
   (retry)="load()"
   [wizard]="wizard"
   [saveLabel]="isEditMode ? 'Save Driver' : 'Add Driver'"
-  (cancel)="actions.close()"
+  (cancel)="wizard.close()"
   (save)="save()"
 >
   @if (wizard.step() < sections.length) {

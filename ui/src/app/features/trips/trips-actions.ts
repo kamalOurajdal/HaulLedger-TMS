@@ -1,3 +1,4 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -52,7 +53,7 @@ export class TripsActions {
       onClick: (row) =>
         this.commands.show(TripForm, {
           header: 'Edit Trip',
-          data: { context: row.id },
+          data: { mode: FormMode.Edit, recordId: row.id },
         }),
     },
     {
@@ -64,7 +65,7 @@ export class TripsActions {
       onClick: (row) =>
         this.commands.show(AssignLoadForm, {
           header: 'Assign Existing Load',
-          data: { context: row.id },
+          data: { tripId: row.id },
         }),
     },
     {
@@ -101,7 +102,7 @@ export class TripsActions {
         this.commands.show(ExpenseForm, {
           header: 'Add Expense',
           data: {
-            context: row.id,
+            mode: FormMode.Create,
             values: {
               tripId: row.id,
               truckId: row.truckId,
@@ -121,7 +122,7 @@ export class TripsActions {
         this.commands.show(FuelForm, {
           header: 'Add Fuel',
           data: {
-            context: row.id,
+            mode: FormMode.Create,
             values: {
               tripId: row.id,
               truckId: row.truckId,

@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { VendorForm } from './vendor-form/vendor-form';
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +30,8 @@ import { VendorsTable } from './vendors-table';
 export class Vendors extends ResourceStatisticsBase<
   ObservableValue<ReturnType<VendorsService['stats']>>
 > {
+  readonly VendorForm = VendorForm;
+  readonly FormMode = FormMode;
   constructor() {
     super(AppRessource.VENDORS, inject(VendorsService), false);
   }

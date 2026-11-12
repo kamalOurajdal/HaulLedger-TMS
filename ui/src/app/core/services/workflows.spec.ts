@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../../testing/form-dialog';
 import { EquipmentType } from '../../features/trailers/trailers.models';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -30,6 +31,7 @@ describe('connected frontend workflows', () => {
     };
     TestBed.configureTestingModule({
       providers: [
+        ...provideFormDialog(false),
         {
           provide: ApiClient,
           useValue: {

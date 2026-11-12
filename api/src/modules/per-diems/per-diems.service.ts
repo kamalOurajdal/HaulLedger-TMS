@@ -226,14 +226,14 @@ export class PerDiemsService {
 
       // 5. Apply the update
       const { baseRate, percentage, ...rest } = input;
-      
+
       const row = await tx.perDiemEntry.update({
         where: { companyId_id: { companyId: a.companyId, id } },
         data: {
           ...rest,
           date,
           ...calculationSnapshot(baseRate, percentage ?? '100'),
-          // Leave dayType, policySource, and status alone. 
+          // Leave dayType, policySource, and status alone.
           // They should retain how they were originally created.
         },
       });

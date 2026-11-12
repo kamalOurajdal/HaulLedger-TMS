@@ -3,7 +3,9 @@
     [label]="action"
     [ariaLabel]="action"
     icon="pi pi-plus"
-    (onClick)="actionsService.open(action)"
+    (onClick)="
+      actionsService.show(VendorForm, { header: 'Add Vendor', data: { mode: FormMode.Create } })
+    "
 /></app-page-header>
 <div
   class="entity-intro flex items-center gap-4 bg-(--surface) border border-(--border) rounded-xl shadow-(--shadow) min-w-0 p-5 max-[480.01px]:items-start max-[480.01px]:gap-3.5 max-[480.01px]:p-4"

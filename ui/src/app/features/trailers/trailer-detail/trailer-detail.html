@@ -22,7 +22,12 @@
       severity="secondary"
       variant="outlined"
       aria-label="Edit trailer"
-      (click)="a.open('Edit Trailer', t.id)"
+      (click)="
+        a.show(TrailerForm, {
+          header: 'Edit Trailer',
+          data: { mode: FormMode.Edit, recordId: t.id },
+        })
+      "
     >
       <i class="pi pi-pencil" aria-hidden="true"></i>
       Edit trailer
@@ -33,7 +38,12 @@
       severity="secondary"
       variant="outlined"
       aria-label="Add expense"
-      (click)="a.open('Add Expense', t.id, { trailerId: t.id })"
+      (click)="
+        a.show(ExpenseForm, {
+          header: 'Add Expense',
+          data: { mode: FormMode.Create, values: { trailerId: t.id } },
+        })
+      "
     >
       <i class="pi pi-plus" aria-hidden="true"></i>
       Add expense
@@ -42,7 +52,12 @@
       pButton
       type="button"
       aria-label="Log service"
-      (click)="a.open('Add Maintenance', t.id, { trailerId: t.id })"
+      (click)="
+        a.show(MaintenanceForm, {
+          header: 'Add Maintenance',
+          data: { mode: FormMode.Create, values: { trailerId: t.id } },
+        })
+      "
     >
       <i class="pi pi-wrench" aria-hidden="true"></i>
       Log service

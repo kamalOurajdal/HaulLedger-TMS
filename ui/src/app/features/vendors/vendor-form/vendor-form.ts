@@ -7,7 +7,7 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { compact } from '../../../shared/forms/input-values';
 import { vendorsFormSections } from '../vendors.form-fields';
 import { CreateVendorInput } from '../vendors.models';
@@ -21,7 +21,8 @@ import { VendorsService } from '../vendors.service';
 })
 export class VendorForm {
   readonly actions = inject(ActionsService);
-  readonly dialog = injectDialogFormContext();
+  readonly dialogData = injectFormDialogData<ReturnType<VendorForm['form']['getRawValue']>>();
+  readonly recordId = this.dialogData.recordId ?? '';
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly form = this.fb.group({
@@ -35,7 +36,7 @@ export class VendorForm {
   readonly sections = vendorsFormSections();
   readonly wizard = inject(FormWorkflow);
   readonly saveLabel = 'Save';
-  readonly editing = !!this.dialog.context;
+  readonly editing = this.dialogData.mode === FormMode.Edit;
   readonly initializing = signal(false);
   readonly initializationError = signal('');
   private loadSubscription?: Subscription;
@@ -57,27 +58,30 @@ export class VendorForm {
       });
       if (this.editing)
         await firstValueFrom(
-          this.service
-            .update(this.dialog.context, vendor)
-            .pipe(takeUntilDestroyed(this.destroyRef)),
+          this.service.update(this.recordId, vendor).pipe(takeUntilDestroyed(this.destroyRef)),
         );
       else
         await firstValueFrom(this.service.create(vendor).pipe(takeUntilDestroyed(this.destroyRef)));
-    }, `${this.dialog.title} saved.`);
+    }, 'Record saved.');
   }
 
   constructor() {
     this.wizard.init(this.form, this.sections);
-    if (this.editing) this.load();
+    if (this.dialogData.mode !== FormMode.Create) this.load();
+    else if (this.dialogData.values) this.form.patchValue(this.dialogData.values);
   }
 
   load(): void {
+    if (!this.recordId) {
+      this.initializationError.set('Choose a record to edit or duplicate.');
+      return;
+    }
     if (this.form.dirty) return;
     this.loadSubscription?.unsubscribe();
     this.initializing.set(true);
     this.initializationError.set('');
     this.loadSubscription = this.service
-      .get(this.dialog.context)
+      .get(this.recordId)
       .pipe(
         take(1),
         throwIfEmpty(() => new Error('The record was not found.')),

@@ -15,6 +15,7 @@ import { requestState } from '../../../shared/utils/request-state';
 import { PerDiemsTable } from '../per-diems-table';
 import { PerDiemsService } from '../per-diems.service';
 import { PerDiemForm } from '../per-diem-form/per-diem-form';
+import { FormMode } from '../../../shared/forms/form-dialog-data';
 @Component({
   providers: [PerDiemsActions],
   selector: 'app-trip-per-diem',
@@ -98,6 +99,7 @@ import { PerDiemForm } from '../per-diem-form/per-diem-form';
               actions.show(perDiemForm, {
                 header: 'Add Per Diem',
                 data: {
+                  mode: FormMode.Create,
                   values: {
                     tripId: tripId(),
                     driverId: summary()?.driver?.id ?? '',
@@ -180,6 +182,7 @@ import { PerDiemForm } from '../per-diem-form/per-diem-form';
     </p-dialog>`,
 })
 export class TripPerDiem {
+  readonly FormMode = FormMode;
   readonly perDiemForm = PerDiemForm;
   readonly actions = inject(ActionsService);
   constructor() {

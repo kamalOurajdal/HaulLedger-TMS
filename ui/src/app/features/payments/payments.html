@@ -5,7 +5,12 @@
 >
   <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><button
     pButton
-    (click)="actionsService.open('Record Payment')"
+    (click)="
+      actionsService.show(PaymentForm, {
+        header: 'Record Payment',
+        data: { mode: FormMode.Create },
+      })
+    "
   >
     Record Payment
   </button></app-page-header

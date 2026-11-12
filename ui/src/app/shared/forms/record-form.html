@@ -1,9 +1,4 @@
-<app-form-shell
-  [wizard]="wizard"
-  [saveLabel]="saveLabel"
-  (cancel)="actions.close()"
-  (save)="save()"
->
+<app-form-shell [wizard]="wizard" [saveLabel]="saveLabel" (cancel)="wizard.close()" (save)="save()">
   @if (wizard.step() < sections.length) {
     <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
   }

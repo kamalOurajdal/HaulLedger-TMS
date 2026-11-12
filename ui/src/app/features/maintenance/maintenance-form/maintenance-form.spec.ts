@@ -1,3 +1,4 @@
+import { provideFormDialog } from '../../../testing/form-dialog';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
@@ -60,6 +61,7 @@ describe('maintenance schedule form', () => {
     };
     TestBed.configureTestingModule({
       providers: [
+        ...provideFormDialog(false),
         { provide: ActionsService, useValue: actions },
         { provide: AuthStore, useValue: { company: signal({ id: 'company-1' }) } },
         { provide: MaintenanceService, useValue: service },

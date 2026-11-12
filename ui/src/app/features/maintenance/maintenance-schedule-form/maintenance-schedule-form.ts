@@ -11,7 +11,7 @@ import { FormField, FormFields, FormSection } from '../../../shared/forms/form-f
 import { recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { calendarDate, compact, numberOrNull } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { TrailersService } from '../../trailers/trailers.service';
@@ -33,14 +33,17 @@ import {
 })
 export class MaintenanceScheduleForm {
   readonly actions = inject(ActionsService);
-  readonly dialog = injectDialogFormContext();
+  readonly dialogData = injectFormDialogData<
+    ReturnType<MaintenanceScheduleForm['form']['getRawValue']> & {}
+  >();
+  readonly recordId = this.dialogData.recordId ?? '';
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthStore);
   private readonly service = inject(MaintenanceService);
   private readonly trucks = inject(TrucksService);
   private readonly trailers = inject(TrailersService);
   private readonly fb = inject(FormBuilder).nonNullable;
-  readonly editing = this.dialog.title.startsWith('Edit');
+  readonly editing = this.dialogData.mode === FormMode.Edit;
   private loadSubscription?: Subscription;
   readonly loading = signal(false);
   readonly error = signal('');
@@ -50,8 +53,8 @@ export class MaintenanceScheduleForm {
   readonly form = this.fb.group(
     {
       serviceType: ['', [Validators.required, Validators.maxLength(100)]],
-      truckId: [String(this.dialog.values['truckId'] ?? '')],
-      trailerId: [String(this.dialog.values['trailerId'] ?? '')],
+      truckId: [''],
+      trailerId: [''],
       planning: this.planning,
     },
     {
@@ -71,8 +74,11 @@ export class MaintenanceScheduleForm {
   readonly wizard = inject(FormWorkflow);
   constructor() {
     this.wizard.init(this.form, this.sections);
+    if (this.dialogData.mode === FormMode.Create && this.dialogData.values) {
+      this.form.patchValue(this.dialogData.values, { emitEvent: false });
+    }
     this.sections[0].fields = this.fields();
-    if (this.editing) this.load();
+    if (this.dialogData.mode !== FormMode.Create) this.load();
   }
   fields(): FormField[] {
     const row = this.record();
@@ -104,13 +110,17 @@ export class MaintenanceScheduleForm {
     ];
   }
   load(): void {
+    if (!this.recordId) {
+      this.error.set('Choose a record to edit or duplicate.');
+      return;
+    }
     if (this.form.dirty) return;
     this.loadSubscription?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
     const companyId = this.auth.company()?.id;
     this.loadSubscription = this.service
-      .getSchedule(this.dialog.context)
+      .getSchedule(this.recordId)
       .pipe(
         take(1),
         throwIfEmpty(() => new Error('The maintenance schedule was not found.')),
@@ -172,7 +182,7 @@ export class MaintenanceScheduleForm {
       });
       await firstValueFrom(
         (this.editing
-          ? this.service.updateSchedule(this.dialog.context, input)
+          ? this.service.updateSchedule(this.recordId, input)
           : this.service.createSchedule(input)
         ).pipe(takeUntilDestroyed(this.destroyRef)),
       );

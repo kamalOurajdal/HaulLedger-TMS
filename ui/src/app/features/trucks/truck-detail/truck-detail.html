@@ -18,7 +18,9 @@
       severity="secondary"
       variant="outlined"
       aria-label="Edit truck"
-      (click)="a.open('Edit Truck', t.id)"
+      (click)="
+        a.show(TruckForm, { header: 'Edit Truck', data: { mode: FormMode.Edit, recordId: t.id } })
+      "
     >
       <i class="pi pi-pencil" aria-hidden="true"></i>
       Edit truck
@@ -29,7 +31,12 @@
       severity="secondary"
       variant="outlined"
       aria-label="Add expense"
-      (click)="a.open('Add Expense', t.id, { truckId: t.id })"
+      (click)="
+        a.show(ExpenseForm, {
+          header: 'Add Expense',
+          data: { mode: FormMode.Create, values: { truckId: t.id } },
+        })
+      "
     >
       <i class="pi pi-plus" aria-hidden="true"></i>
       Add expense
@@ -38,7 +45,12 @@
       pButton
       type="button"
       aria-label="Log service"
-      (click)="a.open('Add Maintenance', t.id, { truckId: t.id })"
+      (click)="
+        a.show(MaintenanceForm, {
+          header: 'Add Maintenance',
+          data: { mode: FormMode.Create, values: { truckId: t.id } },
+        })
+      "
     >
       <i class="pi pi-wrench" aria-hidden="true"></i>
       Log service

@@ -1,3 +1,5 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { PaymentForm } from './payment-form/payment-form';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -18,6 +20,8 @@ import { PaymentsTable } from './payments-table';
 export class Payments extends ResourceStatisticsBase<
   ObservableValue<ReturnType<PaymentsService['stats']>>
 > {
+  readonly PaymentForm = PaymentForm;
+  readonly FormMode = FormMode;
   constructor() {
     super(AppRessource.PAYMENTS, inject(PaymentsService));
   }

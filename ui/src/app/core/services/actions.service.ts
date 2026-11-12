@@ -15,22 +15,37 @@ export interface ConfirmOptions {
   acceptLabel?: string;
 }
 
-export enum FormMode {
-  Create = 'create',
-  Edit = 'edit',
-  Duplicate = 'duplicate',
-}
-
 @Injectable({ providedIn: 'root' })
 export class ActionsService {
   private messages = inject(MessageService);
   private confirmations = inject(ConfirmationService);
-  private dialogService = inject(DialogService, { optional: true });
-  private activeDialog: DynamicDialogRef | null = null;
+  private dialogService = inject(DialogService);
+  private readonly dialogs = new Map<
+    DynamicDialogRef,
+    { dirty: () => boolean; discard: () => void }
+  >();
   readonly saved = new Subject<void>();
   readonly dialogOpen = signal(false);
 
-  dirtyCheck: (() => boolean) | null = null;
+  hasUnsavedChanges() {
+    return [...this.dialogs.values()].some((dialog) => dialog.dirty());
+  }
+
+  registerDialog(ref: DynamicDialogRef, dirty: () => boolean, discard: () => void) {
+    const registration = { dirty, discard };
+    this.dialogs.set(ref, registration);
+    this.dialogOpen.set(true);
+    return () => {
+      if (this.dialogs.get(ref) === registration) this.dialogs.delete(ref);
+      this.dialogOpen.set(this.dialogs.size > 0);
+    };
+  }
+
+  discardDialogs() {
+    for (const dialog of [...this.dialogs.values()]) dialog.discard();
+    this.dialogs.clear();
+    this.dialogOpen.set(false);
+  }
 
   notify(detail: string, summary = 'Saved', severity = 'success') {
     this.messages.add({ severity, summary, detail, life: 4000 });
@@ -47,10 +62,7 @@ export class ActionsService {
     this.companyId = companyId;
     this.confirmationVersion++;
     this.confirmations.close();
-    this.activeDialog?.close();
-    this.activeDialog = null;
-    this.dialogOpen.set(false);
-    this.dirtyCheck = null;
+    this.discardDialogs();
   });
 
   async run(action: () => unknown | Promise<unknown>) {
@@ -106,88 +118,14 @@ export class ActionsService {
     this.confirmations.confirm(confirmation);
   }
 
-  /** Compatibility entry point for templates not yet carrying a component reference. */
-  async open(type: string, context = '', values: Record<string, string | number | boolean> = {}) {
-    const component = await this.formComponent(type);
-    return this.show(component, {
-      header: type,
-      data: { context, values },
-    });
-  }
-
-  private async formComponent(type: string): Promise<Type<unknown>> {
-    switch (type) {
-      case 'New Load':
-      case 'Edit Load':
-      case 'Duplicate Load':
-        return (await import('../../features/loads/load-form/load-form')).LoadForm;
-      case 'Add Driver':
-      case 'Edit Driver':
-        return (await import('../../features/drivers/driver-form/driver-form')).DriverForm;
-      case 'Dispatch Load':
-        return (await import('../../features/loads/dispatch-load/dispatch-load')).DispatchLoad;
-      case 'New Trip':
-      case 'Edit Trip':
-        return (await import('../../features/trips/trip-form/trip-form')).TripForm;
-      case 'Create Invoice':
-      case 'Edit Invoice':
-        return (await import('../../features/invoices/invoice-editor/invoice-editor'))
-          .InvoiceEditor;
-      case 'Create Settlement':
-        return (await import('../../features/settlements/settlement-form/settlement-form'))
-          .SettlementForm;
-      case 'Add Truck':
-      case 'Edit Truck':
-        return (await import('../../features/trucks/truck-form/truck-form')).TruckForm;
-      case 'Add Trailer':
-      case 'Edit Trailer':
-        return (await import('../../features/trailers/trailer-form/trailer-form')).TrailerForm;
-      case 'Add Customer':
-      case 'Edit Customer':
-        return (await import('../../features/customers/customer-form/customer-form')).CustomerForm;
-      case 'Add Vendor':
-      case 'Edit Vendor':
-        return (await import('../../features/vendors/vendor-form/vendor-form')).VendorForm;
-      case 'Record Payment':
-        return (await import('../../features/payments/payment-form/payment-form')).PaymentForm;
-      case 'Assign Existing Load':
-      case 'Assign Load':
-        return (await import('../../features/loads/assign-load/assign-load')).AssignLoadForm;
-      case 'Upload Document':
-        return (await import('../../features/documents/document-form/document-form')).DocumentForm;
-      case 'Add Fuel':
-        return (await import('../../features/fuel/fuel-form/fuel-form')).FuelForm;
-      case 'Edit Maintenance':
-      case 'Add Maintenance':
-      case 'Add Maintenance Record':
-        return (await import('../../features/maintenance/maintenance-form/maintenance-form'))
-          .MaintenanceForm;
-      case 'Add Maintenance Schedule':
-      case 'Edit Maintenance Schedule':
-      case 'Edit Schedule':
-      case 'New Schedule':
-        return (
-          await import('../../features/maintenance/maintenance-schedule-form/maintenance-schedule-form')
-        ).MaintenanceScheduleForm;
-      case 'Add Per Diem':
-      case 'Edit Per Diem':
-        return (await import('../../features/per-diems/per-diem-form/per-diem-form')).PerDiemForm;
-      case 'Add Expense':
-        return (await import('../../features/expenses/expense-form/expense-form')).ExpenseForm;
-      default:
-        throw new Error(`Unknown form action: ${type}`);
-    }
-  }
-
   show(component: Type<unknown>, config: DynamicDialogConfig = {}): DynamicDialogRef | null {
-    this.dirtyCheck = null;
-
-    if (!this.dialogService) return null;
-
     const ref = this.dialogService.open(component, {
       modal: true,
       width: '50vw',
-      closable: true,
+      // Forms close through FormWorkflow so dirty-state confirmation cannot be bypassed.
+      closable: false,
+      closeOnEscape: false,
+      dismissableMask: false,
       contentStyle: { overflow: 'auto' },
       breakpoints: {
         '960px': '75vw',
@@ -196,42 +134,22 @@ export class ActionsService {
       ...config,
     });
     if (ref) {
-      this.activeDialog = ref;
-      this.dialogOpen.set(true);
-
+      if (!this.dialogs.has(ref))
+        this.registerDialog(
+          ref,
+          () => false,
+          () => ref.close(),
+        );
       ref.onClose.subscribe(() => {
-        if (this.activeDialog === ref) {
-          this.activeDialog = null;
-          this.dialogOpen.set(false);
-          this.dirtyCheck = null;
-        }
+        this.dialogs.delete(ref);
+        this.dialogOpen.set(this.dialogs.size > 0);
       });
     }
 
     return ref;
   }
 
-  close() {
-    if (this.dirtyCheck?.())
-      this.confirm('Discard unsaved changes?', () => {
-        this.closeDialog();
-      });
-    else this.closeDialog();
-  }
-
-  private closeDialog() {
-    this.dirtyCheck = null;
-    this.dialogOpen.set(false);
-    const ref = this.activeDialog;
-    this.activeDialog = null;
-    ref?.close();
-  }
-
-  async finish(message: string) {
-    this.dirtyCheck = null;
-
-    this.closeDialog();
-
+  finish(message: string) {
     this.notify(message);
     this.saved.next();
   }

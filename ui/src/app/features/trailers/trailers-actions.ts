@@ -1,3 +1,4 @@
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { ACCOUNTING_ROLES, DISPATCH_ROLES } from '../../core/auth/action-permissions';
@@ -28,7 +29,7 @@ export class TrailersActions {
       onClick: (row) =>
         this.commands.show(TrailerForm, {
           header: 'Edit Trailer',
-          data: { context: row.id },
+          data: { mode: FormMode.Edit, recordId: row.id },
         }),
     },
     {
@@ -39,7 +40,7 @@ export class TrailersActions {
       onClick: (row) =>
         this.commands.show(MaintenanceForm, {
           header: 'Add Maintenance',
-          data: { context: row.id, values: { trailerId: row.id } },
+          data: { mode: FormMode.Create, values: { trailerId: row.id } },
         }),
     },
     {

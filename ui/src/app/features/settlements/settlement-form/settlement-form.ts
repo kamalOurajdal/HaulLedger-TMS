@@ -22,7 +22,7 @@ import { FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { injectDialogFormContext } from '../../../shared/forms/dialog-form-context';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { requestState } from '../../../shared/utils/request-state';
@@ -37,7 +37,7 @@ import { SettlementsService } from '../settlements.service';
   template: ` <app-form-shell
     [wizard]="wizard"
     saveLabel="Create Settlement"
-    (cancel)="actions.close()"
+    (cancel)="wizard.close()"
     (save)="save()"
   >
     @if (previewing()) {
@@ -130,7 +130,10 @@ import { SettlementsService } from '../settlements.service';
 })
 export class SettlementForm {
   readonly actions = inject(ActionsService);
-  readonly dialog = injectDialogFormContext();
+  readonly dialogData = injectFormDialogData<
+    ReturnType<SettlementForm['form']['getRawValue']> & {}
+  >();
+  readonly recordId = this.dialogData.recordId ?? '';
   private readonly destroyRef = inject(DestroyRef);
   data = inject(SettlementsService);
   readonly auth = inject(AuthStore);
@@ -147,10 +150,7 @@ export class SettlementForm {
 
   fb = inject(FormBuilder).nonNullable;
   form = this.fb.group({
-    driverId: [
-      String(this.dialog.values['driverId'] ?? this.dialog.context ?? ''),
-      Validators.required,
-    ],
+    driverId: ['', Validators.required],
     periodStart: [
       new Date(new Date().getFullYear(), new Date().getMonth(), 1),
       Validators.required,
@@ -302,6 +302,9 @@ export class SettlementForm {
 
   constructor() {
     this.wizard.init(this.form, this.sections);
+    if (this.dialogData.mode === FormMode.Create && this.dialogData.values) {
+      this.form.patchValue(this.dialogData.values, { emitEvent: false });
+    }
     effect(() => {
       this.auth.company();
       this.driversOptionRows.set([]);

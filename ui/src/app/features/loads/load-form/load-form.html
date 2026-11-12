@@ -3,8 +3,8 @@
   [initializationError]="initializationError()"
   (retry)="load()"
   [wizard]="wizard"
-  [saveLabel]="isEditMode() ? 'Save' : 'Create'"
-  (cancel)="actions.close()"
+  [saveLabel]="isEditMode ? 'Save' : 'Create'"
+  (cancel)="wizard.close()"
   (save)="save()"
 >
   @if (wizard.step() === 0) {
