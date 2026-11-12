@@ -51,6 +51,7 @@ export class TripsService {
     @Inject(ProfitabilityService)
     private readonly profits: ProfitabilityService,
   ) {}
+  
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.trip, tripWhere(a, q), q, {
       ...tripReadOptions,
@@ -58,12 +59,15 @@ export class TripsService {
       financials: (rows: RecordRow[]) => this.financials(a, rows),
     });
   }
+
   async get(a: Actor, id: string) {
     return (await this.detail(a, id)).data;
   }
+
   create(a: Actor, input: CreateTripDto) {
     return this.db.transaction((tx) => this.createInTransaction(tx, a, input));
   }
+
   async createInTransaction(tx: Transaction, a: Actor, input: CreateTripDto) {
     await this.validateAssets(tx, a.companyId, input);
     if (input.startDate !== undefined)
@@ -82,6 +86,7 @@ export class TripsService {
     await this.audit.write(tx, a, 'Trip', trip.id, 'CREATE');
     return trip;
   }
+
   private async validateAssets(
     tx: Transaction,
     companyId: string,
@@ -236,6 +241,7 @@ export class TripsService {
       return updated;
     });
   }
+
   completeTrip(a: Actor, id: string, input: CompleteTripDto) {
     return this.db.transaction(async (tx) => {
       const trip = found(
@@ -455,6 +461,7 @@ export class TripsService {
       return row;
     });
   }
+
   correctOdometers(a: Actor, id: string, input: TripOdometersDto) {
     return this.db.transaction(async (tx) => {
       const old = found(
@@ -518,6 +525,7 @@ export class TripsService {
       return { ...row, actualMiles: calculateTripMiles(row) };
     });
   }
+
   deliverLoad(a: Actor, tripId: string, loadId: string) {
     return this.db.transaction(async (tx) => {
       const link = found(
@@ -551,6 +559,7 @@ export class TripsService {
       return load;
     });
   }
+
   remove(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
       const trip = found(
@@ -571,6 +580,7 @@ export class TripsService {
       return result;
     });
   }
+
   cancel(a: Actor, id: string, input: CancelTripDto) {
     return this.db.transaction(async (tx) => {
       const trip = found(
@@ -688,6 +698,7 @@ export class TripsService {
       422,
     );
   }
+
   private validateOdometer(
     value: string | ReturnType<typeof decimal> | null | undefined,
     label: 'Start' | 'End',
@@ -724,6 +735,7 @@ export class TripsService {
       422,
     );
   }
+
   private async advanceOdometer(
     tx: Transaction,
     a: Actor,
@@ -739,6 +751,7 @@ export class TripsService {
       data: { currentOdometer: odometer },
     });
   }
+
   private async validateOverlap(
     tx: Transaction,
     a: Actor,
@@ -777,6 +790,7 @@ export class TripsService {
       422,
     );
   }
+
   private async financials(a: Actor, rows: RecordRow[]) {
     const result: Record<string, unknown> = {};
 

@@ -19,6 +19,7 @@ import {
 import {
   DriverStatus as FilterDriverStatus,
   EngagementType as FilterEngagementType,
+  TripStatus,
 } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { activeTrip, tripAssets } from '../trips/trips.includes.js';
@@ -34,6 +35,7 @@ const config: ReadConfig = {
   search: ['firstName', 'lastName', 'employeeNumber', 'email'],
   statuses: Object.values(DriverStatus),
 };
+
 export const columns: Record<string, FilterKind> = {
   name: { kind: 'driverName' },
   fullName: { kind: 'driverName' },
@@ -53,6 +55,7 @@ export const columns: Record<string, FilterKind> = {
     path: ['trip_driver', 'some', 'truck', 'unitNumber'],
   },
 };
+
 export const driverReadOptions: ReadOptions = {
   map: driverReadRow,
   lifecycle: driverLifecycle,
@@ -89,6 +92,7 @@ export const driverReadOptions: ReadOptions = {
   },
   reports: financialReportFields('driver'),
 };
+
 export function driverWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(
     a,
@@ -96,12 +100,34 @@ export function driverWhere(a: Actor, q: ListQuery): RecordRow {
     config,
   );
 
+  const conditions: RecordRow[] = [];
+
   if (q.purpose === 'available') {
-    where.status = DriverStatus.ACTIVE;
-    where.trip_driver = { none: activeTrip };
+    conditions.push({
+      status: DriverStatus.ACTIVE,
+      trip_driver: {
+        none: {
+          companyId: a.companyId,
+          deletedAt: null,
+          status: TripStatus.IN_PROGRESS,
+        },
+      },
+    });
   }
-  const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
-  if (filters.length)
-    where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...filters];
+
+  conditions.push(
+    ...columnFilterWhere(
+      columns,
+      q.filters ?? q.columnFilters,
+    ),
+  );
+
+  if (conditions.length) {
+    where.AND = [
+      ...(Array.isArray(where.AND) ? where.AND : []),
+      ...conditions,
+    ];
+  }
+
   return where;
 }

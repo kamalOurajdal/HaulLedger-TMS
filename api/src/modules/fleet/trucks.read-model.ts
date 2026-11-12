@@ -10,7 +10,7 @@ import {
   type RecordRow,
 } from '../../common/query/read-model.js';
 import { financialReportFields } from '../../common/query/table-sorting.js';
-import { AssetStatus as FilterAssetStatus } from '../../generated/prisma/enums.js';
+import { AssetStatus as FilterAssetStatus, TripStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { activeTrip, tripAssets } from '../trips/trips.includes.js';
 import { AssetStatus } from './fleet.enums.js';
@@ -22,6 +22,8 @@ const config: ReadConfig = {
   search: ['unitNumber', 'vin', 'plate'],
   statuses: Object.values(AssetStatus),
 };
+
+
 export const columns: Record<string, FilterKind> = {
   unitNumber: { kind: 'string', path: ['unitNumber'] },
   name: { kind: 'string', path: ['unitNumber'] },
@@ -34,6 +36,8 @@ export const columns: Record<string, FilterKind> = {
     values: Object.values(FilterAssetStatus),
   },
 };
+
+
 export const truckReadOptions: ReadOptions = {
   map: truckReadRow,
   lifecycle: truckLifecycle,
@@ -44,6 +48,7 @@ export const truckReadOptions: ReadOptions = {
   sorts: {},
   reports: financialReportFields('truck'),
 };
+
 export function truckWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(
     a,
@@ -51,14 +56,47 @@ export function truckWhere(a: Actor, q: ListQuery): RecordRow {
     config,
   );
 
-  if (q.purpose === 'active')
-    where.status = { not: AssetStatus.OUT_OF_SERVICE };
-  if (q.purpose === 'available') {
-    where.status = AssetStatus.AVAILABLE;
-    where.trip_truck = { none: activeTrip };
+  const conditions: RecordRow[] = [];
+
+  // Existing Active Fleet behavior
+  if (q.purpose === 'active') {
+    conditions.push({
+      status: { not: AssetStatus.OUT_OF_SERVICE },
+    });
   }
-  const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
-  if (filters.length)
-    where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...filters];
+
+  // Trucks that can be used right now
+  if (q.purpose === 'available') {
+    conditions.push(
+      {
+        status: AssetStatus.AVAILABLE,
+      },
+      {
+        trip_truck: {
+          none: {
+            companyId: a.companyId,
+            deletedAt: null,
+            status: TripStatus.IN_PROGRESS,
+          },
+        },
+      },
+    );
+  }
+
+  // Ordinary column filters
+  conditions.push(
+    ...columnFilterWhere(
+      columns,
+      q.filters ?? q.columnFilters,
+    ),
+  );
+
+  if (conditions.length) {
+    where.AND = [
+      ...(Array.isArray(where.AND) ? where.AND : []),
+      ...conditions,
+    ];
+  }
+
   return where;
 }

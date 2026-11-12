@@ -12,6 +12,7 @@ import { LoadStatus } from '../loads/loads.enums.js';
 import { DispatchDto } from './trips.dto.js';
 import { TripLoadStatus, TripStatus } from './trips.enums.js';
 import { TripsService } from './trips.service.js';
+import { AssetStatus } from '../../generated/prisma/enums.js';
 const activeAssignments = [
   TripLoadStatus.ASSIGNED,
   TripLoadStatus.DISPATCHED,
@@ -24,6 +25,7 @@ export class DispatchService {
     @Inject(TripsService) private readonly trips: TripsService,
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
+
   dispatch(a: Actor, loadId: string, input: DispatchDto, reassign = false) {
     return this.db.transaction(async (tx) => {
       invariant(
@@ -110,6 +112,11 @@ export class DispatchService {
         data: { status: TripStatus.DISPATCHED },
       });
 
+      // await tx.truck.update({
+      //   where: { companyId_id: { companyId: a.companyId, id: trip.truckId } },
+      //   data: { status: AssetStatus.ASSIGNED },
+      // });
+
       await this.audit.write(
         tx,
         a,
@@ -126,6 +133,7 @@ export class DispatchService {
       this.removeInTransaction(tx, a, loadId, expectedTripId),
     );
   }
+
   private async removeInTransaction(
     tx: Transaction,
     a: Actor,
@@ -149,9 +157,9 @@ export class DispatchService {
       ErrorCode.INVALID_STATE,
       'An in-progress load cannot be removed or reassigned.',
     );
-    await tx.tripLoad.update({
+    await tx.tripLoad.delete({
       where: { companyId_id: { companyId: a.companyId, id: link.id } },
-      data: { status: TripLoadStatus.REMOVED },
+      // data: { status: TripLoadStatus.REMOVED },
     });
     await tx.load.update({
       where: { companyId_id: { companyId: a.companyId, id: loadId } },

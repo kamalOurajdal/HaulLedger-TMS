@@ -262,7 +262,7 @@ export class DispatchLoad {
           .dispatchToTrip(this.load.id, this.selectedTripId)
           .pipe(takeUntilDestroyed(this.destroyRef)),
       );
-      this.wizard.finish(`Load ${this.load.loadNumber} dispatched to Trip ${this.selectedTripId}.`);
+      this.wizard.finish(`Load ${this.load.loadNumber} dispatched successfully.`);
     } catch (e) {
       this.error = (e as Error).message;
     } finally {
