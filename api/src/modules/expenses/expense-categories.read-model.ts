@@ -1,8 +1,4 @@
 import {
-  categoryLifecycle,
-  categoryLifecycleInclude,
-} from './expense-categories.lifecycle.js';
-import {
   columnFilterWhere,
   type FilterKind,
 } from '../../common/query/column-filters.js';
@@ -18,8 +14,6 @@ import type { Actor } from '../auth/actor.js';
 const config: ReadConfig = { search: ['name'], deleted: true };
 export const columns: Record<string, FilterKind> = {};
 export const expenseCategoryReadOptions: ReadOptions = {
-  include: categoryLifecycleInclude,
-  lifecycle: categoryLifecycle,
   sorts: {},
   reports: {},
 };

@@ -54,7 +54,6 @@ describe('feature lazy detail reads', () => {
           ...(['drivers', 'trucks', 'trailers'].includes(name)
             ? { currentTrip: null }
             : {}),
-          ...(name === 'loads' ? {} : { lifecycle: expect.any(Object) }),
           ...(name === 'trips' ? { actualMiles: null } : {}),
           ...(name === 'loads'
             ? {}

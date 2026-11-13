@@ -56,7 +56,6 @@ describe('explicit resource actions', () => {
     startOdometer: null,
     startedAt: null,
     tripLoad_trip: [],
-    _count: {},
   };
   beforeEach(() => {
     company.set({ id: 'company-1' });

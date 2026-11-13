@@ -20,10 +20,6 @@ import { loadInclude } from '../loads/loads.includes.js';
 import { TripLoadStatus } from '../trips/trips.enums.js';
 import { tripAssets } from '../trips/trips.includes.js';
 import { DocumentStatus } from './documents.enums.js';
-import {
-  documentLifecycle,
-  documentLifecycleInclude,
-} from './documents.lifecycle.js';
 
 const config: ReadConfig = {
   deleted: true,
@@ -50,25 +46,13 @@ export const columns: Record<string, FilterKind> = {
   },
 };
 export const documentReadOptions: ReadOptions = {
-  lifecycle: documentLifecycle,
   map: (row) => ({
     ...row,
     ...(row.load ? { load: loadReadRow(row.load) } : {}),
   }),
   include: {
-    ...documentLifecycleInclude,
-    load: {
-      include: {
-        ...loadInclude,
-        _count: documentLifecycleInclude.load.select._count,
-      },
-    },
-    trip: {
-      include: {
-        ...tripAssets,
-        _count: documentLifecycleInclude.trip.select._count,
-      },
-    },
+    load: { include: loadInclude },
+    trip: { include: tripAssets },
   },
   sorts: {
     fileName: field('fileName'),

@@ -1,7 +1,5 @@
 import { MaintenanceStatus } from './maintenance.enums.js';
-import { maintenanceLifecycle } from './maintenance.lifecycle.js';
 import { sum } from '../../common/domain/money.js';
-import { expenseLifecycle } from '../expenses/expenses.lifecycle.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -45,7 +43,6 @@ export const columns: Record<string, FilterKind> = {
   cost: { kind: 'number', path: ['cost'] },
 };
 export const maintenanceReadOptions: ReadOptions = {
-  lifecycle: maintenanceLifecycle,
   include: {
     schedule: { select: { id: true, deletedAt: true, status: true } },
     truck: true,
@@ -62,12 +59,7 @@ export const maintenanceReadOptions: ReadOptions = {
     cost: sum(row.expenses.map((expense: RecordRow) => expense.amount)).toFixed(
       2,
     ),
-    expenses: row.expenses.map((expense: RecordRow) => ({
-      ...expense,
-      lifecycle: expenseLifecycle(
-        expense as Parameters<typeof expenseLifecycle>[0],
-      ),
-    })),
+    expenses: row.expenses,
   }),
   sorts: {
     serviceDate: field('serviceDate'),

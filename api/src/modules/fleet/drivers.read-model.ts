@@ -23,10 +23,6 @@ import {
 } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { activeTrip, tripAssets } from '../trips/trips.includes.js';
-import {
-  driverLifecycle,
-  driverLifecycleInclude,
-} from './drivers.lifecycle.js';
 import { DriverStatus } from './fleet.enums.js';
 import { driverReadRow } from './drivers.response.js';
 
@@ -58,9 +54,7 @@ export const columns: Record<string, FilterKind> = {
 
 export const driverReadOptions: ReadOptions = {
   map: driverReadRow,
-  lifecycle: driverLifecycle,
   include: {
-    ...driverLifecycleInclude,
     perDiemConfig: true,
     trip_driver: { where: activeTrip, take: 1, include: tripAssets },
   },

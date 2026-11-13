@@ -13,12 +13,7 @@ export interface LifecycleEligibility {
 export type LifecycleActions = Partial<
   Record<
     | 'delete'
-    | 'cancel'
-    | 'deactivate'
-    | 'activate'
-    | 'archive'
-    | 'dismiss'
-    | 'remove-adjustment',
+    | 'cancel',
     LifecycleEligibility
   >
 >;

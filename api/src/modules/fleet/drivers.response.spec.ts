@@ -58,7 +58,6 @@ describe('driver current trip response', () => {
         revenue: '100',
         stats: { loads: 2 },
       });
-      expect(detail.data.lifecycle.deactivate.allowed).toBe(!expected);
       expect(row.trip_driver).toEqual(trips);
       expect(
         driver.findFirst.mock.calls[0][0].include.trip_driver,

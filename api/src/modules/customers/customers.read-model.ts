@@ -1,6 +1,5 @@
 import { CustomerType as FilterCustomerType } from '../../generated/prisma/enums.js';
 import { CustomerStatus } from './customers.enums.js';
-import { customerLifecycleInclude } from './customers.lifecycle.js';
 
 import {
   columnFilterWhere,
@@ -36,7 +35,6 @@ export const columns: Record<string, FilterKind> = {
   },
 };
 export const customerReadOptions: ReadOptions = {
-  include: { ...customerLifecycleInclude },
   sorts: {
     name: field('name'),
     type: field('type'),

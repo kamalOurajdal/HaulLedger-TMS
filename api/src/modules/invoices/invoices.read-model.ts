@@ -13,7 +13,6 @@ import {
 import { field, number, text } from '../../common/query/table-sorting.js';
 import { InvoiceStatus as FilterInvoiceStatus } from '../../generated/prisma/enums.js';
 import { InvoiceStatus } from './invoices.enums.js';
-import { invoiceLifecycle } from './invoices.lifecycle.js';
 
 import type { Actor } from '../auth/actor.js';
 import { invoiceInclude } from '../invoices/invoices.includes.js';
@@ -39,7 +38,6 @@ export const columns: Record<string, FilterKind> = {
 };
 export const invoiceReadOptions: ReadOptions = {
   include: invoiceInclude,
-  lifecycle: invoiceLifecycle,
   sorts: {
     invoiceNumber: field('invoiceNumber'),
     customer: field('customer.name'),

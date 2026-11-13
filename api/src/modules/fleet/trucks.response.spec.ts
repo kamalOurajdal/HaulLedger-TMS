@@ -51,7 +51,6 @@ describe('truck current trip response', () => {
       }
       expect(detail.data.currentTrip).toEqual(trip);
       expect(detail.data.financials).toEqual({ revenue: '100', margin: '25' });
-      expect(detail.data.lifecycle.deactivate.allowed).toBe(!trip);
       expect(row.trip_truck).toEqual(trip ? [trip] : []);
       expect(truck.findFirst.mock.calls[0][0].include.trip_truck).toMatchObject(
         {

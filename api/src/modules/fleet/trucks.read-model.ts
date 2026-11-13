@@ -14,7 +14,6 @@ import { AssetStatus as FilterAssetStatus, TripStatus } from '../../generated/pr
 import type { Actor } from '../auth/actor.js';
 import { activeTrip, tripAssets } from '../trips/trips.includes.js';
 import { AssetStatus } from './fleet.enums.js';
-import { truckLifecycle, truckLifecycleInclude } from './trucks.lifecycle.js';
 import { truckReadRow } from './trucks.response.js';
 
 const config: ReadConfig = {
@@ -40,9 +39,7 @@ export const columns: Record<string, FilterKind> = {
 
 export const truckReadOptions: ReadOptions = {
   map: truckReadRow,
-  lifecycle: truckLifecycle,
   include: {
-    ...truckLifecycleInclude,
     trip_truck: { where: activeTrip, take: 1, include: tripAssets },
   },
   sorts: {},

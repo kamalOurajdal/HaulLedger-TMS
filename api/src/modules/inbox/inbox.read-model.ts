@@ -15,7 +15,7 @@ import {
 } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { InboxStatus } from './inbox.enums.js';
-import { inboxLifecycle, inboxLifecycleInclude } from './inbox.lifecycle.js';
+import { inboxLifecycleInclude } from './inbox.lifecycle.js';
 
 const config: ReadConfig = {
   deleted: true,
@@ -37,7 +37,6 @@ export const columns: Record<string, FilterKind> = {
   },
 };
 export const inboxReadOptions: ReadOptions = {
-  lifecycle: inboxLifecycle,
   include: inboxLifecycleInclude,
   sorts: {},
   reports: {},

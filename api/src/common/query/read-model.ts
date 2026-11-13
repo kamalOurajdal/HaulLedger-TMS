@@ -1,7 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { Actor } from '../../modules/auth/actor.js';
 import { found } from '../domain/domain-error.js';
-import type { LifecycleActions } from '../domain/lifecycle.js';
 import { dateRange, pageArgs, paged } from '../dto/query.dto.js';
 import { ListQuery } from './list-query.dto.js';
 import { tableSort, type SortDefinition } from './table-sorting.js';
@@ -43,7 +42,6 @@ export function readWhere(
   return where;
 }
 export interface ReadOptions {
-  lifecycle?: (row: any) => LifecycleActions;
   include?: RecordRow;
   sorts: Record<string, SortDefinition>;
   reports?: Record<string, SortDefinition>;
@@ -79,7 +77,6 @@ function readRow(
   return {
     ...(options.map ? options.map(row) : row),
     ...rowFinancials(row, options, summaries),
-    ...(options.lifecycle ? { lifecycle: options.lifecycle(row) } : {}),
   };
 }
 export async function readPage(

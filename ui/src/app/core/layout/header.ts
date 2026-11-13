@@ -1,6 +1,6 @@
 import { FormMode } from '../../shared/forms/form-dialog-data';
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, HostListener, inject, input, output, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -21,6 +21,7 @@ import { LoadForm } from '../../features/loads/load-form/load-form';
 import { MaintenanceForm } from '../../features/maintenance/maintenance-form/maintenance-form';
 import { PerDiemForm } from '../../features/per-diems/per-diem-form/per-diem-form';
 import { TripForm } from '../../features/trips/trip-form/trip-form';
+import { Tooltip } from 'primeng/tooltip';
 @Component({
   selector: 'app-header',
   imports: [
@@ -32,7 +33,8 @@ import { TripForm } from '../../features/trips/trip-form/trip-form';
     MenuModule,
     PopoverModule,
     Dialog,
-  ],
+    Tooltip
+],
   templateUrl: './header.html',
 })
 export class AppHeader {
@@ -42,7 +44,7 @@ export class AppHeader {
   dark = input(false);
   toggleSidebar = output<void>();
   toggleTheme = output<void>();
-  searchOpen = false;
+  searchOpen = signal(false);
   query = signal('');
   path = toSignal(
     this.router.events.pipe(
@@ -123,4 +125,17 @@ export class AppHeader {
   readonly results = computed(() => this.searchState()?.value ?? []);
   readonly searchLoading = computed(() => this.searchState()?.loading ?? false);
   readonly searchError = computed(() => this.searchState()?.error ?? '');
+
+  @HostListener('window:keydown', ['$event'])
+  handleKeyboardEvent(event: KeyboardEvent) {
+    // Check if Ctrl (Windows/Linux) OR Cmd (Mac) is held down, AND the key is 'k'
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      
+      // Prevent the browser's default behavior (like focusing the URL bar)
+      event.preventDefault(); 
+      
+      // Trigger your search UI
+      this.searchOpen.update((open) => !open); 
+    }
+  }
 }

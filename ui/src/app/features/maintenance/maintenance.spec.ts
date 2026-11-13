@@ -24,7 +24,6 @@ describe('maintenance page actions', () => {
         { id: 'expense-1', amount: '100.00' },
         { id: 'expense-2', amount: '50.00' },
       ],
-      lifecycle: { delete: { allowed: true, reasons: [] } },
     };
     const schedule = {
       id: 'schedule-1',

@@ -23,13 +23,27 @@
     class="header-tools shrink-0 flex items-center gap-3.25 max-[1350.01px]:gap-2.25 max-[999.01px]:gap-3.5 max-[760.01px]:gap-1.75 max-[760.01px]:[&_>_.p-button_.p-button-label]:hidden max-[760.01px]:[&_>_.p-button]:p-2! max-[760.01px]:[&_>_.p-button]:min-w-11 max-[480.01px]:gap-1"
   >
     <button
-      class="global-search flex gap-2.25 items-center bg-(--surface-alt) border border-(--border) rounded-lg px-3 min-h-9 text-(--muted) text-xs min-w-67.5 text-left [&_>_.pi]:text-sm [&_kbd]:ml-auto [&_kbd]:[border-width:1px] [&_kbd]:border-solid [&_kbd]:border-(--border) [&_kbd]:rounded-sm [&_kbd]:pt-0 [&_kbd]:pr-1.25 [&_kbd]:pb-0 [&_kbd]:pl-1.25 [&_kbd]:[font:11px_inherit] in-[.app-dark]:text-[#a0ae9c] min-[1600px]:text-sm min-[1600px]:min-w-76.25 max-[1350.01px]:min-w-50 max-[1350.01px]:max-w-61.25 max-[1350.01px]:[&_>_span]:truncate max-[1100.01px]:min-w-auto max-[1100.01px]:w-11 max-[1100.01px]:[&_>_span]:hidden max-[1100.01px]:[&_>_kbd]:hidden max-[999.01px]:w-11 max-[480.01px]:flex max-[480.01px]:w-11"
-      (click)="searchOpen = true"
-      aria-label="Search your workspace"
-    >
-      <i aria-hidden="true" class="pi pi-search"> </i>
-      <span>Search workspace…</span>
-    </button>
+    pButton
+    type="button"
+    variant="outlined"
+    severity="secondary"
+    class="flex items-center gap-2 px-3 rounded-lg bg-(--surface-alt) hover:bg-(--surface-hover) border-(--border) text-(--muted) transition-colors w-11 lg:w-64 xl:w-72 2xl:w-80"
+    (click)="searchOpen.set(true)"
+    aria-label="Search your workspace"
+    pTooltip="Search your workspace (CTRL + K)"
+  >
+    <i class="pi pi-search text-sm shrink-0" aria-hidden="true"></i>
+    
+    <!-- Text: Hidden on smaller screens, shows on large screens -->
+    <span class="hidden lg:inline-block flex-1 text-sm text-left truncate">
+      Search workspace...
+    </span>
+  
+    <!-- Keyboard Shortcut Badge: Pushed to the right -->
+    <kbd class="hidden lg:inline-block ml-auto border border-(--border) rounded-md px-1.5 py-0.5 text-[11px] font-sans bg-(--surface) text-(--muted)">
+      ⌘K
+    </kbd>
+  </button>
     <button
       pButton
       type="button"
@@ -80,7 +94,7 @@
     <a routerLink="/inbox" (click)="notifications.hide()">Review recorded inbox items</a>
   </div></p-popover
 >
-@defer (when searchOpen) {
+@defer (when searchOpen()) {
   <p-dialog
     header="Search your workspace"
     [(visible)]="searchOpen"
@@ -110,7 +124,7 @@
       class="search-results mt-3.75 [&_>_a]:flex [&_>_a]:gap-3.5 [&_>_a]:items-center [&_>_a]:pt-3.75 [&_>_a]:pr-2.25 [&_>_a]:pb-3.75 [&_>_a]:pl-2.25 [&_>_a]:[border-bottom-width:1px] [&_>_a]:[border-bottom-style:solid] [&_>_a]:border-b-(--border) [&_>_a:hover]:bg-(--surface-alt) [&_>_a_>_span]:flex-1 [&_>_a_>_.pi]:text-(--muted) [&_strong]:block [&_strong]:text-sm [&_small]:block [&_small]:text-(--muted) [&_small]:text-xs [&_small]:mt-1"
     >
       @for (result of results(); track result.link + result.label) {
-        <a [routerLink]="result.link" (click)="searchOpen = false">
+        <a [routerLink]="result.link" (click)="searchOpen.set(false)">
           <i aria-hidden="true" [class]="'pi ' + result.icon"> </i>
           <span>
             <strong>{{ result.label }}</strong>

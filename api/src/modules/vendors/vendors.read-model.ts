@@ -1,11 +1,6 @@
 import { VendorType as FilterVendorType } from '../../generated/prisma/enums.js';
 import { VendorStatus } from './vendors.enums.js';
 import {
-  vendorLifecycle,
-  vendorLifecycleInclude,
-} from './vendors.lifecycle.js';
-
-import {
   columnFilterWhere,
   type FilterKind,
 } from '../../common/query/column-filters.js';
@@ -39,8 +34,6 @@ export const columns: Record<string, FilterKind> = {
   },
 };
 export const vendorReadOptions: ReadOptions = {
-  lifecycle: vendorLifecycle,
-  include: { ...vendorLifecycleInclude },
   sorts: {
     name: field('name'),
     type: field('type'),

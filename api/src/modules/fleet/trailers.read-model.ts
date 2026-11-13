@@ -15,10 +15,6 @@ import type { Actor } from '../auth/actor.js';
 import { activeTrip, tripAssets } from '../trips/trips.includes.js';
 import { AssetStatus } from './fleet.enums.js';
 import { trailerReadRow } from './trailers.response.js';
-import {
-  trailerLifecycle,
-  trailerLifecycleInclude,
-} from './trailers.lifecycle.js';
 
 const config: ReadConfig = {
   deleted: true,
@@ -38,9 +34,7 @@ export const columns: Record<string, FilterKind> = {
 };
 export const trailerReadOptions: ReadOptions = {
   map: trailerReadRow,
-  lifecycle: trailerLifecycle,
   include: {
-    ...trailerLifecycleInclude,
     trip_trailer: { where: activeTrip, take: 1, include: tripAssets },
   },
   sorts: {},

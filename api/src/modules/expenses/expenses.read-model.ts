@@ -19,7 +19,6 @@ import { PaidBy as FilterPaidBy } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { expenseInclude } from '../expenses/expenses.includes.js';
 import { AdjustmentType, ExpenseStatus } from './expenses.enums.js';
-import { expenseLifecycle } from './expenses.lifecycle.js';
 
 const config: ReadConfig = {
   statuses: Object.values(ExpenseStatus),
@@ -62,7 +61,6 @@ export const columns: Record<string, FilterKind> = {
   },
 };
 export const expenseReadOptions: ReadOptions = {
-  lifecycle: expenseLifecycle,
   include: expenseInclude,
   sorts: {
     description: text(

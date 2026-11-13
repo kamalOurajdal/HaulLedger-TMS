@@ -10,7 +10,6 @@ export const actionLoad = (overrides: Partial<Load> = {}): Load => ({
   status: LoadStatus.DRAFT,
   createdAt: '',
   updatedAt: '',
-  lifecycle: { cancel: { allowed: true, reasons: [] } },
   ...overrides,
 });
 export const actionTrip = (overrides: Partial<Trip> = {}): Trip => ({
@@ -45,7 +44,6 @@ export const actionTrip = (overrides: Partial<Trip> = {}): Trip => ({
   createdAt: '',
   updatedAt: '',
   tripLoad_trip: [],
-  lifecycle: { cancel: { allowed: true, reasons: [] } },
   ...overrides,
 });
 export const actionLink = (overrides: Partial<TripLoad> = {}): TripLoad => ({

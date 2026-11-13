@@ -1,5 +1,4 @@
 import { FuelStatus } from './fuel.enums.js';
-import { operationalCostLifecycle } from '../expenses/operational-cost.lifecycle.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -40,7 +39,6 @@ export const columns: Record<string, FilterKind> = {
   odometer: { kind: 'number', path: ['odometer'] },
 };
 export const fuelReadOptions: ReadOptions = {
-  lifecycle: operationalCostLifecycle,
   include: {
     truck: true,
     driver: true,
