@@ -18,10 +18,9 @@ import { LoadForm } from '../../features/loads/load-form/load-form';
 import { MaintenanceForm } from '../../features/maintenance/maintenance-form/maintenance-form';
 import { PerDiemForm } from '../../features/per-diems/per-diem-form/per-diem-form';
 import { TripForm } from '../../features/trips/trip-form/trip-form';
-import { Tooltip } from 'primeng/tooltip';
 @Component({
   selector: 'app-header',
-  imports: [CommonModule, RouterLink, ButtonModule, MenuModule, PopoverModule, Tooltip],
+  imports: [CommonModule, RouterLink, ButtonModule, MenuModule, PopoverModule],
   templateUrl: './header.html',
 })
 export class AppHeader {
