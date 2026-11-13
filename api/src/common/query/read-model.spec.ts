@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ListQuery } from './list-query.dto.js';
 import { readDetail, readPage, type ReadDelegate } from './read-model.js';
-import { field, metric, text } from './table-sorting.js';
+import { field } from './table-sorting.js';
 
 const rows = [
   { id: 'a', name: 'Alpha' },
@@ -21,8 +21,6 @@ const delegate = () =>
 const options = () => ({
   sorts: {
     name: field('name'),
-    label: text((row) => row.name),
-    margin: metric('trip', 'margin'),
   },
   financialKey: 'trip',
   financials: vi.fn().mockResolvedValue(summaries),
@@ -48,33 +46,43 @@ describe('resource financial summaries', () => {
     expect(rows[0]).not.toHaveProperty('financials');
   });
 
-  it('retains the selected summary after financial sorting and pagination', async () => {
+  it('decorates only the database page and preserves its ordering', async () => {
+    const db = delegate();
+    db.findMany.mockResolvedValue([rows[1]]);
     const config = options();
+    const where = { companyId: 'company-1', name: { contains: 'B' } };
     const result = await readPage(
-      delegate(),
-      {},
-      query({ sortBy: 'margin', sortOrder: 'desc', pageSize: 1 }),
+      db,
+      where,
+      query({ page: 2, pageSize: 1 }),
       config,
     );
+    expect(db.findMany).toHaveBeenCalledExactlyOnceWith({
+      where,
+      skip: 1,
+      take: 1,
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    });
+    expect(db.count).toHaveBeenCalledExactlyOnceWith({ where });
+    expect(config.financials).toHaveBeenCalledExactlyOnceWith([rows[1]]);
     expect(result.data).toEqual([
       { ...rows[1], financials: summaries['trip:b'] },
     ]);
-    expect(config.financials).toHaveBeenCalledTimes(1);
     expect(result.meta).toMatchObject({ total: 2, totalPages: 2 });
-    expect(result).not.toHaveProperty('financials');
   });
 
-  it('embeds summaries after non-financial computed sorting', async () => {
-    const result = await readPage(
-      delegate(),
-      {},
-      query({ sortBy: 'label', page: 2, pageSize: 1 }),
-      options(),
-    );
-    expect(result.data).toEqual([
-      { ...rows[1], financials: summaries['trip:b'] },
-    ]);
-  });
+  it.each(['margin', 'label'])(
+    'rejects computed sort %s before fetching any records',
+    async (sortBy) => {
+      const db = delegate();
+      const config = options();
+      await expect(readPage(db, {}, query({ sortBy }), config)).rejects.toThrow(
+        'Unsupported sort',
+      );
+      expect(db.findMany).not.toHaveBeenCalled();
+      expect(config.financials).not.toHaveBeenCalled();
+    },
+  );
 
   it('uses the same financial object for detail responses', async () => {
     expect(await readDetail(delegate(), {}, options())).toEqual({

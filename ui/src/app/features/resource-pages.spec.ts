@@ -196,7 +196,7 @@ describe('self-contained resource tables and page statistics', () => {
       await flush();
       expect(get).toHaveBeenCalledWith(
         resource,
-        expect.objectContaining({ purpose: 'active', status: undefined }),
+        expect.objectContaining({ scope: 'active', status: undefined }),
       );
       screen.status.set('Out of service');
       await flush();
@@ -206,12 +206,21 @@ describe('self-contained resource tables and page statistics', () => {
       );
     },
   );
-  it('retains inbox archive filtering without unused statistics', async () => {
+  it('filters inbox tabs and archive state on the server with category totals', async () => {
     const screen = TestBed.runInInjectionContext(() => new Inbox());
     await flush();
     screen.showArchived.set(true);
     await flush();
-    expect(get).toHaveBeenLastCalledWith('inbox', expect.objectContaining({ purpose: 'archived' }));
-    expect(get.mock.calls.some(([p]) => p === 'inbox/stats')).toBe(false);
+    expect(get).toHaveBeenCalledWith(
+      'inbox',
+      expect.objectContaining({ scope: 'archived', tab: 'All' }),
+    );
+    expect(get).toHaveBeenCalledWith('inbox/stats', expect.objectContaining({ scope: 'archived' }));
+    screen.category.set('Receipts');
+    await flush();
+    expect(get).toHaveBeenCalledWith(
+      'inbox',
+      expect.objectContaining({ tab: 'Receipts', page: 1 }),
+    );
   });
 });

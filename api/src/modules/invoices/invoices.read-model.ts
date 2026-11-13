@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import { loadReadRow } from '../loads/loads.response.js';
 import {
   columnFilterWhere,
@@ -10,7 +11,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { field, number, text } from '../../common/query/table-sorting.js';
+
 import { InvoiceStatus as FilterInvoiceStatus } from '../../generated/prisma/enums.js';
 import { InvoiceStatus } from './invoices.enums.js';
 
@@ -39,16 +40,14 @@ export const columns: Record<string, FilterKind> = {
 export const invoiceReadOptions: ReadOptions = {
   include: invoiceInclude,
   sorts: {
+    ...recordSorts,
     invoiceNumber: field('invoiceNumber'),
     customer: field('customer.name'),
     invoiceDate: field('invoiceDate'),
     dueDate: field('dueDate'),
     total: field('total'),
-    paid: number((r) => r.paidAmount),
-    balance: number((r) => r.balance),
-    status: text((r) => r.status),
   },
-  reports: {},
+
   map: (row) => ({
     ...invoiceReadRow(row),
     ...(row.invoiceLineItem_invoice

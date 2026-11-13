@@ -147,6 +147,7 @@ model MaintenanceRecord {
 
   @@unique([companyId, id])
   @@index([companyId, createdAt])
+  @@index([companyId, serviceDate])
   @@index([companyId, deletedAt])
   @@index([companyId, scheduleId, serviceDate])
 }

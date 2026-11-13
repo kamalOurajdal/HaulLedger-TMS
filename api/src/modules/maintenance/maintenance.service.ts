@@ -4,12 +4,6 @@ import { assertEligible } from '../../common/domain/lifecycle.js';
 import { maintenanceLifecycle } from './maintenance.lifecycle.js';
 import { syncMaintenanceSchedule } from './maintenance-scheduling.js';
 import { validateInterval } from './maintenance-interval.js';
-import { columns } from './maintenance.read-model.js';
-import {
-  columnFilterWhere,
-  parseColumnFilters,
-} from '../../common/query/column-filters.js';
-import { Prisma } from '../../generated/prisma/client.js';
 import {
   expenseLifecycleInclude,
   expenseDeletionEligibility,
@@ -55,7 +49,7 @@ export class MaintenanceService {
   async list(a: Actor, q: ListQuery) {
     return readPage(
       this.db.maintenanceRecord,
-      await this.queryWhere(a, q),
+      maintenanceWhere(a, q),
       q,
       maintenanceReadOptions,
     );
@@ -354,7 +348,7 @@ export class MaintenanceService {
   }
 
   async stats(a: Actor, q: ListQuery) {
-    const filters = await this.queryWhere(a, q),
+    const filters = maintenanceWhere(a, q),
       where = filters,
       delegate = this.db.maintenanceRecord;
 
@@ -401,63 +395,6 @@ export class MaintenanceService {
             Number(s.truck?.currentOdometer ?? 0) >= Number(s.nextDueMileage)),
       ).length,
     };
-  }
-  private async queryWhere(a: Actor, q: ListQuery) {
-    const raw = q.filters ?? q.columnFilters;
-    columnFilterWhere(columns, raw);
-    const filters = parseColumnFilters(raw);
-    const where = maintenanceWhere(a, {
-      ...q,
-      filters: JSON.stringify(filters.filter((f) => f.field !== 'cost')),
-      columnFilters: undefined,
-    });
-    for (const filter of filters.filter((f) => f.field === 'cost')) {
-      const predicate = columnFilterWhere(
-        { cost: columns.cost },
-        JSON.stringify([filter]),
-      )[0].cost;
-      const numeric =
-        typeof predicate === 'object' ? predicate : { equals: predicate };
-      const matches = await this.db.expense.groupBy({
-        by: ['maintenanceRecordId'],
-        where: {
-          companyId: a.companyId,
-          deletedAt: null,
-          maintenanceRecordId: { not: null },
-        },
-        having: { amount: { _sum: numeric as Prisma.NestedDecimalFilter } },
-      });
-      const values = (
-        Array.isArray(filter.value) ? filter.value : [filter.value]
-      ).map((v) => decimal(String(v)));
-      const value = values[0];
-      const zeroMatches =
-        filter.matchMode === 'in'
-          ? values.some((v) => v.eq(0))
-          : filter.matchMode === 'notEquals'
-            ? !value.eq(0)
-            : filter.matchMode === 'gt'
-              ? decimal(0).gt(value)
-              : filter.matchMode === 'gte'
-                ? decimal(0).gte(value)
-                : filter.matchMode === 'lt'
-                  ? decimal(0).lt(value)
-                  : filter.matchMode === 'lte'
-                    ? decimal(0).lte(value)
-                    : value.eq(0);
-      where.AND = [
-        ...(where.AND ?? []),
-        {
-          OR: [
-            { id: { in: matches.map((row) => row.maintenanceRecordId!) } },
-            ...(zeroMatches
-              ? [{ expenses: { none: {} } }]
-              : []),
-          ],
-        },
-      ];
-    }
-    return where;
   }
   maintenanceScheduleDetail(a: Actor, id: string) {
     return readDetail(

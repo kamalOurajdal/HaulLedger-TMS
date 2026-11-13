@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import { loadReadRow } from '../loads/loads.response.js';
 import {
   columnFilterWhere,
@@ -10,7 +11,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { field } from '../../common/query/table-sorting.js';
+
 import {
   DocumentStatus as FilterDocumentStatus,
   DocumentType as FilterDocumentType,
@@ -55,23 +56,21 @@ export const documentReadOptions: ReadOptions = {
     trip: { include: tripAssets },
   },
   sorts: {
+    ...recordSorts,
     fileName: field('fileName'),
     type: field('type'),
     tripId: field('tripId'),
     loadId: field('loadId'),
     status: field('status'),
   },
-  reports: {},
 };
 export function documentWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
 
   // Documents inherit their parent through a load, trip, or expense.
   const relations: RecordRow[] = [];
-  if (q.customerId)
-    relations.push({ load: { customerId: q.customerId } });
-  if (q.vendorId)
-    relations.push({ expense: { vendorId: q.vendorId } });
+  if (q.customerId) relations.push({ load: { customerId: q.customerId } });
+  if (q.vendorId) relations.push({ expense: { vendorId: q.vendorId } });
   for (const field of ['truckId', 'trailerId', 'driverId'] as const) {
     if (!q[field]) continue;
     relations.push(

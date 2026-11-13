@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import { VendorType as FilterVendorType } from '../../generated/prisma/enums.js';
 import { VendorStatus } from './vendors.enums.js';
 import {
@@ -11,7 +12,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { field, metric } from '../../common/query/table-sorting.js';
+
 import type { Actor } from '../auth/actor.js';
 
 const config: ReadConfig = {
@@ -35,14 +36,12 @@ export const columns: Record<string, FilterKind> = {
 };
 export const vendorReadOptions: ReadOptions = {
   sorts: {
+    ...recordSorts,
     name: field('name'),
     type: field('type'),
     phone: field('phone'),
-    transactions: metric('vendor', 'transactions'),
-    spend: metric('vendor', 'spend'),
     status: field('status'),
   },
-  reports: {},
 };
 export function vendorWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);

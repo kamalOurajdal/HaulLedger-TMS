@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -14,8 +15,11 @@ import type { Actor } from '../auth/actor.js';
 const config: ReadConfig = { search: ['name'], deleted: true };
 export const columns: Record<string, FilterKind> = {};
 export const expenseCategoryReadOptions: ReadOptions = {
-  sorts: {},
-  reports: {},
+  sorts: {
+    ...recordSorts,
+    sortOrder: field('sortOrder'),
+    name: field('name'),
+  },
 };
 export function expenseCategoryWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);

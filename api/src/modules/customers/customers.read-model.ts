@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import { CustomerType as FilterCustomerType } from '../../generated/prisma/enums.js';
 import { CustomerStatus } from './customers.enums.js';
 
@@ -12,7 +13,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { field, metric } from '../../common/query/table-sorting.js';
+
 import type { Actor } from '../auth/actor.js';
 
 const config: ReadConfig = {
@@ -36,22 +37,11 @@ export const columns: Record<string, FilterKind> = {
 };
 export const customerReadOptions: ReadOptions = {
   sorts: {
+    ...recordSorts,
     name: field('name'),
     type: field('type'),
     mcNumber: field('mcNumber'),
-    loads: metric('customer', 'loads'),
-    revenue: metric('customer', 'revenue'),
-    outstanding: metric('customer', 'outstanding'),
     status: field('status'),
-  },
-  reports: {
-    name: field('name'),
-    revenue: metric('customer', 'revenue'),
-    loads: metric('customer', 'loads'),
-    averageRate: metric('customer', 'averageRate'),
-    revenuePerMile: metric('customer', 'revenuePerMile'),
-    outstanding: metric('customer', 'outstanding'),
-    miles: metric('customer', 'totalMiles'),
   },
 };
 export function customerWhere(a: Actor, q: ListQuery): RecordRow {

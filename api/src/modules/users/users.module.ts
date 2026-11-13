@@ -1,3 +1,4 @@
+import { recordSorts, tableSort } from '../../common/query/table-sorting.js';
 import { ErrorCode } from '../../common/domain/error-code.js';
 import {
   Body,
@@ -53,7 +54,12 @@ class UsersService {
   async list(a: Actor, q: PageQuery) {
     const where = { companyId: a.companyId };
     const [rows, total] = await Promise.all([
-      this.db.user.findMany({ where, select: selection, ...pageArgs(q) }),
+      this.db.user.findMany({
+        where,
+        select: selection,
+        ...pageArgs(q),
+        ...tableSort(recordSorts, q.sortBy, q.sortOrder),
+      }),
       this.db.user.count({ where }),
     ]);
     return paged(rows, total, q);

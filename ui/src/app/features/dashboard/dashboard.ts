@@ -81,9 +81,7 @@ export class Dashboard {
     ),
   );
   readonly recentLoads = computed(() =>
-    this.loadsSort().sortBy
-      ? (this.sortedLoads()?.value?.data ?? [])
-      : this.readLoads().slice(0, 5),
+    this.loadsSort().sortBy ? (this.sortedLoads()?.value?.data ?? []) : this.readLoads(),
   );
   readonly dashboardState = toSignal(
     combineLatest([toObservable(this.refreshTick), this.companyChanges]).pipe(
@@ -125,11 +123,7 @@ export class Dashboard {
   a = inject(ActionsService);
   financial = computed(() => this.readCompanyFinance());
   recent = computed(() =>
-    this.tripsSort().sortBy
-      ? (this.sortedTrips()?.value?.data ?? [])
-      : [...this.readTrips()]
-          .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
-          .slice(0, 5),
+    this.tripsSort().sortBy ? (this.sortedTrips()?.value?.data ?? []) : this.readTrips(),
   );
   tripColumns = tripColumns;
   topTrips = computed(() =>

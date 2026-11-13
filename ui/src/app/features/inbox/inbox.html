@@ -71,7 +71,7 @@
         <h2>{{ category() }}</h2>
         <span
           class="count-badge [border-width:1px] border-solid border-(--border) rounded-sm pt-0 pr-1.25 pb-0 pl-1.25 text-xs text-(--muted) font-medium bg-(--surface-alt) min-w-4.5 text-center"
-          >{{ filtered().length }}</span
+          >{{ meta().total }}</span
         >
       </div>
       @for (item of filtered(); track item.id) {

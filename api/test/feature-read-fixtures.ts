@@ -114,7 +114,7 @@ export function featureService(
   };
   return factories[name]();
 }
-const options = {
+export const options = {
   loads: loadReadOptions,
   trips: tripReadOptions,
   trucks: truckReadOptions,
@@ -134,7 +134,7 @@ const options = {
   inbox: inboxReadOptions,
   'expense-categories': expenseCategoryReadOptions,
 };
-const columns = {
+export const columns = {
   loads: loadColumns,
   trips: tripColumns,
   trucks: truckColumns,
@@ -160,7 +160,7 @@ export function featureSort(
   sortOrder: 'asc' | 'desc' = 'desc',
 ) {
   const config = options[name as keyof typeof options];
-  return tableSort(config.sorts, config.reports, sortBy, sortOrder);
+  return tableSort(config.sorts, sortBy, sortOrder);
 }
 export function featureColumnFilters(name: string, raw?: string) {
   return columnFilterWhere(columns[name as keyof typeof columns], raw);

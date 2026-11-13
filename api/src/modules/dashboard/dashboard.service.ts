@@ -70,7 +70,10 @@ export class DashboardService {
         _sum: { netPay: true },
         _count: true,
       }),
-      this.trips.list(a, Object.assign(new ListQuery(), { pageSize: 5 })),
+      this.trips.list(
+        a,
+        Object.assign(new ListQuery(), { pageSize: 5, sortBy: 'startDate' }),
+      ),
       this.loads.list(a, Object.assign(new ListQuery(), { pageSize: 5 })),
       this.db.inboxItem.count({
         where: {

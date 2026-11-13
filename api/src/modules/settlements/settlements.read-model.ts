@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -9,7 +10,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { driver, field } from '../../common/query/table-sorting.js';
+
 import { SettlementStatus as FilterSettlementStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { loadNumber } from '../loads/loads.includes.js';
@@ -43,8 +44,9 @@ export const settlementReadOptions: ReadOptions = {
     settlementLineItem_settlement: { include: { load: loadNumber } },
   },
   sorts: {
+    ...recordSorts,
     settlementNumber: field('settlementNumber'),
-    driver,
+    driver: field('driver.firstName', 'driver.lastName'),
     period: field('periodStart', 'periodEnd'),
     periodStart: field('periodStart'),
     periodEnd: field('periodEnd'),
@@ -56,7 +58,6 @@ export const settlementReadOptions: ReadOptions = {
     status: field('status'),
     paidDate: field('paidDate'),
   },
-  reports: {},
 };
 export function settlementWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);

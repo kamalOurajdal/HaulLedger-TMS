@@ -93,6 +93,7 @@ model Trip {
   @@unique([companyId, id])
   @@unique([companyId, tripNumber])
   @@index([companyId, createdAt])
+  @@index([companyId, startDate])
   @@index([companyId, status])
   @@index([companyId, driverId])
   @@index([companyId, truckId])

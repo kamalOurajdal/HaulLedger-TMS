@@ -44,7 +44,7 @@ describe('driver current trip response', () => {
     async ({ trips, expected }) => {
       const { row, driver, service } = setup(trips);
       const detail = await service.detail(actor, 'driver-1');
-      for (const sortBy of ['firstName', 'currentTrip', 'currentTruck']) {
+      for (const sortBy of ['firstName', 'name', 'createdAt']) {
         const page = await service.list(
           actor,
           Object.assign(new ListQuery(), { sortBy, sortOrder: 'asc' }),
@@ -70,26 +70,13 @@ describe('driver current trip response', () => {
   );
 
   it.each(['currentTrip', 'currentTruck'])(
-    'sorts by %s after mapping the relation',
+    'rejects computed sort %s without fetching records',
     async (sortBy) => {
       const { driver, service } = setup([]);
-      const row = (id: string, label: string) =>
-        featureRecord('drivers', {
-          id,
-          status: 'ACTIVE',
-          trip_driver: [
-            { ...trip, tripNumber: label, truck: { unitNumber: label } },
-          ],
-        });
-      driver.findMany.mockResolvedValue([row('a', 'Zulu'), row('z', 'Alpha')]);
-      const page = await service.list(
-        actor,
-        Object.assign(new ListQuery(), { sortBy, sortOrder: 'asc' }),
-      );
-      expect(page.data.map((item: { id: string }) => item.id)).toEqual([
-        'z',
-        'a',
-      ]);
+      await expect(
+        service.list(actor, Object.assign(new ListQuery(), { sortBy })),
+      ).rejects.toThrow('Unsupported sort');
+      expect(driver.findMany).not.toHaveBeenCalled();
     },
   );
 });

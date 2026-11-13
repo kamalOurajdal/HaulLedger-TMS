@@ -49,7 +49,7 @@ describe('load assignment response', () => {
       };
       const service = featureService('loads', { load });
       const detail = await service.detail(actor, 'load-1');
-      for (const sortBy of ['loadNumber', 'origin']) {
+      for (const sortBy of ['loadNumber', 'name']) {
         const page = await service.list(
           actor,
           Object.assign(new ListQuery(), { sortBy, sortOrder: 'asc' }),

@@ -36,11 +36,11 @@ export class Inbox extends ResourcePageBase<
   ObservableValue<ReturnType<InboxService['stats']>>
 > {
   constructor() {
-    super(AppRessource.INBOX, inject(InboxService), { loadStats: false });
+    super(AppRessource.INBOX, inject(InboxService));
   }
 
   protected override additionalFilters() {
-    return { scope: this.showArchived() ? 'archived' : undefined };
+    return { scope: this.showArchived() ? 'archived' : undefined, tab: this.category() };
   }
 
   data = inject(InboxService);
@@ -55,20 +55,10 @@ export class Inbox extends ResourcePageBase<
     { name: 'Needs Review', icon: 'pi-exclamation-circle' },
     { name: 'Processed', icon: 'pi-check-circle' },
   ];
-  filtered = computed(() =>
-    this.rows().filter((i) => this.category() === 'All' || this.matches(i, this.category())),
-  );
+  filtered = this.rows;
   item = computed(() => this.rows().find((i) => i.id === this.selected()));
-  count(c: string) {
-    return this.rows().filter((i) => this.matches(i, c)).length;
-  }
-  matches(item: InboxItem, category: string) {
-    if (category === 'All') return true;
-    if (category === 'Needs Review') return ['NEW', 'NEEDS_REVIEW'].includes(item.status);
-    if (category === 'Processed') return item.status === 'PROCESSED';
-    if (category === 'Load Offers') return item.document?.type === 'LOAD_OFFER';
-    if (category === 'Receipts') return item.document?.type === 'FUEL_RECEIPT';
-    return category === 'Documents' && !!item.documentId;
+  count(category: string) {
+    return this.statistics()?.[category] ?? 0;
   }
   title(item: InboxItem) {
     return (

@@ -39,8 +39,8 @@ describe('truck current trip response', () => {
         'truck:truck-1': { revenue: '100', margin: '25' },
       });
       const detail = await service.detail(actor, 'truck-1');
-      // Cover both database sorting and financial report sorting after response mapping.
-      for (const sortBy of ['createdAt', 'report.margin']) {
+      // Cover both default sorting and unified report sorting after response mapping.
+      for (const sortBy of ['createdAt', 'name']) {
         const page = await service.list(
           actor,
           Object.assign(new ListQuery(), { sortBy, sortOrder: 'asc' }),

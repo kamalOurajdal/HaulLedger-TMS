@@ -43,6 +43,8 @@ export interface Column<T = any> {
   route?: string;
   maxLength?: number;
   valueGetter?: (row: T) => unknown;
+  /** Explicit opt-in for report columns that have a database sort key. */
+  sortable?: boolean;
 }
 @Component({
   selector: 'app-data-table',
@@ -83,14 +85,21 @@ export class DataTable<T extends ApiRecord = ApiRecord> {
   readonly sortOptions = computed(() =>
     this.resource()
       ? undefined
-      : this.columns().map((column) => ({ label: column.label, value: column.field })),
+      : [
+          { label: 'Created At', value: 'createdAt' },
+          ...this.columns()
+            .filter((column) => column.sortable)
+            .map((column) => ({ label: column.label, value: column.field })),
+        ],
   );
   readonly resourceFilterValue = computed(() =>
     this.resource()
       ? valueFromFilterQuery(this.filterResource(), this.sort())
       : {
           filters: [],
-          sortBy: this.sort().sortBy ?? this.columns()[0]?.field ?? '',
+          sortBy: this.sortOptions()?.some((option) => option.value === this.sort().sortBy)
+            ? this.sort().sortBy!
+            : 'createdAt',
           sortOrder: this.sort().sortOrder ?? 'desc',
         },
   );
@@ -99,7 +108,12 @@ export class DataTable<T extends ApiRecord = ApiRecord> {
     this.sortChange.emit(
       this.resource()
         ? filterQuery(this.filterResource(), value)
-        : { sortBy: value.sortBy, sortOrder: value.sortOrder },
+        : {
+            sortBy: this.sortOptions()?.some((option) => option.value === value.sortBy)
+              ? value.sortBy
+              : 'createdAt',
+            sortOrder: value.sortOrder,
+          },
     );
   }
 }

@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -9,7 +10,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { field } from '../../common/query/table-sorting.js';
+
 import { PerDiemStatus as FilterPerDiemStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { tripAssets } from '../trips/trips.includes.js';
@@ -43,11 +44,11 @@ export const perDiemReadOptions: ReadOptions = {
     ...perDiemSettlementInclude,
   },
   sorts: {
+    ...recordSorts,
     date: field('date'),
     amount: field('amount'),
     status: field('status'),
   },
-  reports: {},
 };
 export function perDiemWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);

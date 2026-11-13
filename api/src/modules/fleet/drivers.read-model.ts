@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -9,13 +10,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import {
-  field,
-  financialReportFields,
-  label,
-  metric,
-  text,
-} from '../../common/query/table-sorting.js';
+
 import {
   DriverStatus as FilterDriverStatus,
   EngagementType as FilterEngagementType,
@@ -59,32 +54,13 @@ export const driverReadOptions: ReadOptions = {
     trip_driver: { where: activeTrip, take: 1, include: tripAssets },
   },
   sorts: {
+    ...recordSorts,
     firstName: field('firstName', 'lastName'),
     name: field('firstName', 'lastName'),
     status: field('status'),
     engagement: field('engagementType'),
-    currentTruck: text((r) => label(r.currentTrip?.truck) || 'Available'),
-    currentTrip: text((r) => r.currentTrip?.tripNumber || 'No Active Trip'),
-    loadsThisMonth: metric('driver-stats', 'loads'),
-    milesThisMonth: metric('driver-stats', 'miles'),
     defaultPay: field('defaultPayRate', 'defaultPayMethod'),
-    compliance: {
-      kind: 'text',
-      compliance: true,
-      value: (r, _f, warningDays) => {
-        const today = Date.parse(new Date().toISOString().slice(0, 10));
-        const days = [r.cdlExpiration, r.medicalCardExpiration].map((d) =>
-          d ? Math.round((new Date(d).getTime() - today) / 86400000) : null,
-        );
-        return days.some((d) => d === null || d < 0)
-          ? 'Attention Needed'
-          : days.some((d) => d! <= warningDays)
-            ? 'Expiring Soon'
-            : 'Valid';
-      },
-    },
   },
-  reports: financialReportFields('driver'),
 };
 
 export function driverWhere(a: Actor, q: ListQuery): RecordRow {
@@ -108,18 +84,10 @@ export function driverWhere(a: Actor, q: ListQuery): RecordRow {
     });
   }
 
-  conditions.push(
-    ...columnFilterWhere(
-      columns,
-      q.filters ?? q.columnFilters,
-    ),
-  );
+  conditions.push(...columnFilterWhere(columns, q.filters ?? q.columnFilters));
 
   if (conditions.length) {
-    where.AND = [
-      ...(Array.isArray(where.AND) ? where.AND : []),
-      ...conditions,
-    ];
+    where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...conditions];
   }
 
   return where;

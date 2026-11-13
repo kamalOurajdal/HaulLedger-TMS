@@ -115,63 +115,22 @@ describe('feature sorting', () => {
     );
   });
 
-  it('sorts computed invoice balances before taking a page using exact decimal values', async () => {
-    const invoice = {
-      findMany: vi.fn().mockResolvedValue([
-        {
-          id: 'a',
-          total: '9007199254740993.02',
-          status: 'PAID',
-          payments: [{ amount: '0.01' }],
-        },
-        {
-          id: 'b',
-          total: '9007199254740993.01',
-          status: 'PAID',
-          payments: [{ amount: '0.01' }],
-        },
-        {
-          id: 'c',
-          total: '2.00',
-          status: 'PAID',
-          payments: [],
-        },
-      ]),
-    };
-    const result = await createService('invoices', { invoice }).list(
-      actor,
-      query({ page: 2, pageSize: 1, sortBy: 'balance', sortOrder: 'asc' }),
-    );
-    expect(result.data.map((r: any) => r.id)).toEqual(['b']);
-    expect(result.meta.total).toBe(3);
-    expect(invoice.findMany.mock.calls[0][0]).not.toHaveProperty('take');
-  });
-
-  it('sorts route endpoints by stop sequence with empty routes last', () => {
-    const records = [
-      { id: 'z', loadStop_load: [] },
-      {
-        id: 'a',
-        loadStop_load: [
-          { sequence: 2, city: 'Austin', state: 'TX' },
-          { sequence: 1, city: 'Dallas', state: 'TX' },
-        ],
-      },
-      {
-        id: 'b',
-        loadStop_load: [{ sequence: 1, city: 'Boston', state: 'MA' }],
-      },
-    ];
-    expect(
-      featureSort('loads', 'origin', 'asc').sort!(records).map(
-        (r: any) => r.id,
-      ),
-    ).toEqual(['b', 'a', 'z']);
-    expect(
-      featureSort('loads', 'origin', 'desc').sort!(records).map(
-        (r: any) => r.id,
-      ),
-    ).toEqual(['a', 'b', 'z']);
+  it.each([
+    ['invoices', 'balance'],
+    ['invoices', 'paid'],
+    ['invoices', 'status'],
+    ['loads', 'origin'],
+    ['loads', 'destination'],
+    ['loads', 'stopCount'],
+    ['trips', 'margin'],
+    ['trips', 'loadCount'],
+    ['trips', 'report.costs'],
+    ['expenses', 'adjustment'],
+    ['maintenance', 'cost'],
+    ['drivers', 'compliance'],
+    ['vendors', 'spend'],
+  ])('rejects unsupported %s sorting by %s', (resource, field) => {
+    expect(() => featureSort(resource, field)).toThrow('Unsupported sort');
   });
 
   it('supports invoice payment pages with tenant scope and backend sorting', async () => {
@@ -212,39 +171,17 @@ describe('feature sorting', () => {
       amount: { gte: 100 },
     });
   });
-  it('sorts financial report rows over all matches before pagination', async () => {
-    const trip = {
-      findMany: vi
-        .fn()
-        .mockResolvedValue([
-          featureRecord('trips', { id: 'first' }),
-          featureRecord('trips', { id: 'second' }),
-          featureRecord('trips', { id: 'third' }),
-        ]),
-    };
-    const service = createService('trips', { trip });
-    vi.mocked((service as any).financials).mockImplementation(
-      async (_actor: unknown, rows: any[]) =>
-        Object.fromEntries(
-          rows.map((row) => [
-            'trip:' + row.id,
-            {
-              revenue: 1000,
-              expenses: (
-                { first: 100, second: 500, third: 200 } as Record<
-                  string,
-                  number
-                >
-              )[row.id],
-            },
-          ]),
-        ),
+  it('uses unified database-backed report aliases', () => {
+    expect(featureSort('loads', 'revenue', 'asc').orderBy).toEqual([
+      { rate: 'asc' },
+      { id: 'asc' },
+    ]);
+    expect(featureSort('trucks', 'name').orderBy).toEqual([
+      { unitNumber: 'desc' },
+      { id: 'asc' },
+    ]);
+    expect(() => featureSort('loads', 'report.revenue')).toThrow(
+      'Unsupported sort',
     );
-    const result = await service.list(
-      actor,
-      query({ sortBy: 'report.costs', sortOrder: 'asc', pageSize: 1, page: 2 }),
-    );
-    expect(result.data.map((r: any) => r.id)).toEqual(['third']);
-    expect(result.meta.total).toBe(3);
   });
 });

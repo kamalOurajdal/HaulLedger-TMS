@@ -50,6 +50,10 @@ export function sanitizeFilterValue(resource: AppRessource, raw: unknown): Resou
   const defaults = defaultFilterValue(resource);
   if (!raw || typeof raw !== 'object') return defaults;
   const value = raw as Partial<ResourceFilterValue>;
+  const sortBy =
+    typeof value.sortBy === 'string' && value.sortBy.startsWith('report.')
+      ? value.sortBy.slice(7)
+      : value.sortBy;
   const config = RESOURCE_FILTERS[resource];
   const filters: AppliedFilter[] = [];
   if (Array.isArray(value.filters))
@@ -67,11 +71,12 @@ export function sanitizeFilterValue(resource: AppRessource, raw: unknown): Resou
     }
   return {
     filters,
-    sortBy: config.sorts.some((s) => s.value === value.sortBy) ? value.sortBy! : defaults.sortBy,
+    sortBy: config.sorts.some((s) => s.value === sortBy) ? sortBy! : defaults.sortBy,
     sortOrder: value.sortOrder === 'asc' ? 'asc' : 'desc',
   };
 }
 export function filterQuery(resource: AppRessource, value: ResourceFilterValue) {
+  value = sanitizeFilterValue(resource, value);
   const config = RESOURCE_FILTERS[resource];
   const filters = value.filters.flatMap((f) => {
     const date = config.filters.find((d) => d.key === f.field)?.type === 'date';
@@ -172,10 +177,10 @@ export function valueFromFilterQuery(
   query: { filters?: string; sortBy?: string; sortOrder?: 'asc' | 'desc' },
 ): ResourceFilterValue {
   const result = { ...defaultFilterValue(resource), ...query, filters: [] as AppliedFilter[] };
-  if (!query.filters) return result;
+  if (!query.filters) return sanitizeFilterValue(resource, result);
   try {
     const raw: unknown = JSON.parse(query.filters);
-    if (!Array.isArray(raw)) return result;
+    if (!Array.isArray(raw)) return sanitizeFilterValue(resource, result);
     for (const item of raw) {
       if (!item || typeof item !== 'object' || typeof item.field !== 'string') continue;
       const existing = result.filters.find((f) => f.field === item.field);
@@ -202,7 +207,7 @@ export function valueFromFilterQuery(
         });
     }
   } catch {
-    return result;
+    return sanitizeFilterValue(resource, result);
   }
   return sanitizeFilterValue(resource, result);
 }

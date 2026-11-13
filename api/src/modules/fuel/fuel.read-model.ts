@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import { FuelStatus } from './fuel.enums.js';
 import {
   columnFilterWhere,
@@ -10,23 +11,18 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { driver, field, text } from '../../common/query/table-sorting.js';
+
 import type { Actor } from '../auth/actor.js';
 import { expenseInclude } from '../expenses/expenses.includes.js';
 import { tripNumber } from '../trips/trips.includes.js';
 
 const config: ReadConfig = {
-  statuses: Object.values(FuelStatus),
   search: ['city', 'state'],
   fields: ['tripId', 'truckId', 'driverId', 'vendorId', 'fuelType', 'state'],
   deleted: true,
   date: 'date',
 };
 export const columns: Record<string, FilterKind> = {
-  status: {
-    kind: 'constant',
-    value: FuelStatus.RECORDED,
-  },
   date: { kind: 'date', path: ['date'] },
   truck: { kind: 'string', path: ['truck', 'unitNumber'] },
   driver: { kind: 'driverName', nested: true },
@@ -51,34 +47,22 @@ export const fuelReadOptions: ReadOptions = {
     status: FuelStatus.RECORDED,
   }),
   sorts: {
-    status: text(() => FuelStatus.RECORDED),
+    ...recordSorts,
     date: field('date'),
     truck: field('truck.unitNumber'),
-    driver,
+    driver: field('driver.firstName', 'driver.lastName'),
     trip: field('trip.tripNumber'),
-    location: text((r) => `${r.city}, ${r.state || 'State missing'}`),
+    location: field('city', 'state'),
     vendor: field('vendor.name'),
     gallons: field('gallons'),
     pricePerGallon: field('pricePerGallon'),
     totalAmount: field('totalAmount'),
     odometer: field('odometer'),
-  },
-  reports: {
-    date: field('date'),
     amount: field('totalAmount'),
-    description: text(
-      (r) =>
-        r.description ??
-        r.serviceType ??
-        [r.city, r.state].filter(Boolean).join(', '),
-    ),
-    vendor: field('vendor.name'),
-    gallons: field('gallons'),
   },
 };
 export function fuelWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
-  delete where.status;
 
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)

@@ -41,15 +41,15 @@ describe('column filters', () => {
     ).toEqual([{ field: 'loadNumber', matchMode: 'contains', value: 'HL' }]);
   });
 
-  it('ignores invalid JSON and unknown match modes', () => {
-    expect(parseColumnFilters('{')).toEqual([]);
-    expect(
+  it('rejects invalid JSON and unknown match modes', () => {
+    expect(() => parseColumnFilters('{')).toThrow('Invalid filters JSON');
+    expect(() =>
       parseColumnFilters(
         JSON.stringify([
           { field: 'loadNumber', matchMode: 'regex', value: 'x' },
         ]),
       ),
-    ).toEqual([]);
+    ).toThrow('Invalid filter');
   });
 
   it('filters loads by number and customer', () => {
@@ -67,20 +67,23 @@ describe('column filters', () => {
     ]);
   });
 
-  it('filters loads by stop count', () => {
-    expect(
+  it.each([
+    ['loads', 'stopCount'],
+    ['trips', 'loadCount'],
+    ['maintenance', 'cost'],
+    ['invoices', 'balance'],
+    ['trips', 'margin'],
+    ['expenses', 'adjustment'],
+    ['expenses', 'status'],
+    ['fuel', 'status'],
+    ['maintenance', 'status'],
+  ])('rejects computed %s filter %s', (resource, field) => {
+    expect(() =>
       columnFilterWhere(
-        'loads',
-        JSON.stringify([{ field: 'stopCount', matchMode: 'equals', value: 4 }]),
+        resource,
+        JSON.stringify([{ field, matchMode: 'equals', value: 4 }]),
       ),
-    ).toEqual([
-      {
-        AND: [
-          { loadStop_load: { some: { sequence: 4 } } },
-          { loadStop_load: { none: { sequence: { gt: 4 } } } },
-        ],
-      },
-    ]);
+    ).toThrow('Unsupported filter field');
   });
 
   it('filters a pickup city and a numeric rate', () => {

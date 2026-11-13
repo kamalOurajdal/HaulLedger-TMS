@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import { dateRange } from '../../common/dto/query.dto.js';
 import {
   columnFilterWhere,
@@ -10,23 +11,13 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { field, text, type Row } from '../../common/query/table-sorting.js';
+
 import { LoadStatus as FilterLoadStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { loadReadRow } from './loads.response.js';
 import { loadInclude } from '../loads/loads.includes.js';
 import { TripLoadStatus } from '../trips/trips.enums.js';
-import {
-  Loadscope,
-  LoadStatus,
-  LoadStopType,
-  LoadTab,
-} from './loads.enums.js';
-
-const stops = (r: Row): Row[] =>
-  [...(r.loadStop_load ?? [])].sort((a, b) => a.sequence - b.sequence);
-
-const location = (s?: Row) => (s ? `${s.city}, ${s.state}` : '');
+import { Loadscope, LoadStatus, LoadStopType, LoadTab } from './loads.enums.js';
 
 const config: ReadConfig = {
   search: ['loadNumber', 'customerLoadNumber', 'poNumber'],
@@ -41,7 +32,6 @@ export const columns: Record<string, FilterKind> = {
   destination: { kind: 'loadDestination' },
   pickup: { kind: 'loadPickup' },
   delivery: { kind: 'loadDelivery' },
-  stopCount: { kind: 'relationCount', relation: 'loadStop_load' },
   rate: { kind: 'number', path: ['rate'] },
   rpm: { kind: 'number', path: ['rpm'] },
   truck: { kind: 'loadAssignment', field: 'truck' },
@@ -60,20 +50,15 @@ export const loadReadOptions: ReadOptions = {
   include: loadInclude,
   map: loadReadRow,
   sorts: {
+    ...recordSorts,
     loadNumber: field('loadNumber'),
     customer: field('customer.name'),
-    origin: text((row) => location(stops(row)[0])),
-    destination: text((row) => location(stops(row).at(-1))),
-    stopCount: field('loadStop_load._count'),
     rate: field('rate'),
     rpm: field('rpm'),
     miles: field('estimatedRouteMiles'),
     status: field('status'),
-  },
-  reports: {
     name: field('loadNumber'),
     revenue: field('rate'),
-    miles: field('estimatedRouteMiles'),
   },
 };
 

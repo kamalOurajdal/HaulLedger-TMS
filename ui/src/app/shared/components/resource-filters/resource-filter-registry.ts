@@ -48,7 +48,7 @@ export interface ResourceFilterConfig {
   defaultSort: { sortBy: string; sortOrder: 'asc' | 'desc' };
 }
 
-export const RESOURCE_FILTERS = {
+export const RESOURCE_FILTERS: Record<AppRessource, ResourceFilterConfig> = {
   [AppRessource.CUSTOMERS]: {
     label: 'Customers',
     defaultFilters: [{ field: 'status', operator: 'in', value: ['ACTIVE'] }],
@@ -75,9 +75,7 @@ export const RESOURCE_FILTERS = {
       { value: 'name', label: 'Name' },
       { value: 'type', label: 'Type' },
       { value: 'mcNumber', label: 'MC number' },
-      { value: 'loads', label: 'Loads' },
-      { value: 'revenue', label: 'Revenue' },
-      { value: 'outstanding', label: 'Outstanding' },
+
       { value: 'status', label: 'Status' },
     ],
     defaultSort: { sortBy: 'createdAt', sortOrder: 'desc' },
@@ -124,7 +122,11 @@ export const RESOURCE_FILTERS = {
     label: 'Expense categories',
     defaultFilters: [],
     filters: [],
-    sorts: [{ value: 'createdAt', label: 'Created At' }],
+    sorts: [
+      { value: 'createdAt', label: 'Created At' },
+      { value: 'sortOrder', label: 'Category order' },
+      { value: 'name', label: 'Name' },
+    ],
     defaultSort: { sortBy: 'createdAt', sortOrder: 'desc' },
   },
   [AppRessource.EXPENSES]: {
@@ -182,13 +184,6 @@ export const RESOURCE_FILTERS = {
         options: enumFilterOptions(AppRessource.EXPENSES, 'paidBy'),
         operators: ['in'],
       },
-      {
-        key: 'status',
-        label: 'Status',
-        type: 'multi-select',
-        options: enumFilterOptions(AppRessource.EXPENSES, 'status'),
-        operators: ['in'],
-      },
     ],
     sorts: [
       { value: 'createdAt', label: 'Created At' },
@@ -200,8 +195,6 @@ export const RESOURCE_FILTERS = {
       { value: 'truck', label: 'Truck' },
       { value: 'amount', label: 'Amount' },
       { value: 'paidBy', label: 'Paid By' },
-      { value: 'status', label: 'Status' },
-      { value: 'adjustment', label: 'Adjustment' },
     ],
     defaultSort: { sortBy: 'createdAt', sortOrder: 'desc' },
   },
@@ -245,12 +238,8 @@ export const RESOURCE_FILTERS = {
       { value: 'name', label: 'Name' },
       { value: 'status', label: 'Status' },
       { value: 'engagement', label: 'Engagement type' },
-      { value: 'currentTruck', label: 'Current Truck' },
-      { value: 'currentTrip', label: 'Current Trip' },
-      { value: 'loadsThisMonth', label: 'Loads This Month' },
-      { value: 'milesThisMonth', label: 'Miles This Month' },
+
       { value: 'defaultPay', label: 'Default Pay' },
-      { value: 'compliance', label: 'Compliance' },
     ],
     defaultSort: { sortBy: 'createdAt', sortOrder: 'desc' },
   },
@@ -294,13 +283,6 @@ export const RESOURCE_FILTERS = {
     label: 'Fuel',
     defaultFilters: [],
     filters: [
-      {
-        key: 'status',
-        label: 'Status',
-        type: 'multi-select',
-        options: enumFilterOptions('fuel', 'status')?.map((o) => ({ ...o })),
-        operators: ['in'],
-      },
       { key: 'date', label: 'Date', type: 'date', operators: ['between', 'equals', 'gt', 'lt'] },
       {
         key: 'truck',
@@ -352,7 +334,7 @@ export const RESOURCE_FILTERS = {
     ],
     sorts: [
       { value: 'createdAt', label: 'Created At' },
-      { value: 'status', label: 'Status' },
+
       { value: 'date', label: 'Date' },
       { value: 'truck', label: 'Truck' },
       { value: 'driver', label: 'Driver' },
@@ -439,9 +421,6 @@ export const RESOURCE_FILTERS = {
       { value: 'invoiceDate', label: 'Invoice Date' },
       { value: 'dueDate', label: 'Due Date' },
       { value: 'total', label: 'Total' },
-      { value: 'paid', label: 'Paid' },
-      { value: 'balance', label: 'Balance' },
-      { value: 'status', label: 'Status' },
     ],
     defaultSort: { sortBy: 'createdAt', sortOrder: 'desc' },
   },
@@ -471,12 +450,7 @@ export const RESOURCE_FILTERS = {
         type: 'date',
         operators: ['between', 'equals', 'gt', 'lt'],
       },
-      {
-        key: 'stopCount',
-        label: 'Stop Count',
-        type: 'number',
-        operators: ['between', 'equals', 'gt', 'lt'],
-      },
+
       { key: 'rate', label: 'Rate', type: 'number', operators: ['between', 'equals', 'gt', 'lt'] },
       { key: 'rpm', label: 'RPM', type: 'number', operators: ['between', 'equals', 'gt', 'lt'] },
       {
@@ -525,7 +499,7 @@ export const RESOURCE_FILTERS = {
       { value: 'createdAt', label: 'Created At' },
       { value: 'loadNumber', label: 'Load Number' },
       { value: 'customer', label: 'Customer' },
-      { value: 'stopCount', label: 'Stop Count' },
+
       { value: 'rate', label: 'Rate' },
       { value: 'rpm', label: 'RPM' },
       { value: 'miles', label: 'Estimated miles' },
@@ -539,9 +513,9 @@ export const RESOURCE_FILTERS = {
     filters: [],
     sorts: [
       { value: 'createdAt', label: 'Created At' },
-      { value: 'equipment', label: 'Equipment' },
+
       { value: 'serviceType', label: 'Service Type' },
-      { value: 'due', label: 'Due' },
+
       { value: 'status', label: 'Status' },
     ],
     defaultSort: { sortBy: 'createdAt', sortOrder: 'desc' },
@@ -564,13 +538,7 @@ export const RESOURCE_FILTERS = {
         lookup: 'trailers',
         operators: ['equals'],
       },
-      {
-        key: 'status',
-        label: 'Status',
-        type: 'multi-select',
-        options: enumFilterOptions('maintenance', 'status')?.map((o) => ({ ...o })),
-        operators: ['in'],
-      },
+
       {
         key: 'serviceDate',
         label: 'Service Date',
@@ -597,18 +565,15 @@ export const RESOURCE_FILTERS = {
         type: 'number',
         operators: ['between', 'equals', 'gt', 'lt'],
       },
-      { key: 'cost', label: 'Cost', type: 'number', operators: ['between', 'equals', 'gt', 'lt'] },
     ],
     sorts: [
       { value: 'createdAt', label: 'Created At' },
-      { value: 'status', label: 'Status' },
+
       { value: 'serviceDate', label: 'Service Date' },
       { value: 'serviceType', label: 'Service Type' },
-      { value: 'equipment', label: 'Equipment' },
+
       { value: 'vendor', label: 'Vendor' },
       { value: 'odometer', label: 'Odometer' },
-      { value: 'cost', label: 'Cost' },
-      { value: 'expenses', label: 'Expense count' },
     ],
     defaultSort: { sortBy: 'createdAt', sortOrder: 'desc' },
   },
@@ -832,12 +797,7 @@ export const RESOURCE_FILTERS = {
         lookup: 'drivers',
         operators: ['equals'],
       },
-      {
-        key: 'loadCount',
-        label: 'Load Count',
-        type: 'number',
-        operators: ['between', 'equals', 'gt', 'lt'],
-      },
+
       {
         key: 'status',
         label: 'Status',
@@ -854,9 +814,7 @@ export const RESOURCE_FILTERS = {
       { value: 'truck', label: 'Truck' },
       { value: 'trailer', label: 'Trailer' },
       { value: 'driver', label: 'Driver' },
-      { value: 'loadCount', label: 'Load Count' },
-      { value: 'totalMiles', label: 'Actual miles' },
-      { value: 'margin', label: 'Margin' },
+
       { value: 'status', label: 'Status' },
     ],
     defaultSort: { sortBy: 'createdAt', sortOrder: 'desc' },
@@ -887,10 +845,9 @@ export const RESOURCE_FILTERS = {
       { value: 'name', label: 'Name' },
       { value: 'type', label: 'Type' },
       { value: 'phone', label: 'Phone' },
-      { value: 'transactions', label: 'Transactions' },
-      { value: 'spend', label: 'Spend' },
+
       { value: 'status', label: 'Status' },
     ],
     defaultSort: { sortBy: 'createdAt', sortOrder: 'desc' },
   },
-} satisfies Record<string, ResourceFilterConfig>;
+};

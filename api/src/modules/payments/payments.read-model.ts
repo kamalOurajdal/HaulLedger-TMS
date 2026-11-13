@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -9,7 +10,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { field } from '../../common/query/table-sorting.js';
+
 import { PaymentMethod as FilterPaymentMethod } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { invoiceInclude } from '../invoices/invoices.includes.js';
@@ -46,6 +47,7 @@ export const paymentReadOptions: ReadOptions = {
     invoice: { include: invoiceInclude },
   },
   sorts: {
+    ...recordSorts,
     customer: field('customer.name'),
     paymentDate: field('paymentDate'),
     date: field('paymentDate'),
@@ -54,7 +56,6 @@ export const paymentReadOptions: ReadOptions = {
     referenceNumber: field('referenceNumber'),
     invoice: field('invoice.invoiceNumber'),
   },
-  reports: {},
 };
 export function paymentWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);

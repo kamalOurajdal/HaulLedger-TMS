@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Min, Max, IsIn } from 'class-validator';
@@ -7,6 +8,7 @@ export class PageQuery {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   page = 1;
   @ApiPropertyOptional({ default: 10, maximum: 100 })
   @Type(() => Number)
@@ -31,10 +33,22 @@ export class PageQuery {
   @DateInput(false) dateTo?: Date;
 }
 export function pageArgs(query: PageQuery) {
+  const skip = (query.page - 1) * query.pageSize;
+  if (
+    !Number.isInteger(query.page) ||
+    query.page < 1 ||
+    !Number.isInteger(query.pageSize) ||
+    query.pageSize < 1 ||
+    query.pageSize > 100 ||
+    !Number.isSafeInteger(skip) ||
+    skip > 2147483647
+  )
+    throw new BadRequestException(
+      'Invalid pagination: pageSize must be 1–100 and offset at most 2147483647.',
+    );
   return {
-    skip: (query.page - 1) * query.pageSize,
+    skip,
     take: query.pageSize,
-    orderBy: { [query.sortBy]: query.sortOrder },
   };
 }
 export function paged<T>(data: T[], total: number, query: PageQuery) {

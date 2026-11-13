@@ -35,6 +35,9 @@ class InboxController {
   @Get() list(@CurrentUser() a: Actor, @Query() q: ListQuery) {
     return this.service.list(a, q);
   }
+  @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: ListQuery) {
+    return this.service.stats(a, q);
+  }
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,

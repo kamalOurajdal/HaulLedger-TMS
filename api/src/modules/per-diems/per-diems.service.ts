@@ -51,7 +51,7 @@ export class PerDiemsService {
       this.db.perDiemEntry.findMany({
         where,
         ...pageArgs(q),
-        orderBy: tableSort(perDiemReadOptions.sorts, {}, q.sortBy, q.sortOrder)
+        orderBy: tableSort(perDiemReadOptions.sorts, q.sortBy, q.sortOrder)
           .orderBy as Prisma.PerDiemEntryOrderByWithRelationInput[],
         include,
       }),

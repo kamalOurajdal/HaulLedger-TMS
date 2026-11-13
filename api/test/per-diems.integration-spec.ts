@@ -209,10 +209,17 @@ describe('per diem policy, review and settlement workflow', () => {
     expect(row.policySource).toBe('MANUAL');
     await entries.transition(f.actor, { ids: [row.id] }, 'approve');
     await expect(
-      entries.update(f.actor, row.id, { baseRate: '100', percentage: '75' }),
+      entries.update(f.actor, row.id, {
+        driverId: row.driverId,
+        date: row.date,
+        baseRate: '100',
+        percentage: '75',
+      }),
     ).rejects.toMatchObject({ code: 'PER_DIEM_LOCKED' });
     await entries.transition(f.actor, { ids: [row.id] }, 'revise');
     await entries.update(f.actor, row.id, {
+      driverId: row.driverId,
+      date: row.date,
       baseRate: '100',
       percentage: '75',
     });
@@ -292,7 +299,12 @@ describe('per diem policy, review and settlement workflow', () => {
     await settlements.transition(f.actor, settlement.id, 'APPROVED');
     expect((await entries.get(f.actor, row.id)).status).toBe('SETTLED');
     await expect(
-      entries.update(f.actor, row.id, { baseRate: '99', percentage: '100' }),
+      entries.update(f.actor, row.id, {
+        driverId: row.driverId,
+        date: row.date,
+        baseRate: '99',
+        percentage: '100',
+      }),
     ).rejects.toMatchObject({ code: 'PER_DIEM_LOCKED' });
     await settlements.delete(f.actor, settlement.id);
     expect(await entries.get(f.actor, row.id)).toMatchObject({

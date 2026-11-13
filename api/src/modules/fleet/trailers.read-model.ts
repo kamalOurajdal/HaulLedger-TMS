@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -9,7 +10,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { financialReportFields } from '../../common/query/table-sorting.js';
+
 import { AssetStatus as FilterAssetStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { activeTrip, tripAssets } from '../trips/trips.includes.js';
@@ -37,8 +38,10 @@ export const trailerReadOptions: ReadOptions = {
   include: {
     trip_trailer: { where: activeTrip, take: 1, include: tripAssets },
   },
-  sorts: {},
-  reports: financialReportFields('trailer'),
+  sorts: {
+    ...recordSorts,
+    name: field('unitNumber'),
+  },
 };
 export function trailerWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(
@@ -47,8 +50,7 @@ export function trailerWhere(a: Actor, q: ListQuery): RecordRow {
     config,
   );
 
-  if (q.scope === 'active')
-    where.status = { not: AssetStatus.OUT_OF_SERVICE };
+  if (q.scope === 'active') where.status = { not: AssetStatus.OUT_OF_SERVICE };
   if (q.scope === 'available') {
     where.status = AssetStatus.AVAILABLE;
     where.trip_trailer = { none: activeTrip };

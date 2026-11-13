@@ -93,11 +93,17 @@ export async function fleetFinancials(
         .map((f) => f.gallons),
     );
     const mpgMiles = fleetMiles(measured);
-    const last = trips
-      .filter((t) => t[field] === row.id && t.status === TripStatus.COMPLETED)
-      .sort(
-        (a, b) => (b.endDate?.getTime() ?? 0) - (a.endDate?.getTime() ?? 0),
-      )[0];
+    const last = trips.reduce<(typeof trips)[number] | undefined>(
+      (latest, trip) => {
+        if (trip[field] !== row.id || trip.status !== TripStatus.COMPLETED)
+          return latest;
+        return !latest ||
+          (trip.endDate?.getTime() ?? 0) > (latest.endDate?.getTime() ?? 0)
+          ? trip
+          : latest;
+      },
+      undefined,
+    );
     result[name.slice(0, -1) + ':' + row.id] = {
       dieselGallons,
       mpgMiles,

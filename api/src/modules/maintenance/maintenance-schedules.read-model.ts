@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import { MaintenanceScheduleStatus } from './maintenance.enums.js';
 import {
   columnFilterWhere,
@@ -10,7 +11,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { equipment, field, text } from '../../common/query/table-sorting.js';
+
 import type { Actor } from '../auth/actor.js';
 
 const config: ReadConfig = {
@@ -23,16 +24,10 @@ export const columns: Record<string, FilterKind> = {};
 export const maintenanceScheduleReadOptions: ReadOptions = {
   include: { truck: true, trailer: true },
   sorts: {
-    equipment: text(equipment),
+    ...recordSorts,
     serviceType: field('serviceType'),
-    due: text((r) =>
-      r.nextDueDate
-        ? new Date(r.nextDueDate).toISOString()
-        : `${Number(r.nextDueMileage ?? 0).toLocaleString('en-US')} mi`,
-    ),
     status: field('status'),
   },
-  reports: {},
 };
 export function maintenanceScheduleWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);

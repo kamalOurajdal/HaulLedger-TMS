@@ -25,53 +25,32 @@ describe.each([
   ['fuel', fuelWhere],
   ['maintenance', maintenanceWhere],
 ] as const)('%s recorded-only status', (_, where) => {
-  it('accepts RECORDED without querying a status or void database column', () => {
-    expect(
-      where(actor, Object.assign(new ListQuery(), { status: 'RECORDED' })),
-    ).toEqual({
+  it('lists records without querying a nonexistent status column', () => {
+    expect(where(actor, new ListQuery())).toEqual({
       companyId: actor.companyId,
       ...(where === expenseWhere ? {} : { deletedAt: null }),
     });
   });
-
-  it('rejects legacy VOID filters for lists and table columns', () => {
+  it.each(['RECORDED', 'VOID'])('rejects non-stored status %s', (status) => {
     expect(() =>
-      where(actor, Object.assign(new ListQuery(), { status: 'VOID' })),
+      where(actor, Object.assign(new ListQuery(), { status })),
     ).toThrow('Unsupported status filter');
-    expect(() =>
-      where(
-        actor,
-        Object.assign(new ListQuery(), {
-          filters: JSON.stringify([
-            { field: 'status', matchMode: 'equals', value: 'VOID' },
-          ]),
-        }),
-      ),
-    ).toThrow('Invalid filter value');
+    for (const matchMode of ['equals', 'notEquals', 'in'])
+      expect(() =>
+        where(
+          actor,
+          Object.assign(new ListQuery(), {
+            filters: JSON.stringify([
+              {
+                field: 'status',
+                matchMode,
+                value: matchMode === 'in' ? [status] : status,
+              },
+            ]),
+          }),
+        ),
+      ).toThrow('Unsupported filter field');
   });
-
-  it.each(['equals', 'in', 'notEquals'])(
-    'supports the %s column filter',
-    (matchMode) => {
-      const result = where(
-        actor,
-        Object.assign(new ListQuery(), {
-          filters: JSON.stringify([
-            {
-              field: 'status',
-              matchMode,
-              value: matchMode === 'in' ? ['RECORDED'] : 'RECORDED',
-            },
-          ]),
-        }),
-      );
-      expect(result).toEqual({
-        companyId: actor.companyId,
-        ...(where === expenseWhere ? {} : { deletedAt: null }),
-        ...(matchMode === 'notEquals' ? { AND: [{ id: { in: [] } }] } : {}),
-      });
-    },
-  );
 });
 
 describe('expense deletion without voiding', () => {

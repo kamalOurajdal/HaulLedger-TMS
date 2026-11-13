@@ -45,17 +45,21 @@ export class ExpenseCategories extends ResourcePageBase<
   visible = false;
   draft: CategoryDraft | undefined;
   commandError = '';
+  // Preserve server ordering and keep children visible when their parent is on another page.
   ordered = computed(() => {
-    const all = this.rows();
-    const walk = (
-      parent: string | undefined,
-      depth: number,
-    ): { category: ExpenseCategory; depth: number }[] =>
-      all
-        .filter((c) => (c.parentId ?? undefined) === parent)
-        .sort((a, b) => a.sortOrder - b.sortOrder)
-        .flatMap((c) => [{ category: c, depth }, ...walk(c.id, depth + 1)]);
-    return walk(undefined, 0);
+    const rows = this.rows();
+    const byId = new Map(rows.map((category) => [category.id, category]));
+    return rows.map((category) => {
+      let parentId = category.parentId;
+      let depth = 0;
+      const seen = new Set([category.id]);
+      while (parentId && !seen.has(parentId)) {
+        seen.add(parentId);
+        depth++;
+        parentId = byId.get(parentId)?.parentId;
+      }
+      return { category, depth };
+    });
   });
   edit(c?: ExpenseCategory, parentId?: string) {
     this.draft = c

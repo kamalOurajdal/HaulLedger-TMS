@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -9,19 +10,12 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import {
-  equipment,
-  field,
-  text,
-  type Row,
-} from '../../common/query/table-sorting.js';
+
 import { PaidBy as FilterPaidBy } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { expenseInclude } from '../expenses/expenses.includes.js';
-import { AdjustmentType, ExpenseStatus } from './expenses.enums.js';
 
 const config: ReadConfig = {
-  statuses: Object.values(ExpenseStatus),
   search: ['description'],
   fields: [
     'tripId',
@@ -54,50 +48,23 @@ export const columns: Record<string, FilterKind> = {
     path: ['paidBy'],
     values: Object.values(FilterPaidBy),
   },
-  status: {
-    kind: 'constant',
-    value: ExpenseStatus.RECORDED,
-  },
 };
 export const expenseReadOptions: ReadOptions = {
   include: expenseInclude,
   sorts: {
-    description: text(
-      (r) => r.description?.trim() || r.category?.name || 'Expense',
-    ),
+    ...recordSorts,
+    description: field('description'),
     date: field('date'),
     category: field('category.name'),
     vendor: field('vendor.name'),
     trip: field('trip.tripNumber'),
-    truck: text(equipment),
+    truck: field('truck.unitNumber'),
     amount: field('amount'),
     paidBy: field('paidBy'),
-    adjustment: text((r) => {
-      const adjustment = r.driverExpenseAdjustment_expense?.find(
-        (a: Row) => a.type !== AdjustmentType.NONE,
-      );
-      return adjustment?.type === AdjustmentType.REIMBURSE
-        ? `Reimburse ${adjustment.percentage}%`
-        : adjustment?.type === AdjustmentType.DEDUCT
-          ? `Deduct ${adjustment.percentage}%`
-          : 'No adjustment';
-    }),
-  },
-  reports: {
-    date: field('date'),
-    amount: field('amount'),
-    description: text(
-      (r) =>
-        r.description ??
-        r.serviceType ??
-        [r.city, r.state].filter(Boolean).join(', '),
-    ),
-    vendor: field('vendor.name'),
   },
 };
 export function expenseWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
-  delete where.status;
 
   if ('paidBy' in q && q.paidBy) where.paidBy = q.paidBy;
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);

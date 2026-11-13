@@ -16,7 +16,7 @@ import {
   UpdateInboxDto,
 } from './inbox.dto.js';
 import { InboxStatus } from './inbox.enums.js';
-import { inboxReadOptions, inboxWhere } from './inbox.read-model.js';
+import { inboxReadOptions, inboxWhere, inboxTabs } from './inbox.read-model.js';
 @Injectable()
 export class InboxService {
   constructor(
@@ -27,6 +27,17 @@ export class InboxService {
     return readPage(this.db.inboxItem, inboxWhere(a, q), q, {
       ...inboxReadOptions,
     });
+  }
+  async stats(a: Actor, q: ListQuery) {
+    const where = inboxWhere(a, { ...q, tab: undefined });
+    return Object.fromEntries(
+      await Promise.all(
+        Object.entries(inboxTabs).map(async ([tab, condition]) => [
+          tab,
+          await this.db.inboxItem.count({ where: { AND: [where, condition] } }),
+        ]),
+      ),
+    );
   }
   async get(a: Actor, id: string) {
     return found(

@@ -172,7 +172,7 @@ export class Reports {
                 .list({
                   page,
                   pageSize: 25,
-                  sortBy: sort.sortBy ? 'report.' + sort.sortBy : undefined,
+                  sortBy: sort.sortBy,
                   sortOrder: sort.sortOrder,
                 })
                 .pipe(map((response) => ({ response, overview: undefined })));
@@ -250,15 +250,15 @@ export class Reports {
             };
           });
           this.reportColumns = [
-            { field: 'name', label: 'Record' },
-            money('revenue', 'Revenue'),
+            { field: 'name', label: 'Record', sortable: true },
+            { ...money('revenue', 'Revenue'), sortable: resource === 'loads' },
             ...(['loads', 'customers'].includes(resource)
               ? []
               : [
                   money('costs', 'Costs'),
                   money('margin', resource === 'trips' ? 'Trip Margin' : 'Margin'),
                 ]),
-            { field: 'miles', label: 'Miles', type: 'number' },
+            { field: 'miles', label: 'Miles', type: 'number', sortable: resource === 'loads' },
           ];
         } else {
           this.reportRows = response.data.map((row) => ({
@@ -273,12 +273,12 @@ export class Reports {
             gallons: Number(row['gallons'] ?? 0),
           }));
           this.reportColumns = [
-            { field: 'date', label: 'Date', type: 'date' },
-            { field: 'description', label: 'Description' },
-            { field: 'vendor', label: 'Vendor' },
-            money('amount', 'Amount'),
+            { field: 'date', label: 'Date', type: 'date', sortable: true },
+            { field: 'description', label: 'Description', sortable: resource !== 'fuel' },
+            { field: 'vendor', label: 'Vendor', sortable: true },
+            { ...money('amount', 'Amount'), sortable: resource !== 'maintenance' },
             ...(resource === 'fuel'
-              ? [{ field: 'gallons', label: 'Gallons', type: 'number' } as Column]
+              ? [{ field: 'gallons', label: 'Gallons', type: 'number', sortable: true } as Column]
               : []),
           ];
         }

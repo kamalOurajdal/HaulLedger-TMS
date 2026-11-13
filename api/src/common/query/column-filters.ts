@@ -20,8 +20,6 @@ export type FilterKind =
   | { kind: 'loadDispatch' }
   | { kind: 'loadAssignment'; field: 'truck' | 'driver' | 'trailer' }
   | { kind: 'fuelLocation' }
-  | { kind: 'constant'; value: string }
-  | { kind: 'relationCount'; relation: string }
   | { kind: 'equipment' };
 
 const modes = new Set([
@@ -91,46 +89,6 @@ function numeric(mode: string, value: unknown) {
   if (mode === 'gte') return { gte: number };
   if (mode === 'notEquals') return { not: number };
   return number;
-}
-
-function relationCount(relation: string, mode: string, value: unknown) {
-  const equals = (count: number): Record<string, unknown> => {
-    if (!Number.isInteger(count) || count < 0) return { id: { in: [] } };
-    if (count === 0) return { [relation]: { none: {} } };
-    return {
-      AND: [
-        { [relation]: { some: { sequence: count } } },
-        { [relation]: { none: { sequence: { gt: count } } } },
-      ],
-    };
-  };
-  if (mode === 'in' && Array.isArray(value)) {
-    const clauses = value
-      .map(numberValue)
-      .filter((count): count is number => count !== undefined)
-      .map(equals);
-    return clauses.length ? { OR: clauses } : undefined;
-  }
-  const count = numberValue(value);
-  if (count === undefined) return;
-  if (mode === 'notEquals') return { NOT: equals(count) };
-  if (mode === 'gt')
-    return count < 0
-      ? undefined
-      : { [relation]: { some: { sequence: { gt: count } } } };
-  if (mode === 'gte')
-    return count <= 0
-      ? undefined
-      : { [relation]: { some: { sequence: { gte: count } } } };
-  if (mode === 'lt')
-    return count <= 0
-      ? { id: { in: [] } }
-      : { [relation]: { none: { sequence: { gte: count } } } };
-  if (mode === 'lte')
-    return count < 0
-      ? { id: { in: [] } }
-      : { [relation]: { none: { sequence: { gt: count } } } };
-  return equals(count);
 }
 
 function dayRange(value: unknown) {
@@ -311,8 +269,6 @@ function clause(
   }
   if (spec.kind === 'loadDispatch')
     return loadDispatch(filter.matchMode, filter.value);
-  if (spec.kind === 'relationCount')
-    return relationCount(spec.relation, filter.matchMode, filter.value);
   if (spec.kind === 'equipment') {
     const value = texts(filter.matchMode, filter.value);
     return value
@@ -328,15 +284,12 @@ function clause(
     const value = texts(filter.matchMode, filter.value);
     return value ? { OR: [{ city: value }, { state: value }] } : undefined;
   }
-  if (spec.kind === 'constant') {
-    return filter.matchMode === 'notEquals' ? { id: { in: [] } } : undefined;
-  }
 }
 
 function validateValue(spec: FilterKind, filter: ColumnFilterInput) {
-  const numericKind = spec.kind === 'number' || spec.kind === 'relationCount';
+  const numericKind = spec.kind === 'number';
   const dateKind = ['date', 'loadPickup', 'loadDelivery'].includes(spec.kind);
-  const enumKind = spec.kind === 'enum' || spec.kind === 'constant';
+  const enumKind = spec.kind === 'enum';
   const allowed = numericKind
     ? ['equals', 'notEquals', 'gt', 'gte', 'lt', 'lte', 'in']
     : dateKind
@@ -391,66 +344,51 @@ function validateValue(spec: FilterKind, filter: ColumnFilterInput) {
       !valid ||
       (spec.kind === 'enum' &&
         spec.values &&
-        !spec.values.includes(String(value))) ||
-      (spec.kind === 'constant' && spec.value !== String(value))
+        !spec.values.includes(String(value)))
     )
       throw new BadRequestException('Invalid filter value.');
   }
 }
 
+/** Flat AND clauses only: reject malformed, oversized or nested filter programs. */
 export function parseColumnFilters(raw?: string): ColumnFilterInput[] {
   if (!raw) return [];
+  if (typeof raw !== 'string' || raw.length > 16000)
+    throw new BadRequestException('Filters must not exceed 16000 characters.');
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .slice(0, 64)
-      .filter((item): item is ColumnFilterInput => {
-        if (!item || typeof item !== 'object') return false;
-        const row = item as ColumnFilterInput;
-        return (
-          typeof row.field === 'string' &&
-          row.field.length <= 40 &&
-          typeof row.matchMode === 'string' &&
-          modes.has(row.matchMode)
-        );
-      })
-      .map((item) => ({
-        field: item.field,
-        matchMode: item.matchMode,
-        value: item.value,
-      }));
+    parsed = JSON.parse(raw);
   } catch {
-    return [];
+    throw new BadRequestException('Invalid filters JSON.');
   }
+  if (
+    !Array.isArray(parsed) ||
+    parsed.length > 32 ||
+    parsed.some(
+      (item) =>
+        !item ||
+        typeof item !== 'object' ||
+        Array.isArray(item) ||
+        Object.keys(item).some(
+          (key) => !['field', 'matchMode', 'value'].includes(key),
+        ) ||
+        typeof item.field !== 'string' ||
+        !item.field.length ||
+        item.field.length > 40 ||
+        typeof item.matchMode !== 'string' ||
+        !modes.has(item.matchMode),
+    )
+  )
+    throw new BadRequestException(
+      'Invalid filter fields or operators; at most 32 flat filters are allowed.',
+    );
+  return parsed;
 }
 
 export function columnFilterWhere(
   fields: Record<string, FilterKind>,
   raw?: string,
 ): Record<string, unknown>[] {
-  if (raw) {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      throw new BadRequestException('Invalid filters JSON.');
-    }
-    if (
-      !Array.isArray(parsed) ||
-      parsed.length > 64 ||
-      parsed.some(
-        (item) =>
-          !item ||
-          typeof item !== 'object' ||
-          typeof item.field !== 'string' ||
-          item.field.length > 40 ||
-          typeof item.matchMode !== 'string' ||
-          !modes.has(item.matchMode),
-      )
-    )
-      throw new BadRequestException('Invalid filter fields or operators.');
-  }
   return parseColumnFilters(raw)
     .map((filter) => clause(fields, filter))
     .filter((item): item is Record<string, unknown> => !!item);

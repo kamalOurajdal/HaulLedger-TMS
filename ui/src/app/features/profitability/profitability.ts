@@ -93,7 +93,7 @@ export class Profitability {
             pageSize: 25,
             dateFrom: f.dateFrom,
             dateTo: f.dateTo,
-            sortBy: f.sort.sortBy ? 'report.' + f.sort.sortBy : undefined,
+            sortBy: f.sort.sortBy,
             sortOrder: f.sort.sortOrder,
           }),
         );
@@ -137,6 +137,7 @@ export class Profitability {
     const money = (field: string, label: string): Column => ({ field, label, type: 'money' });
     const name: Column = {
       field: 'name',
+      sortable: true,
       label: this.scope() === 'Trips' ? 'Trip #' : this.scope() === 'Trucks' ? 'Truck' : 'Customer',
       type: 'link',
       route: '/' + this.scope().toLowerCase(),
@@ -154,10 +155,10 @@ export class Profitability {
     if (this.scope() === 'Trips')
       return [
         name,
-        { field: 'startDate', label: 'Start', type: 'date' },
-        { field: 'endDate', label: 'End', type: 'date' },
-        { field: 'truck', label: 'Truck' },
-        { field: 'driver', label: 'Driver' },
+        { field: 'startDate', label: 'Start', type: 'date', sortable: true },
+        { field: 'endDate', label: 'End', type: 'date', sortable: true },
+        { field: 'truck', label: 'Truck', sortable: true },
+        { field: 'driver', label: 'Driver', sortable: true },
         { field: 'loads', label: 'Loads', type: 'number' },
         money('revenue', 'Revenue'),
         money('fuel', 'Fuel'),

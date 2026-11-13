@@ -1,4 +1,4 @@
-import { MaintenanceStatus } from './maintenance.enums.js';
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import { sum } from '../../common/domain/money.js';
 import {
   columnFilterWhere,
@@ -11,17 +11,11 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import {
-  equipment,
-  field,
-  text,
-  number,
-} from '../../common/query/table-sorting.js';
+
 import type { Actor } from '../auth/actor.js';
 import { expenseInclude } from '../expenses/expenses.includes.js';
 
 const config: ReadConfig = {
-  statuses: Object.values(MaintenanceStatus),
   search: ['serviceType', 'description'],
   fields: ['truckId', 'trailerId', 'vendorId'],
   deleted: true,
@@ -30,17 +24,12 @@ const config: ReadConfig = {
 export const columns: Record<string, FilterKind> = {
   truck: { kind: 'string', path: ['truck', 'unitNumber'] },
   trailer: { kind: 'string', path: ['trailer', 'unitNumber'] },
-  status: {
-    kind: 'constant',
-    value: MaintenanceStatus.RECORDED,
-  },
   serviceDate: { kind: 'date', path: ['serviceDate'] },
   lastServiceDate: { kind: 'date', path: ['serviceDate'] },
   serviceType: { kind: 'string', path: ['serviceType'] },
   equipment: { kind: 'equipment' },
   vendor: { kind: 'string', path: ['vendor', 'name'] },
   odometer: { kind: 'number', path: ['odometer'] },
-  cost: { kind: 'number', path: ['cost'] },
 };
 export const maintenanceReadOptions: ReadOptions = {
   include: {
@@ -61,29 +50,17 @@ export const maintenanceReadOptions: ReadOptions = {
     expenses: row.expenses,
   }),
   sorts: {
+    ...recordSorts,
     serviceDate: field('serviceDate'),
     serviceType: field('serviceType'),
-    equipment: text(equipment),
     vendor: field('vendor.name'),
     odometer: field('odometer'),
-    cost: number((row) => row.cost),
-    expenses: number((r) => r.expenses.length),
-  },
-  reports: {
     date: field('serviceDate'),
-    amount: number((row) => row.cost),
-    description: text(
-      (r) =>
-        r.description ??
-        r.serviceType ??
-        [r.city, r.state].filter(Boolean).join(', '),
-    ),
-    vendor: field('vendor.name'),
+    description: field('description'),
   },
 };
 export function maintenanceWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
-  delete where.status;
 
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)

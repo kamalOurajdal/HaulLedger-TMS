@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import { calculateTripMiles } from '../../common/domain/trip-mileage.js';
 import {
   columnFilterWhere,
@@ -10,12 +11,7 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import {
-  driver,
-  field,
-  financialReportFields,
-  metric,
-} from '../../common/query/table-sorting.js';
+
 import { TripStatus as FilterTripStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { tripInclude } from '../trips/trips.includes.js';
@@ -34,7 +30,6 @@ export const columns: Record<string, FilterKind> = {
   truck: { kind: 'string', path: ['truck', 'unitNumber'] },
   trailer: { kind: 'string', path: ['trailer', 'unitNumber'] },
   driver: { kind: 'driverName', nested: true },
-  loadCount: { kind: 'relationCount', relation: 'tripLoad_trip' },
   status: {
     kind: 'enum',
     path: ['status'],
@@ -45,31 +40,24 @@ export const tripReadOptions: ReadOptions = {
   include: { ...tripInclude },
   map: (row) => ({ ...row, actualMiles: calculateTripMiles(row) }),
   sorts: {
+    ...recordSorts,
     tripNumber: field('tripNumber'),
+    name: field('tripNumber'),
     startDate: field('startDate'),
     endDate: field('endDate'),
     truck: field('truck.unitNumber'),
     trailer: field('trailer.unitNumber'),
-    driver,
-    loadCount: field('tripLoad_trip._count'),
-    totalMiles: metric('trip', 'totalMiles'),
-    margin: metric('trip', 'margin'),
+    driver: field('driver.firstName', 'driver.lastName'),
     status: field('status'),
-  },
-  reports: {
-    ...financialReportFields('trip'),
-    startDate: field('startDate'),
-    endDate: field('endDate'),
-    truck: field('truck.unitNumber'),
-    driver,
-    loads: field('tripLoad_trip._count'),
   },
 };
 export function tripWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
 
   if (q.scope === 'available')
-    where.status = { in: [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS] };
+    where.status = {
+      in: [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS],
+    };
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)
     where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...filters];

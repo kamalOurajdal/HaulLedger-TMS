@@ -33,11 +33,11 @@ export interface Customer extends RecordState {
   zip?: string | null;
   billingAddress?: string | null;
   paymentTermsDays: number;
-  creditLimit?: number | null;
+  creditLimit?: string | null;
   status: CustomerStatus;
   notes?: string | null;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string;
+  updatedAt: string;
   load_customer?: Load[];
   invoice_customer?: Invoice[];
   payment_customer?: Payment[];

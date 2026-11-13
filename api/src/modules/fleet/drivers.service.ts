@@ -1,3 +1,4 @@
+import { recordSorts, tableSort } from '../../common/query/table-sorting.js';
 import { assertEligible } from '../../common/domain/lifecycle.js';
 import {
   driverLifecycle,
@@ -140,7 +141,11 @@ export class DriversService {
     await this.driver(a, id);
     const where = { companyId: a.companyId, driverId: id };
     const [rows, total] = await Promise.all([
-      this.db.trip.findMany({ where, ...pageArgs(q) }),
+      this.db.trip.findMany({
+        where,
+        ...pageArgs(q),
+        ...tableSort(recordSorts, q.sortBy, q.sortOrder),
+      }),
       this.db.trip.count({ where }),
     ]);
     return paged(rows, total, q);
@@ -149,7 +154,11 @@ export class DriversService {
     await this.driver(a, id);
     const where = { companyId: a.companyId, driverId: id };
     const [rows, total] = await Promise.all([
-      this.db.driverSettlement.findMany({ where, ...pageArgs(q) }),
+      this.db.driverSettlement.findMany({
+        where,
+        ...pageArgs(q),
+        ...tableSort(recordSorts, q.sortBy, q.sortOrder),
+      }),
       this.db.driverSettlement.count({ where }),
     ]);
     return paged(rows, total, q);
@@ -158,7 +167,11 @@ export class DriversService {
     await this.driver(a, id);
     const where = { companyId: a.companyId, driverId: id, deletedAt: null };
     const [rows, total] = await Promise.all([
-      this.db.expense.findMany({ where, ...pageArgs(q) }),
+      this.db.expense.findMany({
+        where,
+        ...pageArgs(q),
+        ...tableSort(recordSorts, q.sortBy, q.sortOrder),
+      }),
       this.db.expense.count({ where }),
     ]);
     return paged(rows, total, q);
@@ -167,7 +180,11 @@ export class DriversService {
     await this.driver(a, id);
     const where = { companyId: a.companyId, driverId: id };
     const [rows, total] = await Promise.all([
-      this.db.perDiemEntry.findMany({ where, ...pageArgs(q) }),
+      this.db.perDiemEntry.findMany({
+        where,
+        ...pageArgs(q),
+        ...tableSort(recordSorts, q.sortBy, q.sortOrder),
+      }),
       this.db.perDiemEntry.count({ where }),
     ]);
     return paged(rows, total, q);
@@ -196,13 +213,6 @@ export class DriversService {
       ...driverReadOptions,
       financialKey: 'driver',
       financials: (rows: RecordRow[]) => this.financials(a, rows, q),
-      warningDays: async () =>
-        (
-          await this.db.company.findUniqueOrThrow({
-            where: { id: a.companyId },
-            select: { complianceWarningDays: true },
-          })
-        ).complianceWarningDays,
     });
   }
   detail(a: Actor, id: string) {
@@ -213,13 +223,6 @@ export class DriversService {
         ...driverReadOptions,
         financialKey: 'driver',
         financials: (rows: RecordRow[]) => this.financials(a, rows),
-        warningDays: async () =>
-          (
-            await this.db.company.findUniqueOrThrow({
-              where: { id: a.companyId },
-              select: { complianceWarningDays: true },
-            })
-          ).complianceWarningDays,
       },
     );
   }

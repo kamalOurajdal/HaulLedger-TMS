@@ -277,6 +277,7 @@ describe('feature filtered list statistics', () => {
       const reads = featureService(resource, {
         [model]: delegate,
         ...(model === 'driverSettlement' ? {} : { driverSettlement: delegate }),
+        expense: delegate,
         driverExpenseAdjustment: delegate,
         maintenanceSchedule: delegate,
         company: {
@@ -291,7 +292,9 @@ describe('feature filtered list statistics', () => {
       expect(Object.keys(result).sort()).toEqual([...keys].sort());
       expect(
         Object.entries(result).every(([key, value]) =>
-          resource === 'trucks' && key === 'mpg' ? value === null : value === 0,
+          resource === 'trucks' && key === 'mpg'
+            ? value === null
+            : Number(value) === 0,
         ),
       ).toBe(true);
     },
@@ -309,7 +312,7 @@ describe('invoice-eligible load reads', () => {
       await featureService('loads', { load }).list(
         actor,
         query({
-          purpose: 'invoice-eligible',
+          scope: 'invoice-eligible',
           customerId: 'customer-1',
           pageSize: 100,
           invoiceId,

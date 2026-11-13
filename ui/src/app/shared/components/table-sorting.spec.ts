@@ -28,7 +28,9 @@ describe('backend table sorting', () => {
 
   it('emits resource sort keys and preserves the backend row order', async () => {
     const fixture = TestBed.createComponent(DataTable);
-    fixture.componentRef.setInput('columns', [{ field: 'amount', label: 'Amount', type: 'money' }]);
+    fixture.componentRef.setInput('columns', [
+      { field: 'amount', label: 'Amount', type: 'money', sortable: true },
+    ]);
     fixture.componentRef.setInput('serverSorted', true);
     fixture.componentRef.setInput('rows', [{ amount: '900.00' }, { amount: '3.00' }]);
     const sorted = vi.fn();
@@ -55,6 +57,7 @@ describe('backend table sorting', () => {
   it('uses resource sort keys for load domain columns', async () => {
     const fixture = TestBed.createComponent(DataTable);
     fixture.componentRef.setInput('columns', loadColumns);
+    fixture.componentRef.setInput('resource', 'loads');
     fixture.componentRef.setInput('serverSorted', true);
     const sorted = vi.fn();
     fixture.componentInstance.sortChange.subscribe(sorted);
@@ -67,7 +70,7 @@ describe('backend table sorting', () => {
       sortBy: 'rate',
       sortOrder: 'asc',
     });
-    expect(sorted).toHaveBeenLastCalledWith({ sortBy: 'rate', sortOrder: 'asc' });
+    expect(sorted).toHaveBeenLastCalledWith({ filters: '', sortBy: 'rate', sortOrder: 'asc' });
   });
 
   it('renders expense relation labels, fallback description, and status without object strings', async () => {
@@ -100,6 +103,7 @@ describe('backend table sorting', () => {
   it('renders a load assignment and links to its trip ID', async () => {
     const fixture = TestBed.createComponent(DataTable);
     fixture.componentRef.setInput('columns', loadColumns);
+    fixture.componentRef.setInput('resource', 'loads');
     fixture.componentRef.setInput('rows', [
       {
         id: 'load-1',

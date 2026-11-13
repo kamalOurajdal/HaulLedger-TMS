@@ -44,11 +44,9 @@ export function readWhere(
 export interface ReadOptions {
   include?: RecordRow;
   sorts: Record<string, SortDefinition>;
-  reports?: Record<string, SortDefinition>;
   map?: (row: RecordRow) => RecordRow;
   financialKey?: string;
   financials?: (rows: RecordRow[]) => Promise<Record<string, unknown>>;
-  warningDays?: () => Promise<number>;
 }
 function rowFinancials(
   row: RecordRow,
@@ -85,38 +83,7 @@ export async function readPage(
   q: ListQuery,
   options: ReadOptions,
 ) {
-  const sorting = tableSort(
-    options.sorts,
-    options.reports,
-    q.sortBy,
-    q.sortOrder,
-  );
-  const financials = options.financials ?? (async () => ({}));
-  if (sorting.sort) {
-    const rows = await delegate.findMany({
-      where,
-      ...(options.include ? { include: options.include } : {}),
-    });
-    const records = rows.map((row) => readRow(row, options));
-    const summaries = sorting.financials ? await financials(rows) : {};
-    const warningDays = sorting.compliance
-      ? ((await options.warningDays?.()) ?? 60)
-      : 60;
-    const data = sorting
-      .sort(records, summaries, warningDays)
-      .slice((q.page - 1) * q.pageSize, q.page * q.pageSize);
-    const pageSummaries = sorting.financials
-      ? summaries
-      : await financials(data);
-    return paged(
-      data.map((row) => ({
-        ...row,
-        ...rowFinancials(row, options, pageSummaries),
-      })),
-      rows.length,
-      q,
-    );
-  }
+  const sorting = tableSort(options.sorts, q.sortBy, q.sortOrder);
   const [rows, total] = await Promise.all([
     delegate.findMany({
       where,
@@ -126,7 +93,9 @@ export async function readPage(
     }),
     delegate.count({ where }),
   ]);
-  const summaries = await financials(rows);
+  const summaries = rows.length
+    ? ((await options.financials?.(rows)) ?? {})
+    : {};
   return paged(
     rows.map((row) => readRow(row, options, summaries)),
     total,

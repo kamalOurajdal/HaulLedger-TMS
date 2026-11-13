@@ -71,7 +71,7 @@ export class SearchService {
         const rows = await source.delegate.findMany({
           where: source.where,
           take: 3,
-          orderBy: { createdAt: 'desc' },
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         });
         return rows.map((row) => ({
           label:

@@ -1,3 +1,4 @@
+import { field, recordSorts } from '../../common/query/table-sorting.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -9,8 +10,11 @@ import {
   type ReadOptions,
   type RecordRow,
 } from '../../common/query/read-model.js';
-import { financialReportFields } from '../../common/query/table-sorting.js';
-import { AssetStatus as FilterAssetStatus, TripStatus } from '../../generated/prisma/enums.js';
+
+import {
+  AssetStatus as FilterAssetStatus,
+  TripStatus,
+} from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { activeTrip, tripAssets } from '../trips/trips.includes.js';
 import { AssetStatus } from './fleet.enums.js';
@@ -21,7 +25,6 @@ const config: ReadConfig = {
   search: ['unitNumber', 'vin', 'plate'],
   statuses: Object.values(AssetStatus),
 };
-
 
 export const columns: Record<string, FilterKind> = {
   unitNumber: { kind: 'string', path: ['unitNumber'] },
@@ -36,14 +39,15 @@ export const columns: Record<string, FilterKind> = {
   },
 };
 
-
 export const truckReadOptions: ReadOptions = {
   map: truckReadRow,
   include: {
     trip_truck: { where: activeTrip, take: 1, include: tripAssets },
   },
-  sorts: {},
-  reports: financialReportFields('truck'),
+  sorts: {
+    ...recordSorts,
+    name: field('unitNumber'),
+  },
 };
 
 export function truckWhere(a: Actor, q: ListQuery): RecordRow {
@@ -80,18 +84,10 @@ export function truckWhere(a: Actor, q: ListQuery): RecordRow {
   }
 
   // Ordinary column filters
-  conditions.push(
-    ...columnFilterWhere(
-      columns,
-      q.filters ?? q.columnFilters,
-    ),
-  );
+  conditions.push(...columnFilterWhere(columns, q.filters ?? q.columnFilters));
 
   if (conditions.length) {
-    where.AND = [
-      ...(Array.isArray(where.AND) ? where.AND : []),
-      ...conditions,
-    ];
+    where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...conditions];
   }
 
   return where;
