@@ -1,19 +1,16 @@
 import { FormMode } from '../../shared/forms/form-dialog-data';
-import { CommonModule } from '@angular/common';
-import { Component, computed, HostListener, inject, input, output, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Component, computed, HostListener, inject, input, output, PLATFORM_ID } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
-import { InputTextModule } from 'primeng/inputtext';
+import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { MenuModule } from 'primeng/menu';
 import { PopoverModule } from 'primeng/popover';
-import { debounceTime, filter, map, of, switchMap } from 'rxjs';
-import { requestState } from '../../shared/utils/request-state';
+import { filter, map } from 'rxjs';
 import { AuthStore } from '../auth/auth-store';
 import { ActionsService } from '../services/actions.service';
-import { SearchService } from '../services/search.service';
+import { WorkspaceSearch } from './workspace-search';
 import { ExpenseForm } from '../../features/expenses/expense-form/expense-form';
 import { FuelForm } from '../../features/fuel/fuel-form/fuel-form';
 import { InvoiceEditor } from '../../features/invoices/invoice-editor/invoice-editor';
@@ -24,17 +21,7 @@ import { TripForm } from '../../features/trips/trip-form/trip-form';
 import { Tooltip } from 'primeng/tooltip';
 @Component({
   selector: 'app-header',
-  imports: [
-    CommonModule,
-    FormsModule,
-    RouterLink,
-    ButtonModule,
-    InputTextModule,
-    MenuModule,
-    PopoverModule,
-    Dialog,
-    Tooltip
-],
+  imports: [CommonModule, RouterLink, ButtonModule, MenuModule, PopoverModule, Tooltip],
   templateUrl: './header.html',
 })
 export class AppHeader {
@@ -44,8 +31,9 @@ export class AppHeader {
   dark = input(false);
   toggleSidebar = output<void>();
   toggleTheme = output<void>();
-  searchOpen = signal(false);
-  query = signal('');
+  private readonly dialogs = inject(DialogService);
+  private readonly platform = inject(PLATFORM_ID);
+  private searchRef: DynamicDialogRef | null = null;
   path = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
@@ -113,29 +101,35 @@ export class AppHeader {
       },
     },
   ]);
-  private readonly searchService = inject(SearchService);
-  private readonly searchState = toSignal(
-    toObservable(this.query).pipe(
-      debounceTime(350),
-      switchMap((query) =>
-        requestState(query.trim() ? this.searchService.search(query.trim()) : of([])),
-      ),
-    ),
-  );
-  readonly results = computed(() => this.searchState()?.value ?? []);
-  readonly searchLoading = computed(() => this.searchState()?.loading ?? false);
-  readonly searchError = computed(() => this.searchState()?.error ?? '');
+  openSearch() {
+    if (this.searchRef) {
+      this.searchRef.close();
+      return;
+    }
+    const ref = this.dialogs.open(WorkspaceSearch, {
+      header: 'Search your workspace',
+      modal: true,
+      width: '38.75rem',
+      closable: true,
+      closeOnEscape: true,
+      dismissableMask: true,
+      breakpoints: { '700px': '94vw' },
+    });
+    this.searchRef = ref;
+    ref?.onClose.subscribe(() => {
+      if (this.searchRef === ref) this.searchRef = null;
+    });
+  }
+
+  private readonly mac =
+    isPlatformBrowser(this.platform) && /Mac|iPhone|iPad/.test(navigator.userAgent);
+  readonly searchShortcut = this.mac ? '⌘K' : 'Ctrl+K';
 
   @HostListener('window:keydown', ['$event'])
   handleKeyboardEvent(event: KeyboardEvent) {
-    // Check if Ctrl (Windows/Linux) OR Cmd (Mac) is held down, AND the key is 'k'
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-      
-      // Prevent the browser's default behavior (like focusing the URL bar)
-      event.preventDefault(); 
-      
-      // Trigger your search UI
-      this.searchOpen.update((open) => !open); 
+      event.preventDefault();
+      this.openSearch();
     }
   }
 }

@@ -28,9 +28,8 @@
     variant="outlined"
     severity="secondary"
     class="flex items-center gap-2 px-3 rounded-lg bg-(--surface-alt) hover:bg-(--surface-hover) border-(--border) text-(--muted) transition-colors w-11 lg:w-64 xl:w-72 2xl:w-80"
-    (click)="searchOpen.set(true)"
+    (click)="openSearch()"
     aria-label="Search your workspace"
-    pTooltip="Search your workspace (CTRL + K)"
   >
     <i class="pi pi-search text-sm shrink-0" aria-hidden="true"></i>
     
@@ -41,7 +40,7 @@
   
     <!-- Keyboard Shortcut Badge: Pushed to the right -->
     <kbd class="hidden lg:inline-block ml-auto border border-(--border) rounded-md px-1.5 py-0.5 text-[11px] font-sans bg-(--surface) text-(--muted)">
-      ⌘K
+      {{ searchShortcut }}
     </kbd>
   </button>
     <button
@@ -94,55 +93,3 @@
     <a routerLink="/inbox" (click)="notifications.hide()">Review recorded inbox items</a>
   </div></p-popover
 >
-@defer (when searchOpen()) {
-  <p-dialog
-    header="Search your workspace"
-    [(visible)]="searchOpen"
-    [modal]="true"
-    styleClass="w-155"
-    [breakpoints]="{ '700px': '94vw' }"
-  >
-    <div
-      class="search-input flex items-center relative flex-1 min-w-0 max-w-85 [&_>_.pi]:absolute [&_>_.pi]:left-3 [&_>_.pi]:text-(--muted) [&_>_.pi]:text-sm [&_>_.pi]:z-1 [&_>_.p-inputtext]:pl-10! [&_>_.p-inputtext]:bg-(--surface)! [&_>_.p-inputtext]:w-full in-[.p-dialog]:max-w-none"
-    >
-      <i aria-hidden="true" class="pi pi-search"> </i>
-      <input
-        pInputText
-        aria-label="Search workspace"
-        [ngModel]="query()"
-        (ngModelChange)="query.set($event)"
-        placeholder="Search trips, loads, customers, receipts..."
-      />
-    </div>
-    @if (searchLoading()) {
-      <p role="status">Searching…</p>
-    }
-    @if (searchError()) {
-      <p role="alert">{{ searchError() }}</p>
-    }
-    <div
-      class="search-results mt-3.75 [&_>_a]:flex [&_>_a]:gap-3.5 [&_>_a]:items-center [&_>_a]:pt-3.75 [&_>_a]:pr-2.25 [&_>_a]:pb-3.75 [&_>_a]:pl-2.25 [&_>_a]:[border-bottom-width:1px] [&_>_a]:[border-bottom-style:solid] [&_>_a]:border-b-(--border) [&_>_a:hover]:bg-(--surface-alt) [&_>_a_>_span]:flex-1 [&_>_a_>_.pi]:text-(--muted) [&_strong]:block [&_strong]:text-sm [&_small]:block [&_small]:text-(--muted) [&_small]:text-xs [&_small]:mt-1"
-    >
-      @for (result of results(); track result.link + result.label) {
-        <a [routerLink]="result.link" (click)="searchOpen.set(false)">
-          <i aria-hidden="true" [class]="'pi ' + result.icon"> </i>
-          <span>
-            <strong>{{ result.label }}</strong>
-            <small>{{ result.detail }}</small>
-          </span>
-          <i aria-hidden="true" class="pi pi-arrow-up-right"> </i>
-        </a>
-      } @empty {
-        @if (!searchLoading() && !searchError()) {
-          <p class="muted py-5" role="status">
-            {{
-              query().trim()
-                ? 'No matches found. Try a load number, city, or customer name.'
-                : 'Type a load number, trip, customer, or receipt to start searching.'
-            }}
-          </p>
-        }
-      }
-    </div>
-  </p-dialog>
-}
