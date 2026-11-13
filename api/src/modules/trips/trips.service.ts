@@ -570,37 +570,8 @@ export class TripsService {
         'Trip',
       );
       assertEligible(tripLifecycle(trip).delete);
-  
+
       const links = trip.tripLoad_trip;
-      const loadIds = links.map((link) => link.loadId);
-      invariant(
-        !links.some((link) =>
-          isOneOf(link.load.status, [LoadStatus.INVOICED, LoadStatus.PAID]),
-        ),
-        ErrorCode.INVOICE_HISTORY,
-        'Remove invoiced or paid loads from their invoice before deleting this trip.',
-      );
-      if (loadIds.length) {
-        const [invoiceLines, settlementLines] = await Promise.all([
-          tx.invoiceLineItem.count({
-            where: { companyId: a.companyId, loadId: { in: loadIds } },
-          }),
-          tx.settlementLineItem.count({
-            where: { companyId: a.companyId, loadId: { in: loadIds } },
-          }),
-        ]);
-        invariant(
-          invoiceLines === 0,
-          ErrorCode.INVOICE_HISTORY,
-          'A load on this trip is linked to an invoice. Remove it from the invoice before deleting the trip.',
-        );
-        invariant(
-          settlementLines === 0,
-          ErrorCode.SETTLEMENT_HISTORY,
-          'A load on this trip is on a settlement. Remove it from the settlement before deleting the trip.',
-        );
-      }
-  
       const releaseIds = links
         .filter((link) =>
           isOneOf(link.load.status, [

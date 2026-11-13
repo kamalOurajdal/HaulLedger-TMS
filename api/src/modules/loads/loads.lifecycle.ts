@@ -1,7 +1,5 @@
-import { TripLoadStatus } from '../trips/trips.enums.js';
 import { ErrorCode } from '../../common/domain/error-code.js';
 import { LoadStatus } from './loads.enums.js';
-import { isOneOf } from '../../common/domain/enum-values.js';
 import { retainedInvoiceWhere } from '../invoices/invoices.retention.js';
 import { retainedSettlementWhere } from '../settlements/settlements.retention.js';
 import { retainedDocumentWhere } from '../documents/documents.retention.js';
@@ -30,15 +28,8 @@ type LifecycleLoad = Prisma.LoadGetPayload<{
   include: typeof loadLifecycleInclude;
 }>;
 export function loadLifecycle(load: LifecycleLoad) {
-  const onTrip = load.tripLoad_load.length > 0 && {
-    code: ErrorCode.ACTIVE_TRIP_ASSIGNMENT,
-    message: `Remove this load from its trip before deleting or cancelling it.`,
-  };
-
   return {
-    delete: eligibility(
-      onTrip,
-  
+    delete: eligibility(  
       dependency(
         load._count.invoiceLineItem_load,
         ErrorCode.INVOICE_HISTORY,
@@ -53,8 +44,6 @@ export function loadLifecycle(load: LifecycleLoad) {
     ),
   
     cancel: eligibility(
-      onTrip,
-  
       load.status === LoadStatus.CANCELLED && {
         code: ErrorCode.INVALID_STATE,
         message: 'This load has already been cancelled.',

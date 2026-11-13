@@ -20,7 +20,6 @@ import { TripStatus as FilterTripStatus } from '../../generated/prisma/enums.js'
 import type { Actor } from '../auth/actor.js';
 import { tripInclude } from '../trips/trips.includes.js';
 import { TripStatus } from './trips.enums.js';
-import { tripLifecycle, tripLifecycleInclude } from './trips.lifecycle.js';
 
 const config: ReadConfig = {
   deleted: true,
@@ -44,8 +43,7 @@ export const columns: Record<string, FilterKind> = {
   },
 };
 export const tripReadOptions: ReadOptions = {
-  include: { ...tripInclude, ...tripLifecycleInclude },
-  lifecycle: tripLifecycle,
+  include: { ...tripInclude },
   map: (row) => ({ ...row, actualMiles: calculateTripMiles(row) }),
   sorts: {
     tripNumber: field('tripNumber'),
