@@ -217,66 +217,46 @@
       </p-tabpanel>
       <p-tabpanel value="Trips">
         @if (selectedTab() === 'Trips') {
-          <section
-            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-          >
-            <app-trips-table
-              view="trailer"
-              [fixedFilters]="{ trailerId: recordId() }"
-              [refreshKey]="refreshTick()"
-            />
-          </section>
+          <app-trips-table
+            view="trailer"
+            [fixedFilters]="{ trailerId: recordId() }"
+            [refreshKey]="refreshTick()"
+          />
         }</p-tabpanel
       ><p-tabpanel value="Loads">
         @if (selectedTab() === 'Loads') {
-          <section
-            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-          >
-            <app-loads-table
-              view="trailer"
-              [fixedFilters]="{ trailerId: recordId() }"
-              [refreshKey]="refreshTick()"
-            />
-          </section>
+          <app-loads-table
+            view="trailer"
+            [fixedFilters]="{ trailerId: recordId() }"
+            [refreshKey]="refreshTick()"
+          />
         }
       </p-tabpanel>
       <p-tabpanel value="Expenses">
         @if (selectedTab() === 'Expenses') {
-          <section
-            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-          >
-            <app-expenses-table
-              view="trailer"
-              [fixedFilters]="{ trailerId: recordId() }"
-              [refreshKey]="refreshTick()"
-            />
-          </section>
+          <app-expenses-table
+            view="trailer"
+            [fixedFilters]="{ trailerId: recordId() }"
+            [refreshKey]="refreshTick()"
+          />
         }
       </p-tabpanel>
       <p-tabpanel value="Maintenance">
         @if (selectedTab() === 'Maintenance') {
-          <section
-            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-          >
-            <app-maintenance-table
-              view="trailer"
-              [fixedFilters]="{ trailerId: recordId() }"
-              [refreshKey]="refreshTick()"
-            />
-          </section>
+          <app-maintenance-table
+            view="trailer"
+            [fixedFilters]="{ trailerId: recordId() }"
+            [refreshKey]="refreshTick()"
+          />
         }
       </p-tabpanel>
       <p-tabpanel value="Documents">
         @if (selectedTab() === 'Documents') {
-          <section
-            class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-          >
             <app-documents-table
               view="trailer"
               [fixedFilters]="{ trailerId: recordId() }"
               [refreshKey]="refreshTick()"
-            />
-          </section>
+          />
         }
       </p-tabpanel>
     </p-tabpanels>
