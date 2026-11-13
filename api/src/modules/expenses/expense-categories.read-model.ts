@@ -25,7 +25,7 @@ export const expenseCategoryReadOptions: ReadOptions = {
 };
 export function expenseCategoryWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
-  if (q.purpose === 'available') where.active = true;
+  if (q.scope === 'available') where.active = true;
 
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)

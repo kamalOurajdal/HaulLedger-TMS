@@ -6,7 +6,6 @@ import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { TableAction } from '../../shared/components/data-table';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
-import { canInvoiceLoad, canRemoveLoad } from './load-rules';
 import { Load, LoadStatus } from './loads.models';
 import { LoadsService } from './loads.service';
 import { InvoiceEditor } from '../invoices/invoice-editor/invoice-editor';
@@ -19,22 +18,39 @@ export class LoadsActions {
   readonly loadsTableActions: TableAction<Load>[] = [
     {
       icon: 'pi pi-eye',
-      tooltip: 'View details',
+      tooltip: 'Details',
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.actionRouter.navigate(['/loads', row.id]),
     },
     {
       icon: 'pi pi-pencil',
-      tooltip: 'Edit load',
+      tooltip: 'Edit',
       allowedRoles: DISPATCH_ROLES,
       visible: (load: Load) =>
-        [LoadStatus.DRAFT, LoadStatus.AVAILABLE, LoadStatus.DISPATCHED].includes(load.status),
+        [
+          LoadStatus.DRAFT,
+          LoadStatus.AVAILABLE,
+          LoadStatus.DISPATCHED,
+          LoadStatus.IN_TRANSIT,
+          LoadStatus.PICKED_UP,
+          LoadStatus.DELIVERED,
+          LoadStatus.CANCELLED,
+        ].includes(load.status),
       disabled: () => this.commands.actionBusy(),
       onClick: (row) =>
         this.commands.show(LoadForm, {
           header: 'Edit load',
           data: { mode: FormMode.Edit, recordId: row.id },
         }),
+    },
+    // mark as delivered
+    {
+      icon: 'pi pi-check',
+      tooltip: 'Mark as delivered',
+      allowedRoles: DISPATCH_ROLES,
+      visible: (load: Load) => [LoadStatus.IN_TRANSIT].includes(load.status),
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.markAsDelivered(row),
     },
     {
       icon: 'pi pi-send',
@@ -46,19 +62,10 @@ export class LoadsActions {
         this.commands.show(DispatchLoad, { header: 'Dispatch Load', data: { loadId: row.id } }),
     },
     {
-      icon: 'pi pi-times',
-      tooltip: 'Remove from trip',
-      allowedRoles: DISPATCH_ROLES,
-      visible: (row) => row.status === LoadStatus.DISPATCHED,
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.removeLoad(row),
-    },
-    {
       icon: 'pi pi-receipt',
       tooltip: 'Create invoice',
       allowedRoles: ACCOUNTING_ROLES,
-      visible: (row) => canInvoiceLoad(row),
+      visible: (load: Load) => load.status === LoadStatus.DELIVERED,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) =>
         this.commands.show(InvoiceEditor, {
@@ -68,7 +75,7 @@ export class LoadsActions {
     },
     {
       icon: 'pi pi-copy',
-      tooltip: 'Duplicate load',
+      tooltip: 'Duplicate',
       allowedRoles: DISPATCH_ROLES,
       visible: (row) => !row.deletedAt,
       disabled: () => this.commands.actionBusy(),
@@ -79,6 +86,24 @@ export class LoadsActions {
         }),
     },
     {
+      icon: 'pi pi-times',
+      tooltip: 'Remove from trip',
+      allowedRoles: DISPATCH_ROLES,
+      visible: (load: Load) => !!load.assignment,
+      severity: 'danger',
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.removeLoad(row),
+    },
+    {
+      icon: 'pi pi-ban',
+      tooltip: 'Cancel',
+      allowedRoles: DISPATCH_ROLES,
+      severity: 'danger',
+      visible: (load: Load) => ![LoadStatus.CANCELLED].includes(load.status),
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.cancelLoad(row),
+    },
+    {
       icon: 'pi pi-trash',
       tooltip: 'Delete',
       allowedRoles: DISPATCH_ROLES,
@@ -86,24 +111,15 @@ export class LoadsActions {
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.deleteLoad(row),
     },
-    {
-      icon: 'pi pi-ban',
-      tooltip: 'Cancel',
-      allowedRoles: DISPATCH_ROLES,
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.cancelLoad(row),
-    },
   ];
   readonly commands = inject(ActionsService);
   private readonly actionRouter = inject(Router);
   removeLoad(load: Load) {
     const tripId = load.assignment?.tripId;
-    if (!this.permissions.hasAccess(DISPATCH_ROLES) || !tripId || !canRemoveLoad(load)) return;
+    if (!tripId) return;
     this.commands.confirm(
       `Remove ${load.loadNumber} from its trip? The load will become available for dispatch again.`,
       () => {
-        if (!this.permissions.hasAccess(DISPATCH_ROLES) || !canRemoveLoad(load)) return;
         return this.commands.mutate(
           this.resourceData.removeFromTrip(load.id, tripId),
           'Load removed from trip.',
@@ -116,20 +132,22 @@ export class LoadsActions {
   private readonly resourceData = inject(LoadsService);
 
   deleteLoad(row: Load) {
-    if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
+    if (!row.id) return;
     this.commands.confirm(
       {
         header: 'Delete load?',
-        message: 'You are about to delete this load.',
+        message: 'Delete this load only if it was created by mistake and was never hauled.',
         effects: [
-          'This unused or safely removable load will be removed from active views.',
-          'Protected operational and financial history and business relationships are retained.',
+          'The load will be permanently deleted.',
+          'Documents that belong only to this load will be deleted.',
+          'Documents also attached to a trip or an expense will stay, but will no longer be linked to this load.',
+          'A load that is on a trip, already picked up or delivered, invoiced, or on a settlement cannot be deleted.',
         ],
         warning: 'This cannot be undone.',
         acceptLabel: 'Delete load',
       },
+  
       async () => {
-        if (!this.permissions.hasAccess(DISPATCH_ROLES)) return;
         const companyId = this.permissions.company()?.id;
         await this.commands.mutate(this.resourceData.delete(row.id), 'Load deleted.');
         await navigateAfterDeletion(
@@ -144,7 +162,7 @@ export class LoadsActions {
   }
 
   cancelLoad(row: Load) {
-    if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
+    if (!row.id) return;
     this.commands.confirm(
       {
         header: 'Cancel load?',
@@ -157,9 +175,18 @@ export class LoadsActions {
         acceptLabel: 'Cancel load',
       },
       async () => {
-        if (!this.permissions.hasAccess(DISPATCH_ROLES)) return;
         await this.commands.mutate(this.resourceData.cancel(row.id), 'Load cancelled.');
       },
     );
+  }
+
+  markAsDelivered(load: Load) {
+    if (!load.id) return;
+    this.commands.confirm(`Mark ${load.loadNumber} as delivered?`, () => {
+      return this.commands.mutate(
+        this.resourceData.update(load.id, LoadStatus.DELIVERED, load.assignment?.tripId),
+        'Load marked as delivered.',
+      );
+    });
   }
 }

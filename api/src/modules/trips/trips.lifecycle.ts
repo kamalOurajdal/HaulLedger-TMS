@@ -34,57 +34,44 @@ type LifecycleTrip = Prisma.TripGetPayload<{
   include: typeof tripLifecycleInclude;
 }>;
 export function tripLifecycle(trip: LifecycleTrip) {
-  const started =
-    trip.startedAt ||
-    trip.endDate ||
-    trip.startOdometer !== null ||
-    trip.endOdometer !== null ||
-    isOneOf(trip.status, [TripStatus.IN_PROGRESS, TripStatus.COMPLETED]);
   return {
     delete: eligibility(
-      !!started && {
-        code: ErrorCode.EXECUTION_HISTORY,
-        message:
-          'This trip was started or has actual odometer history. Cancel an active trip to preserve its costs and mileage.',
-      },
-      dependency(
-        trip.tripLoad_trip.filter(
-          (link) => link.status !== TripLoadStatus.REMOVED,
-        ).length,
-        ErrorCode.ACTIVE_LOAD_ASSIGNMENTS,
-        'load assignment(s) must be removed before deleting. Cancel the trip to release uncompleted loads.',
-      ),
-      trip.tripLoad_trip.some((link) => link.executionStartedAt) && {
-        code: ErrorCode.LOAD_EXECUTION_HISTORY,
-        message: 'Executed load assignments must be retained.',
-      },
       dependency(
         trip._count.expense_trip,
         ErrorCode.EXPENSE_HISTORY,
-        'active or protected expense(s) reference this trip. Correct or reassign erroneous costs through Expenses; otherwise retain the trip.',
+        'Remove or reassign the expenses on this trip before deleting it.',
       ),
       dependency(
         trip._count.fuelTransaction_trip,
         ErrorCode.FUEL_HISTORY,
-        'active or protected fuel purchase(s) reference this trip. Cancel instead to preserve these costs.',
+        'Remove or reassign the fuel purchases on this trip before deleting it.',
       ),
       dependency(
         trip._count.perDiemEntry_trip,
         ErrorCode.COMPENSATION_HISTORY,
-        'active or protected per diem entry/entries reference this trip.',
-      ),
-      dependency(
-        trip._count.document_trip,
-        ErrorCode.DOCUMENT_HISTORY,
-        'active or protected document(s) reference this trip. Remove disposable documents first; retain required evidence.',
+        'Remove the per diem entries on this trip before deleting it.',
       ),
     ),
-    ...(isOneOf(trip.status, [
-      TripStatus.PLANNED,
-      TripStatus.DISPATCHED,
-      TripStatus.IN_PROGRESS,
-    ])
-      ? { cancel: eligibility() }
-      : {}),
+    cancel: eligibility(
+      trip.status === TripStatus.CANCELLED && {
+        code: ErrorCode.INVALID_STATE,
+        message: 'This trip has already been cancelled.',
+      },
+      dependency(
+        trip._count.expense_trip,
+        ErrorCode.EXPENSE_HISTORY,
+        'Remove or reassign the expenses on this trip before cancelling it.',
+      ),
+      dependency(
+        trip._count.fuelTransaction_trip,
+        ErrorCode.FUEL_HISTORY,
+        'Remove or reassign the fuel purchases on this trip before cancelling it.',
+      ),
+      dependency(
+        trip._count.perDiemEntry_trip,
+        ErrorCode.COMPENSATION_HISTORY,
+        'Remove the per diem entries on this trip before cancelling it.',
+      ),
+    ),
   };
 }

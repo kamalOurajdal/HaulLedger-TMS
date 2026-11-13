@@ -17,7 +17,7 @@ import { loadReadRow } from './loads.response.js';
 import { loadInclude } from '../loads/loads.includes.js';
 import { TripLoadStatus } from '../trips/trips.enums.js';
 import {
-  LoadPurpose,
+  Loadscope,
   LoadStatus,
   LoadStopType,
   LoadTab,
@@ -176,7 +176,7 @@ export function loadWhere(a: Actor, q: ListQuery): RecordRow {
       { loadStop_load: { some: { appointmentStart: null } } },
     ];
 
-  if (q.purpose === LoadPurpose.AVAILABLE) {
+  if (q.scope === Loadscope.AVAILABLE) {
     where.AND = [
       ...(where.AND ?? []),
       { status: LoadStatus.AVAILABLE },
@@ -191,7 +191,7 @@ export function loadWhere(a: Actor, q: ListQuery): RecordRow {
       },
     ];
   }
-  if (q.purpose === LoadPurpose.INVOICE_ELIGIBLE) {
+  if (q.scope === Loadscope.INVOICE_ELIGIBLE) {
     where.AND = [...(where.AND ?? []), { status: LoadStatus.DELIVERED }];
     where.invoiceLineItem_load = {
       none: {

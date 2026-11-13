@@ -63,7 +63,7 @@ export function customerWhere(a: Actor, q: ListQuery): RecordRow {
     config,
   );
 
-  if (q.purpose === 'available') where.status = CustomerStatus.ACTIVE;
+  if (q.scope === 'available') where.status = CustomerStatus.ACTIVE;
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)
     where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...filters];

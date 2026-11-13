@@ -133,20 +133,20 @@ export class TripsActions {
         }),
     },
     {
+      icon: 'pi pi-ban',
+      tooltip: 'Cancel',
+      allowedRoles: DISPATCH_ROLES,
+      visible: (row) => row.status != TripStatus.CANCELLED,
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) => this.cancelTrip(row),
+    },
+    {
       icon: 'pi pi-trash',
       tooltip: 'Delete',
       allowedRoles: DISPATCH_ROLES,
       severity: 'danger',
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.deleteTrip(row),
-    },
-    {
-      icon: 'pi pi-ban',
-      tooltip: 'Cancel',
-      allowedRoles: DISPATCH_ROLES,
-      severity: 'danger',
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.cancelTrip(row),
     },
   ];
   readonly commands = inject(ActionsService);
@@ -199,7 +199,7 @@ export class TripsActions {
   private readonly resourceData = inject(TripsService);
 
   deleteTrip(row: Trip) {
-    if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
+    if (!row.id) return;
     this.commands.confirm(
       {
         header: 'Delete trip?',
@@ -212,7 +212,6 @@ export class TripsActions {
         acceptLabel: 'Delete trip',
       },
       async () => {
-        if (!this.permissions.hasAccess(DISPATCH_ROLES)) return;
         const companyId = this.permissions.company()?.id;
         await this.commands.mutate(this.resourceData.delete(row.id), 'Trip deleted.');
         await navigateAfterDeletion(

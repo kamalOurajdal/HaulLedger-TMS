@@ -40,7 +40,7 @@ export class Inbox extends ResourcePageBase<
   }
 
   protected override additionalFilters() {
-    return { purpose: this.showArchived() ? 'archived' : undefined };
+    return { scope: this.showArchived() ? 'archived' : undefined };
   }
 
   data = inject(InboxService);

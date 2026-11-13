@@ -105,7 +105,7 @@ export class InvoiceEditor {
             page,
             pageSize,
             customerId,
-            purpose: 'invoice-eligible',
+            scope: 'invoice-eligible',
             invoiceId: this.existing?.id,
           })
           .pipe(

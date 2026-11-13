@@ -79,7 +79,7 @@ export class DispatchLoad {
   readonly readTrailers = computed<Trailer[]>(() => this.trailersOptionRows());
   private readonly tripsService = inject(TripsService);
   readonly tripsOptionRows = signal<Trip[]>([]);
-  readonly readTrips = computed<Trip[]>(() => this.tripChoices?.()?.value?.data ?? []);
+  readonly trips = computed<Trip[]>(() => this.tripChoices?.()?.value?.data ?? []);
   private readonly trucksService = inject(TrucksService);
   readonly trucksOptionRows = signal<Truck[]>([]);
   readonly readTrucks = computed<Truck[]>(() => this.trucksOptionRows());
@@ -98,19 +98,19 @@ export class DispatchLoad {
   readLocationLabel = locationLabel;
   readTripLoads(id: string) {
     return (
-      this.readTrips()
+      this.trips()
         .find((t) => t.id === id)
         ?.tripLoad_trip?.filter((l) => l.status !== 'REMOVED')
         .flatMap((l) => (l.load ? [l.load] : [])) ?? []
     );
   }
   readonly driversOptionsRequest = (search: string, page: number, pageSize: number) =>
-    this.driversService.list({ search, purpose: 'available', page, pageSize }).pipe(
+    this.driversService.list({ search, scope: 'available', page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
       tap((page) => this.driversOptionRows.update((rows) => optionRecords(rows, page))),
     );
   readonly trailersOptionsRequest = (search: string, page: number, pageSize: number) =>
-    this.trailersService.list({ search, purpose: 'available', page, pageSize }).pipe(
+    this.trailersService.list({ search, scope: 'available', page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
       tap((page) => this.trailersOptionRows.update((rows) => optionRecords(rows, page))),
     );
@@ -120,7 +120,7 @@ export class DispatchLoad {
       tap((page) => this.tripsOptionRows.update((rows) => optionRecords(rows, page))),
     );
   readonly trucksOptionsRequest = (search: string, page: number, pageSize: number) =>
-    this.trucksService.list({ search, purpose: 'available', page, pageSize }).pipe(
+    this.trucksService.list({ search, scope: 'available', page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
       tap((page) => this.trucksOptionRows.update((rows) => optionRecords(rows, page))),
     );
@@ -135,7 +135,7 @@ export class DispatchLoad {
       startWith(''),
       debounceTime(350),
       switchMap((search) =>
-        requestState(this.tripsService.list({ search, purpose: 'available', pageSize: 100 })),
+        requestState(this.tripsService.list({ search, scope: 'available', pageSize: 100 })),
       ),
     ),
   );
@@ -150,7 +150,7 @@ export class DispatchLoad {
     notes: [''],
   });
   busy(kind: 'truckId' | 'driverId' | 'trailerId', id: string) {
-    return this.readTrips().some(
+    return this.trips().some(
       (t) => t[kind] === id && ['PLANNED', 'DISPATCHED', 'IN_PROGRESS'].includes(t.status),
     );
   }
@@ -213,17 +213,6 @@ export class DispatchLoad {
     },
   ];
   readonly wizard = inject(FormWorkflow);
-  trips() {
-    const q = this.search.value.toLowerCase();
-    return this.readTrips().filter(
-      (t) =>
-        ['PLANNED', 'DISPATCHED'].includes(t.status) &&
-        [t.tripNumber, this.recordLabel(t.truck), this.recordLabel(t.driver)]
-          .join(' ')
-          .toLowerCase()
-          .includes(q),
-    );
-  }
 
   save() {
     if (this.initializing() || this.initializationError()) return;

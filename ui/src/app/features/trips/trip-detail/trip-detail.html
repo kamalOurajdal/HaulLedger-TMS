@@ -13,9 +13,9 @@
     subtitle="Assignments, odometers, and trip finances"
     eyebrow="OPERATIONS"
   >
-    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><app-status
-      [value]="trip.status"
-    />
+    <app-status [value]="trip.status" />
+    <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
+
     <app-record-actions [actions]="tripsTableActions" [record]="trip" />
   </app-page-header>
   <app-relationships
@@ -157,7 +157,6 @@
       <p-tabpanel value="Loads">
         @if (selectedTab() === 'Loads') {
           <app-loads-table
-            view="trip"
             [tripContext]="trip"
             [fixedFilters]="{ tripId: recordId() }"
             [refreshKey]="refreshTick()"

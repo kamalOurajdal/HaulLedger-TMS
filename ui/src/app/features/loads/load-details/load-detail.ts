@@ -11,7 +11,6 @@ import { SHARED } from '../../../shared/components/ui';
 import { DocumentsTable } from '../../documents/documents-table';
 import { InvoicesTable } from '../../invoices/invoices-table';
 import { loadView } from '../load-presentation';
-import { canAssignLoad } from '../load-rules';
 import { LoadsActions } from '../loads-actions';
 import { Load, LoadStatus } from '../loads.models';
 import { LoadsService } from '../loads.service';
@@ -35,10 +34,8 @@ import { LoadRoute } from './route/route';
 export class LoadDetail extends ResourceDetailBase<Load, LoadsService> {
   readonly rowActions = inject(LoadsActions);
   readonly loadsTableActions = this.rowActions.loadsTableActions;
-  removeLoad = this.rowActions.removeLoad.bind(this.rowActions);
 
   readonly loadStatus = LoadStatus;
-  readonly canAssignLoad = canAssignLoad;
   // Configuration
   readonly appResource = AppRessource;
   readonly loadService = this.data;
@@ -58,9 +55,6 @@ export class LoadDetail extends ResourceDetailBase<Load, LoadsService> {
 
   constructor() {
     super(AppRessource.LOADS, inject(LoadsService));
-  }
-  readLoadView(load: Load) {
-    return loadView(load);
   }
 
   readonly commands = inject(ActionsService);

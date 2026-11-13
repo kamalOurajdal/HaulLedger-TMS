@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-
+import { MessageModule } from 'primeng/message';
 @Component({
   selector: 'app-confirm-dialog',
-  imports: [ConfirmDialogModule],
+  imports: [ConfirmDialogModule, MessageModule],
   template: `<p-confirmdialog styleClass="w-120 max-w-[95vw]">
     <ng-template #message let-confirmation>
       <div class="flex flex-col gap-4 w-full">
@@ -27,10 +27,9 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
           </section>
         }
         @if (confirmation.warning) {
-          <p class="m-0 flex items-center gap-2 font-semibold text-(--danger)">
-            <i class="pi pi-exclamation-triangle shrink-0" aria-hidden="true"></i>
-            {{ confirmation.warning }}
-          </p>
+          <p-message severity="error" variant="simple" icon="pi pi-exclamation-triangle">{{
+            confirmation.warning
+          }}</p-message>
         }
       </div>
     </ng-template>

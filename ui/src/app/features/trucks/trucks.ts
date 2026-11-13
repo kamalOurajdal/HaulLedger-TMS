@@ -54,7 +54,7 @@ export class Trucks extends ResourcePageBase<
         this.status() === 'ACTIVE_FLEET'
           ? undefined
           : this.status()?.toUpperCase().replaceAll(' ', '_'),
-      purpose: this.status() === 'ACTIVE_FLEET' ? 'active' : undefined,
+      scope: this.status() === 'ACTIVE_FLEET' ? 'active' : undefined,
     };
   }
 

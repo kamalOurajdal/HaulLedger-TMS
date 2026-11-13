@@ -133,11 +133,49 @@ export class LoadsService {
         }),
         'Load',
       );
+      
       assertEligible(loadLifecycle(load).delete);
-      const archived = await tx.load.update({
-        where: { companyId_id: { companyId: a.companyId, id } },
-        data: { deletedAt: new Date(), deletedByUserId: a.id },
+  
+      await tx.loadStop.deleteMany({
+        where: { companyId: a.companyId, loadId: id },
       });
+      await tx.tripLoad.deleteMany({
+        where: { companyId: a.companyId, loadId: id },
+      });
+  
+      const documents = await tx.document.findMany({
+        where: { companyId: a.companyId, loadId: id },
+        select: { id: true, tripId: true, expenseId: true },
+      });
+
+      const onlyThisLoad = documents
+        .filter((document) => !document.tripId && !document.expenseId)
+        .map((document) => document.id);
+
+      const shared = documents
+        .filter((document) => document.tripId || document.expenseId)
+        .map((document) => document.id);
+  
+      if (shared.length)
+        await tx.document.updateMany({
+          where: { companyId: a.companyId, id: { in: shared } },
+          data: { loadId: null },
+        });
+
+      if (onlyThisLoad.length) {
+        await tx.inboxItem.updateMany({
+          where: { companyId: a.companyId, documentId: { in: onlyThisLoad } },
+          data: { documentId: null },
+        });
+        await tx.document.deleteMany({
+          where: { companyId: a.companyId, id: { in: onlyThisLoad } },
+        });
+      }
+  
+      const archived = await tx.load.delete({
+        where: { companyId_id: { companyId: a.companyId, id } },
+      });
+
       await this.audit.write(tx, a, 'Load', id, 'LOAD_DELETED');
       return archived;
     });

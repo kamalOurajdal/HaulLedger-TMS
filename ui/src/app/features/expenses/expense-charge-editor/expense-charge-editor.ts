@@ -66,11 +66,11 @@ export class ExpenseChargeEditor {
   private trips = inject(TripsService);
   private readonly categoryOptions = (search: string, page: number, pageSize: number) =>
     this.categories
-      .list({ search, purpose: 'available', page, pageSize })
+      .list({ search, scope: 'available', page, pageSize })
       .pipe(map(recordOptionsPage));
   private readonly vendorOptions = (search: string, page: number, pageSize: number) =>
     this.vendors
-      .list({ search, purpose: 'available', page, pageSize })
+      .list({ search, scope: 'available', page, pageSize })
       .pipe(map(recordOptionsPage));
   private readonly driverOptions = (search: string, page: number, pageSize: number) =>
     this.drivers.list({ search, page, pageSize }).pipe(map(recordOptionsPage));

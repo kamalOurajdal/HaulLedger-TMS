@@ -570,12 +570,73 @@ export class TripsService {
         'Trip',
       );
       assertEligible(tripLifecycle(trip).delete);
+  
+      const links = trip.tripLoad_trip;
+      const loadIds = links.map((link) => link.loadId);
+      invariant(
+        !links.some((link) =>
+          isOneOf(link.load.status, [LoadStatus.INVOICED, LoadStatus.PAID]),
+        ),
+        ErrorCode.INVOICE_HISTORY,
+        'Remove invoiced or paid loads from their invoice before deleting this trip.',
+      );
+      if (loadIds.length) {
+        const [invoiceLines, settlementLines] = await Promise.all([
+          tx.invoiceLineItem.count({
+            where: { companyId: a.companyId, loadId: { in: loadIds } },
+          }),
+          tx.settlementLineItem.count({
+            where: { companyId: a.companyId, loadId: { in: loadIds } },
+          }),
+        ]);
+        invariant(
+          invoiceLines === 0,
+          ErrorCode.INVOICE_HISTORY,
+          'A load on this trip is linked to an invoice. Remove it from the invoice before deleting the trip.',
+        );
+        invariant(
+          settlementLines === 0,
+          ErrorCode.SETTLEMENT_HISTORY,
+          'A load on this trip is on a settlement. Remove it from the settlement before deleting the trip.',
+        );
+      }
+  
+      const releaseIds = links
+        .filter((link) =>
+          isOneOf(link.load.status, [
+            LoadStatus.DISPATCHED,
+            LoadStatus.PICKED_UP,
+            LoadStatus.IN_TRANSIT,
+            LoadStatus.DELIVERED,
+          ]),
+        )
+        .map((link) => link.loadId);
+  
+      await tx.tripLoad.deleteMany({
+        where: { companyId: a.companyId, tripId: id },
+      });
+      if (releaseIds.length)
+        await tx.load.updateMany({
+          where: { companyId: a.companyId, id: { in: releaseIds } },
+          data: { status: LoadStatus.AVAILABLE },
+        });
+      for (const link of links)
+        await this.audit.write(tx, a, 'Load', link.loadId, 'REMOVE_DISPATCH', {
+          oldValue: { tripId: id, status: link.load.status },
+          newValue: {
+            status: releaseIds.includes(link.loadId)
+              ? LoadStatus.AVAILABLE
+              : link.load.status,
+          },
+        });
+  
       const result = await tx.trip.update({
         where: { companyId_id: { companyId: a.companyId, id } },
         data: { deletedAt: new Date(), deletedByUserId: a.id },
       });
       await this.audit.write(tx, a, 'Trip', id, 'TRIP_DELETED', {
         oldValue: { status: trip.status, tripNumber: trip.tripNumber },
+        newValue: { releasedLoads: releaseIds.length },
       });
       return result;
     });
@@ -623,25 +684,27 @@ export class TripsService {
           422,
         );
       // Completed deliveries remain completed and retain revenue and pay eligibility.
-      const links = trip.tripLoad_trip.filter((link) =>
+      const activeAssignments = trip.tripLoad_trip.filter((link) =>
         isOneOf(link.status, [
           TripLoadStatus.ASSIGNED,
           TripLoadStatus.DISPATCHED,
           TripLoadStatus.IN_PROGRESS,
         ]),
       );
-      await tx.tripLoad.updateMany({
+      
+      await tx.tripLoad.deleteMany({
         where: {
           companyId: a.companyId,
-          id: { in: links.map((link) => link.id) },
+          tripId: id,
+          id: { in: activeAssignments.map((link) => link.id) },
         },
-        data: { status: TripLoadStatus.REMOVED },
       });
-      for (const link of links) {
+
+      for (const assignment of activeAssignments) {
         const result = await tx.load.updateMany({
           where: {
             companyId: a.companyId,
-            id: link.loadId,
+            id: assignment.loadId,
             deletedAt: null,
             status: {
               in: [
@@ -657,10 +720,10 @@ export class TripsService {
           tx,
           a,
           'Load',
-          link.loadId,
+          assignment.loadId,
           'TRIP_ASSIGNMENT_CLOSED',
           {
-            oldValue: { tripId: id, status: link.status },
+            oldValue: { tripId: id, status: assignment.status },
             newValue: {
               assignmentStatus: TripLoadStatus.REMOVED,
               released: result.count > 0,
@@ -681,7 +744,7 @@ export class TripsService {
         oldValue: { status: trip.status },
         newValue: {
           status: result.status,
-          releasedLoads: links.length,
+          releasedLoads: activeAssignments.length,
           endDate: result.endDate?.toISOString() ?? null,
           endOdometer: result.endOdometer?.toString() ?? null,
         },

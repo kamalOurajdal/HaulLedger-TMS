@@ -10,7 +10,7 @@ export enum LoadTab {
   NEEDS_ATTENTION = 'Needs Attention',
 }
 
-export enum LoadPurpose {
+export enum Loadscope {
   AVAILABLE = 'available',
   INVOICE_ELIGIBLE = 'invoice-eligible',
 }

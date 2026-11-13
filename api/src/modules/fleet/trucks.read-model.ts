@@ -59,14 +59,14 @@ export function truckWhere(a: Actor, q: ListQuery): RecordRow {
   const conditions: RecordRow[] = [];
 
   // Existing Active Fleet behavior
-  if (q.purpose === 'active') {
+  if (q.scope === 'active') {
     conditions.push({
       status: { not: AssetStatus.OUT_OF_SERVICE },
     });
   }
 
   // Trucks that can be used right now
-  if (q.purpose === 'available') {
+  if (q.scope === 'available') {
     conditions.push(
       {
         status: AssetStatus.AVAILABLE,

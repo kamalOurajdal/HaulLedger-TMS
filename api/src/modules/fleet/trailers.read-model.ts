@@ -53,9 +53,9 @@ export function trailerWhere(a: Actor, q: ListQuery): RecordRow {
     config,
   );
 
-  if (q.purpose === 'active')
+  if (q.scope === 'active')
     where.status = { not: AssetStatus.OUT_OF_SERVICE };
-  if (q.purpose === 'available') {
+  if (q.scope === 'available') {
     where.status = AssetStatus.AVAILABLE;
     where.trip_trailer = { none: activeTrip };
   }

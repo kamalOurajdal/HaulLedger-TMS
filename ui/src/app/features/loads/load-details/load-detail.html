@@ -29,10 +29,10 @@
     </button>
   </app-loading-content>
   @if (record) {
-    <app-record-actions [actions]="loadsTableActions" [record]="record" />
     @if (detail?.tripId) {
       <a pButton [routerLink]="'/trips/' + detail?.tripId">View Trip</a>
     }
+    <app-record-actions [actions]="loadsTableActions" [record]="record" />
   }
 </app-page-header>
 
@@ -77,7 +77,7 @@
       (valueChange)="selectedTab.set($event?.toString() || 'Overview')"
     >
       <p-tablist>
-        @for (tab of ['Overview', 'Invoices', 'Documents', 'Timeline']; track tab) {
+        @for (tab of ['Overview', 'Invoices', 'Documents']; track tab) {
           <p-tab [value]="tab" [disabled]="loading()">{{ tab }}</p-tab>
         }
       </p-tablist>
@@ -227,32 +227,19 @@
         </p-tabpanel>
         <p-tabpanel value="Invoices">
           @if (selectedTab() === 'Invoices') {
-            <section
-              class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) shadow-(--shadow)"
-            >
-              <app-invoices-table
-                view="load"
-                [fixedFilters]="{ loadId: recordId() }"
-                [refreshKey]="refreshTick()"
-              />
-            </section>
+            <app-invoices-table
+              view="load"
+              [fixedFilters]="{ loadId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
           }</p-tabpanel
         ><p-tabpanel value="Documents">
           @if (selectedTab() === 'Documents') {
-            <section
-              class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) shadow-(--shadow)"
-            >
-              <div
-                class="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3 [&_p]:mt-1 [&_p]:text-sm [&_p]:text-(--muted)"
-              >
-                <h2>Load documents</h2>
-              </div>
-              <app-documents-table
-                view="load"
-                [fixedFilters]="{ loadId: recordId() }"
-                [refreshKey]="refreshTick()"
-              />
-            </section>
+            <app-documents-table
+              view="load"
+              [fixedFilters]="{ loadId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
           }
         </p-tabpanel>
       </p-tabpanels>

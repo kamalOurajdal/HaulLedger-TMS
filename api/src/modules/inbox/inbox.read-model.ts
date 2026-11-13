@@ -44,7 +44,7 @@ export const inboxReadOptions: ReadOptions = {
 };
 export function inboxWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
-  if (q.purpose !== 'archived') where.archivedAt = null;
+  if (q.scope !== 'archived') where.archivedAt = null;
   else where.archivedAt = { not: null };
 
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);

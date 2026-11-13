@@ -71,8 +71,8 @@ export const tripReadOptions: ReadOptions = {
 export function tripWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
 
-  if (q.purpose === 'available')
-    where.status = { in: [TripStatus.PLANNED, TripStatus.DISPATCHED] };
+  if (q.scope === 'available')
+    where.status = { in: [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS] };
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)
     where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...filters];

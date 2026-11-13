@@ -102,7 +102,7 @@ export function driverWhere(a: Actor, q: ListQuery): RecordRow {
 
   const conditions: RecordRow[] = [];
 
-  if (q.purpose === 'available') {
+  if (q.scope === 'available') {
     conditions.push({
       status: DriverStatus.ACTIVE,
       trip_driver: {

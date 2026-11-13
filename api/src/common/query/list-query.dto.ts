@@ -4,7 +4,7 @@ import { PageQuery } from '../dto/query.dto.js';
 export class ListQuery extends OmitType(PageQuery, ['sortBy'] as const) {
   @Text(false, 64) sortBy = 'createdAt';
   @Text(false, 40) status?: string;
-  @Text(false, 40) purpose?: string;
+  @Text(false, 40) scope?: string;
   @Text(false, 100) origin?: string;
   @Text(false, 100) destination?: string;
   @Text(false, 40) tab?: string;

@@ -87,7 +87,7 @@ export class InvoiceDetail extends ResourceDetailBase<Invoice, InvoicesService> 
   invoice = this.readDetail;
   lines = this.readInvoiceLines;
   lineColumns: Column[] = [
-    { field: 'loadId', idField: 'loadId', label: 'Load', type: 'link', route: '/loads' },
+    { field: 'load.loadNumber', idField: 'loadId', label: 'Load', type: 'link', route: '/loads' },
     { field: 'description', label: 'Description' },
     { field: 'quantity', label: 'Quantity', type: 'number' },
     { field: 'rate', label: 'Rate', type: 'money' },

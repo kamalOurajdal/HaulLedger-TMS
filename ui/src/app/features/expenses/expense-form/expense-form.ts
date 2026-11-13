@@ -88,7 +88,7 @@ export class ExpenseForm {
       tap((page) => this.driversOptionRows.update((rows) => optionRecords(rows, page))),
     );
   readonly expenseCategoriesOptionsRequest = (search: string, page: number, pageSize: number) =>
-    this.expenseCategoriesService.list({ search, purpose: 'available', page, pageSize }).pipe(
+    this.expenseCategoriesService.list({ search, scope: 'available', page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
       tap((page) => this.expenseCategoriesOptionRows.update((rows) => optionRecords(rows, page))),
     );
@@ -108,7 +108,7 @@ export class ExpenseForm {
       tap((page) => this.trucksOptionRows.update((rows) => optionRecords(rows, page))),
     );
   readonly vendorsOptionsRequest = (search: string, page: number, pageSize: number) =>
-    this.vendorsService.list({ search, purpose: 'available', page, pageSize }).pipe(
+    this.vendorsService.list({ search, scope: 'available', page, pageSize }).pipe(
       takeUntil(this.companyChanges.pipe(skip(1))),
       tap((page) => this.vendorsOptionRows.update((rows) => optionRecords(rows, page))),
     );

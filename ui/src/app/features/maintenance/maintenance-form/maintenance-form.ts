@@ -165,7 +165,7 @@ export class MaintenanceForm {
         loadOption: (value) => this.vendors.get(value).pipe(map(recordOption)),
         loadOptions: (search, page, pageSize) =>
           this.vendors
-            .list({ search, purpose: 'available', page, pageSize })
+            .list({ search, scope: 'available', page, pageSize })
             .pipe(map(recordOptionsPage)),
       },
       { key: 'odometer', label: 'Odometer', type: FieldType.Number, min: 0 },
@@ -186,7 +186,7 @@ export class MaintenanceForm {
     try {
       const categories = await firstValueFrom(
         this.categories
-          .list({ purpose: 'available', pageSize: 100 })
+          .list({ scope: 'available', pageSize: 100 })
           .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef)),
       );
       if (version !== this.loadVersion || this.destroyRef.destroyed) return;

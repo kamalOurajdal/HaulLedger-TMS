@@ -154,10 +154,6 @@ export class ActionsService {
     this.saved.next();
   }
 
-  export(name: string) {
-    this.notify(name + ' export is not available yet.', 'Export unavailable', 'info');
-  }
-
   // Still used by form/detail entry points. Resource actions share these role definitions.
   canManage(resource: AppRessource) {
     return this.auth.hasAccess(managementRoles(resource));
