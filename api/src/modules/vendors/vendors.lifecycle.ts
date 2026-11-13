@@ -5,9 +5,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 export const vendorLifecycleInclude = {
   _count: {
     select: {
-      expense_vendor: {
-        where: { deletedAt: null },
-      },
+      expense_vendor: true,
       fuelTransaction_vendor: {
         where: { deletedAt: null },
       },

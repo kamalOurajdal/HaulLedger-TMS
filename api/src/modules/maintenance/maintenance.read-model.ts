@@ -49,7 +49,6 @@ export const maintenanceReadOptions: ReadOptions = {
     trailer: true,
     vendor: true,
     expenses: {
-      where: { deletedAt: null },
       include: expenseInclude,
       orderBy: [{ date: 'asc' }, { id: 'asc' }],
     },

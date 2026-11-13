@@ -43,11 +43,15 @@ describe.each([
       const operationDelegate = {
         findFirst: vi.fn().mockResolvedValue(operation),
         update: vi.fn(async ({ data }) => Object.assign(operation, data)),
+        delete: vi.fn(async () => operation),
       };
       const tx = {
         expense: {
           findFirst: vi.fn().mockResolvedValue(expense),
-          update: vi.fn(async ({ data }) => ({ ...expense, ...data })),
+          delete: vi.fn(async () => expense),
+        },
+        driverExpenseAdjustment: {
+          deleteMany: vi.fn(async () => ({ count: 0 })),
         },
         [model]: operationDelegate,
       };
@@ -65,32 +69,40 @@ describe.each([
       };
     }
 
-    it('soft-deletes the operation and expense while preserving the reading', async () => {
+    it('deletes the expense while preserving the operation reading until its own record is removed', async () => {
       const { service, tx, operationDelegate } = setup();
-      await expect(service.remove(actor, 'operation-1')).resolves.toMatchObject(
-        {
-          deletedAt: expect.any(Date),
-          deletedByUserId: actor.id,
-          odometer: '125000.50',
-          expenseId: 'expense-1',
-        },
-      );
-      const deletion = {
-        deletedAt: expect.any(Date),
-        deletedByUserId: actor.id,
-      };
-      expect(tx.expense.update).toHaveBeenCalledWith({
+      const result = await service.remove(actor, 'operation-1');
+      expect(tx.expense.delete).toHaveBeenCalledWith({
         where: {
           companyId_id: { companyId: actor.companyId, id: 'expense-1' },
         },
-        data: deletion,
       });
-      expect(operationDelegate.update).toHaveBeenCalledWith({
-        where: {
-          companyId_id: { companyId: actor.companyId, id: 'operation-1' },
-        },
-        data: deletion,
-      });
+      if (model === 'fuelTransaction') {
+        expect(operationDelegate.delete).toHaveBeenCalledWith({
+          where: {
+            companyId_id: { companyId: actor.companyId, id: 'operation-1' },
+          },
+        });
+        expect(result).toMatchObject({
+          odometer: '125000.50',
+          expenseId: 'expense-1',
+        });
+      } else {
+        expect(result).toMatchObject({
+          deletedAt: expect.any(Date),
+          deletedByUserId: actor.id,
+          odometer: '125000.50',
+        });
+        expect(operationDelegate.update).toHaveBeenCalledWith({
+          where: {
+            companyId_id: { companyId: actor.companyId, id: 'operation-1' },
+          },
+          data: {
+            deletedAt: expect.any(Date),
+            deletedByUserId: actor.id,
+          },
+        });
+      }
     });
 
     it.each(['PENDING', 'PARTIALLY_SETTLED', 'SETTLED'])(
@@ -103,8 +115,9 @@ describe.each([
           },
         ]);
         await expect(service.remove(actor, 'operation-1')).rejects.toThrow();
-        expect(tx.expense.update).not.toHaveBeenCalled();
+        expect(tx.expense.delete).not.toHaveBeenCalled();
         expect(operationDelegate.update).not.toHaveBeenCalled();
+        expect(operationDelegate.delete).not.toHaveBeenCalled();
       },
     );
   },

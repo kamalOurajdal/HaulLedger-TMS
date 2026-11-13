@@ -107,7 +107,6 @@ export class VendorService {
       where: {
         companyId: a.companyId,
         vendorId: { in: ids },
-        deletedAt: null,
       },
       _sum: { amount: true },
       _count: true,

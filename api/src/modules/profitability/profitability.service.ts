@@ -52,7 +52,6 @@ export class ProfitabilityService {
       this.db.expense.findMany({
         where: {
           companyId: a.companyId,
-          deletedAt: null,
           tripId: { in: ids },
         },
         include: {
@@ -164,7 +163,6 @@ export class ProfitabilityService {
           companyId: a.companyId,
           truckId: id,
           tripId: null,
-          deletedAt: null,
           date: dateRange(period),
         },
       }),
@@ -230,7 +228,6 @@ export class ProfitabilityService {
         this.db.expense.findMany({
           where: {
             companyId: a.companyId,
-            deletedAt: null,
             date: dateRange(period),
           },
           include: {

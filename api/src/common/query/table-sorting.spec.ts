@@ -70,7 +70,6 @@ describe('feature sorting', () => {
       findMany: vi.fn(async (args) => {
         expect(args.where).toMatchObject({
           companyId: actor.companyId,
-          deletedAt: null,
           tripId: 'trip-1',
         });
         expect(args.orderBy).toEqual([{ amount: 'asc' }, { id: 'asc' }]);

@@ -58,7 +58,6 @@ export async function fleetFinancials(
       },
       fuelType: 'DIESEL',
       deletedAt: null,
-      expense: { deletedAt: null },
     },
     select: { tripId: true, gallons: true },
   });
@@ -66,7 +65,6 @@ export async function fleetFinancials(
     where: {
       companyId: a.companyId,
       [field]: { in: ids },
-      deletedAt: null,
       tripId: null,
       date: dateRange(period),
     },

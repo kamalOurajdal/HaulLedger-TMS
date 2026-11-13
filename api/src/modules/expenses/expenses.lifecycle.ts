@@ -6,13 +6,9 @@ import {
 } from '../../common/domain/lifecycle.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 export const expenseLifecycleInclude = {
-  fuelTransaction_expense: {
-    where: {
-      deletedAt: null,
-    },
-  },
+  fuelTransaction_expense: true,
   maintenanceRecord: true,
-  document_expense: { where: { deletedAt: null } },
+  document_expense: true,
   driverExpenseAdjustment_expense: {
     include: {
       settlementLineItem_expenseAdjustment: true,
@@ -40,9 +36,7 @@ function costBlockers(row: Record) {
   return [settlement];
 }
 
-// Also used to finish coordinated cleanup when the cost was already deleted.
 export function expenseDeletionEligibility(row: Record) {
-  // Soft deletion preserves the expense and its receipt links.
   return eligibility(...costBlockers(row));
 }
 
@@ -50,7 +44,6 @@ export function expenseLifecycle(
   row: Record,
   coordinated = false,
 ): LifecycleActions {
-  if (row.deletedAt) return {};
   const [settlement] = costBlockers(row);
   return {
     delete: expenseDeletionEligibility(row),

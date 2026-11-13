@@ -30,8 +30,6 @@ model Expense {
   amount                          Decimal                   @db.Decimal(14, 2)
   description                     String?
   paidBy                          PaidBy                    @default(COMPANY)
-  deletedAt                       DateTime?
-  deletedByUserId                 String?                   @map("deletedBy")
   categoryId                      String                    @db.Uuid
   category                        ExpenseCategory           @relation("Expense_category", fields: [companyId, categoryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   vendorId                        String?                   @db.Uuid
@@ -56,8 +54,7 @@ model Expense {
   @@index([companyId, createdAt])
   @@index([companyId, date])
   @@index([companyId, tripId])
-  @@index([companyId, maintenanceRecordId, deletedAt])
-  @@index([companyId, deletedAt])
+  @@index([companyId, maintenanceRecordId])
 }
 
 model DriverExpenseAdjustment {

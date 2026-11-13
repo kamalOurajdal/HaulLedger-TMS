@@ -491,7 +491,7 @@ export class SettlementsService {
               companyId,
               id: line.expenseAdjustmentId,
               driverId,
-              expense: { deletedAt: null, companyId },
+              expense: { companyId },
             },
             include: { expense: true },
           }),

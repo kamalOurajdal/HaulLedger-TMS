@@ -32,7 +32,6 @@ const config: ReadConfig = {
     'maintenanceRecordId',
     'vendorId',
   ],
-  deleted: true,
   date: 'date',
 };
 export const columns: Record<string, FilterKind> = {

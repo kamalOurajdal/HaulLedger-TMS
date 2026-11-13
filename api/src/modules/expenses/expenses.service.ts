@@ -45,15 +45,17 @@ export class ExpensesService {
     @Inject(PrismaService) private readonly db: PrismaService,
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
+
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.expense, expenseWhere(a, q), q, {
       ...expenseReadOptions,
     });
   }
+
   async get(a: Actor, id: string) {
     const expense = found(
       await this.db.expense.findFirst({
-        where: { id, companyId: a.companyId, deletedAt: null },
+        where: { id, companyId: a.companyId },
         include: {
           category: true,
           vendor: true,
@@ -65,9 +67,11 @@ export class ExpensesService {
     const { driverExpenseAdjustment_expense, ...rest } = expense;
     return { ...rest, driverAdjustments: driverExpenseAdjustment_expense };
   }
+
   create(a: Actor, d: CreateExpenseDto) {
     return this.db.transaction((tx) => this.createInTransaction(tx, a, d));
   }
+
   async createInTransaction(tx: Transaction, a: Actor, d: CreateExpenseDto) {
     positive(d.amount);
     await validateReferences(tx, a.companyId, d);
@@ -102,9 +106,11 @@ export class ExpensesService {
     });
     return expense;
   }
+
   update(a: Actor, id: string, d: UpdateExpenseDto) {
     return this.db.transaction((tx) => this.updateInTransaction(tx, a, id, d));
   }
+  
   async updateInTransaction(
     tx: Transaction,
     a: Actor,
@@ -114,7 +120,7 @@ export class ExpensesService {
   ) {
     const old = found(
       await tx.expense.findFirst({
-        where: { id, companyId: a.companyId, deletedAt: null },
+        where: { id, companyId: a.companyId },
       }),
       'Expense',
     );
@@ -181,10 +187,11 @@ export class ExpensesService {
     );
     await this.assertUnsettled(tx, a.companyId, id);
   }
+
   async assertUnsettled(tx: Transaction, companyId: string, expenseId: string) {
     found(
       await tx.expense.findFirst({
-        where: { companyId, id: expenseId, deletedAt: null },
+        where: { companyId, id: expenseId },
       }),
       'Effective expense',
     );
@@ -213,6 +220,7 @@ export class ExpensesService {
       'This expense is included in a settlement and cannot be changed.',
     );
   }
+
   async adjustment(
     tx: Transaction,
     a: Actor,
@@ -273,11 +281,12 @@ export class ExpensesService {
       update: values,
     });
   }
+
   remove(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
       const row = found(
         await tx.expense.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
           include: expenseLifecycleInclude,
         }),
         'Expense',
@@ -286,6 +295,7 @@ export class ExpensesService {
       return this.archiveInTransaction(tx, a, id);
     });
   }
+
   async archiveInTransaction(tx: Transaction, a: Actor, id: string) {
     const row = found(
       await tx.expense.findFirst({
@@ -295,27 +305,45 @@ export class ExpensesService {
       'Expense',
     );
     assertEligible(expenseDeletionEligibility(row));
-    const deletion = { deletedAt: new Date(), deletedByUserId: a.id };
-    const result = row.deletedAt
-      ? row
-      : await tx.expense.update({
-          where: { companyId_id: { companyId: a.companyId, id } },
-          data: deletion,
-        });
-    if (!row.deletedAt)
-      await this.audit.write(tx, a, 'Expense', id, 'EXPENSE_DELETED', {
-        oldValue: { amount: row.amount.toString() },
+    const documents = row.document_expense ?? [];
+    const onlyThisExpense = documents
+      .filter((document) => !document.loadId && !document.tripId)
+      .map((document) => document.id);
+    const shared = documents
+      .filter((document) => document.loadId || document.tripId)
+      .map((document) => document.id);
+    if (shared.length)
+      await tx.document.updateMany({
+        where: { companyId: a.companyId, id: { in: shared } },
+        data: { expenseId: null },
       });
-    // Both entry points delete the linked purchase in this same transaction.
+    if (onlyThisExpense.length) {
+      await tx.inboxItem.updateMany({
+        where: { companyId: a.companyId, documentId: { in: onlyThisExpense } },
+        data: { documentId: null },
+      });
+      await tx.document.deleteMany({
+        where: { companyId: a.companyId, id: { in: onlyThisExpense } },
+      });
+    }
+    await tx.driverExpenseAdjustment.deleteMany({
+      where: { companyId: a.companyId, expenseId: id },
+    });
     for (const fuel of row.fuelTransaction_expense) {
-      await tx.fuelTransaction.update({
+      await tx.fuelTransaction.delete({
         where: { companyId_id: { companyId: a.companyId, id: fuel.id } },
-        data: deletion,
       });
       await this.audit.write(tx, a, 'FuelTransaction', fuel.id, 'FUEL_DELETED');
     }
+    const result = await tx.expense.delete({
+      where: { companyId_id: { companyId: a.companyId, id } },
+    });
+    await this.audit.write(tx, a, 'Expense', id, 'EXPENSE_DELETED', {
+      oldValue: { amount: row.amount.toString() },
+    });
     return result;
   }
+
   removeAdjustment(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
       await this.assertUnsettled(tx, a.companyId, id);
@@ -351,6 +379,7 @@ export class ExpensesService {
       return saved;
     });
   }
+
   removeCategory(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
       const row = found(
@@ -371,6 +400,7 @@ export class ExpensesService {
       return { id };
     });
   }
+
   reorderCategories(a: Actor, ids: string[]) {
     return this.db.transaction(async (tx) => {
       invariant(
@@ -389,6 +419,7 @@ export class ExpensesService {
       return { updated: ids.length };
     });
   }
+
   categories(a: Actor, q: ListQuery) {
     return readPage(
       this.db.expenseCategory,
@@ -397,6 +428,7 @@ export class ExpensesService {
       expenseCategoryReadOptions,
     );
   }
+
   createCategory(a: Actor, d: CreateCategoryDto) {
     return this.db.transaction(async (tx) => {
       if (d.parentId)
@@ -411,11 +443,12 @@ export class ExpensesService {
       });
     });
   }
+
   updateCategory(a: Actor, id: string, d: UpdateCategoryDto) {
     return this.db.transaction(async (tx) => {
       const old = found(
         await tx.expenseCategory.findFirst({
-          where: { id, companyId: a.companyId, deletedAt: null },
+          where: { id, companyId: a.companyId },
         }),
         'Category',
       );
@@ -490,6 +523,7 @@ export class ExpensesService {
       missing,
     };
   }
+  
   expenseCategoryDetail(a: Actor, id: string) {
     return readDetail(
       this.db.expenseCategory,

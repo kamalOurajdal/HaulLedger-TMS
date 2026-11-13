@@ -28,7 +28,10 @@ describe.each([
   it('accepts RECORDED without querying a status or void database column', () => {
     expect(
       where(actor, Object.assign(new ListQuery(), { status: 'RECORDED' })),
-    ).toEqual({ companyId: actor.companyId, deletedAt: null });
+    ).toEqual({
+      companyId: actor.companyId,
+      ...(where === expenseWhere ? {} : { deletedAt: null }),
+    });
   });
 
   it('rejects legacy VOID filters for lists and table columns', () => {
@@ -64,7 +67,7 @@ describe.each([
       );
       expect(result).toEqual({
         companyId: actor.companyId,
-        deletedAt: null,
+        ...(where === expenseWhere ? {} : { deletedAt: null }),
         ...(matchMode === 'notEquals' ? { AND: [{ id: { in: [] } }] } : {}),
       });
     },

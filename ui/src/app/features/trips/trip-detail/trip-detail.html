@@ -55,7 +55,7 @@
   }
   <p-tabs [value]="selectedTab()" (valueChange)="selectedTab.set($event?.toString() || 'Overview')"
     ><p-tablist>
-      @for (tab of ['Overview', 'Loads', 'Expenses', 'Fuel', 'Documents', 'Activity']; track tab) {
+      @for (tab of ['Overview', 'Loads', 'Expenses', 'Fuel', 'Documents']; track tab) {
         <p-tab [value]="tab">{{ tab }}</p-tab>
       }</p-tablist
     ><p-tabpanels>
@@ -188,21 +188,6 @@
             [fixedFilters]="{ tripId: recordId() }"
             [refreshKey]="refreshTick()"
           />
-        }
-      </p-tabpanel>
-      <p-tabpanel value="Activity">
-        @if (selectedTab() === 'Activity') {
-          <section
-            class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-          >
-            <h2>Assignment history</h2>
-            @for (link of readTripLoadLinks(); track link.id) {
-              <p>
-                {{ link.dispatchedAt | date: 'medium' }} · {{ link.load?.loadNumber }} ·
-                {{ link.status }}
-              </p>
-            }
-          </section>
         }
       </p-tabpanel>
     </p-tabpanels></p-tabs

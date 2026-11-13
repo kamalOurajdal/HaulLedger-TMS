@@ -71,12 +71,12 @@ export function documentWhere(a: Actor, q: ListQuery): RecordRow {
   if (q.customerId)
     relations.push({ load: { customerId: q.customerId } });
   if (q.vendorId)
-    relations.push({ expense: { vendorId: q.vendorId, deletedAt: null } });
+    relations.push({ expense: { vendorId: q.vendorId } });
   for (const field of ['truckId', 'trailerId', 'driverId'] as const) {
     if (!q[field]) continue;
     relations.push(
       { trip: { [field]: q[field] } },
-      { expense: { [field]: q[field], deletedAt: null } },
+      { expense: { [field]: q[field] } },
       {
         load: {
           tripLoad_load: {

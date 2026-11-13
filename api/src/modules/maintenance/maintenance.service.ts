@@ -119,7 +119,6 @@ export class MaintenanceService {
           where: { companyId: a.companyId, id, deletedAt: null },
           include: {
             expenses: {
-              where: { deletedAt: null },
               include: expenseLifecycleInclude,
             },
           },
@@ -222,7 +221,6 @@ export class MaintenanceService {
           where: { companyId: a.companyId, id, deletedAt: null },
           include: {
             expenses: {
-              where: { deletedAt: null },
               include: expenseLifecycleInclude,
             },
           },
@@ -367,7 +365,6 @@ export class MaintenanceService {
       this.db.expense.aggregate({
         where: {
           companyId: a.companyId,
-          deletedAt: null,
           maintenanceRecord: where,
         },
         _sum: { amount: true },
@@ -454,7 +451,7 @@ export class MaintenanceService {
           OR: [
             { id: { in: matches.map((row) => row.maintenanceRecordId!) } },
             ...(zeroMatches
-              ? [{ expenses: { none: { deletedAt: null } } }]
+              ? [{ expenses: { none: {} } }]
               : []),
           ],
         },

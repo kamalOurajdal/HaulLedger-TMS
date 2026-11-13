@@ -44,7 +44,6 @@ export const documentLifecycleInclude = {
   },
   expense: {
     select: {
-      deletedAt: true,
       _count: {
         select: {
           driverExpenseAdjustment_expense: { where: protectedAdjustmentWhere },
@@ -60,9 +59,7 @@ type Document = Prisma.DocumentGetPayload<{
 export function documentHasBusinessHistory(row: Document) {
   return !!(
     isOneOf(row.status, [DocumentStatus.VERIFIED, DocumentStatus.ARCHIVED]) ||
-    (row.expense &&
-      (!row.expense.deletedAt ||
-        Object.values(row.expense._count).some(Boolean))) ||
+    !!row.expense ||
     (row.trip &&
       (row.trip.startedAt ||
         row.trip.endDate ||

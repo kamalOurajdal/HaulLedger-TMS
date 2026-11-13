@@ -197,12 +197,7 @@ export class FuelService {
       );
       assertEligible(operationalCostLifecycle(fuel).delete!);
       await this.expenses.archiveInTransaction(tx, a, fuel.expenseId);
-      return found(
-        await tx.fuelTransaction.findFirst({
-          where: { companyId: a.companyId, id },
-        }),
-        'Fuel transaction',
-      );
+      return fuel;
     });
   }
 

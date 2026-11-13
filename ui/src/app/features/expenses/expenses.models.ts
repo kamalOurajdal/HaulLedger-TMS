@@ -38,8 +38,6 @@ export interface Expense extends RecordState {
   amount: string;
   description?: string | null;
   paidBy: 'COMPANY' | 'DRIVER' | 'OTHER';
-  deletedAt?: string | null;
-  deletedByUserId?: string | null;
   categoryId: string;
   category?: ExpenseCategory;
   vendorId?: string | null;

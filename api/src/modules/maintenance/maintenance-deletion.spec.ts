@@ -40,10 +40,12 @@ function setup(count = 3, blockedStatus?: string) {
       findFirst: vi.fn(async ({ where }) =>
         expenses.find((expense) => expense.id === where.id),
       ),
-      update: vi.fn(async ({ where, data }) => ({
-        ...expenses.find((expense) => expense.id === where.companyId_id.id),
-        ...data,
-      })),
+      delete: vi.fn(async ({ where }) =>
+        expenses.find((expense) => expense.id === where.companyId_id.id),
+      ),
+    },
+    driverExpenseAdjustment: {
+      deleteMany: vi.fn(async () => ({ count: 0 })),
     },
   };
   const db = {
@@ -85,19 +87,17 @@ describe('maintenance deletion with multiple expenses', () => {
           },
           include: {
             expenses: {
-              where: { deletedAt: null },
               include: expect.any(Object),
             },
           },
         }),
       );
-      expect(tx.expense.update).toHaveBeenCalledTimes(count);
+      expect(tx.expense.delete).toHaveBeenCalledTimes(count);
       for (const expense of expenses) {
-        expect(tx.expense.update).toHaveBeenCalledWith({
+        expect(tx.expense.delete).toHaveBeenCalledWith({
           where: {
             companyId_id: { companyId: actor.companyId, id: expense.id },
           },
-          data: { deletedAt: expect.any(Date), deletedByUserId: actor.id },
         });
         expect(audit.write).toHaveBeenCalledWith(
           tx,
@@ -141,7 +141,7 @@ describe('maintenance deletion with multiple expenses', () => {
           ],
         },
       );
-      expect(tx.expense.update).not.toHaveBeenCalled();
+      expect(tx.expense.delete).not.toHaveBeenCalled();
       expect(tx.maintenanceRecord.update).not.toHaveBeenCalled();
       expect(audit.write).not.toHaveBeenCalled();
     },
@@ -149,7 +149,7 @@ describe('maintenance deletion with multiple expenses', () => {
 
   it('fails the transaction without deleting the parent if an expense deletion fails', async () => {
     const { service, tx, maintenance } = setup();
-    tx.expense.update.mockRejectedValueOnce(new Error('Expense write failed'));
+    tx.expense.delete.mockRejectedValueOnce(new Error('Expense write failed'));
     await expect(service.remove(actor, maintenance.id)).rejects.toThrow(
       'Expense write failed',
     );
