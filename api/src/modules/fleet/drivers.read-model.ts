@@ -102,7 +102,6 @@ export function driverWhere(a: Actor, q: ListQuery): RecordRow {
       trip_driver: {
         none: {
           companyId: a.companyId,
-          deletedAt: null,
           status: TripStatus.IN_PROGRESS,
         },
       },

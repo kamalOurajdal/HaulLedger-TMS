@@ -77,7 +77,6 @@ export class LoadsActions {
       icon: 'pi pi-copy',
       tooltip: 'Duplicate',
       allowedRoles: DISPATCH_ROLES,
-      visible: (row) => !row.deletedAt,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) =>
         this.commands.show(LoadForm, {

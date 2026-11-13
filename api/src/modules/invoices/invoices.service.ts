@@ -195,7 +195,7 @@ export class InvoicesService {
       if (line.loadId) {
         const load = found(
           await tx.load.findFirst({
-            where: { companyId, id: line.loadId, deletedAt: null },
+            where: { companyId, id: line.loadId },
           }),
           'Load',
         );

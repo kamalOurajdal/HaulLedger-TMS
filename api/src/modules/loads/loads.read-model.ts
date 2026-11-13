@@ -31,7 +31,6 @@ const location = (s?: Row) => (s ? `${s.city}, ${s.state}` : '');
 const config: ReadConfig = {
   search: ['loadNumber', 'customerLoadNumber', 'poNumber'],
   fields: ['customerId', 'tripId', 'truckId', 'driverId', 'trailerId'],
-  deleted: true,
   statuses: Object.values(LoadStatus),
 };
 

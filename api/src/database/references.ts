@@ -81,7 +81,7 @@ export async function validateReferences(
   if (refs.loadId)
     checks.push(
       tx.load
-        .findFirst({ where: { id: refs.loadId, companyId, deletedAt: null } })
+        .findFirst({ where: { id: refs.loadId, companyId } })
         .then((v) => found(v, 'Load')),
     );
   if (refs.categoryId)
@@ -138,7 +138,7 @@ export async function validateReferences(
   if (refs.tripId) {
     const trip = found(
       await tx.trip.findFirst({
-        where: { id: refs.tripId, companyId, deletedAt: null },
+        where: { id: refs.tripId, companyId },
       }),
       'Trip',
     );

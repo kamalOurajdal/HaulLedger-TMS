@@ -26,7 +26,6 @@ export const driverLifecycleInclude = {
   },
   trip_driver: {
     where: {
-      deletedAt: null,
       status: {
         in: [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS],
       },

@@ -20,7 +20,6 @@ export const documentLifecycleInclude = {
   },
   load: {
     select: {
-      deletedAt: true,
       status: true,
       _count: {
         select: {
@@ -35,7 +34,6 @@ export const documentLifecycleInclude = {
   },
   trip: {
     select: {
-      deletedAt: true,
       startedAt: true,
       endDate: true,
       status: true,

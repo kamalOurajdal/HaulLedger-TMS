@@ -21,7 +21,6 @@ export const truckLifecycleInclude = {
   },
   trip_truck: {
     where: {
-      deletedAt: null,
       status: {
         in: [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS],
       },

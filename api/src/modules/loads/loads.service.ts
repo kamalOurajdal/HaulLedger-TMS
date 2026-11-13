@@ -69,7 +69,7 @@ export class LoadsService {
     return this.db.transaction(async (tx) => {
       const old = found(
         await tx.load.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
         }),
         'Load',
       );
@@ -128,7 +128,7 @@ export class LoadsService {
     return this.db.transaction(async (tx) => {
       const load = found(
         await tx.load.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
           include: loadLifecycleInclude,
         }),
         'Load',
@@ -185,7 +185,7 @@ export class LoadsService {
     return this.db.transaction(async (tx) => {
       const load = found(
         await tx.load.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
           include: loadLifecycleInclude,
         }),
         'Load',

@@ -24,7 +24,6 @@ export const executedLoadWhere: Prisma.LoadWhereInput = {
 };
 export const retainedLoadWhere: Prisma.LoadWhereInput = {
   OR: [
-    { deletedAt: null },
     executedLoadWhere,
     { tripLoad_load: { some: { status: { not: TripLoadStatus.REMOVED } } } },
     { invoiceLineItem_load: { some: { invoice: retainedInvoiceWhere } } },

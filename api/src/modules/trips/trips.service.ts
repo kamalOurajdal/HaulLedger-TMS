@@ -128,7 +128,6 @@ export class TripsService {
       where: {
         companyId,
         id: exceptId ? { not: exceptId } : undefined,
-        deletedAt: null,
         status: { in: [...activeTrips] },
         OR: [
           { truckId: input.truckId },
@@ -148,7 +147,7 @@ export class TripsService {
     return this.db.transaction(async (tx) => {
       const trip = found(
         await tx.trip.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
         }),
         'Trip',
       );
@@ -246,7 +245,7 @@ export class TripsService {
     return this.db.transaction(async (tx) => {
       const trip = found(
         await tx.trip.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
         }),
         'Trip',
       );
@@ -323,7 +322,6 @@ export class TripsService {
           where: {
             companyId: a.companyId,
             id,
-            deletedAt: null,
           },
         }),
         'Trip',
@@ -412,7 +410,7 @@ export class TripsService {
     return this.db.transaction(async (tx) => {
       const old = found(
         await tx.trip.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
         }),
         'Trip',
       );
@@ -466,7 +464,7 @@ export class TripsService {
     return this.db.transaction(async (tx) => {
       const old = found(
         await tx.trip.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
         }),
         'Trip',
       );
@@ -564,7 +562,7 @@ export class TripsService {
     return this.db.transaction(async (tx) => {
       const trip = found(
         await tx.trip.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
           include: tripLifecycleInclude,
         }),
         'Trip',
@@ -617,7 +615,7 @@ export class TripsService {
     return this.db.transaction(async (tx) => {
       const trip = found(
         await tx.trip.findFirst({
-          where: { companyId: a.companyId, id, deletedAt: null },
+          where: { companyId: a.companyId, id },
           include: tripLifecycleInclude,
         }),
         'Trip',
@@ -676,7 +674,6 @@ export class TripsService {
           where: {
             companyId: a.companyId,
             id: assignment.loadId,
-            deletedAt: null,
             status: {
               in: [
                 LoadStatus.DISPATCHED,

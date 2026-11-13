@@ -147,7 +147,6 @@ describe('feature filtered list statistics', () => {
     });
     expect(listWhere).toMatchObject({
       companyId: actor.companyId,
-      deletedAt: null,
       customerId: 'customer-1',
       status: { in: ['DISPATCHED', 'PICKED_UP', 'IN_TRANSIT'] },
       loadStop_load: {
@@ -319,7 +318,6 @@ describe('invoice-eligible load reads', () => {
       const where = {
         companyId: actor.companyId,
         customerId: 'customer-1',
-        deletedAt: null,
         AND: [{ status: 'DELIVERED' }],
         invoiceLineItem_load: {
           none: {

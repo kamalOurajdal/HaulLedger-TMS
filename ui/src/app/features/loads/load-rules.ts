@@ -12,7 +12,6 @@ export function canRemoveLoad(load: Load) {
   return (
     !!link?.tripId &&
     !!link.trip
-    // !link.trip.deletedAt &&
     // link.trip.id === link.tripId &&
     // [
     //   TripStatus.PLANNED,

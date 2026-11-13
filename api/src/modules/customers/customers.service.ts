@@ -113,7 +113,6 @@ export class CustomerService {
         companyId: a.companyId,
         customerId: { in: ids },
         createdAt: dateRange(q),
-        deletedAt: null,
         status: { not: LoadStatus.CANCELLED },
       },
     });

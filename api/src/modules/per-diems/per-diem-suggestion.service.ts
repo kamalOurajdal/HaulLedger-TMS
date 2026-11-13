@@ -43,7 +43,7 @@ export class PerDiemSuggestionService {
   ) {
     const trip = found(
       await tx.trip.findFirst({
-        where: { companyId: a.companyId, id: tripId, deletedAt: null },
+        where: { companyId: a.companyId, id: tripId },
       }),
       'Trip',
     );
@@ -120,7 +120,7 @@ export class PerDiemSuggestionService {
   async summary(a: Actor, tripId: string) {
     const trip = found(
       await this.db.trip.findFirst({
-        where: { companyId: a.companyId, id: tripId, deletedAt: null },
+        where: { companyId: a.companyId, id: tripId },
         include: { driver: true },
       }),
       'Trip',

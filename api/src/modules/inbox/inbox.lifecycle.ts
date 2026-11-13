@@ -19,8 +19,8 @@ export function inboxLifecycle(
     !!(
       row.document &&
       (documentHasBusinessHistory(row.document) ||
-        (row.document.load && !row.document.load.deletedAt) ||
-        (row.document.trip && !row.document.trip.deletedAt))
+        !!row.document.load ||
+        !!row.document.trip)
     );
   return {
     delete: eligibility(

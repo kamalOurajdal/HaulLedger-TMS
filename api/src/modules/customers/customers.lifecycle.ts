@@ -4,11 +4,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 export const customerLifecycleInclude = {
   _count: {
     select: {
-      load_customer: {
-        where: {
-          deletedAt: null,
-        },
-      },
+      load_customer: true,
       invoice_customer: true,
       payment_customer: true,
     },

@@ -39,8 +39,6 @@ export interface Load extends RecordState {
   readonly rpm?: string | null;
   status: LoadStatus;
   notes?: string | null;
-  deletedAt?: string | null;
-  deletedByUserId?: string | null;
   customerId: string;
   customer?: Customer;
   createdAt: string;

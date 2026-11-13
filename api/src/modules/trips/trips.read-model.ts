@@ -22,7 +22,6 @@ import { tripInclude } from '../trips/trips.includes.js';
 import { TripStatus } from './trips.enums.js';
 
 const config: ReadConfig = {
-  deleted: true,
   search: ['tripNumber'],
   fields: ['truckId', 'driverId', 'trailerId'],
   statuses: Object.values(TripStatus),

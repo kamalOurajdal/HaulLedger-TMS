@@ -50,7 +50,6 @@ export class DriversService {
     const currentTrip = await this.db.trip.findFirst({
       where: {
         companyId: a.companyId,
-        deletedAt: null,
         driverId: id,
         status: {
           in: [
@@ -139,7 +138,7 @@ export class DriversService {
   }
   async driverTrips(a: Actor, id: string, q: PageQuery) {
     await this.driver(a, id);
-    const where = { companyId: a.companyId, driverId: id, deletedAt: null };
+    const where = { companyId: a.companyId, driverId: id };
     const [rows, total] = await Promise.all([
       this.db.trip.findMany({ where, ...pageArgs(q) }),
       this.db.trip.count({ where }),

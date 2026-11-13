@@ -96,7 +96,6 @@ export class TripsActions {
       icon: 'pi pi-receipt',
       tooltip: 'Add expense',
       allowedRoles: ACCOUNTING_ROLES,
-      visible: (row) => !row.deletedAt,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) =>
         this.commands.show(ExpenseForm, {
@@ -116,7 +115,6 @@ export class TripsActions {
       icon: 'pi pi-gauge',
       tooltip: 'Add fuel',
       allowedRoles: ACCOUNTING_ROLES,
-      visible: (row) => !row.deletedAt,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) =>
         this.commands.show(FuelForm, {

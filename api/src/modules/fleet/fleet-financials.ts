@@ -29,7 +29,7 @@ export async function fleetFinancials(
         : 'driverId';
   const ids = rows.map((r) => r.id);
   const trips = await db.trip.findMany({
-    where: { deletedAt: null, companyId: a.companyId, [field]: { in: ids } },
+    where: { companyId: a.companyId, [field]: { in: ids } },
     select: {
       id: true,
       truckId: true,
@@ -136,7 +136,6 @@ export async function fleetFinancials(
       db.trip.groupBy({
         by: ['driverId'],
         where: {
-          deletedAt: null,
           companyId: a.companyId,
           driverId: { in: ids },
           startDate: { gte: month },

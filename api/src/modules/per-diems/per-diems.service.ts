@@ -112,7 +112,6 @@ export class PerDiemsService {
             where: {
               companyId: a.companyId,
               id: input.tripId,
-              deletedAt: null,
               driverId: input.driverId,
             },
           }),
@@ -193,7 +192,6 @@ export class PerDiemsService {
             where: {
               companyId: a.companyId,
               id: input.tripId,
-              deletedAt: null,
               driverId: input.driverId,
             },
           }),

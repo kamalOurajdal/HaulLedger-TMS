@@ -72,7 +72,6 @@ export function truckWhere(a: Actor, q: ListQuery): RecordRow {
         trip_truck: {
           none: {
             companyId: a.companyId,
-            deletedAt: null,
             status: TripStatus.IN_PROGRESS,
           },
         },

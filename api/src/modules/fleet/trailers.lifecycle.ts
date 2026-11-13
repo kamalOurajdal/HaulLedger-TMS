@@ -19,7 +19,6 @@ export const trailerLifecycleInclude = {
   },
   trip_trailer: {
     where: {
-      deletedAt: null,
       status: {
         in: [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS],
       },

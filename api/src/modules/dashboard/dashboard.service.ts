@@ -39,7 +39,6 @@ export class DashboardService {
       this.profits.overview(a),
       this.db.trip.count({
         where: {
-          deletedAt: null,
           ...where,
           status: { in: [TripStatus.DISPATCHED, TripStatus.IN_PROGRESS] },
         },
@@ -84,7 +83,7 @@ export class DashboardService {
     ]);
     const [availableLoads, maintenanceDue] = await Promise.all([
       this.db.load.count({
-        where: { ...where, deletedAt: null, status: LoadStatus.AVAILABLE },
+        where: { ...where, status: LoadStatus.AVAILABLE },
       }),
       this.db.maintenanceSchedule.count({
         where: {

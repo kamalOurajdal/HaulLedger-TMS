@@ -32,7 +32,6 @@ export class ProfitabilityService {
     const trips = await this.db.trip.findMany({
       where: {
         companyId: a.companyId,
-        deletedAt: null,
         ...(tripIds ? { id: { in: tripIds } } : {}),
         startDate: dateRange(period),
       },
@@ -41,7 +40,7 @@ export class ProfitabilityService {
         tripLoad_trip: {
           where: {
             status: { not: TripLoadStatus.REMOVED },
-            load: { status: { not: LoadStatus.CANCELLED }, deletedAt: null },
+            load: { status: { not: LoadStatus.CANCELLED } },
           },
           include: { load: true },
         },
@@ -151,7 +150,7 @@ export class ProfitabilityService {
       'Truck',
     );
     const trips = await this.db.trip.findMany({
-      where: { deletedAt: null, companyId: a.companyId, truckId: id },
+      where: { companyId: a.companyId, truckId: id },
       select: { id: true },
     });
     const [results, assetExpenses] = await Promise.all([
@@ -202,7 +201,6 @@ export class ProfitabilityService {
       where: {
         companyId: a.companyId,
         customerId: id,
-        deletedAt: null,
         status: { not: LoadStatus.CANCELLED },
         createdAt: dateRange(period),
       },
@@ -225,7 +223,6 @@ export class ProfitabilityService {
         this.db.load.findMany({
           where: {
             companyId: a.companyId,
-            deletedAt: null,
             status: { not: LoadStatus.CANCELLED },
             createdAt: dateRange(period),
           },
@@ -271,7 +268,7 @@ export class ProfitabilityService {
           where: {
             companyId: a.companyId,
             status: { not: TripLoadStatus.REMOVED },
-            load: { status: { not: LoadStatus.CANCELLED }, deletedAt: null },
+            load: { status: { not: LoadStatus.CANCELLED } },
           },
           select: { loadId: true, tripId: true },
         }),

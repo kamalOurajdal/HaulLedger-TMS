@@ -15,7 +15,6 @@ export async function assertAssetStatus(
   const trip = await tx.trip.findFirst({
     where: {
       companyId: a.companyId,
-      deletedAt: null,
       [key]: id,
       status: {
         in: [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS],

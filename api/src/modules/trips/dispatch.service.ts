@@ -39,7 +39,7 @@ export class DispatchService {
       );
       const load = found(
         await tx.load.findFirst({
-          where: { companyId: a.companyId, id: loadId, deletedAt: null },
+          where: { companyId: a.companyId, id: loadId },
         }),
         'Load',
       );
@@ -78,7 +78,6 @@ export class DispatchService {
               where: {
                 companyId: a.companyId,
                 id: input.tripId,
-                deletedAt: null,
               },
             }),
             'Trip',

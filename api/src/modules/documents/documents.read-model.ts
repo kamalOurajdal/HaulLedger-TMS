@@ -69,7 +69,7 @@ export function documentWhere(a: Actor, q: ListQuery): RecordRow {
   // Documents inherit their parent through a load, trip, or expense.
   const relations: RecordRow[] = [];
   if (q.customerId)
-    relations.push({ load: { customerId: q.customerId, deletedAt: null } });
+    relations.push({ load: { customerId: q.customerId } });
   if (q.vendorId)
     relations.push({ expense: { vendorId: q.vendorId, deletedAt: null } });
   for (const field of ['truckId', 'trailerId', 'driverId'] as const) {
@@ -79,7 +79,6 @@ export function documentWhere(a: Actor, q: ListQuery): RecordRow {
       { expense: { [field]: q[field], deletedAt: null } },
       {
         load: {
-          deletedAt: null,
           tripLoad_load: {
             some: {
               status: { not: TripLoadStatus.REMOVED },
