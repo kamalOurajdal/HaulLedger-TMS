@@ -599,12 +599,12 @@ export class TripsService {
               ? LoadStatus.AVAILABLE
               : link.load.status,
           },
-        });
+        }); 
   
-      const result = await tx.trip.update({
+      const result = await tx.trip.delete({
         where: { companyId_id: { companyId: a.companyId, id } },
-        data: { deletedAt: new Date(), deletedByUserId: a.id },
       });
+
       await this.audit.write(tx, a, 'Trip', id, 'TRIP_DELETED', {
         oldValue: { status: trip.status, tripNumber: trip.tripNumber },
         newValue: { releasedLoads: releaseIds.length },
