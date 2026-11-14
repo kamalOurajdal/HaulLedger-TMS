@@ -1,6 +1,8 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
 import { catchError, of } from 'rxjs';
 import { InboxService } from '../../features/inbox/inbox.service';
@@ -57,7 +59,7 @@ export const navigation = [
 ];
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, RouterLinkActive, TooltipModule],
+  imports: [FormsModule, RouterLink, RouterLinkActive, InputTextModule, TooltipModule],
   templateUrl: './sidebar.html',
 })
 export class AppSidebar {
@@ -69,5 +71,31 @@ export class AppSidebar {
   unread = computed(() => this.inbox()?.meta.total ?? 0);
   collapsed = input(false);
   navigate = output<void>();
-  nav = navigation;
+  readonly query = signal('');
+  private readonly closed = signal<ReadonlySet<string>>(new Set());
+  readonly groups = computed(() => {
+    const term = this.query().trim().toLowerCase();
+    return navigation
+      .map((group) => ({
+        ...group,
+        items: term
+          ? group.items.filter((item) => item[0].toLowerCase().includes(term))
+          : group.items,
+      }))
+      .filter((group) => group.items.length > 0);
+  });
+
+  expanded(label: string) {
+    return !!this.query().trim() || !this.closed().has(label);
+  }
+
+  toggle(label: string) {
+    if (this.query().trim()) return;
+    this.closed.update((current) => {
+      const next = new Set(current);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
+      return next;
+    });
+  }
 }
