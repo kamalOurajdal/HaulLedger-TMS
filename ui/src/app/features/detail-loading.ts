@@ -1,3 +1,4 @@
+import { DETAIL_LAYOUT } from '../shared/components/detail-layout';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -66,7 +67,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     eyebrow: 'YOUR TEAM ON THE ROAD',
     back: { label: 'Drivers', path: '/drivers' },
     status: true,
-    actions: ['Edit driver', 'Create Settlement', 'Add Expense', 'Add Per Diem', 'More'],
+    actions: ['Add Expense', 'Add Per Diem', 'More'],
     stats: [
       'Trips this month',
       'Loads this month',
@@ -86,7 +87,6 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
       'Per Diems',
       'Documents',
       'Compliance',
-      'Activity',
     ],
     panels: [
       { title: 'Current assignment', rows: ['Trip', 'Truck', 'Trailer', 'Status'] },
@@ -205,7 +205,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     relationships: ['Truck', 'Trailer', 'Driver'],
     stats: ['Trip revenue', 'Total cost', 'Margin', 'Margin / mile'],
     metrics: ['Start odometer', 'End odometer', 'Actual miles'],
-    tabs: ['Overview', 'Loads', 'Expenses', 'Fuel', 'Documents', 'Activity'],
+    tabs: ['Overview', 'Loads', 'Expenses', 'Fuel', 'Documents'],
     panels: [
       {
         title: 'Trip summary',
@@ -254,6 +254,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
 @Component({
   selector: 'app-detail-loading',
   imports: [
+    ...DETAIL_LAYOUT,
     CommonModule,
     RouterLink,
     ButtonModule,
@@ -271,7 +272,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     @if (config().back; as back) {
       <a
         [routerLink]="back.path"
-        class="back-link text-sm text-(--muted) flex items-center gap-1.75 mb-4.75 [&_.pi]:text-xs"
+        class="mb-5 inline-flex items-center gap-2 text-sm text-(--muted) hover:text-(--accent) [&_.pi]:text-xs"
       >
         <i class="pi pi-arrow-left" aria-hidden="true"></i>{{ back.label }}
       </a>
@@ -283,7 +284,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
       [eyebrow]="config().eyebrow"
     >
       @if (config().status) {
-        <app-loading-content [loading]="true" radius="0.375rem">
+        <app-loading-content page-status [loading]="true" radius="0.375rem">
           <app-status value="PENDING" />
         </app-loading-content>
       }
@@ -307,7 +308,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
       }
     </app-page-header>
     @if (config().relationships?.length) {
-      <div class="relationship-strip flex flex-wrap gap-2.5 mt-4 mb-5.5">
+      <div class="flex flex-wrap gap-2.5 mt-4 mb-5.5">
         @for (relationship of config().relationships; track relationship) {
           <app-loading-content [loading]="true" radius="0.625rem">
             <div
@@ -336,7 +337,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
       </div>
     }
     @if (config().tabs?.length) {
-      <p-tabs value="Overview">
+      <p-tabs [scrollable]="true" value="Overview">
         <p-tablist>
           @for (tab of config().tabs; track tab) {
             <p-tab [value]="tab" [disabled]="true">{{ tab }}</p-tab>
@@ -357,7 +358,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
 
     <ng-template #stats>
       <div
-        class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7"
+        class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] items-start gap-4 mb-6"
       >
         @for (stat of config().stats; track stat) {
           <app-stat
@@ -371,13 +372,11 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     </ng-template>
     <ng-template #panels>
       <div
-        class="grid gap-5.5 *:min-w-0"
-        [ngClass]="config().panels.length > 1 && !config().stackPanels ? 'md:grid-cols-2' : ''"
+        class="grid items-start gap-5 *:min-w-0"
+        [ngClass]="config().panels.length > 1 && !config().stackPanels ? 'xl:grid-cols-2' : ''"
       >
         @for (panel of config().panels; track panel.title) {
-          <section
-            class="panel-pad rounded-[9px] border border-(--border) bg-(--surface) p-5.5 shadow-(--shadow) min-w-0"
-          >
+          <section appDetailSection>
             <h2>{{ panel.title }}</h2>
             @if (panel.columns?.length) {
               <div class="overflow-auto mt-4">
@@ -403,11 +402,9 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
                 </table>
               </div>
             } @else {
-              <dl class="mt-3">
+              <dl appDetailFields class="sm:grid-cols-2">
                 @for (row of panel.rows; track row) {
-                  <div
-                    class="flex items-center justify-between gap-4 py-3.25 border-b border-(--border) text-sm"
-                  >
+                  <div class="min-w-0">
                     <dt class="text-(--muted)">{{ row }}</dt>
                     <dd class="m-0">
                       <app-loading-content [loading]="true"

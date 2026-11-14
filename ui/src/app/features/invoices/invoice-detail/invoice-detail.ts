@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
@@ -33,6 +34,7 @@ import { InvoicesService } from '../invoices.service';
     FormsModule,
     RouterLink,
     ButtonModule,
+    SelectModule,
     ...SHARED,
     DataTable,
     RelationshipStrip,

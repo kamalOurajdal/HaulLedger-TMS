@@ -30,79 +30,95 @@ import { MaintenanceForm } from '../maintenance-form/maintenance-form';
     ...SHARED,
   ],
   template: `
-    <app-remote-page-state [error]="error()" (retry)="refresh()" />
-    @if (loading()) {
-      <app-detail-loading kind="maintenance" />
-    }
-    @if (readDetail(); as record) {
-      <app-page-header
-        [title]="record.serviceType"
-        subtitle="Work performed and its individual charges."
-        eyebrow="MAINTENANCE"
+    <div appDetailPage>
+      <a
+        routerLink="/maintenance"
+        class="mb-5 inline-flex items-center gap-2 text-sm text-(--muted) hover:text-(--accent)"
+        ><i class="pi pi-arrow-left text-xs" aria-hidden="true"></i>All maintenance</a
       >
-        <a pButton routerLink="/maintenance" severity="secondary" variant="outlined">Back</a>
-        @if (commands.canManage(resource)) {
-          <button pButton (click)="edit()">Edit Maintenance</button>
-          <app-record-actions [actions]="maintenanceTableActions" [record]="record" />
-        }
-      </app-page-header>
-      <section class="rounded-lg border border-(--border) bg-(--surface) p-5 mb-5">
-        <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <div>
-            <dt class="text-sm text-(--muted)">Service date</dt>
-            <dd>{{ record.serviceDate | date }}</dd>
-          </div>
-          <div>
-            <dt class="text-sm text-(--muted)">Equipment</dt>
-            <dd>{{ record.truck?.unitNumber || record.trailer?.unitNumber || '—' }}</dd>
-          </div>
-          <div>
-            <dt class="text-sm text-(--muted)">Service provider</dt>
-            <dd>{{ record.vendor?.name || '—' }}</dd>
-          </div>
-          <div>
-            <dt class="text-sm text-(--muted)">Odometer</dt>
-            <dd>{{ record.odometer == null ? '—' : (record.odometer | number) }}</dd>
-          </div>
-          <div>
-            <dt class="text-sm text-(--muted)">Next due mileage</dt>
-            <dd>{{ record.nextDueMiles == null ? '—' : (record.nextDueMiles | number) }}</dd>
-          </div>
-          <div>
-            <dt class="text-sm text-(--muted)">Next due date</dt>
-            <dd>{{ record.nextDueDate ? (record.nextDueDate | date) : '—' }}</dd>
-          </div>
-        </dl>
-        @if (record.description) {
-          <p class="mt-5 whitespace-pre-wrap">{{ record.description }}</p>
-        }
-      </section>
-      <section class="rounded-lg border border-(--border) bg-(--surface) overflow-hidden">
-        <div class="flex flex-wrap justify-between items-center gap-4 p-5">
-          <div>
-            <h2>Expenses</h2>
-            <p class="text-(--muted)">
-              {{ record.expenses.length }} active charge(s) · Total {{ record.cost | currency }}
-            </p>
-          </div>
+      <app-remote-page-state [error]="error()" (retry)="refresh()" />
+      @if (loading()) {
+        <app-detail-loading kind="maintenance" />
+      }
+      @if (readDetail(); as record) {
+        <app-page-header
+          [title]="record.serviceType"
+          subtitle="Work performed and its individual charges."
+          eyebrow="MAINTENANCE"
+        >
           @if (commands.canManage(resource)) {
-            <button pButton icon="pi pi-plus" (click)="edit(true)">Add Expense</button>
+            <button pButton (click)="edit()">Edit Maintenance</button>
+            <app-record-actions [actions]="maintenanceTableActions" [record]="record" />
           }
-        </div>
-        @if (record.expenses.length) {
-          <app-expenses-table
-            [fixedFilters]="{ maintenanceRecordId: recordId() }"
-            [refreshKey]="refreshTick()"
-          />
-        } @else {
-          <p class="p-5 text-(--muted)">No expenses recorded. Total cost is $0.</p>
-        }
-      </section>
-    }
+        </app-page-header>
+        <section appDetailSection class="mb-5">
+          <h2>Service details</h2>
+          <dl appDetailFields class="sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <dt>Service date</dt>
+              <dd>{{ record.serviceDate | date }}</dd>
+            </div>
+            <div>
+              <dt>Equipment</dt>
+              <dd>{{ record.truck?.unitNumber || record.trailer?.unitNumber || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Service provider</dt>
+              <dd>{{ record.vendor?.name || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Odometer</dt>
+              <dd>{{ record.odometer == null ? '—' : (record.odometer | number) }}</dd>
+            </div>
+            <div>
+              <dt>Next due mileage</dt>
+              <dd>{{ record.nextDueMiles == null ? '—' : (record.nextDueMiles | number) }}</dd>
+            </div>
+            <div>
+              <dt>Next due date</dt>
+              <dd>{{ record.nextDueDate ? (record.nextDueDate | date) : '—' }}</dd>
+            </div>
+          </dl>
+          @if (record.description) {
+            <p class="mt-5 whitespace-pre-wrap">{{ record.description }}</p>
+          }
+        </section>
+        <section class="min-w-0 rounded-xl border border-(--border) bg-(--surface) overflow-hidden">
+          <div class="flex flex-wrap justify-between items-center gap-4 p-5">
+            <div>
+              <h2>Expenses</h2>
+              <p class="text-(--muted)">
+                {{ record.expenses.length }} active charge(s) · Total {{ record.cost | currency }}
+              </p>
+            </div>
+            @if (commands.canManage(resource)) {
+              <button pButton icon="pi pi-plus" (click)="edit(true)">Add Expense</button>
+            }
+          </div>
+          @if (record.expenses.length) {
+            <app-expenses-table
+              [fixedFilters]="{ maintenanceRecordId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          } @else {
+            <app-empty
+              title="No expenses recorded"
+              description="Total cost is $0. Add an expense to record a charge for this service."
+            />
+          }
+        </section>
+      }
 
-    @if (rowActions.deletion()) {
-      <app-maintenance-delete-dialog />
-    }
+      @if (!loading() && !error() && !readDetail()) {
+        <app-empty
+          title="Maintenance record not found"
+          description="Return to maintenance to choose an existing record."
+        />
+      }
+      @if (rowActions.deletion()) {
+        <app-maintenance-delete-dialog />
+      }
+    </div>
   `,
 })
 export class MaintenanceDetail extends ResourceDetailBase<MaintenanceRecord, MaintenanceService> {

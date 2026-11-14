@@ -16,6 +16,7 @@
           pInputText
           [ngModel]="search()"
           (ngModelChange)="search.set($event)"
+          aria-label="Search loads, routes, customers"
           placeholder="Search loads, routes, customers…"
         />
       }
@@ -23,11 +24,7 @@
     <div class="flex items-center gap-2.5">
       <button pButton variant="outlined" severity="secondary" (click)="commands.uploadDocument()">
         <i class="pi pi-upload"></i>Import</button
-      ><button
-        pButton
-        variant="outlined"
-        severity="secondary"
-      >
+      ><button pButton variant="outlined" severity="secondary">
         <i class="pi pi-download"></i>Export
       </button>
     </div>

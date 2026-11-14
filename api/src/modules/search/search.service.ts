@@ -11,6 +11,7 @@ import { invoiceWhere } from '../invoices/invoices.read-model.js';
 import { loadWhere } from '../loads/loads.read-model.js';
 import { tripWhere } from '../trips/trips.read-model.js';
 import { vendorWhere } from '../vendors/vendors.read-model.js';
+import { expenseWhere } from '../expenses/expenses.read-model.js';
 @Injectable()
 export class SearchService {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
@@ -64,6 +65,12 @@ export class SearchService {
         delegate: this.db.document as unknown as ReadDelegate,
         where: documentWhere(a, q),
         icon: 'pi-file',
+      },
+      {
+        name: 'expenses',
+        delegate: this.db.expense as unknown as ReadDelegate,
+        where: expenseWhere(a, q),
+        icon: 'pi-money-bill',
       },
     ];
     const results = await Promise.all(

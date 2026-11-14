@@ -10,8 +10,7 @@ import { LoadStop, LoadStopType } from '../../loads.models';
   imports: [CommonModule, TimelineModule, LoadingContent, StatusBadge],
   templateUrl: './route.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // On desktop, the adjacent information panels determine the available height.
-  host: { class: 'block min-w-0 lg:relative lg:min-h-0' },
+  host: { class: 'block min-w-0' },
 })
 export class LoadRoute {
   readonly stops = input<LoadStop[]>();

@@ -60,7 +60,11 @@
           <app-status [value]="d.status" />
         </button>
       } @empty {
-        <app-empty />
+        <app-empty
+          class="col-span-full"
+          title="No matching documents"
+          description="Try adjusting your search or filters."
+        />
       }
     </div>
   }
@@ -73,17 +77,13 @@
   styleClass="w-[min(960px,100vw)]"
 >
   @if (current; as d) {
-    <section
-      class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-    >
-      <h2>{{ d.fileName }}</h2>
+    <section appDetailSection>
+      <h2 class="wrap-anywhere">{{ d.fileName }}</h2>
       <p class="muted">
         Document metadata only. File preview and download are unavailable until storage is
         configured.
       </p>
-      <dl
-        class="financial-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-3.25 [&_>_div]:pr-0 [&_>_div]:pb-3.25 [&_>_div]:pl-0 [&_>_div]:text-sm [&_>_div]:[border-bottom-width:1px] [&_>_div]:[border-bottom-style:solid] [&_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&_>_div:last-child]:[border-width:0px] max-[480.01px]:[&_>_div]:text-sm"
-      >
+      <dl appDetailFields class="sm:grid-cols-2 mb-5">
         <div>
           <dt>Created</dt>
           <dd>{{ d.createdAt | date: 'medium' }}</dd>

@@ -1,81 +1,89 @@
-<app-remote-page-state [error]="error()" (retry)="refresh()" />
-@if (loading()) {
-  <app-detail-loading kind="fuel" />
-}
-@if (!loading() && fuel(); as f) {
-  <app-page-header
-    [title]="(f.city || 'Fuel') + (f.state ? ', ' + f.state : '')"
-    [subtitle]="f.fuelType + (f.date ? ' · ' + f.date : '')"
-    eyebrow="FUEL PURCHASE"
+<div appDetailPage>
+  <a
+    routerLink="/fuel"
+    class="mb-5 inline-flex items-center gap-2 text-sm text-(--muted) hover:text-(--accent) [&_.pi]:text-xs"
+    ><i class="pi pi-arrow-left" aria-hidden="true"></i>All fuel</a
   >
-    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><a
-      pButton
-      [routerLink]="'/expenses/' + f.expenseId"
-      >View expense</a
+  <app-remote-page-state [error]="error()" (retry)="refresh()" />
+  @if (loading()) {
+    <app-detail-loading kind="fuel" />
+  }
+  @if (!loading() && fuel(); as f) {
+    <app-page-header
+      [title]="(f.city || 'Fuel') + (f.state ? ', ' + f.state : '')"
+      [subtitle]="f.fuelType + (f.date ? ' · ' + (f.date | date: 'MMM d, y') : '')"
+      eyebrow="FUEL PURCHASE"
     >
-    <app-record-actions [actions]="fuelTableActions" [record]="f" /></app-page-header
-  ><app-relationships
-    [truck]="f.truckId"
-    [labels]="{
-      truck: f.truck?.unitNumber || '',
-      trip: f.trip?.tripNumber || '',
-      vendor: f.vendor?.name || '',
-      driver: (f.driver?.firstName || '') + ' ' + (f.driver?.lastName || ''),
-    }"
-    [trailer]="f.trip?.trailerId"
-    [driver]="f.driverId"
-    [trip]="f.tripId"
-    [vendor]="f.vendorId"
-  />
-  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-    <app-stat label="Gallons" [value]="f.gallons | number: '1.1-2'" /><app-stat
-      label="Price / gallon"
-      [value]="f.pricePerGallon | currency"
-    /><app-stat label="Total purchase" [value]="f.totalAmount | currency" />
-  </div>
-  <section
-    class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-  >
-    <h2>Purchase details</h2>
-    <dl
-      class="financial-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-3.25 [&_>_div]:pr-0 [&_>_div]:pb-3.25 [&_>_div]:pl-0 [&_>_div]:text-sm [&_>_div]:[border-bottom-width:1px] [&_>_div]:[border-bottom-style:solid] [&_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&_>_div:last-child]:[border-width:0px] max-[480.01px]:[&_>_div]:text-sm"
+      <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><a
+        pButton
+        [routerLink]="'/expenses/' + f.expenseId"
+        >View expense</a
+      >
+      <app-record-actions [actions]="fuelTableActions" [record]="f" /></app-page-header
+    ><app-relationships
+      [truck]="f.truckId"
+      [labels]="{
+        truck: f.truck?.unitNumber || '',
+        trip: f.trip?.tripNumber || '',
+        vendor: f.vendor?.name || '',
+        driver: (f.driver?.firstName || '') + ' ' + (f.driver?.lastName || ''),
+      }"
+      [trailer]="f.trip?.trailerId"
+      [driver]="f.driverId"
+      [trip]="f.tripId"
+      [vendor]="f.vendorId"
+    />
+    <div
+      class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] items-start gap-4 mb-6"
     >
-      <div>
-        <dt>Date</dt>
-        <dd>{{ f.date | date }}</dd>
-      </div>
-      <div>
-        <dt>Vendor</dt>
-        <dd>{{ recordLabel(f.vendor) }}</dd>
-      </div>
-      <div>
-        <dt>Odometer</dt>
-        <dd>{{ f.odometer | number }} mi</dd>
-      </div>
-      <div>
-        <dt>Fuel type</dt>
-        <dd>{{ f.fuelType }}</dd>
-      </div>
-      <div>
-        <dt>Receipt</dt>
-        <dd>
-          <a routerLink="/documents">{{
-            f.expense?.document_expense?.length ? 'View receipts' : 'Missing receipt'
-          }}</a>
-        </dd>
-      </div>
-      <div>
-        <dt>Financial record</dt>
-        <dd>
-          <a [routerLink]="'/expenses/' + f.expenseId">{{ f.expenseId }}</a>
-        </dd>
-      </div>
-    </dl>
-    <p class="note text-(--muted) text-xs leading-[1.8] mt-4.25 [&_.pi]:text-xs [&_.pi]:mr-1">
-      The linked expense is the financial transaction. This fuel record adds operational detail
-      without another charge.
-    </p>
-  </section>
-} @else if (!loading() && !error()) {
-  <app-empty title="Fuel transaction not found" />
-}
+      <app-stat label="Gallons" [value]="f.gallons | number: '1.1-2'" /><app-stat
+        label="Price / gallon"
+        [value]="f.pricePerGallon | currency"
+      /><app-stat label="Total purchase" [value]="f.totalAmount | currency" />
+    </div>
+    <section appDetailSection>
+      <h2>Purchase details</h2>
+      <dl appDetailFields class="sm:grid-cols-2 lg:grid-cols-3">
+        <div>
+          <dt>Date</dt>
+          <dd>{{ f.date | date }}</dd>
+        </div>
+        <div>
+          <dt>Vendor</dt>
+          <dd>{{ recordLabel(f.vendor) }}</dd>
+        </div>
+        <div>
+          <dt>Odometer</dt>
+          <dd>{{ f.odometer | number }} mi</dd>
+        </div>
+        <div>
+          <dt>Fuel type</dt>
+          <dd>{{ f.fuelType }}</dd>
+        </div>
+        <div>
+          <dt>Receipt</dt>
+          <dd>
+            <a routerLink="/documents">{{
+              f.expense?.document_expense?.length ? 'View receipts' : 'Missing receipt'
+            }}</a>
+          </dd>
+        </div>
+        <div>
+          <dt>Financial record</dt>
+          <dd>
+            <a [routerLink]="'/expenses/' + f.expenseId">{{ f.expenseId }}</a>
+          </dd>
+        </div>
+      </dl>
+      <p class="my-4 text-sm leading-relaxed text-(--muted)">
+        The linked expense is the financial transaction. This fuel record adds operational detail
+        without another charge.
+      </p>
+    </section>
+  } @else if (!loading() && !error()) {
+    <app-empty
+      title="Fuel transaction not found"
+      description="Return to fuel to choose an existing record."
+    />
+  }
+</div>

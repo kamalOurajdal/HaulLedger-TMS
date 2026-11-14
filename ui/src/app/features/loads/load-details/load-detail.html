@@ -1,248 +1,246 @@
-@let record = readDetail();
-@let detail = view();
-<a
-  routerLink="/loads"
-  class="mb-5 inline-flex items-center gap-2 text-sm text-(--muted) hover:text-(--accent)"
->
-  <i class="pi pi-arrow-left text-xs" aria-hidden="true"></i>All loads
-</a>
-<app-page-header
-  [loading]="loading()"
-  [title]="record ? 'Load ' + record.loadNumber : 'Load details'"
-  [subtitle]="detail ? detail.route : loading() ? 'Pickup location → Delivery location' : ''"
-  eyebrow="CUSTOMER FREIGHT"
->
-  <app-loading-content [loading]="loading()" radius="0.375rem">
-    <app-status [value]="record?.status || loadStatus.AVAILABLE" />
-  </app-loading-content>
-  <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
-    <button
-      pButton
-      type="button"
-      severity="secondary"
-      variant="outlined"
-      (click)="refresh()"
-      [disabled]="loading()"
-      aria-label="Refresh load details"
-    >
-      <i class="pi pi-refresh" aria-hidden="true"></i>Refresh
-    </button>
-  </app-loading-content>
-  @if (record) {
-    @if (detail?.tripId) {
-      <a pButton [routerLink]="'/trips/' + detail?.tripId">View Trip</a>
+<div appDetailPage>
+  @let record = readDetail();
+  @let detail = view();
+  <a
+    routerLink="/loads"
+    class="mb-5 inline-flex items-center gap-2 text-sm text-(--muted) hover:text-(--accent)"
+  >
+    <i class="pi pi-arrow-left text-xs" aria-hidden="true"></i>All loads
+  </a>
+  <app-page-header
+    [loading]="loading()"
+    [title]="record ? 'Load ' + record.loadNumber : 'Load details'"
+    [subtitle]="detail ? detail.route : loading() ? 'Pickup location → Delivery location' : ''"
+    eyebrow="CUSTOMER FREIGHT"
+  >
+    <app-loading-content page-status [loading]="loading()" radius="0.375rem">
+      <app-status [value]="record?.status || loadStatus.AVAILABLE" />
+    </app-loading-content>
+    <app-loading-content [loading]="loading()" radius="var(--p-button-border-radius)">
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        variant="outlined"
+        (click)="refresh()"
+        [disabled]="loading()"
+        aria-label="Refresh load details"
+      >
+        <i class="pi pi-refresh" aria-hidden="true"></i>Refresh
+      </button>
+    </app-loading-content>
+    @if (record) {
+      @if (detail?.tripId) {
+        <a pButton [routerLink]="'/trips/' + detail?.tripId">View Trip</a>
+      }
+      <app-record-actions [actions]="loadsTableActions" [record]="record" />
     }
-    <app-record-actions [actions]="loadsTableActions" [record]="record" />
-  }
-</app-page-header>
+  </app-page-header>
 
-@if (error()) {
-  <app-error-state title="Unable to load details" [message]="error()" (retry)="refresh()" />
-} @else {
-  @if (loading()) {
-    <span class="sr-only" role="status">Loading load details…</span>
-  }
-  <div [attr.aria-busy]="loading()">
-    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <app-stat
-        [loading]="loading()"
-        label="Load revenue"
-        [value]="record?.rate | currency"
-        note="Customer rate"
-      />
-      <app-stat
-        [loading]="loading()"
-        label="Estimated route miles"
-        [value]="
-          record?.estimatedRouteMiles != null ? (record?.estimatedRouteMiles | number) + ' mi' : '—'
-        "
-        note="Commercial route estimate"
-        icon="pi-map"
-      />
-      <app-stat
-        [loading]="loading()"
-        label="Estimated RPM"
-        [value]="
-          number(record?.estimatedRouteMiles) > 0
-            ? (number(record?.rate) / number(record?.estimatedRouteMiles) | currency)
-            : '—'
-        "
-        note="Revenue per estimated mile"
-        icon="pi-chart-line"
-      />
-    </div>
+  @if (error()) {
+    <app-error-state title="Unable to load details" [message]="error()" (retry)="refresh()" />
+  } @else {
+    @if (loading()) {
+      <span class="sr-only" role="status">Loading load details…</span>
+    }
+    <div [attr.aria-busy]="loading()">
+      <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <app-stat
+          [loading]="loading()"
+          label="Load revenue"
+          [value]="record?.rate | currency"
+          note="Customer rate"
+        />
+        <app-stat
+          [loading]="loading()"
+          label="Estimated route miles"
+          [value]="
+            record?.estimatedRouteMiles != null
+              ? (record?.estimatedRouteMiles | number) + ' mi'
+              : '—'
+          "
+          note="Commercial route estimate"
+          icon="pi-map"
+        />
+        <app-stat
+          [loading]="loading()"
+          label="Estimated RPM"
+          [value]="
+            number(record?.estimatedRouteMiles) > 0
+              ? (number(record?.rate) / number(record?.estimatedRouteMiles) | currency)
+              : '—'
+          "
+          note="Revenue per estimated mile"
+          icon="pi-chart-line"
+        />
+      </div>
 
-    <p-tabs
-      [value]="selectedTab()"
-      (valueChange)="selectedTab.set($event?.toString() || 'Overview')"
-    >
-      <p-tablist>
-        @for (tab of ['Overview', 'Invoices', 'Documents']; track tab) {
-          <p-tab [value]="tab" [disabled]="loading()">{{ tab }}</p-tab>
-        }
-      </p-tablist>
-      <p-tabpanels>
-        <p-tabpanel value="Overview">
-          @if (selectedTab() === 'Overview') {
-            <div
-              class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-stretch *:min-w-0"
-            >
-              <app-load-route
-                [stops]="detail?.stops"
-                [roundTrip]="detail?.roundTrip ?? false"
-                [loading]="loading()"
-              />
-              <div class="grid min-w-0 gap-5">
-                <section
-                  class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) p-5 shadow-(--shadow) sm:p-6"
-                >
-                  <h2>Commercial information</h2>
-                  <dl
-                    class="mt-3 divide-y divide-(--border) [&_>_div]:grid [&_>_div]:gap-1.5 [&_>_div]:py-3 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-(--muted) [&_dd]:text-sm [&_dd]:font-medium [&_dd]:wrap-anywhere [&_a]:text-(--accent) [&_a:hover]:underline"
-                  >
-                    <div>
-                      <dt>Customer</dt>
-                      <dd>
-                        <app-loading-content class="w-full" [loading]="loading()"
-                          ><a [routerLink]="record ? '/customers/' + record.customerId : null">{{
-                            detail?.customer || 'Customer name'
-                          }}</a></app-loading-content
-                        >
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Customer load #</dt>
-                      <dd>
-                        <app-loading-content class="w-full" [loading]="loading()">{{
-                          record?.customerLoadNumber || '—'
-                        }}</app-loading-content>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>PO #</dt>
-                      <dd>
-                        <app-loading-content class="w-full" [loading]="loading()">{{
-                          record?.poNumber || '—'
-                        }}</app-loading-content>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Equipment required</dt>
-                      <dd>
-                        <app-loading-content class="w-full" [loading]="loading()">{{
-                          record?.equipmentRequired || '—'
-                        }}</app-loading-content>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Commodity / weight</dt>
-                      <dd>
-                        <app-loading-content class="w-full" [loading]="loading()"
-                          >{{ record?.commodity || '—' }}
-                          @if (record?.weightLb != null) {
-                            <span class="text-(--muted)">· {{ record?.weightLb | number }} lb</span>
-                          }
-                        </app-loading-content>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Notes</dt>
-                      <dd>
-                        <app-loading-content class="w-full" [loading]="loading()"
-                          ><span class="whitespace-pre-line">{{
-                            record?.notes || '—'
-                          }}</span></app-loading-content
-                        >
-                      </dd>
-                    </div>
-                  </dl>
-                </section>
-                <section
-                  class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface) p-5 shadow-(--shadow) sm:p-6"
-                >
-                  <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <span class="mb-2 block text-xs font-semibold tracking-wide text-(--muted)"
-                        >DISPATCH</span
-                      >
-                      <app-loading-content [loading]="loading()"
-                        ><h2>
-                          {{ detail?.tripId ? 'Assigned' : 'Not dispatched' }}
-                        </h2></app-loading-content
-                      >
-                    </div>
-                    <app-loading-content [loading]="loading()"
-                      ><app-status
-                        [value]="
-                          detail?.tripLoad?.status || record?.status || loadStatus.AVAILABLE
-                        "
-                    /></app-loading-content>
-                  </div>
-                  @if (detail?.tripId) {
-                    <dl
-                      class="divide-y divide-(--border) [&_>_div]:grid [&_>_div]:gap-1.5 [&_>_div]:py-3 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-(--muted) [&_dd]:text-sm [&_dd]:font-medium [&_dd]:wrap-anywhere"
-                    >
+      <p-tabs
+        [value]="selectedTab()"
+        (valueChange)="selectedTab.set($event?.toString() || 'Overview')"
+      >
+        <p-tablist>
+          @for (tab of ['Overview', 'Invoices', 'Documents']; track tab) {
+            <p-tab [value]="tab" [disabled]="loading()">{{ tab }}</p-tab>
+          }
+        </p-tablist>
+        <p-tabpanels>
+          <p-tabpanel value="Overview">
+            @if (selectedTab() === 'Overview') {
+              <div
+                class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] *:min-w-0"
+              >
+                <app-load-route
+                  [stops]="detail?.stops"
+                  [roundTrip]="detail?.roundTrip ?? false"
+                  [loading]="loading()"
+                />
+                <div class="grid min-w-0 items-start gap-5">
+                  <section appDetailSection>
+                    <h2>Commercial information</h2>
+                    <dl appDetailFields class="sm:grid-cols-2">
                       <div>
-                        <dt>Trip</dt>
+                        <dt>Customer</dt>
                         <dd>
                           <app-loading-content class="w-full" [loading]="loading()"
-                            ><a
-                              class="text-(--accent) hover:underline"
-                              [routerLink]="'/trips/' + detail?.tripId"
-                              >{{ detail?.trip?.tripNumber || '—' }}</a
-                            ></app-loading-content
+                            ><a [routerLink]="record ? '/customers/' + record.customerId : null">{{
+                              detail?.customer || 'Customer name'
+                            }}</a></app-loading-content
                           >
                         </dd>
                       </div>
                       <div>
-                        <dt>Truck</dt>
+                        <dt>Customer load #</dt>
                         <dd>
                           <app-loading-content class="w-full" [loading]="loading()">{{
-                            detail?.truck
+                            record?.customerLoadNumber || '—'
                           }}</app-loading-content>
                         </dd>
                       </div>
                       <div>
-                        <dt>Driver</dt>
+                        <dt>PO #</dt>
                         <dd>
                           <app-loading-content class="w-full" [loading]="loading()">{{
-                            detail?.driver
+                            record?.poNumber || '—'
                           }}</app-loading-content>
                         </dd>
                       </div>
                       <div>
-                        <dt>Trailer</dt>
+                        <dt>Equipment required</dt>
                         <dd>
                           <app-loading-content class="w-full" [loading]="loading()">{{
-                            detail?.trailer
+                            record?.equipmentRequired || '—'
                           }}</app-loading-content>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Commodity / weight</dt>
+                        <dd>
+                          <app-loading-content class="w-full" [loading]="loading()"
+                            >{{ record?.commodity || '—' }}
+                            @if (record?.weightLb != null) {
+                              <span class="text-(--muted)"
+                                >· {{ record?.weightLb | number }} lb</span
+                              >
+                            }
+                          </app-loading-content>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Notes</dt>
+                        <dd>
+                          <app-loading-content class="w-full" [loading]="loading()"
+                            ><span class="whitespace-pre-line">{{
+                              record?.notes || '—'
+                            }}</span></app-loading-content
+                          >
                         </dd>
                       </div>
                     </dl>
-                  }
-                </section>
+                  </section>
+                  <section appDetailSection>
+                    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <span class="mb-2 block text-xs font-semibold tracking-wide text-(--muted)"
+                          >DISPATCH</span
+                        >
+                        <app-loading-content [loading]="loading()"
+                          ><h2>
+                            {{ detail?.tripId ? 'Assigned' : 'Not dispatched' }}
+                          </h2></app-loading-content
+                        >
+                      </div>
+                      <app-loading-content [loading]="loading()"
+                        ><app-status
+                          [value]="
+                            detail?.tripLoad?.status || record?.status || loadStatus.AVAILABLE
+                          "
+                      /></app-loading-content>
+                    </div>
+                    @if (detail?.tripId) {
+                      <dl appDetailFields class="sm:grid-cols-2">
+                        <div>
+                          <dt>Trip</dt>
+                          <dd>
+                            <app-loading-content class="w-full" [loading]="loading()"
+                              ><a
+                                class="text-(--accent) hover:underline"
+                                [routerLink]="'/trips/' + detail?.tripId"
+                                >{{ detail?.trip?.tripNumber || '—' }}</a
+                              ></app-loading-content
+                            >
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Truck</dt>
+                          <dd>
+                            <app-loading-content class="w-full" [loading]="loading()">{{
+                              detail?.truck
+                            }}</app-loading-content>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Driver</dt>
+                          <dd>
+                            <app-loading-content class="w-full" [loading]="loading()">{{
+                              detail?.driver
+                            }}</app-loading-content>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Trailer</dt>
+                          <dd>
+                            <app-loading-content class="w-full" [loading]="loading()">{{
+                              detail?.trailer
+                            }}</app-loading-content>
+                          </dd>
+                        </div>
+                      </dl>
+                    }
+                  </section>
+                </div>
               </div>
-            </div>
-          }
-        </p-tabpanel>
-        <p-tabpanel value="Invoices">
-          @if (selectedTab() === 'Invoices') {
-            <app-invoices-table
-              view="load"
-              [fixedFilters]="{ loadId: recordId() }"
-              [refreshKey]="refreshTick()"
-            />
-          }</p-tabpanel
-        ><p-tabpanel value="Documents">
-          @if (selectedTab() === 'Documents') {
-            <app-documents-table
-              view="load"
-              [fixedFilters]="{ loadId: recordId() }"
-              [refreshKey]="refreshTick()"
-            />
-          }
-        </p-tabpanel>
-      </p-tabpanels>
-    </p-tabs>
-  </div>
-}
+            }
+          </p-tabpanel>
+          <p-tabpanel value="Invoices">
+            @if (selectedTab() === 'Invoices') {
+              <app-invoices-table
+                view="load"
+                [fixedFilters]="{ loadId: recordId() }"
+                [refreshKey]="refreshTick()"
+              />
+            }</p-tabpanel
+          ><p-tabpanel value="Documents">
+            @if (selectedTab() === 'Documents') {
+              <app-documents-table
+                view="load"
+                [fixedFilters]="{ loadId: recordId() }"
+                [refreshKey]="refreshTick()"
+              />
+            }
+          </p-tabpanel>
+        </p-tabpanels>
+      </p-tabs>
+    </div>
+  }
+</div>

@@ -5,7 +5,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { DividerModule } from 'primeng/divider';
 import { MessageModule } from 'primeng/message';
@@ -59,7 +58,6 @@ import { DriversService } from '../drivers.service';
     ...SHARED,
 
     MessageModule,
-    CardModule,
     DividerModule,
     TagModule,
   ],
@@ -155,7 +153,6 @@ export class DriverDetail extends ResourceDetailBase<Driver, DriversService> {
       this.readDriverDefaults().complianceWarningDays,
     ),
   );
-  loadColumnsNote = 'Driver assignment came from Trip.';
   PAY_METHOD_LABELS = PAY_METHOD_LABELS;
   formatPayConfig = formatPayConfig;
   expirationLabel = expirationLabel;

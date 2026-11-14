@@ -1,271 +1,228 @@
-<app-remote-page-state [error]="error()" (retry)="refresh()" />
-@if (loading()) {
-  <app-detail-loading kind="trailer" />
-}
-@if (!loading() && trailer(); as t) {
-  <a
-    routerLink="/trailers"
-    class="back-link text-sm text-(--muted) flex items-center gap-1.75 mb-4.75 [&_.pi]:text-xs"
-  >
-    <i aria-hidden="true" class="pi pi-arrow-left"> </i> Trailers</a
-  >
-  <app-page-header
-    [title]="t.unitNumber"
-    [subtitle]="t.year + ' ' + t.make + ' ' + t.model + ' · ' + t.type"
-    eyebrow="TRAILER PERFORMANCE"
-  >
-    <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
-    <app-status [value]="t.status" />
-    <button
-      pButton
-      type="button"
-      severity="secondary"
-      variant="outlined"
-      aria-label="Edit trailer"
-      (click)="
-        a.show(TrailerForm, {
-          header: 'Edit Trailer',
-          data: { mode: FormMode.Edit, recordId: t.id },
-        })
-      "
+<div appDetailPage>
+  <app-remote-page-state [error]="error()" (retry)="refresh()" />
+  @if (loading()) {
+    <app-detail-loading kind="trailer" />
+  }
+  @if (!loading() && trailer(); as t) {
+    <a
+      routerLink="/trailers"
+      class="mb-5 inline-flex items-center gap-2 text-sm text-(--muted) hover:text-(--accent) [&_.pi]:text-xs"
     >
-      <i class="pi pi-pencil" aria-hidden="true"></i>
-      Edit trailer
-    </button>
-    <button
-      pButton
-      type="button"
-      severity="secondary"
-      variant="outlined"
-      aria-label="Add expense"
-      (click)="
-        a.show(ExpenseForm, {
-          header: 'Add Expense',
-          data: { mode: FormMode.Create, values: { trailerId: t.id } },
-        })
-      "
+      <i aria-hidden="true" class="pi pi-arrow-left"> </i> Trailers</a
     >
-      <i class="pi pi-plus" aria-hidden="true"></i>
-      Add expense
-    </button>
-    <button
-      pButton
-      type="button"
-      aria-label="Log service"
-      (click)="
-        a.show(MaintenanceForm, {
-          header: 'Add Maintenance',
-          data: { mode: FormMode.Create, values: { trailerId: t.id } },
-        })
-      "
+    <app-page-header
+      [title]="t.unitNumber"
+      [subtitle]="t.year + ' ' + t.make + ' ' + t.model + ' · ' + t.type"
+      eyebrow="TRAILER PERFORMANCE"
     >
-      <i class="pi pi-wrench" aria-hidden="true"></i>
-      Log service
-    </button>
-    @if (t) {
-      <app-record-actions [actions]="trailersTableActions" [record]="t" />
-    }
-  </app-page-header>
-  <div
-    class="truck-context flex gap-7 flex-wrap mt-0 mr-0 mb-6.25 ml-0 text-sm text-(--muted) [&_span]:flex [&_span]:gap-1.75 [&_span]:items-center [&_.pi]:text-sm max-[480.01px]:gap-3.75"
-  >
-    <span>
-      <i aria-hidden="true" class="pi pi-truck"> </i>
-      {{ recordLabel(trip()?.truck) }}</span
-    >
-    <span>
-      <i aria-hidden="true" class="pi pi-user"> </i>
-      {{ recordLabel(trip()?.driver) }}</span
-    >
-    @if (trip(); as current) {
-      <span> <i aria-hidden="true" class="pi pi-directions"> </i> {{ current.tripNumber }}</span>
-    }
-  </div>
-  <p-tabs [value]="selectedTab()" (valueChange)="selectedTab.set($event?.toString() || 'Overview')">
-    <p-tablist>
-      @for (
-        tab of ['Overview', 'Trips', 'Loads', 'Expenses', 'Maintenance', 'Documents'];
-        track tab
-      ) {
-        <p-tab [value]="tab">{{ tab }}</p-tab>
+      <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
+      <app-status page-status [value]="t.status" />
+      @if (t) {
+        <app-record-actions [actions]="trailersTableActions" [record]="t" />
       }
-    </p-tablist>
-    <p-tabpanels>
-      <p-tabpanel value="Overview">
-        @if (selectedTab() === 'Overview') {
-          @if (finance(); as f) {
-            <div
-              class="overview-kpis grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7"
-            >
-              <app-stat
-                label="Revenue MTD"
-                [value]="f.revenue | currency: 'USD' : 'symbol' : '1.0-0'"
-              />
-              <app-stat
-                label="Margin MTD"
-                [value]="f.margin | currency: 'USD' : 'symbol' : '1.0-0'"
-                [featured]="true"
-              />
-              <app-stat label="Miles" [value]="f.totalMiles | number" icon="pi-map" />
-              <app-stat label="Actual miles" [value]="f.totalMiles | number" icon="pi-box" />
-              <app-stat
-                label="Cost / mile"
-                [value]="f.totalMiles ? (f.costs / f.totalMiles | currency) : '—'"
-              />
-              <app-stat
-                label="Assigned trips"
-                [value]="'' + (f['trips'] ?? 0)"
-                icon="pi-directions"
-              />
-            </div>
-          }
-          <div
-            class="detail-grid mt grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5.5 mt-5.5 max-[1100.01px]:grid-cols-[1fr] max-[1100.01px]:[&_>_.stack:last-child]:grid max-[1100.01px]:[&_>_.stack:last-child]:grid-cols-[1fr_1fr] max-[1100.01px]:[&_>_.stack:last-child]:[align-items:start] max-[760.01px]:[&_>_.stack:last-child]:flex *:min-w-0"
-          >
-            <div class="stack flex flex-col gap-5 min-w-0">
-              <section
-                class="soft-callout flex gap-3.5 items-start bg-(--accent-soft) [border-width:1px] border-solid border-[#dce9df] rounded-lg p-4.75 [&_>_.pi]:mt-0.75 [&_>_.pi]:text-(--accent) [&_>_.pi]:text-[17px] [&_h3]:text-base [&_h3]:mb-1.5 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:leading-[1.7] [&_.p-button]:mt-1.25 [&_.text-link]:mt-2 [&_>_div]:flex-1 [&_>_a]:self-center [&_>_a]:whitespace-nowrap in-[.app-dark]:border-[#3b513d] max-[760.01px]:flex-wrap max-[760.01px]:[&_>_.text-link]:ml-7.5"
+    </app-page-header>
+    <div
+      class="mb-6 flex flex-wrap gap-x-6 gap-y-3 text-sm text-(--muted) [&_span]:inline-flex [&_span]:items-center [&_span]:gap-2 [&_span]:wrap-anywhere"
+    >
+      <span>
+        <i aria-hidden="true" class="pi pi-truck"> </i>
+        {{ recordLabel(trip()?.truck) }}</span
+      >
+      <span>
+        <i aria-hidden="true" class="pi pi-user"> </i>
+        {{ recordLabel(trip()?.driver) }}</span
+      >
+      @if (trip(); as current) {
+        <span> <i aria-hidden="true" class="pi pi-directions"> </i> {{ current.tripNumber }}</span>
+      }
+    </div>
+    <p-tabs
+      [scrollable]="true"
+      [value]="selectedTab()"
+      (valueChange)="selectedTab.set($event?.toString() || 'Overview')"
+    >
+      <p-tablist>
+        @for (
+          tab of ['Overview', 'Trips', 'Loads', 'Expenses', 'Maintenance', 'Documents'];
+          track tab
+        ) {
+          <p-tab [value]="tab">{{ tab }}</p-tab>
+        }
+      </p-tablist>
+      <p-tabpanels>
+        <p-tabpanel value="Overview">
+          @if (selectedTab() === 'Overview') {
+            @if (finance(); as f) {
+              <div
+                class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] items-start gap-4 mb-6"
               >
-                <i aria-hidden="true" class="pi pi-wrench"> </i>
-                <div>
-                  <h3>
-                    {{
-                      inspectionDue()
-                        ? 'Inspection overdue'
-                        : 'Next inspection ' + (t.inspectionExpiration | date: 'MMM d, y')
-                    }}
-                  </h3>
-                  <p>
-                    Keep registration and annual inspection current so this trailer stays
-                    dispatchable.
-                  </p>
-                  <a
-                    class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
-                    routerLink="/maintenance"
-                    >View maintenance schedule <i aria-hidden="true" class="pi pi-arrow-right"> </i>
-                  </a>
-                </div>
-              </section>
-              <section
-                class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-              >
-                <div
-                  class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-                >
-                  <h2>Recent loads</h2>
-                  <a
-                    class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
-                    routerLink="/loads"
-                    >View all</a
-                  >
-                </div>
-                <button pButton variant="text" (click)="selectedTab.set('Loads')">
-                  View related loads
-                </button>
-              </section>
-            </div>
-            <section
-              class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-            >
-              <h2>Trailer information</h2>
-              <dl
-                class="detail-list vertical mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-2.5 [&_>_div]:pr-0 [&_>_div]:pb-2.5 [&_>_div]:pl-0 [&_>_div]:text-sm [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&.vertical_>_div]:flex-col [&.vertical_>_div]:gap-1.25 [&.vertical_>_div]:pt-3.75 [&.vertical_>_div]:pr-0 [&.vertical_>_div]:pb-3.75 [&.vertical_>_div]:pl-0 [&.vertical_>_div]:[border-bottom-width:1px] [&.vertical_>_div]:[border-bottom-style:solid] [&.vertical_>_div]:border-b-(--border) [&.vertical_dd]:text-left max-[480.01px]:[&_>_div]:text-sm"
-              >
-                <div>
-                  <dt>Type</dt>
-                  <dd>{{ t.type }}</dd>
-                </div>
-                <div>
-                  <dt>VIN</dt>
-                  <dd>{{ t.vin }}</dd>
-                </div>
-                <div>
-                  <dt>Plate</dt>
-                  <dd>{{ t.plate }}</dd>
-                </div>
-                <div>
-                  <dt>Year / make / model</dt>
-                  <dd>{{ t.year }} {{ t.make }} {{ t.model }}</dd>
-                </div>
-                <div>
-                  <dt>Registration expiration</dt>
-                  <dd>{{ t.registrationExpiration | date: 'MMM d, y' }}</dd>
-                </div>
-                <div>
-                  <dt>Inspection expiration</dt>
-                  <dd [class.negative]="inspectionDue()">
-                    {{ t.inspectionExpiration | date: 'MMM d, y' }}
-                  </dd>
-                </div>
-              </dl>
-              <div class="mt mt-5.5">
-                <app-relationships
-                  [truck]="trip()?.truckId"
-                  [labels]="{
-                    truck: trip()?.truck?.unitNumber || '',
-                    trip: trip()?.tripNumber || '',
-                    driver:
-                      (trip()?.driver?.firstName || '') + ' ' + (trip()?.driver?.lastName || ''),
-                  }"
-                  [driver]="trip()?.driverId"
-                  [trip]="trip()?.id"
+                <app-stat
+                  label="Revenue MTD"
+                  [value]="f.revenue | currency: 'USD' : 'symbol' : '1.0-0'"
+                />
+                <app-stat
+                  label="Margin MTD"
+                  [value]="f.margin | currency: 'USD' : 'symbol' : '1.0-0'"
+                  [featured]="true"
+                />
+                <app-stat label="Miles" [value]="f.totalMiles | number" icon="pi-map" />
+                <app-stat label="Actual miles" [value]="f.totalMiles | number" icon="pi-box" />
+                <app-stat
+                  label="Cost / mile"
+                  [value]="f.totalMiles ? (f.costs / f.totalMiles | currency) : '—'"
+                />
+                <app-stat
+                  label="Assigned trips"
+                  [value]="'' + (f['trips'] ?? 0)"
+                  icon="pi-directions"
                 />
               </div>
-            </section>
-          </div>
-        }
-      </p-tabpanel>
-      <p-tabpanel value="Trips">
-        @if (selectedTab() === 'Trips') {
-          <app-trips-table
-            view="trailer"
-            [fixedFilters]="{ trailerId: recordId() }"
-            [refreshKey]="refreshTick()"
-          />
-        }</p-tabpanel
-      ><p-tabpanel value="Loads">
-        @if (selectedTab() === 'Loads') {
-          <app-loads-table
-            view="trailer"
-            [fixedFilters]="{ trailerId: recordId() }"
-            [refreshKey]="refreshTick()"
-          />
-        }
-      </p-tabpanel>
-      <p-tabpanel value="Expenses">
-        @if (selectedTab() === 'Expenses') {
-          <app-expenses-table
-            view="trailer"
-            [fixedFilters]="{ trailerId: recordId() }"
-            [refreshKey]="refreshTick()"
-          />
-        }
-      </p-tabpanel>
-      <p-tabpanel value="Maintenance">
-        @if (selectedTab() === 'Maintenance') {
-          <app-maintenance-table
-            view="trailer"
-            [fixedFilters]="{ trailerId: recordId() }"
-            [refreshKey]="refreshTick()"
-          />
-        }
-      </p-tabpanel>
-      <p-tabpanel value="Documents">
-        @if (selectedTab() === 'Documents') {
+            }
+            <div class="grid items-start gap-5 xl:grid-cols-2 *:min-w-0">
+              <div class="stack flex flex-col gap-5 min-w-0">
+                <section
+                  class="flex items-start gap-3 rounded-xl border border-(--border) bg-(--accent-soft) p-5 text-sm wrap-anywhere [&_>_.pi]:mt-1 [&_>_.pi]:text-(--accent) [&_>_div]:min-w-0 [&_h3]:mb-2 [&_p]:leading-relaxed [&_p]:text-(--muted) [&_a]:mt-3"
+                >
+                  <i aria-hidden="true" class="pi pi-wrench"> </i>
+                  <div>
+                    <h3>
+                      {{
+                        inspectionDue()
+                          ? 'Inspection overdue'
+                          : t.inspectionExpiration
+                            ? 'Next inspection ' + (t.inspectionExpiration | date: 'MMM d, y')
+                            : 'Inspection date not recorded'
+                      }}
+                    </h3>
+                    <p>
+                      Keep registration and annual inspection current so this trailer stays
+                      dispatchable.
+                    </p>
+                    <a
+                      class="inline-flex items-center gap-2 text-sm font-medium text-(--accent) hover:underline"
+                      routerLink="/maintenance"
+                      >View maintenance schedule
+                      <i aria-hidden="true" class="pi pi-arrow-right"> </i>
+                    </a>
+                  </div>
+                </section>
+                <section
+                  class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface)"
+                >
+                  <div
+                    class="flex flex-wrap items-start justify-between gap-3 [&_p]:mt-1 [&_p]:text-sm [&_p]:text-(--muted) p-5 sm:p-6"
+                  >
+                    <h2>Recent loads</h2>
+                    <a
+                      class="inline-flex items-center gap-2 text-sm font-medium text-(--accent) hover:underline"
+                      routerLink="/loads"
+                      >View all</a
+                    >
+                  </div>
+                  <button pButton variant="text" (click)="selectedTab.set('Loads')">
+                    View related loads
+                  </button>
+                </section>
+              </div>
+              <section appDetailSection>
+                <h2>Trailer information</h2>
+                <dl appDetailFields class="sm:grid-cols-2">
+                  <div>
+                    <dt>Type</dt>
+                    <dd>{{ t.type }}</dd>
+                  </div>
+                  <div>
+                    <dt>VIN</dt>
+                    <dd>{{ t.vin || 'Not recorded' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Plate</dt>
+                    <dd>{{ t.plate || 'Not recorded' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Year / make / model</dt>
+                    <dd>{{ t.year }} {{ t.make }} {{ t.model }}</dd>
+                  </div>
+                  <div>
+                    <dt>Registration expiration</dt>
+                    <dd>{{ (t.registrationExpiration | date: 'MMM d, y') || 'Not recorded' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Inspection expiration</dt>
+                    <dd [class.negative]="inspectionDue()">
+                      {{ (t.inspectionExpiration | date: 'MMM d, y') || 'Not recorded' }}
+                    </dd>
+                  </div>
+                </dl>
+                <div class="mt mt-5.5">
+                  <app-relationships
+                    [truck]="trip()?.truckId"
+                    [labels]="{
+                      truck: trip()?.truck?.unitNumber || '',
+                      trip: trip()?.tripNumber || '',
+                      driver:
+                        (trip()?.driver?.firstName || '') + ' ' + (trip()?.driver?.lastName || ''),
+                    }"
+                    [driver]="trip()?.driverId"
+                    [trip]="trip()?.id"
+                  />
+                </div>
+              </section>
+            </div>
+          }
+        </p-tabpanel>
+        <p-tabpanel value="Trips">
+          @if (selectedTab() === 'Trips') {
+            <app-trips-table
+              view="trailer"
+              [fixedFilters]="{ trailerId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          }</p-tabpanel
+        ><p-tabpanel value="Loads">
+          @if (selectedTab() === 'Loads') {
+            <app-loads-table
+              view="trailer"
+              [fixedFilters]="{ trailerId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          }
+        </p-tabpanel>
+        <p-tabpanel value="Expenses">
+          @if (selectedTab() === 'Expenses') {
+            <app-expenses-table
+              view="trailer"
+              [fixedFilters]="{ trailerId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          }
+        </p-tabpanel>
+        <p-tabpanel value="Maintenance">
+          @if (selectedTab() === 'Maintenance') {
+            <app-maintenance-table
+              view="trailer"
+              [fixedFilters]="{ trailerId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          }
+        </p-tabpanel>
+        <p-tabpanel value="Documents">
+          @if (selectedTab() === 'Documents') {
             <app-documents-table
               view="trailer"
               [fixedFilters]="{ trailerId: recordId() }"
               [refreshKey]="refreshTick()"
-          />
-        }
-      </p-tabpanel>
-    </p-tabpanels>
-  </p-tabs>
-} @else if (!loading() && !error()) {
-  <app-empty title="Trailer not found" description="Choose a trailer from your fleet." />
-  <a
-    routerLink="/trailers"
-    class="text-link inline-flex items-center gap-1.75 text-(--accent) text-sm font-[550] [&_.pi]:text-sm [&:hover]:[text-decoration:underline] in-[.fleet-panel]:text-sm"
-    >View trailers</a
-  >
-}
+            />
+          }
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+  } @else if (!loading() && !error()) {
+    <app-empty title="Trailer not found" description="Choose a trailer from your fleet." />
+    <a
+      routerLink="/trailers"
+      class="inline-flex items-center gap-2 text-sm font-medium text-(--accent) hover:underline"
+      >View trailers</a
+    >
+  }
+</div>

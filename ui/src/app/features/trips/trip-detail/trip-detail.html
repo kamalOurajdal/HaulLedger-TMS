@@ -1,211 +1,229 @@
-<app-remote-page-state [error]="error()" (retry)="refresh()" />
-@if (loading()) {
-  <app-detail-loading kind="trip" />
-}
-@if (!loading() && trip(); as trip) {
-  <a
-    routerLink="/trips"
-    class="back-link text-sm text-(--muted) flex items-center gap-1.75 mb-4.75 [&_.pi]:text-xs"
-    ><i class="pi pi-arrow-left"></i>All trips</a
-  >
-  <app-page-header
-    [title]="'Trip ' + trip.tripNumber"
-    subtitle="Assignments, odometers, and trip finances"
-    eyebrow="OPERATIONS"
-  >
-    <app-status [value]="trip.status" />
-    <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
-
-    <app-record-actions [actions]="tripsTableActions" [record]="trip" />
-  </app-page-header>
-  <app-relationships
-    [truck]="trip.truckId"
-    [labels]="{
-      truck: trip.truck?.unitNumber || '',
-      trailer: trip.trailer?.unitNumber || '',
-      driver: (trip.driver?.firstName || '') + ' ' + (trip.driver?.lastName || ''),
-    }"
-    [trailer]="trip.trailerId"
-    [driver]="trip.driverId"
-  />
-  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-    <app-stat label="Trip revenue" [value]="financial().revenue | currency" /><app-stat
-      label="Total cost"
-      [value]="financial().costs | currency"
-    /><app-stat
-      label="Trip Margin"
-      [value]="financial().margin | currency"
-      [featured]="true"
-    /><app-stat label="Margin / mile" [value]="(financial().marginPerMile | currency) ?? '—'" />
-  </div>
-  <p class="mb-6 text-(--muted)">
-    @if (trip.status === tripStatus.COMPLETED) {
-      Actual miles: {{ (trip.actualMiles | number: '1.0-2') ?? 'Unavailable' }}
-    } @else {
-      Actual trip miles are final after completion.
-    }
-  </p>
-  @if (trip.status === tripStatus.COMPLETED) {
-    <button pButton variant="text" (click)="perDiemOpen.set(!perDiemOpen())">
-      Manage per diem
-    </button>
-    @if (perDiemOpen()) {
-      <app-trip-per-diem [tripId]="trip.id" />
-    }
+<div appDetailPage>
+  <app-remote-page-state [error]="error()" (retry)="refresh()" />
+  @if (loading()) {
+    <app-detail-loading kind="trip" />
   }
-  <p-tabs [value]="selectedTab()" (valueChange)="selectedTab.set($event?.toString() || 'Overview')"
-    ><p-tablist>
-      @for (tab of ['Overview', 'Loads', 'Expenses', 'Fuel', 'Documents']; track tab) {
-        <p-tab [value]="tab">{{ tab }}</p-tab>
-      }</p-tablist
-    ><p-tabpanels>
-      <p-tabpanel value="Overview">
-        @if (selectedTab() === 'Overview') {
-          <div
-            class="detail-grid grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5.5 max-[1100.01px]:grid-cols-[1fr] max-[1100.01px]:[&_>_.stack:last-child]:grid max-[1100.01px]:[&_>_.stack:last-child]:grid-cols-[1fr_1fr] max-[1100.01px]:[&_>_.stack:last-child]:[align-items:start] max-[760.01px]:[&_>_.stack:last-child]:flex *:min-w-0"
-          >
-            <section
-              class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-            >
-              <h2>Trip summary</h2>
-              <dl
-                class="detail-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-2.5 [&_>_div]:pr-0 [&_>_div]:pb-2.5 [&_>_div]:pl-0 [&_>_div]:text-sm [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&.vertical_>_div]:flex-col [&.vertical_>_div]:gap-1.25 [&.vertical_>_div]:pt-3.75 [&.vertical_>_div]:pr-0 [&.vertical_>_div]:pb-3.75 [&.vertical_>_div]:pl-0 [&.vertical_>_div]:[border-bottom-width:1px] [&.vertical_>_div]:[border-bottom-style:solid] [&.vertical_>_div]:border-b-(--border) [&.vertical_dd]:text-left max-[480.01px]:[&_>_div]:text-sm"
-              >
-                <div>
-                  <dt>
-                    {{
-                      trip.status === tripStatus.PLANNED || trip.status === tripStatus.DISPATCHED
-                        ? 'Planned start'
-                        : 'Start Date'
-                    }}
-                  </dt>
-                  <dd>{{ (trip.startDate | date: 'medium') || 'Not scheduled' }}</dd>
-                </div>
-                @if (trip.startOdometer != null) {
-                  <div>
-                    <dt>Start Odometer</dt>
-                    <dd>{{ trip.startOdometer | number }} mi</dd>
-                  </div>
-                }
-                @if (trip.endDate) {
-                  <div>
-                    <dt>End Date</dt>
-                    <dd>{{ trip.endDate | date: 'medium' }}</dd>
-                  </div>
-                }
-                @if (trip.endOdometer != null) {
-                  <div>
-                    <dt>End Odometer</dt>
-                    <dd>{{ trip.endOdometer | number }} mi</dd>
-                  </div>
-                }
-                <div>
-                  <dt>Actual Miles</dt>
-                  <dd>
-                    {{
-                      trip.actualMiles != null
-                        ? (trip.actualMiles | number: '1.0-2') + ' mi'
-                        : trip.status === tripStatus.COMPLETED
-                          ? 'Unavailable'
-                          : 'Not final until completion'
-                    }}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Loads</dt>
-                  <dd>{{ assignments().length }}</dd>
-                </div>
-                <div>
-                  <dt>Driver cost</dt>
-                  <dd>{{ financial().driverCost | currency }}</dd>
-                </div>
-                <div>
-                  <dt>Fuel (included in expenses)</dt>
-                  <dd>{{ financial().fuel | currency }}</dd>
-                </div>
-                <div>
-                  <dt>Direct expenses</dt>
-                  <dd>{{ financial().expenses | currency }}</dd>
-                </div>
-                <div>
-                  <dt>Notes</dt>
-                  <dd>{{ trip.notes || 'No notes' }}</dd>
-                </div>
-              </dl>
-            </section>
-            <section
-              class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-            >
-              <h2>Trip Margin</h2>
-              <p>{{ financial().margin | currency }}</p>
-              <p>Revenue / mile: {{ (financial().revenuePerMile | currency) ?? '—' }}</p>
-              <p>Cost / mile: {{ (financial().costPerMile | currency) ?? '—' }}</p>
-              <p class="muted">
-                Trip Margin includes direct trip costs and does not necessarily include all company
-                overhead.
-              </p>
-              @if (financial()['driverPayEstimated']) {
-                <p>Driver pay is estimated from the driver’s pay settings.</p>
-              }
-              @if (financial()['driverPayNeedsConfirmation']) {
-                <p>Driver pay needs confirmation; the margin may change.</p>
-              }
-            </section>
-          </div>
-        }
-      </p-tabpanel>
-      <p-tabpanel value="Loads">
-        @if (selectedTab() === 'Loads') {
-          <app-loads-table
-            [tripContext]="trip"
-            [fixedFilters]="{ tripId: recordId() }"
-            [refreshKey]="refreshTick()"
-          />
-        }
-      </p-tabpanel>
-      <p-tabpanel value="Expenses">
-        @if (selectedTab() === 'Expenses') {
-          <app-expenses-table
-            view="trip"
-            [fixedFilters]="{ tripId: recordId() }"
-            [refreshKey]="refreshTick()"
-          />
-        }
-      </p-tabpanel>
-      <p-tabpanel value="Fuel">
-        @if (selectedTab() === 'Fuel') {
-          <app-fuel-table
-            view="trip"
-            [fixedFilters]="{ tripId: recordId() }"
-            [refreshKey]="refreshTick()"
-          />
-        }
-      </p-tabpanel>
-      <p-tabpanel value="Documents">
-        @if (selectedTab() === 'Documents') {
-          <app-documents-table
-            view="trip"
-            [fixedFilters]="{ tripId: recordId() }"
-            [refreshKey]="refreshTick()"
-          />
-        }
-      </p-tabpanel>
-    </p-tabpanels></p-tabs
-  >
-} @else if (!loading() && !error()) {
-  <app-empty title="Trip not found" description="Return to trips to choose an existing record." />
-}
+  @if (!loading() && trip(); as trip) {
+    <a
+      routerLink="/trips"
+      class="mb-5 inline-flex items-center gap-2 text-sm text-(--muted) hover:text-(--accent) [&_.pi]:text-xs"
+      ><i aria-hidden="true" class="pi pi-arrow-left"></i>All trips</a
+    >
+    <app-page-header
+      [title]="'Trip ' + trip.tripNumber"
+      subtitle="Assignments, odometers, and trip finances"
+      eyebrow="OPERATIONS"
+    >
+      <app-status page-status [value]="trip.status" />
+      <app-refresh-button [loading]="loading()" (refresh)="refresh()" />
 
-@if (tripExecution(); as execution) {
-  <app-trip-execution-dialog
-    [trip]="execution.trip"
-    [initialMode]="execution.mode"
-    [showTrigger]="false"
-    (closed)="tripExecution.set(null)"
-    (changed)="tripExecution.set(null)"
-  />
-}
+      <app-record-actions [actions]="tripsTableActions" [record]="trip" />
+    </app-page-header>
+    <app-relationships
+      [truck]="trip.truckId"
+      [labels]="{
+        truck: trip.truck?.unitNumber || '',
+        trailer: trip.trailer?.unitNumber || '',
+        driver: (trip.driver?.firstName || '') + ' ' + (trip.driver?.lastName || ''),
+      }"
+      [trailer]="trip.trailerId"
+      [driver]="trip.driverId"
+    />
+    <div
+      class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] items-start gap-4 mb-6"
+    >
+      <app-stat label="Trip revenue" [value]="financial().revenue | currency" /><app-stat
+        label="Total cost"
+        [value]="financial().costs | currency"
+      /><app-stat
+        label="Trip margin"
+        [value]="financial().margin | currency"
+        [featured]="true"
+      /><app-stat label="Margin / mile" [value]="(financial().marginPerMile | currency) ?? '—'" />
+    </div>
+    <p class="mb-6 text-(--muted)">
+      @if (trip.status === tripStatus.COMPLETED) {
+        Actual miles: {{ (trip.actualMiles | number: '1.0-2') ?? 'Unavailable' }}
+      } @else {
+        Actual trip miles are final after completion.
+      }
+    </p>
+    @if (trip.status === tripStatus.COMPLETED) {
+      <button
+        pButton
+        type="button"
+        variant="text"
+        class="mb-4"
+        [attr.aria-expanded]="perDiemOpen()"
+        aria-controls="trip-per-diem"
+        (click)="perDiemOpen.set(!perDiemOpen())"
+      >
+        Manage per diem
+      </button>
+      @if (perDiemOpen()) {
+        <app-trip-per-diem id="trip-per-diem" [tripId]="trip.id" />
+      }
+    }
+    <p-tabs
+      [scrollable]="true"
+      [value]="selectedTab()"
+      (valueChange)="selectedTab.set($event?.toString() || 'Overview')"
+      ><p-tablist>
+        @for (tab of ['Overview', 'Loads', 'Expenses', 'Fuel', 'Documents']; track tab) {
+          <p-tab [value]="tab">{{ tab }}</p-tab>
+        }</p-tablist
+      ><p-tabpanels>
+        <p-tabpanel value="Overview">
+          @if (selectedTab() === 'Overview') {
+            <div class="grid items-start gap-5 xl:grid-cols-2 *:min-w-0">
+              <section appDetailSection>
+                <h2>Trip summary</h2>
+                <dl appDetailFields class="sm:grid-cols-2">
+                  <div>
+                    <dt>
+                      {{
+                        trip.status === tripStatus.PLANNED || trip.status === tripStatus.DISPATCHED
+                          ? 'Planned start'
+                          : 'Start Date'
+                      }}
+                    </dt>
+                    <dd>{{ (trip.startDate | date: 'medium') || 'Not scheduled' }}</dd>
+                  </div>
+                  @if (trip.startOdometer != null) {
+                    <div>
+                      <dt>Start Odometer</dt>
+                      <dd>{{ trip.startOdometer | number }} mi</dd>
+                    </div>
+                  }
+                  @if (trip.endDate) {
+                    <div>
+                      <dt>End Date</dt>
+                      <dd>{{ trip.endDate | date: 'medium' }}</dd>
+                    </div>
+                  }
+                  @if (trip.endOdometer != null) {
+                    <div>
+                      <dt>End Odometer</dt>
+                      <dd>{{ trip.endOdometer | number }} mi</dd>
+                    </div>
+                  }
+                  <div>
+                    <dt>Actual Miles</dt>
+                    <dd>
+                      {{
+                        trip.actualMiles != null
+                          ? (trip.actualMiles | number: '1.0-2') + ' mi'
+                          : trip.status === tripStatus.COMPLETED
+                            ? 'Unavailable'
+                            : 'Not final until completion'
+                      }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Loads</dt>
+                    <dd>{{ assignments().length }}</dd>
+                  </div>
 
-@if (rowActions.cancellation()) {
-  <app-trip-cancel-dialog />
-}
+                  <div class="sm:col-span-2">
+                    <dt>Notes</dt>
+                    <dd class="whitespace-pre-line">{{ trip.notes || 'No notes' }}</dd>
+                  </div>
+                </dl>
+              </section>
+              <section appDetailSection>
+                <h2>Trip margin</h2>
+                <dl appDetailList>
+                  <div>
+                    <dt>Driver cost</dt>
+                    <dd>{{ financial().driverCost | currency }}</dd>
+                  </div>
+                  <div>
+                    <dt>Fuel (included in expenses)</dt>
+                    <dd>{{ financial().fuel | currency }}</dd>
+                  </div>
+                  <div>
+                    <dt>Direct expenses</dt>
+                    <dd>{{ financial().expenses | currency }}</dd>
+                  </div>
+                  <div>
+                    <dt>Revenue / mile</dt>
+                    <dd>{{ (financial().revenuePerMile | currency) ?? '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Cost / mile</dt>
+                    <dd>{{ (financial().costPerMile | currency) ?? '—' }}</dd>
+                  </div>
+                  <div class="total">
+                    <dt>Trip margin</dt>
+                    <dd>{{ financial().margin | currency }}</dd>
+                  </div>
+                </dl>
+                <p class="muted">
+                  Trip Margin includes direct trip costs and does not necessarily include all
+                  company overhead.
+                </p>
+                @if (financial()['driverPayEstimated']) {
+                  <p>Driver pay is estimated from the driver’s pay settings.</p>
+                }
+                @if (financial()['driverPayNeedsConfirmation']) {
+                  <p>Driver pay needs confirmation; the margin may change.</p>
+                }
+              </section>
+            </div>
+          }
+        </p-tabpanel>
+        <p-tabpanel value="Loads">
+          @if (selectedTab() === 'Loads') {
+            <app-loads-table
+              [tripContext]="trip"
+              [fixedFilters]="{ tripId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          }
+        </p-tabpanel>
+        <p-tabpanel value="Expenses">
+          @if (selectedTab() === 'Expenses') {
+            <app-expenses-table
+              view="trip"
+              [fixedFilters]="{ tripId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          }
+        </p-tabpanel>
+        <p-tabpanel value="Fuel">
+          @if (selectedTab() === 'Fuel') {
+            <app-fuel-table
+              view="trip"
+              [fixedFilters]="{ tripId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          }
+        </p-tabpanel>
+        <p-tabpanel value="Documents">
+          @if (selectedTab() === 'Documents') {
+            <app-documents-table
+              view="trip"
+              [fixedFilters]="{ tripId: recordId() }"
+              [refreshKey]="refreshTick()"
+            />
+          }
+        </p-tabpanel> </p-tabpanels
+    ></p-tabs>
+  } @else if (!loading() && !error()) {
+    <app-empty title="Trip not found" description="Return to trips to choose an existing record." />
+  }
+
+  @if (tripExecution(); as execution) {
+    <app-trip-execution-dialog
+      [trip]="execution.trip"
+      [initialMode]="execution.mode"
+      [showTrigger]="false"
+      (closed)="tripExecution.set(null)"
+      (changed)="tripExecution.set(null)"
+    />
+  }
+
+  @if (rowActions.cancellation()) {
+    <app-trip-cancel-dialog />
+  }
+</div>

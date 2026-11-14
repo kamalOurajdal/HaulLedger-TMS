@@ -106,7 +106,6 @@ export class SettlementsService {
             status: AdjustmentStatus.PENDING,
             type: { not: AdjustmentType.NONE },
             expense: {
-              deletedAt: null,
               date: { gte: start, lte: endOfDay },
             },
             settlementLineItem_expenseAdjustment: {

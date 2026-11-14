@@ -11,6 +11,7 @@ import { TrucksService } from './trucks.service';
 import { FuelForm } from '../fuel/fuel-form/fuel-form';
 import { MaintenanceForm } from '../maintenance/maintenance-form/maintenance-form';
 import { TruckForm } from './truck-form/truck-form';
+import { ExpenseForm } from '../expenses/expense-form/expense-form';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
@@ -41,6 +42,17 @@ export class TrucksActions {
       onClick: (row) =>
         this.commands.show(FuelForm, {
           header: 'Add Fuel',
+          data: { mode: FormMode.Create, values: { truckId: row.id } },
+        }),
+    },
+    {
+      icon: 'pi pi-plus',
+      tooltip: 'Add expense',
+      allowedRoles: ACCOUNTING_ROLES,
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.show(ExpenseForm, {
+          header: 'Add Expense',
           data: { mode: FormMode.Create, values: { truckId: row.id } },
         }),
     },

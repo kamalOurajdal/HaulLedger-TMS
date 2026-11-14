@@ -10,6 +10,7 @@ import { Trailer } from './trailers.models';
 import { TrailersService } from './trailers.service';
 import { MaintenanceForm } from '../maintenance/maintenance-form/maintenance-form';
 import { TrailerForm } from './trailer-form/trailer-form';
+import { ExpenseForm } from '../expenses/expense-form/expense-form';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
@@ -30,6 +31,17 @@ export class TrailersActions {
         this.commands.show(TrailerForm, {
           header: 'Edit Trailer',
           data: { mode: FormMode.Edit, recordId: row.id },
+        }),
+    },
+    {
+      icon: 'pi pi-plus',
+      tooltip: 'Add expense',
+      allowedRoles: ACCOUNTING_ROLES,
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.show(ExpenseForm, {
+          header: 'Add Expense',
+          data: { mode: FormMode.Create, values: { trailerId: row.id } },
         }),
     },
     {

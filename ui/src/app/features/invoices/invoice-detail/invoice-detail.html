@@ -1,153 +1,164 @@
-<app-remote-page-state [error]="error()" (retry)="refresh()" />
-@if (loading()) {
-  <app-detail-loading kind="invoice" />
-}
-@if (!loading() && invoice(); as i) {
-  <app-page-header
-    [title]="i.invoiceNumber"
-    subtitle="Customer billing · recorded payments"
-    eyebrow="INVOICE"
+<div appDetailPage>
+  <a
+    routerLink="/invoices"
+    class="mb-5 inline-flex items-center gap-2 text-sm text-(--muted) hover:text-(--accent) [&_.pi]:text-xs"
+    ><i class="pi pi-arrow-left" aria-hidden="true"></i>All invoices</a
   >
-    <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><app-status
-      [value]="i.status"
-    />
-    @if (i.status === 'DRAFT') {
-      <button
-        pButton
-        severity="secondary"
-        variant="outlined"
-        (click)="
-          a.show(InvoiceEditor, {
-            header: 'Edit Invoice',
-            data: { mode: FormMode.Edit, recordId: i.id },
-          })
-        "
-      >
-        Edit
-      </button>
-    }
+  <app-remote-page-state [error]="error()" (retry)="refresh()" />
+  @if (loading()) {
+    <app-detail-loading kind="invoice" />
+  }
+  @if (!loading() && invoice(); as i) {
+    <app-page-header
+      [title]="i.invoiceNumber"
+      subtitle="Customer billing · recorded payments"
+      eyebrow="INVOICE"
+    >
+      <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><app-status
+        page-status
+        [value]="i.status"
+      />
+      @if (i.status === 'DRAFT') {
+        <button
+          pButton
+          severity="secondary"
+          variant="outlined"
+          (click)="
+            a.show(InvoiceEditor, {
+              header: 'Edit Invoice',
+              data: { mode: FormMode.Edit, recordId: i.id },
+            })
+          "
+        >
+          Edit
+        </button>
+      }
 
-    @if (i.status === 'DRAFT') {
-      <button pButton (click)="send()">Send</button>
-    } @else if (readBalance() > 0) {
-      <button pButton severity="secondary" variant="outlined" (click)="markPaid()">Mark Paid</button
-      ><button
-        pButton
-        (click)="
-          a.show(PaymentForm, {
-            header: 'Record Payment',
-            data: { mode: FormMode.Create, values: { invoiceId: i.id } },
-          })
-        "
-      >
-        Record Payment
-      </button>
-    }
-    @if (i) {
-      <app-record-actions [actions]="invoicesTableActions" [record]="i" />
-    }</app-page-header
-  ><app-relationships [customer]="i.customerId" [labels]="{ customer: i.customer?.name || '' }" />
-  <div class="stats-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 mb-7">
-    <app-stat label="Invoice total" [value]="i.total | currency" /><app-stat
-      label="Payments received"
-      [value]="readPaidAmount() | currency"
-    /><app-stat label="Remaining balance" [value]="readBalance() | currency" [featured]="true" />
-  </div>
-  <div
-    class="panel-pad bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-  >
+      @if (i.status === 'DRAFT') {
+        <button pButton (click)="send()">Send</button>
+      } @else if (readBalance() > 0) {
+        <button pButton severity="secondary" variant="outlined" (click)="markPaid()">
+          Mark Paid</button
+        ><button
+          pButton
+          (click)="
+            a.show(PaymentForm, {
+              header: 'Record Payment',
+              data: { mode: FormMode.Create, values: { invoiceId: i.id } },
+            })
+          "
+        >
+          Record Payment
+        </button>
+      }
+      @if (i) {
+        <app-record-actions [actions]="invoicesTableActions" [record]="i" />
+      }</app-page-header
+    ><app-relationships [customer]="i.customerId" [labels]="{ customer: i.customer?.name || '' }" />
     <div
-      class="detail-grid grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5.5 max-[1100.01px]:grid-cols-[1fr] max-[1100.01px]:[&_>_.stack:last-child]:grid max-[1100.01px]:[&_>_.stack:last-child]:grid-cols-[1fr_1fr] max-[1100.01px]:[&_>_.stack:last-child]:[align-items:start] max-[760.01px]:[&_>_.stack:last-child]:flex *:min-w-0"
+      class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] items-start gap-4 mb-6"
     >
-      <div>
-        <span class="muted">Invoice date</span>
-        <p>{{ i.invoiceDate | date }}</p>
-      </div>
-      <div>
-        <span class="muted">Due date</span>
-        <p>{{ i.dueDate | date }}</p>
-      </div>
-      <div>
-        <span class="muted">Customer</span>
-        <p>
-          <a [routerLink]="'/customers/' + i.customerId">{{ recordLabel(i.customer) }}</a>
-        </p>
-      </div>
+      <app-stat label="Invoice total" [value]="i.total | currency" /><app-stat
+        label="Payments received"
+        [value]="readPaidAmount() | currency"
+      /><app-stat label="Remaining balance" [value]="readBalance() | currency" [featured]="true" />
     </div>
-  </div>
-  <section
-    class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
-  >
-    <div
-      class="flex items-center justify-between gap-3.75 pt-5 pr-5.25 pb-4.5 pl-5.25 [&_p]:text-sm [&_p]:text-(--muted) [&_p]:mt-1.25 [&.flush]:pt-0 [&.flush]:pr-0 [&.flush]:pb-5 [&.flush]:pl-0 in-[.attention-panel]:pt-4.25 in-[.attention-panel]:pr-4.25 in-[.attention-panel]:pb-2.25 in-[.attention-panel]:pl-4.25 in-[.attention-panel]:flex-wrap in-[.attention-panel]:gap-1 [.attention-panel_&_>_.small]:text-xs [.attention-panel_&_>_.small]:hidden in-[.fleet-panel]:pt-4.25 in-[.fleet-panel]:pr-4.25 in-[.fleet-panel]:pb-2.5 in-[.fleet-panel]:pl-4.25 [.fleet-panel_&_p]:text-xs in-[.recent-loads]:pb-4.25 min-[1600px]:[&_h2]:text-lg max-[760.01px]:in-[.attention-panel]:pt-4.75 max-[760.01px]:in-[.attention-panel]:pr-5 max-[760.01px]:in-[.attention-panel]:pb-2.5 max-[760.01px]:in-[.attention-panel]:pl-5 max-[760.01px]:[&_p]:text-sm max-[480.01px]:pt-4.75 max-[480.01px]:pr-4.25 max-[480.01px]:pb-4.75 max-[480.01px]:pl-4.25 max-[480.01px]:[&_h2]:text-lg max-[480.01px]:[&_.text-link]:text-xs max-[700.01px]:flex-wrap max-[700.01px]:gap-3"
-    >
-      <h2>Line items</h2>
-      <span>{{ lines().length }} items</span>
-    </div>
-    <app-data-table [rows]="lines()" [columns]="lineColumns" />
-    <div class="panel-pad p-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75">
-      <dl
-        class="financial-list mt-3 mr-0 mb-0 ml-0 [&_>_div]:flex [&_>_div]:justify-between [&_>_div]:gap-4 [&_>_div]:pt-3.25 [&_>_div]:pr-0 [&_>_div]:pb-3.25 [&_>_div]:pl-0 [&_>_div]:text-sm [&_>_div]:[border-bottom-width:1px] [&_>_div]:[border-bottom-style:solid] [&_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium [&_dd]:wrap-anywhere [&_>_div:last-child]:[border-width:0px] max-[480.01px]:[&_>_div]:text-sm"
-      >
+    <section appDetailSection class="mb-5">
+      <h2>Invoice details</h2>
+      <dl appDetailFields class="sm:grid-cols-3">
         <div>
-          <dt>Subtotal</dt>
-          <dd>{{ i.subtotal | currency }}</dd>
+          <dt>Invoice date</dt>
+          <dd>{{ i.invoiceDate | date: 'MMM d, y' }}</dd>
         </div>
         <div>
-          <dt>Adjustments</dt>
-          <dd>{{ i.adjustments | currency }}</dd>
+          <dt>Due date</dt>
+          <dd>{{ i.dueDate | date: 'MMM d, y' }}</dd>
         </div>
-        <div class="total">
-          <dt>Total</dt>
-          <dd>{{ i.total | currency }}</dd>
+        <div>
+          <dt>Customer</dt>
+          <dd>
+            <a [routerLink]="'/customers/' + i.customerId">{{ recordLabel(i.customer) }}</a>
+          </dd>
         </div>
       </dl>
-    </div>
-  </section>
-  <details
-    class="mt-5 rounded-lg border border-(--border) p-5"
-    (toggle)="$any($event.target).open && selectedTab.set('Payments')"
-  >
-    <summary class="cursor-pointer font-semibold">Payments</summary>
-    @if (selectedTab() === 'Payments') {
-      <app-payments-table
-        view="invoice"
-        [fixedFilters]="{ invoiceId: recordId() }"
-        [refreshKey]="refreshTick()"
-      />
-    }
-  </details>
-  <details
-    class="mt-5 rounded-lg border border-(--border) p-5"
-    (toggle)="$any($event.target).open && selectedTab.set('Documents')"
-  >
-    <summary class="cursor-pointer font-semibold">Documents</summary>
-    @if (documentLoads().length > 1) {
-      <label for="invoice-document-load">Load</label>
-      <select
-        id="invoice-document-load"
-        [ngModel]="documentLoad() || documentLoads()[0].id"
-        (ngModelChange)="documentLoad.set($event)"
+    </section>
+    <section class="min-w-0 overflow-hidden rounded-xl border border-(--border) bg-(--surface)">
+      <div
+        class="flex flex-wrap items-start justify-between gap-3 [&_p]:mt-1 [&_p]:text-sm [&_p]:text-(--muted) p-5 sm:p-6"
       >
-        @for (load of documentLoads(); track load.id) {
-          <option [value]="load.id">{{ load.label }}</option>
-        }
-      </select>
-    }
-    @if (selectedTab() === 'Documents' && documentLoadId()) {
-      <app-documents-table
-        view="invoice"
-        [fixedFilters]="{ loadId: documentLoadId() }"
-        [refreshKey]="refreshTick()"
-      />
-    }
-  </details>
-  <section
-    class="panel-pad mt bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.5 mt-5.5 [&_>_p.muted]:text-sm [&_>_p.muted]:mt-1.75"
-  >
-    <h2>Notes</h2>
-    <p>{{ i.notes || 'No additional notes.' }}</p>
-  </section>
-} @else if (!loading() && !error()) {
-  <app-empty title="Invoice not found" />
-}
+        <h2>Line items</h2>
+        <span>{{ lines().length }} items</span>
+      </div>
+      <app-data-table [rows]="lines()" [columns]="lineColumns" />
+      <div class="ml-auto w-full p-5 sm:max-w-sm sm:p-6">
+        <dl appDetailList>
+          <div>
+            <dt>Subtotal</dt>
+            <dd>{{ i.subtotal | currency }}</dd>
+          </div>
+          <div>
+            <dt>Adjustments</dt>
+            <dd>{{ i.adjustments | currency }}</dd>
+          </div>
+          <div class="total">
+            <dt>Total</dt>
+            <dd>{{ i.total | currency }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+    <details
+      class="mt-5 min-w-0 rounded-xl border border-(--border) bg-(--surface) p-5 sm:p-6 open:[&_summary]:mb-4"
+      (toggle)="$any($event.target).open && selectedTab.set('Payments')"
+    >
+      <summary class="cursor-pointer text-base font-semibold text-(--heading)">Payments</summary>
+      @if (selectedTab() === 'Payments') {
+        <app-payments-table
+          view="invoice"
+          [fixedFilters]="{ invoiceId: recordId() }"
+          [refreshKey]="refreshTick()"
+        />
+      }
+    </details>
+    <details
+      class="mt-5 min-w-0 rounded-xl border border-(--border) bg-(--surface) p-5 sm:p-6 open:[&_summary]:mb-4"
+      (toggle)="$any($event.target).open && selectedTab.set('Documents')"
+    >
+      <summary class="cursor-pointer text-base font-semibold text-(--heading)">Documents</summary>
+      @if (documentLoads().length > 1) {
+        <label class="mb-2 block text-sm font-medium" for="invoice-document-load">Load</label>
+        <p-select
+          inputId="invoice-document-load"
+          class="mb-4 w-full sm:max-w-sm"
+          [options]="documentLoads()"
+          optionLabel="label"
+          optionValue="id"
+          [ngModel]="documentLoad() || documentLoads()[0].id"
+          (ngModelChange)="documentLoad.set($event)"
+        />
+      }
+      @if (selectedTab() === 'Documents' && !documentLoadId()) {
+        <app-empty
+          title="No load documents"
+          description="Documents appear here when this invoice includes a linked load."
+        />
+      }
+      @if (selectedTab() === 'Documents' && documentLoadId()) {
+        <app-documents-table
+          view="invoice"
+          [fixedFilters]="{ loadId: documentLoadId() }"
+          [refreshKey]="refreshTick()"
+        />
+      }
+    </details>
+    <section appDetailSection class="mt-5">
+      <h2>Notes</h2>
+      <p class="whitespace-pre-line">{{ i.notes || 'No additional notes.' }}</p>
+    </section>
+  } @else if (!loading() && !error()) {
+    <app-empty
+      title="Invoice not found"
+      description="Return to invoices to choose an existing record."
+    />
+  }
+</div>

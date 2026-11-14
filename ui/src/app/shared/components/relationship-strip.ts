@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
   selector: 'app-relationships',
   imports: [RouterLink],
   template: `<div
-    class="relationship-strip flex gap-2.5 flex-wrap mt-4 mr-0 mb-5.5 ml-0 [&_>_a]:flex [&_>_a]:gap-2.5 [&_>_a]:items-center [&_>_a]:pt-2.75 [&_>_a]:pr-4 [&_>_a]:pb-2.75 [&_>_a]:pl-4 [&_>_a]:bg-(--surface) [&_>_a]:[border-width:1px] [&_>_a]:border-solid [&_>_a]:border-(--border) [&_>_a]:rounded-[10px] [&_>_a]:text-(--muted) [&_>_a]:text-sm [&_strong]:block [&_strong]:text-(--text) [&_strong]:text-sm [&_strong]:mt-0.75 max-[700.01px]:[&_>_a]:flex-1 max-[700.01px]:[&_>_a]:min-w-32.5 max-[700.01px]:[&_>_a]:p-2.5 max-[700.01px]:gap-2"
+    class="mb-6 flex flex-wrap gap-3 empty:hidden [&_>_a]:flex [&_>_a]:min-w-0 [&_>_a]:max-w-full [&_>_a]:items-center [&_>_a]:gap-3 [&_>_a]:rounded-xl [&_>_a]:border [&_>_a]:border-(--border) [&_>_a]:bg-(--surface) [&_>_a]:px-4 [&_>_a]:py-3 [&_>_a]:text-xs [&_>_a]:text-(--muted) [&_>_a:hover]:border-(--accent) [&_span]:min-w-0 [&_strong]:mt-1 [&_strong]:block [&_strong]:text-sm [&_strong]:text-(--heading) [&_strong]:wrap-anywhere [&_.pi]:shrink-0"
   >
     @if (trip()) {
       <a [routerLink]="'/trips/' + trip()"

@@ -22,11 +22,11 @@ import { MessageModule } from 'primeng/message';
     <p-divider styleClass="my-4" />
 
     <div class="mt-3">
-      <h3 class="font-semibold text-lg mb-3 text-surface-900">Per diem policy</h3>
+      <h3 class="font-semibold text-base mb-3 text-(--heading)">Per diem policy</h3>
 
       @if (policy(); as p) {
         <!-- Status Badges -->
-        <div class="flex items-center gap-2 mb-3">
+        <div class="flex flex-wrap items-center gap-2 mb-3">
           <p-tag
             [severity]="p.enabled ? 'success' : 'danger'"
             [value]="p.enabled ? 'Enabled' : 'Disabled'"
@@ -38,31 +38,36 @@ import { MessageModule } from 'primeng/message';
         </div>
 
         <!-- Rate -->
-        <p class="text-2xl font-bold m-0 text-surface-900">
-          {{ p.dailyRate | currency }}<span class="text-sm font-normal text-surface-500">/day</span>
+        <p class="text-2xl font-semibold m-0 text-(--heading)">
+          {{ p.dailyRate | currency }}<span class="text-sm font-normal text-(--muted)">/day</span>
         </p>
 
         <!-- Breakdown -->
-        <div class="flex flex-wrap items-center gap-2 text-sm text-surface-500 mt-2">
+        <div class="flex flex-wrap items-center gap-2 text-sm text-(--muted) mt-2">
           <span
-            >Departure <strong class="text-surface-700">{{ p.departureDayPercent }}%</strong></span
+            >Departure <strong class="text-(--text)">{{ p.departureDayPercent }}%</strong></span
           >
           <span>•</span>
           <span
-            >Full <strong class="text-surface-700">{{ p.fullDayPercent }}%</strong></span
+            >Full <strong class="text-(--text)">{{ p.fullDayPercent }}%</strong></span
           >
           <span>•</span>
           <span
-            >Return <strong class="text-surface-700">{{ p.returnDayPercent }}%</strong></span
+            >Return <strong class="text-(--text)">{{ p.returnDayPercent }}%</strong></span
           >
         </div>
       } @else {
         @if (error()) {
           <!-- PrimeNG Error Message -->
-          <p-message severity="error" styleClass="w-full"> error()</p-message>
+          <p-message severity="error" styleClass="w-full">{{ error() }}</p-message>
         } @else {
           <!-- PrimeNG Loading Skeletons -->
-          <div class="flex flex-col gap-3">
+          <div
+            class="flex flex-col gap-3"
+            role="status"
+            aria-label="Loading per diem policy"
+            aria-busy="true"
+          >
             <div class="flex gap-2">
               <p-skeleton width="4rem" height="1.5rem" />
               <p-skeleton width="7rem" height="1.5rem" />

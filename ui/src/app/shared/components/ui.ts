@@ -1,3 +1,4 @@
+import { DETAIL_LAYOUT } from './detail-layout';
 import { CommonModule } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -39,9 +40,12 @@ export const UI = [
       <div class="eyebrow text-xs font-semibold tracking-wide text-(--muted) mb-2 empty:hidden">
         {{ eyebrow() }}
       </div>
-      <app-loading-content [loading]="loading()">
-        <h1 class="wrap-anywhere">{{ title() || 'Page details' }}</h1>
-      </app-loading-content>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <app-loading-content class="min-w-0" [loading]="loading()">
+          <h1 class="wrap-anywhere">{{ title() || 'Page details' }}</h1>
+        </app-loading-content>
+        <ng-content select="[page-status]" />
+      </div>
       @if (subtitle()) {
         <div class="mt-2 max-w-180">
           <app-loading-content [loading]="loading()">
@@ -52,7 +56,7 @@ export const UI = [
         </div>
       }
     </div>
-    <div class="page-actions flex flex-wrap items-center gap-3 max-[760.01px]:w-full">
+    <div class="page-actions flex max-w-full flex-wrap items-center gap-2 max-[760.01px]:w-full">
       <ng-content />
     </div>
   </div>`,
@@ -255,6 +259,7 @@ export class RevenueChart {
   }
 }
 export const SHARED = [
+  ...DETAIL_LAYOUT,
   RecordActions,
   ResourceFiltersComponent,
   LoadingContent,
