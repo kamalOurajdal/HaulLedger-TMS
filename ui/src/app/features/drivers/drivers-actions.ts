@@ -21,23 +21,6 @@ import { DriversService } from './drivers.service';
 export class DriversActions {
   readonly driversTableActions: TableAction<Driver>[] = [
     {
-      icon: 'pi pi-upload',
-      tooltip: 'Upload document',
-      allowedRoles: DOCUMENT_ROLES,
-      onClick: () => this.commands.uploadDocument(),
-    },
-    {
-      icon: 'pi pi-gauge',
-      tooltip: 'Add Expense',
-      allowedRoles: ACCOUNTING_ROLES,
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) =>
-        this.commands.show(ExpenseForm, {
-          header: 'Add Expense',
-          data: { mode: FormMode.Create, values: { driverId: row.id } },
-        }),
-    },
-    {
       icon: 'pi pi-eye',
       tooltip: 'View details',
       disabled: () => this.commands.actionBusy(),
@@ -52,6 +35,23 @@ export class DriversActions {
         this.commands.show(DriverForm, {
           header: 'Edit Driver',
           data: { mode: FormMode.Edit, recordId: row.id },
+        }),
+    },
+    {
+      icon: 'pi pi-upload',
+      tooltip: 'Upload document',
+      allowedRoles: DOCUMENT_ROLES,
+      onClick: () => this.commands.uploadDocument(),
+    },
+    {
+      icon: 'pi pi-gauge',
+      tooltip: 'Add Expense',
+      allowedRoles: ACCOUNTING_ROLES,
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.show(ExpenseForm, {
+          header: 'Add Expense',
+          data: { mode: FormMode.Create, values: { driverId: row.id } },
         }),
     },
     {
