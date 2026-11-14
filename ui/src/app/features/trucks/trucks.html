@@ -55,128 +55,52 @@
     />
   </div>
 }
-<div
-  class="table-toolbar standalone-toolbar flex items-center gap-2.5 pt-0 pr-0 pb-5 pl-0 flex-wrap max-[480.01px]:gap-2.5 max-[480.01px]:[&_>_.search-input]:max-w-none max-[480.01px]:[&_>_.search-input]:basis-full max-[480.01px]:[&_>_.p-select]:flex-1 max-[480.01px]:[&_>_.p-select]:min-w-30"
+<section
+  class="bg-(--surface) overflow-hidden [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0"
 >
   <div
-    class="search-input flex items-center relative flex-1 min-w-0 max-w-85 [&_>_.pi]:absolute [&_>_.pi]:left-3 [&_>_.pi]:text-(--muted) [&_>_.pi]:text-sm [&_>_.pi]:z-1 [&_>_.p-inputtext]:pl-10! [&_>_.p-inputtext]:bg-(--surface)! [&_>_.p-inputtext]:w-full in-[.p-dialog]:max-w-none"
+    class="flex items-center justify-between gap-2.5 pt-4.5 pr-5 pb-4.5 pl-5 flex-wrap max-[480.01px]:p-3.75 max-[480.01px]:gap-2.5 max-[480.01px]:[&_>_.p-iconfield]:basis-full max-[480.01px]:[&_>_.p-select]:flex-1 max-[480.01px]:[&_>_.p-select]:min-w-30"
   >
-    <i aria-hidden="true" class="pi pi-search"> </i>
-    <input
-      pInputText
-      aria-label="Search trucks"
-      placeholder="Search trucks or drivers..."
-      [ngModel]="search()"
-      (ngModelChange)="search.set($event)"
+    <p-iconfield
+      class="min-w-0 w-full max-[700px]:max-w-none min-[700.01px]:max-w-sm min-[1100px]:max-w-xl [&_.p-inputtext]:w-full"
+    >
+      <p-inputicon>
+        <i class="pi pi-search"></i>
+      </p-inputicon>
+      <input
+        type="text"
+        pInputText
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+        aria-label="Search trucks"
+        placeholder="Search trucks or drivers…"
+      />
+    </p-iconfield>
+    <p-select
+      [options]="statuses"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="status()"
+      (ngModelChange)="status.set($event)"
+      placeholder="All statuses"
+      [showClear]="true"
+      ariaLabel="Truck status"
     />
   </div>
-  <p-select
-    [options]="statuses"
-    optionLabel="label"
-    optionValue="value"
-    [ngModel]="status()"
-    (ngModelChange)="status.set($event)"
-    placeholder="All statuses"
-    [showClear]="true"
-    ariaLabel="Truck status"
+  <app-resource-filters
+    class="block px-5 pb-4"
+    [resource]="resource"
+    [value]="resourceFilters.value()"
+    (apply)="resourceFilters.apply($event)"
+    (reset)="resourceFilters.reset()"
   />
-</div>
-<app-resource-filters
-  class="block pb-4"
-  [resource]="resource"
-  [value]="resourceFilters.value()"
-  (apply)="resourceFilters.apply($event)"
-  (reset)="resourceFilters.reset()"
-/>
-
-@if (loading()) {
-  <app-loading-skeleton layout="card-grid" />
-} @else {
-  <div class="truck-grid grid grid-cols-2 gap-5.5 max-[760.01px]:grid-cols-[1fr]">
-    @for (t of filtered(); track t.id) {
-      <app-loading-content [loading]="loading()">
-        <article
-          class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden p-5.75 [transition:border-color_0.2s,box-shadow_0.2s] [&:hover]:border-[#a8c2ac] [&:hover]:[box-shadow:0_6px_20px_#294f2d09] [&_>_p]:text-sm [&_>_p]:mt-1.25 [&_>_p]:mr-0 [&_>_p]:mb-5 [&_>_p]:ml-0 max-[480.01px]:p-5"
-        >
-          <div class="flex items-start justify-between mb-5">
-            <span
-              class="truck-icon large inline-flex items-center justify-center bg-[#f2f5f0] text-(--muted) [border-width:1px] border-solid border-[#e8ede5] rounded-[7px] w-8.25 h-8.75 shrink-0 [&_.pi]:text-sm [&.large]:size-11.5 [&.large_.pi]:text-[22px] in-[.app-dark]:bg-[#2b392a] in-[.app-dark]:text-[#a5bba1] in-[.app-dark]:border-[#394b35]"
-            >
-              <i aria-hidden="true" class="pi pi-truck"> </i>
-            </span>
-            <div
-              class="inline-flex flex-nowrap items-center gap-2 shrink-0 [&_app-status]:inline-flex"
-            >
-              <app-status [value]="t.status" />
-              <app-record-actions [actions]="trucksTableActions" [record]="t" />
-            </div>
-          </div>
-          <a class="block" [routerLink]="'/trucks/' + t.id">
-            <div
-              class="flex items-center justify-between [&_h2]:text-[20px] [&_>_.pi]:text-(--muted) [&_>_.pi]:text-sm"
-            >
-              <h2>{{ t.unitNumber }}</h2>
-              <i aria-hidden="true" class="pi pi-arrow-up-right"> </i>
-            </div>
-            <p class="muted">{{ t.model }}</p>
-            <div
-              class="flex flex-wrap gap-3.75 text-xs text-(--muted) py-4 [&_span]:flex [&_span]:gap-1.5 [&_span]:items-center [&_.pi]:text-xs"
-            >
-              <span>
-                <i aria-hidden="true" class="pi pi-user"> </i
-                >{{ recordLabel(t.currentTrip?.driver) }}</span
-              >
-              <span>
-                <i aria-hidden="true" class="pi pi-map-marker"> </i>{{ t.currentLocation }}</span
-              >
-            </div>
-            <div
-              class="truck-metrics grid grid-cols-3 gap-[22px_10px] pt-5 pr-0 pb-5 pl-0 [border-top-width:1px] [border-top-style:solid] border-t-(--border) [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_small]:mb-1.25 [&_strong]:text-[18px] [&_strong]:[letter-spacing:-0.4px] [&_strong]:font-[550] max-[760.01px]:[&_strong]:text-[20px] max-[480.01px]:gap-[20px_9px] max-[480.01px]:[&_strong]:text-[17px] max-[480.01px]:[&_small]:text-xs"
-            >
-              <div>
-                <small>Revenue</small>
-                <strong>{{ t.finance.revenue | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
-              </div>
-              <div>
-                <small>Expenses</small>
-                <strong>{{ t.finance.costs | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
-              </div>
-              <div>
-                <small>Margin this month</small>
-                <strong class="positive">{{
-                  t.finance.margin | currency: 'USD' : 'symbol' : '1.0-0'
-                }}</strong>
-              </div>
-              <div>
-                <small>Miles</small>
-                <strong>{{ t.finance.totalMiles | number }}</strong>
-              </div>
-              <div>
-                <small>Fuel economy</small>
-                <strong>{{
-                  t.finance['averageMpg'] == null
-                    ? '—'
-                    : (t.finance['averageMpg'] | number: '1.1-2') + ' MPG'
-                }}</strong>
-              </div>
-              <div>
-                <small>Cost / mile</small>
-                <strong>{{
-                  t.finance.totalMiles ? (t.finance.costs / t.finance.totalMiles | currency) : '—'
-                }}</strong>
-              </div>
-            </div>
-            <div
-              class="truck-maintenance [border-top-width:1px] [border-top-style:solid] border-t-(--border) pt-4.5 flex items-center gap-1.75 text-xs text-(--muted) [&_strong]:ml-auto [&_strong]:text-(--text)"
-            >
-              <i aria-hidden="true" class="pi pi-gauge"> </i> Odometer
-              <strong>{{ t.currentOdometer | number }} mi</strong>
-            </div>
-          </a>
-        </article>
-      </app-loading-content>
-    } @empty {
-      <app-empty title="No trucks found" />
-    }
-  </div>
-}
+  <app-data-table
+    [meta]="meta()"
+    [actions]="trucksTableActions"
+    [resource]="resource"
+    [loading]="loading()"
+    [rows]="rows()"
+    [columns]="columns"
+    (pageChange)="pageChanges.next($event)"
+  />
+</section>

@@ -1,7 +1,6 @@
 import { AppRessource } from '../../core/config/domain-options';
 import { driverCompliance, formatPayConfig } from '../../core/utils/driver';
 import { PerDiemEntry } from '../../features/per-diems/per-diems.models';
-import { Trailer } from '../../features/trailers/trailers.models';
 import { Column } from './data-table';
 
 // TRIPS
@@ -447,6 +446,60 @@ export const driverColumns: Column[] = [
   },
 ];
 
+function tripDriverName(row: { currentTrip?: { driver?: { name?: string | null; firstName?: string | null; lastName?: string | null } | null } | null }) {
+  return (
+    row.currentTrip?.driver?.name ||
+    [row.currentTrip?.driver?.firstName, row.currentTrip?.driver?.lastName].filter(Boolean).join(' ') ||
+    '—'
+  );
+}
+
+// TRUCKS
+export const truckColumns: Column[] = [
+  {
+    field: 'unitNumber',
+    label: 'Truck #',
+    idField: 'id',
+    type: 'link',
+    route: '/trucks',
+  },
+  { field: 'status', label: 'Status', type: 'status' },
+  {
+    field: 'model',
+    label: 'Truck',
+    valueGetter: (row) => [row.year, row.make, row.model].filter(Boolean).join(' ') || '—',
+  },
+  { field: 'plate', label: 'Plate' },
+  { field: 'driver', label: 'Driver', valueGetter: tripDriverName },
+  {
+    field: 'currentTrip',
+    label: 'Current trip',
+    idField: 'currentTrip.id',
+    type: 'link',
+    route: '/trips',
+    valueGetter: (row) => row.currentTrip?.tripNumber ?? '—',
+  },
+  { field: 'currentLocation', label: 'Location' },
+  {
+    field: 'currentOdometer',
+    label: 'Odometer',
+    type: 'number',
+    valueGetter: (row) => (row.currentOdometer == null ? null : Number(row.currentOdometer)),
+  },
+  {
+    field: 'revenue',
+    label: 'Revenue',
+    type: 'money',
+    valueGetter: (row) => Number(row.financials?.revenue ?? 0),
+  },
+  {
+    field: 'margin',
+    label: 'Margin',
+    type: 'money',
+    valueGetter: (row) => Number(row.financials?.margin ?? 0),
+  },
+];
+
 // TRAILERS
 export const trailerColumns: Column[] = [
   {
@@ -466,6 +519,12 @@ export const trailerColumns: Column[] = [
     label: 'Plate',
   },
   {
+    field: 'type',
+    label: 'Type',
+    valueGetter: (row) =>
+      [row.year, row.make, row.model, row.type].filter(Boolean).join(' ') || '—',
+  },
+  {
     field: 'status',
     label: 'Status',
     type: 'status',
@@ -478,12 +537,7 @@ export const trailerColumns: Column[] = [
   {
     field: 'driver',
     label: 'Driver',
-    valueGetter: (row: Trailer) =>
-      row.currentTrip?.driver?.name ||
-      [row.currentTrip?.driver?.firstName, row.currentTrip?.driver?.lastName]
-        .filter(Boolean)
-        .join(' ') ||
-      '—',
+    valueGetter: tripDriverName,
   },
   {
     field: 'tripNumber',
@@ -504,13 +558,25 @@ export const trailerColumns: Column[] = [
       return !Number.isNaN(expiration) && expiration <= Date.now() ? 'Yes' : 'No';
     },
   },
+  {
+    field: 'revenue',
+    label: 'Revenue',
+    type: 'money',
+    valueGetter: (row) => Number(row.financials?.revenue ?? 0),
+  },
+  {
+    field: 'margin',
+    label: 'Margin',
+    type: 'money',
+    valueGetter: (row) => Number(row.financials?.margin ?? 0),
+  },
 ];
 
 export const ResourceColumns: Record<AppRessource, Column[]> = {
   [AppRessource.LOADS]: loadColumns,
   [AppRessource.TRIPS]: tripColumns,
-  [AppRessource.TRUCKS]: [],
-  [AppRessource.TRAILERS]: [],
+  [AppRessource.TRUCKS]: truckColumns,
+  [AppRessource.TRAILERS]: trailerColumns,
   [AppRessource.DRIVERS]: driverColumns,
 
   [AppRessource.CUSTOMERS]: customerColumns,
