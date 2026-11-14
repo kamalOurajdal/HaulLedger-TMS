@@ -121,9 +121,9 @@ describe('column filters', () => {
       ),
     ).toEqual([
       {
-        OR: [
-          { name: { contains: 'Smith John', mode: 'insensitive' } },
-          { name: { contains: 'John Smith', mode: 'insensitive' } },
+        AND: [
+          { name: { contains: 'Smith', mode: 'insensitive' } },
+          { name: { contains: 'John', mode: 'insensitive' } },
         ],
       },
     ]);

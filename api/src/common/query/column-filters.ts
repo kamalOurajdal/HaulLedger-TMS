@@ -152,38 +152,98 @@ function stopDate(type: 'PICKUP' | 'DELIVERY', mode: string, value: unknown) {
   return { loadStop_load: { some: { type, appointmentStart: filter } } };
 }
 
+type Where = Record<string, unknown>;
+
+function nameParts(value: unknown): string[] {
+  if (typeof value !== 'string' && typeof value !== 'number') {
+    return [];
+  }
+
+  return String(value)
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function equalsName(value: unknown): Where | undefined {
+  const parts = nameParts(value);
+  if (!parts.length) return undefined;
+
+  const ci = (value: string) => ({
+    equals: value,
+    mode: 'insensitive' as const,
+  });
+
+  const fullName = parts.join(' ');
+
+  const clauses: Where[] = [
+    { name: ci(fullName) },
+  ];
+
+  if (parts.length === 1) {
+    clauses.push(
+      { firstName: ci(parts[0]) },
+      { lastName: ci(parts[0]) },
+    );
+  }
+
+  if (parts.length === 2) {
+    const [first, last] = parts;
+
+    clauses.push(
+      { name: ci(`${last} ${first}`) },
+      {
+        AND: [
+          { firstName: ci(first) },
+          { lastName: ci(last) },
+        ],
+      },
+      {
+        AND: [
+          { firstName: ci(last) },
+          { lastName: ci(first) },
+        ],
+      },
+    );
+  }
+
+  return { OR: clauses };
+}
+
 export function driverNameFilter(
   mode: string,
   value: unknown,
-): Record<string, unknown> | undefined {
+): Where | undefined {
+
   if (mode === 'in' && Array.isArray(value)) {
     const clauses = value
-      .map((item) => driverNameFilter('equals', item))
-      .filter((item): item is Record<string, unknown> => !!item);
+      .map(equalsName)
+      .filter((item): item is Where => !!item);
+
     return clauses.length ? { OR: clauses } : undefined;
   }
-  const orders = driverNameSearch(value);
-  if (!orders.length) return;
-  if (orders.length === 1) {
-    const filter = text(mode, orders[0] ?? '');
-    if (!filter) return;
-    if (mode === 'equals')
-      return {
-        OR: [{ name: filter }, { firstName: filter }, { lastName: filter }],
-      };
-    if (mode === 'notEquals')
-      return {
-        AND: [{ name: filter }, { firstName: filter }, { lastName: filter }],
-      };
-    return { name: filter };
+
+  if (mode === 'contains' || mode === 'notContains') {
+    const match = driverNameSearch(value);
+
+    if (!match) return undefined;
+
+    return mode === 'notContains'
+      ? { NOT: match }
+      : match;
   }
-  const clauses = orders.flatMap((order) => {
-    const filter = text(mode, order);
-    return filter ? [{ name: filter }] : [];
-  });
-  if (!clauses.length) return;
-  if (mode === 'notContains' || mode === 'notEquals') return { AND: clauses };
-  return { OR: clauses };
+
+  if (mode === 'equals' || mode === 'notEquals') {
+    const match = equalsName(value);
+
+    if (!match) return undefined;
+
+    return mode === 'notEquals'
+      ? { NOT: match }
+      : match;
+  }
+
+  return undefined;
 }
 
 function loadDispatch(mode: string, value: unknown) {

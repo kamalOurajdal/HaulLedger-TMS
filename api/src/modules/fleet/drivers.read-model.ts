@@ -70,11 +70,15 @@ export function driverWhere(a: Actor, q: ListQuery): RecordRow {
     { ...q, dateFrom: undefined, dateTo: undefined },
     config,
   );
-  const names = driverNameSearch(q.search).map((name) => ({
-    name: { contains: name, mode: 'insensitive' },
-  }));
-  if (names.length)
-    where.OR = [...(Array.isArray(where.OR) ? where.OR : []), ...names];
+
+  const nameSearch = driverNameSearch(q.search);
+
+  if (nameSearch) {
+    where.OR = [
+      ...(Array.isArray(where.OR) ? where.OR : []),
+      nameSearch,
+    ];
+  }
 
   const conditions: RecordRow[] = [];
 
@@ -90,10 +94,18 @@ export function driverWhere(a: Actor, q: ListQuery): RecordRow {
     });
   }
 
-  conditions.push(...columnFilterWhere(columns, q.filters ?? q.columnFilters));
+  conditions.push(
+    ...columnFilterWhere(
+      columns,
+      q.filters ?? q.columnFilters,
+    ),
+  );
 
   if (conditions.length) {
-    where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...conditions];
+    where.AND = [
+      ...(Array.isArray(where.AND) ? where.AND : []),
+      ...conditions,
+    ];
   }
 
   return where;

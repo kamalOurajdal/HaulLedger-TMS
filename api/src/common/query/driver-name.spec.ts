@@ -1,38 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { driverNameSearch } from './driver-name.js';
 
-describe('driver name orders', () => {
-  it('keeps a single name as one spelling', () => {
-    expect(driverNameSearch('  Smith ')).toEqual(['Smith']);
-    expect(driverNameSearch('')).toEqual([]);
-    expect(driverNameSearch(null)).toEqual([]);
+describe('driver name search', () => {
+  it('ignores a blank value', () => {
+    expect(driverNameSearch('')).toBeNull();
+    expect(driverNameSearch('   ')).toBeNull();
+    expect(driverNameSearch(null)).toBeNull();
   });
 
-  it('matches first-last and last-first', () => {
-    expect(driverNameSearch('John Smith')).toEqual([
-      'John Smith',
-      'Smith John',
-    ]);
-    expect(driverNameSearch('Smith John')).toEqual([
-      'Smith John',
-      'John Smith',
-    ]);
-    expect(driverNameSearch('  John   Smith  ')).toEqual([
-      'John Smith',
-      'Smith John',
-    ]);
-  });
-
-  it('covers a multi-word last name in either position', () => {
-    expect(driverNameSearch('John Van Berg')).toEqual([
-      'John Van Berg',
-      'Berg John Van',
-      'Van Berg John',
-    ]);
-    expect(driverNameSearch('Van Berg John')).toEqual([
-      'Van Berg John',
-      'John Van Berg',
-      'Berg John Van',
-    ]);
+  it('requires every term to appear in the stored name', () => {
+    expect(driverNameSearch('  Smith ')).toEqual({
+      AND: [{ name: { contains: 'Smith', mode: 'insensitive' } }],
+    });
+    expect(driverNameSearch('Smith John')).toEqual({
+      AND: [
+        { name: { contains: 'Smith', mode: 'insensitive' } },
+        { name: { contains: 'John', mode: 'insensitive' } },
+      ],
+    });
+    expect(driverNameSearch('John Van Berg')).toEqual({
+      AND: [
+        { name: { contains: 'John', mode: 'insensitive' } },
+        { name: { contains: 'Van', mode: 'insensitive' } },
+        { name: { contains: 'Berg', mode: 'insensitive' } },
+      ],
+    });
   });
 });
