@@ -32,6 +32,7 @@ import { TripsService } from '../../trips/trips.service';
 import { Load } from '../loads.models';
 import { LoadsService } from '../loads.service';
 import { DispatchLoadMode } from './dispatch-load.models';
+import { SkeletonModule } from 'primeng/skeleton';
 
 @Component({
   providers: [FormWorkflow],
@@ -49,6 +50,7 @@ import { DispatchLoadMode } from './dispatch-load.models';
     SelectButtonModule,
     TagModule,
     TripForm,
+    SkeletonModule,
   ],
   templateUrl: './dispatch-load.html',
 })
@@ -86,15 +88,6 @@ export class DispatchLoad {
     ),
   );
   readonly trips = computed<Trip[]>(() => this.tripChoices()?.value?.data ?? []);
-
-  readTripLoads(id: string) {
-    return (
-      this.trips()
-        .find((trip) => trip.id === id)
-        ?.tripLoad_trip?.filter((link) => link.status !== 'REMOVED')
-        .flatMap((link) => (link.load ? [link.load] : [])) ?? []
-    );
-  }
 
   readonly createAndDispatch = async (input: CreateTripInput) => {
     if (!this.load) throw new Error('The load was not found.');

@@ -16,6 +16,7 @@ import { TripStatus as FilterTripStatus } from '../../generated/prisma/enums.js'
 import type { Actor } from '../auth/actor.js';
 import { tripInclude } from '../trips/trips.includes.js';
 import { TripScope, TripStatus } from './trips.enums.js';
+import { driverNameSearch } from '../../common/query/driver-name.js';
 
 const config: ReadConfig = {
   search: ['tripNumber'],
@@ -38,7 +39,14 @@ export const columns: Record<string, FilterKind> = {
 };
 export const tripReadOptions: ReadOptions = {
   include: { ...tripInclude },
-  map: (row) => ({ ...row, actualMiles: calculateTripMiles(row) }),
+  map: (row) => {
+    const { _count, ...trip } = row;
+    return {
+      ...trip,
+      loadCount: _count?.tripLoad_trip ?? 0,
+      actualMiles: calculateTripMiles(row),
+    };
+  },
   sorts: {
     ...recordSorts,
     tripNumber: field('tripNumber'),
@@ -53,6 +61,16 @@ export const tripReadOptions: ReadOptions = {
 };
 export function tripWhere(a: Actor, q: ListQuery): RecordRow {
   const where = readWhere(a, q, config);
+  const term = typeof q.search === 'string' ? q.search.trim() : '';
+  if (term) {
+    const driver = driverNameSearch(term);
+    where.OR = [
+      { tripNumber: { contains: term, mode: 'insensitive' } },
+      { truck: { unitNumber: { contains: term, mode: 'insensitive' } } },
+      { trailer: { unitNumber: { contains: term, mode: 'insensitive' } } },
+      ...(driver ? [{ driver }] : []),
+    ];
+  }
 
   if (q.scope === TripScope.AVAILABLE)
     where.status = {

@@ -24,6 +24,11 @@ export enum LoadStopType {
   STOP = 'STOP',
 }
 
+export enum Loadscope {
+  AVAILABLE = 'available',
+  INVOICE_ELIGIBLE = 'invoice-eligible',
+}
+
 /** JSON record returned by the API. Decimal and date values remain strings. */
 export interface Load extends RecordState {
   id: string;

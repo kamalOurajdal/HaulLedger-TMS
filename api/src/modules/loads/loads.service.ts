@@ -43,7 +43,7 @@ export class LoadsService {
       const load = await tx.load.create({
         data: {
           ...values,
-          status: input.status ?? LoadStatus.DRAFT,
+          status: input.status ?? LoadStatus.AVAILABLE,
           companyId: a.companyId,
           loadNumber: await this.numbers.next(tx, a.companyId, 'load'),
         },

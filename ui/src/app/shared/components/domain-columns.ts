@@ -32,8 +32,7 @@ export const tripColumns: Column[] = [
     field: 'loadCount',
     label: 'Loads',
     type: 'number',
-    valueGetter: (row) =>
-      row.tripLoad_trip?.filter((link: any) => link.status !== 'REMOVED').length ?? 0,
+    valueGetter: (row) => row.loadCount ?? 0,
   },
   {
     field: 'totalMiles',

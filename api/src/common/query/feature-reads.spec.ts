@@ -47,14 +47,21 @@ describe('feature lazy detail reads', () => {
                   !['tripLoad_load', 'invoiceLineItem_load'].includes(key)) &&
                 (name !== 'drivers' || key !== 'trip_driver') &&
                 (name !== 'trucks' || key !== 'trip_truck') &&
-                (name !== 'trailers' || key !== 'trip_trailer'),
+                (name !== 'trailers' || key !== 'trip_trailer') &&
+                (name !== 'trips' || key !== '_count'),
             ),
           ),
           ...(name === 'loads' ? { assignment: null, canInvoice: false } : {}),
           ...(['drivers', 'trucks', 'trailers'].includes(name)
             ? { currentTrip: null }
             : {}),
-          ...(name === 'trips' ? { actualMiles: null } : {}),
+          ...(name === 'trips'
+            ? {
+                actualMiles: null,
+                loadCount: (record as { _count?: { tripLoad_trip?: number } })
+                  ._count?.tripLoad_trip,
+              }
+            : {}),
           ...(name === 'loads'
             ? {}
             : {

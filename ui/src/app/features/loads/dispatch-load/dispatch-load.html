@@ -1,4 +1,4 @@
-@if (initializing() || initializationError()) {
+@if (initializationError()) {
   <app-form-shell
     [wizard]="wizard"
     [initializing]="initializing()"
@@ -16,7 +16,6 @@
       [allowEmpty]="false"
       size="large"
       [fluid]="true"
-      
       ariaLabel="Dispatch method"
     >
       <ng-template #item let-option>
@@ -28,9 +27,6 @@
     </p-selectbutton>
 
     <div [hidden]="mode !== dispatchMode.EXISTING" class="flex flex-col gap-3">
-      @if (tripChoices()?.loading ?? true) {
-        <app-loading-skeleton layout="table" />
-      }
       @if (tripChoices()?.error; as tripError) {
         <app-error-state [message]="tripError" (retry)="search.setValue(search.value)" />
       }
@@ -41,61 +37,100 @@
           id="trip-search"
           class="w-full"
           [formControl]="search"
-          placeholder="Trip, truck, or driver"
+          placeholder="Trip, truck, trailer, or driver"
         />
       </label>
+
+      <!-- Trip Choices Grid / PrimeNG Card Skeletons -->
       <div class="grid max-h-80 grid-cols-1 gap-3 overflow-auto p-0.5 md:grid-cols-2">
-        @for (trip of trips(); track trip.id) {
-          <button
+        @if (tripChoices()?.loading ?? true) {
+          @for (i of [1, 2]; track i) {
+            <div
+              class="flex flex-col gap-3 rounded-xl border-2 border-(--border) bg-(--surface) p-4"
+              aria-hidden="true"
+            >
+              <span class="flex items-center justify-between gap-3">
+                <span class="flex items-center gap-2">
+                  <p-skeleton shape="circle" size="1rem" />
+                  <p-skeleton width="7rem" height="1.25rem" />
+                </span>
+                <p-skeleton width="4.5rem" height="1.5rem" borderRadius="0.375rem" />
+              </span>
+              <span class="grid grid-cols-2 gap-x-4 gap-y-2">
+                @for (field of [1, 2, 3, 4]; track field) {
+                  <span class="flex flex-col gap-1">
+                    <p-skeleton width="3rem" height="0.75rem" />
+                    <p-skeleton width="5rem" height="1rem" />
+                  </span>
+                }
+                <span class="col-span-2 flex flex-col gap-1">
+                  <p-skeleton width="2.5rem" height="0.75rem" />
+                  <p-skeleton width="8rem" height="1rem" />
+                </span>
+              </span>
+            </div>
+          }
+        } @else {
+          @for (trip of trips(); track trip.id) {
+            <button
             type="button"
-            class="rounded-xl border border-(--border) bg-(--surface) p-4 text-left text-(--text)"
-            [class.outline]="selectedTripId === trip.id"
-            [class.outline-2]="selectedTripId === trip.id"
-            [class.outline-(--accent)]="selectedTripId === trip.id"
+            class="flex flex-col gap-3 rounded-xl border-2 bg-(--surface) p-4 text-left text-(--text) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+            [class.border-(--border)]="selectedTripId !== trip.id"
+            [class.hover:border-(--accent)/50]="selectedTripId !== trip.id"
+            [class.border-(--accent)]="selectedTripId === trip.id"
             [attr.aria-pressed]="selectedTripId === trip.id"
+            [attr.aria-label]="'Select trip ' + trip.tripNumber"
             (click)="selectedTripId = trip.id"
           >
-            <div class="mb-3 flex items-center justify-between gap-3">
-              <strong>{{ trip.tripNumber }}</strong>
+            <span class="flex items-center justify-between gap-3">
+              <span class="flex min-w-0 items-center gap-2">
+                <i
+                  class="pi shrink-0 text-(--accent)"
+                  [class.pi-circle]="selectedTripId !== trip.id"
+                  [class.pi-check-circle]="selectedTripId === trip.id"
+                  aria-hidden="true"
+                ></i>
+                <strong class="truncate">{{ trip.tripNumber }}</strong>
+              </span>
               <app-status [value]="trip.status" />
-            </div>
-            <dl class="m-0 grid grid-cols-2 gap-x-4 gap-y-2">
-              <div>
-                <dt class="text-xs font-semibold tracking-wide text-(--muted) uppercase">Truck</dt>
-                <dd class="m-0 font-medium">{{ recordLabel(trip.truck) }}</dd>
-              </div>
-              <div>
-                <dt class="text-xs font-semibold tracking-wide text-(--muted) uppercase">Driver</dt>
-                <dd class="m-0 font-medium">{{ recordLabel(trip.driver) }}</dd>
-              </div>
-              <div>
-                <dt class="text-xs font-semibold tracking-wide text-(--muted) uppercase">
-                  Trailer
-                </dt>
-                <dd class="m-0 font-medium">{{ recordLabel(trip.trailer) }}</dd>
-              </div>
-              <div>
-                <dt class="text-xs font-semibold tracking-wide text-(--muted) uppercase">Loads</dt>
-                <dd class="m-0 font-medium">{{ readTripLoads(trip.id).length }}</dd>
-              </div>
-              <div class="col-span-2">
-                <dt class="text-xs font-semibold tracking-wide text-(--muted) uppercase">Start</dt>
-                <dd class="m-0 font-medium">
-                  {{ (trip.startDate | date: 'medium') || 'Not scheduled' }}
-                </dd>
-              </div>
-            </dl>
+            </span>
+            <span class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <span>
+                <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase">Truck</span>
+                <span class="font-medium">{{ recordLabel(trip.truck) }}</span>
+              </span>
+              <span>
+                <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase">Driver</span>
+                <span class="font-medium">{{ recordLabel(trip.driver) }}</span>
+              </span>
+              <span>
+                <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase">Trailer</span>
+                <span class="font-medium">{{ trip.trailer ? recordLabel(trip.trailer) : '' }}</span>
+              </span>
+              <span>
+                <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase">Loads</span>
+                <span class="font-medium">{{ trip.loadCount ?? 0 }}</span>
+              </span>
+              <span class="col-span-2">
+                <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase">Start</span>
+                <span class="font-medium">{{
+                  (trip.startDate | date: 'short') || 'Not scheduled'
+                }}</span>
+              </span>
+            </span>
           </button>
-        } @empty {
-          <app-empty
-            class="md:col-span-2"
-            title="No open trips match"
-            description="Create a new trip to dispatch this load."
-            action="New trip"
-            (activate)="mode = dispatchMode.NEW"
-          />
+          } @empty {
+            <app-empty
+              class="md:col-span-2"
+              title="No open trips match"
+              description="Create a new trip to dispatch this load."
+              action="New trip"
+              (activate)="mode = dispatchMode.NEW"
+            />
+          }
         }
       </div>
+
       @if (error) {
         <p-message severity="error" class="w-full">{{ error }}</p-message>
       }

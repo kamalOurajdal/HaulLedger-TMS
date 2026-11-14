@@ -1,5 +1,5 @@
 import { Prisma } from '../../generated/prisma/client.js';
-import { activeTripStatuses } from './trips.enums.js';
+import { activeTripStatuses, TripLoadStatus } from './trips.enums.js';
 export const activeTrip = {
   status: { in: activeTripStatuses },
 } satisfies Prisma.TripWhereInput;
@@ -13,14 +13,9 @@ export const tripNumber = {
 } satisfies Prisma.TripDefaultArgs;
 export const tripInclude = {
   ...tripAssets,
-  // tripLoad_trip: {
-  //   include: {
-  //     load: {
-  //       include: {
-  //         customer: true,
-  //         loadStop_load: { orderBy: { sequence: 'asc' } },
-  //       },
-  //     },
-  //   },
-  // },
+  _count: {
+    select: {
+      tripLoad_trip: { where: { status: { not: TripLoadStatus.REMOVED } } },
+    },
+  },
 } satisfies Prisma.TripInclude;

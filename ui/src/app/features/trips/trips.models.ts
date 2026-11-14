@@ -67,6 +67,7 @@ export interface Trip extends RecordState {
   trailer?: Trailer | null;
   createdAt: string;
   updatedAt: string;
+  loadCount?: number;
   tripLoad_trip?: TripLoad[];
   expense_trip?: Expense[];
   fuelTransaction_trip?: FuelTransaction[];
