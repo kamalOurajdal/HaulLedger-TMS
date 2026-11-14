@@ -29,15 +29,11 @@
         label="Trip margin"
         [value]="financial().margin | currency"
         [featured]="true"
-      /><app-stat label="Margin / mile" [value]="(financial().marginPerMile | currency) ?? '—'" />
+      />
+      <!-- actual miles -->
+      <app-stat label="Actual miles" [value]="(trip.actualMiles | number: '1.0-2') ?? '—'" />
+      <app-stat label="Margin / mile" [value]="(financial().marginPerMile | currency) ?? '—'" />
     </div>
-    <p class="mb-6 text-(--muted)">
-      @if (trip.status === tripStatus.COMPLETED) {
-        Actual miles: {{ (trip.actualMiles | number: '1.0-2') ?? 'Unavailable' }}
-      } @else {
-        Actual trip miles are final after completion.
-      }
-    </p>
     @if (trip.status === tripStatus.COMPLETED) {
       <button
         pButton

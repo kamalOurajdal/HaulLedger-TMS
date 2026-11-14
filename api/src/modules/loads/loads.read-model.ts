@@ -142,7 +142,7 @@ export function loadWhere(a: Actor, q: ListQuery): RecordRow {
   if (q.scope === Loadscope.AVAILABLE) {
     where.AND = [
       ...(where.AND ?? []),
-      { status: LoadStatus.AVAILABLE },
+      { status: { in: [LoadStatus.DRAFT, LoadStatus.AVAILABLE] } },
       {
         tripLoad_load: {
           none: {

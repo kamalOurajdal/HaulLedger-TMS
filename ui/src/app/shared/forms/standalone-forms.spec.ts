@@ -768,7 +768,7 @@ describe('Standalone form lifecycle and requests', () => {
     );
     await configureFormDialog({ tripId: 'trip-1' });
     const assignment = TestBed.createComponent(AssignLoadForm).componentInstance;
-    assignment.form.controls.loadId.setValue('load-1');
+    assignment.toggle('load-1');
     await assignment.save();
     expect(api.post).toHaveBeenCalledWith('loads/load-1/dispatch', { tripId: 'trip-1' });
     await configureFormDialog({ mode: FormMode.Create });

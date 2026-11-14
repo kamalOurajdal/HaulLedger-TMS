@@ -57,7 +57,7 @@ export class TripsActions {
     },
     {
       icon: 'pi pi-plus',
-      tooltip: 'Add load',
+      tooltip: 'Add loads',
       allowedRoles: DISPATCH_ROLES,
       visible: (row) => canAssignTrip(row),
       disabled: () => this.commands.actionBusy(),
@@ -79,7 +79,7 @@ export class TripsActions {
       icon: 'pi pi-play',
       tooltip: 'Start trip',
       allowedRoles: DISPATCH_ROLES,
-      visible: (row) => canStartTrip(row),
+      visible: (row) => [TripStatus.PLANNED, TripStatus.DISPATCHED].includes(row.status),
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.executeTrip(row.id, TripExecutionMode.START),
     },

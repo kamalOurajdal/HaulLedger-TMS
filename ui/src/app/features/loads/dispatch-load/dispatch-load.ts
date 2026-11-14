@@ -33,6 +33,7 @@ import { Load } from '../loads.models';
 import { LoadsService } from '../loads.service';
 import { DispatchLoadMode } from './dispatch-load.models';
 import { SkeletonModule } from 'primeng/skeleton';
+import { Tripscope } from '../../trips/trips.models';
 
 @Component({
   providers: [FormWorkflow],
@@ -83,7 +84,7 @@ export class DispatchLoad {
       startWith(''),
       debounceTime(350),
       switchMap((search) =>
-        requestState(this.tripsService.list({ search, scope: 'available', pageSize: 100 })),
+        requestState(this.tripsService.list({ search, scope: Tripscope.AVAILABLE, pageSize: 25 })),
       ),
     ),
   );

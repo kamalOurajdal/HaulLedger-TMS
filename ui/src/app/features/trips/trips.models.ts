@@ -17,6 +17,13 @@ export enum TripStatus {
   CANCELLED = 'CANCELLED',
 }
 
+export enum Tripscope {
+  AVAILABLE = 'available',
+  IN_PROGRESS = 'in-progress',
+  COMPLETED = 'completed',
+  CANCELLED = 'cancelled',
+}
+
 export enum TripLoadStatus {
   ASSIGNED = 'ASSIGNED',
   DISPATCHED = 'DISPATCHED',

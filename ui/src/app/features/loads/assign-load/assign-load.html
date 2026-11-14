@@ -1,0 +1,151 @@
+<div class="flex flex-col gap-4">
+  @if (loadChoices()?.error; as loadError) {
+    <app-error-state [message]="loadError" (retry)="retry()" />
+  }
+  <label class="flex flex-col gap-2 text-sm font-medium" for="load-search">
+    Search loads
+    <input
+      pInputText
+      id="load-search"
+      class="w-full"
+      [formControl]="search"
+      placeholder="Load, customer, city, or PO"
+      [disabled]="saving()"
+    />
+  </label>
+
+  <div class="grid max-h-96 grid-cols-1 gap-3 overflow-auto p-0.5">
+    @if (loadChoices()?.loading ?? true) {
+      @for (i of [1, 2]; track i) {
+        <div
+          class="flex flex-col gap-3 rounded-xl border-2 border-(--border) bg-(--surface) p-4"
+          aria-hidden="true"
+        >
+          <span class="flex items-center justify-between gap-3">
+            <span class="flex items-center gap-2">
+              <p-skeleton shape="circle" size="1rem" />
+              <p-skeleton width="7rem" height="1.25rem" />
+            </span>
+            <p-skeleton width="4.5rem" height="1.5rem" borderRadius="0.375rem" />
+          </span>
+          <span class="flex flex-col gap-1">
+            <p-skeleton width="4rem" height="0.75rem" />
+            <p-skeleton width="8rem" height="1rem" />
+          </span>
+          <span class="flex flex-col gap-1">
+            <p-skeleton width="3rem" height="0.75rem" />
+            <p-skeleton width="14rem" height="1rem" />
+          </span>
+          <span class="grid grid-cols-2 gap-x-4">
+            <span class="flex flex-col gap-1">
+              <p-skeleton width="2.5rem" height="0.75rem" />
+              <p-skeleton width="4rem" height="1rem" />
+            </span>
+            <span class="flex flex-col gap-1">
+              <p-skeleton width="3rem" height="0.75rem" />
+              <p-skeleton width="6rem" height="1rem" />
+            </span>
+          </span>
+        </div>
+      }
+    } @else {
+      @for (load of loads(); track load.id) {
+        <button
+          type="button"
+          class="flex flex-col gap-3 rounded-xl border-2 bg-(--surface) p-4 text-left text-(--text) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+          [class.border-(--border)]="!selected().includes(load.id)"
+          [class.hover:border-(--accent)/50]="!selected().includes(load.id)"
+          [class.border-(--accent)]="selected().includes(load.id)"
+          [attr.aria-pressed]="selected().includes(load.id)"
+          [attr.aria-label]="'Select load ' + load.loadNumber"
+          [disabled]="saving()"
+          (click)="toggle(load.id)"
+        >
+          <span class="flex items-center justify-between gap-3">
+            <span class="flex min-w-0 items-center gap-2">
+              <i
+                class="pi shrink-0 text-(--accent)"
+                [class.pi-circle]="!selected().includes(load.id)"
+                [class.pi-check-circle]="selected().includes(load.id)"
+                aria-hidden="true"
+              ></i>
+              <strong class="truncate">{{ load.loadNumber }}</strong>
+            </span>
+            <app-status [value]="load.status" />
+          </span>
+          <span>
+            <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase"
+              >Customer</span
+            >
+            <span class="font-medium">{{ load.customer }}</span>
+          </span>
+          <span>
+            <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase"
+              >Route</span
+            >
+            <span class="font-medium">{{ load.route || 'Route not set' }}</span>
+          </span>
+          <span class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+            <span>
+              <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase"
+                >Rate</span
+              >
+              <span class="font-medium">{{ load.rate | currency: 'USD' : 'symbol' : '1.0-2' }}</span>
+            </span>
+            <span>
+              <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase"
+                >Pickup</span
+              >
+              <span class="font-medium">{{
+                (load.pickup | date: 'short') || 'Not scheduled'
+              }}</span>
+            </span>
+            @if (load.commodity) {
+              <span class="col-span-2">
+                <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase"
+                  >Commodity</span
+                >
+                <span class="font-medium">{{ load.commodity }}</span>
+              </span>
+            }
+          </span>
+        </button>
+      } @empty {
+        <app-empty
+          title="No loads are ready to assign"
+          description="Loads that are still open appear here. Try a different search."
+        />
+      }
+    }
+  </div>
+
+  @if (error()) {
+    <p-message severity="error" class="w-full">{{ error() }}</p-message>
+  }
+  <div class="flex items-center justify-between gap-3 border-t border-(--border) pt-4">
+    <p class="text-sm text-(--muted)" aria-live="polite">
+      {{ selectedCount() === 1 ? '1 load selected' : selectedCount() + ' loads selected' }}
+    </p>
+    <div class="flex gap-2">
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        variant="outlined"
+        [disabled]="saving()"
+        (click)="close()"
+      >
+        Cancel
+      </button>
+      <button
+        pButton
+        type="button"
+        [disabled]="!selectedCount() || saving()"
+        [loading]="saving()"
+        (click)="save()"
+      >
+        {{ selectedCount() > 1 ? 'Assign ' + selectedCount() + ' loads' : 'Assign load' }}
+      </button>
+    </div>
+  </div>
+</div>
