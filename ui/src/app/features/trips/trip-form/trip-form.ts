@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { finalize, firstValueFrom, take, throwIfEmpty } from 'rxjs';
@@ -37,6 +37,10 @@ export class TripForm {
   readonly sections = tripFormSections();
   readonly wizard = inject(FormWorkflow);
   readonly editing = this.dialogData.mode === FormMode.Edit;
+  /** When set, the form saves through this callback instead of the trips API. */
+  readonly persist = input<((input: CreateTripInput) => Promise<unknown>) | undefined>();
+  readonly saveLabel = input<string | undefined>();
+  readonly successMessage = input<string | undefined>();
   readonly initializing = signal(false);
   readonly initializationError = signal('');
 
@@ -44,6 +48,7 @@ export class TripForm {
 
   save() {
     if (this.initializing() || this.initializationError()) return;
+    const persist = this.persist();
     return this.wizard.submit(
       async () => {
         const value = this.form.getRawValue();
@@ -52,19 +57,23 @@ export class TripForm {
           trailerId: value.trailerId || undefined,
           startDate: iso(value.startDate),
         };
+        if (persist) {
+          await persist(input);
+          return;
+        }
         await firstValueFrom(
           (this.editing ? this.data.update(this.recordId, input) : this.data.create(input)).pipe(
             takeUntilDestroyed(this.destroyRef),
           ),
         );
       },
-      this.editing ? 'Trip saved.' : 'Trip created.',
+      this.successMessage() || (this.editing ? 'Trip saved.' : 'Trip created.'),
     );
   }
 
   constructor() {
     this.wizard.init(this.form, this.sections);
-    if (this.dialogData.mode !== FormMode.Create) this.load();
+    if (this.dialogData.mode && this.dialogData.mode !== FormMode.Create) this.load();
     else if (this.dialogData.values) this.form.patchValue(this.dialogData.values);
   }
 

@@ -159,16 +159,6 @@
                     <dd>{{ financial().margin | currency }}</dd>
                   </div>
                 </dl>
-                <p class="muted">
-                  Trip Margin includes direct trip costs and does not necessarily include all
-                  company overhead.
-                </p>
-                @if (financial()['driverPayEstimated']) {
-                  <p>Driver pay is estimated from the driver’s pay settings.</p>
-                }
-                @if (financial()['driverPayNeedsConfirmation']) {
-                  <p>Driver pay needs confirmation; the margin may change.</p>
-                }
               </section>
             </div>
           }

@@ -3,14 +3,14 @@
   [initializationError]="initializationError()"
   (retry)="load()"
   [wizard]="wizard"
-  [saveLabel]="editing ? 'Save Trip' : 'Create Trip'"
+  [saveLabel]="saveLabel() || (editing ? 'Save Trip' : 'Create Trip')"
   (cancel)="wizard.close()"
   (save)="save()"
 >
   @if (wizard.step() < sections.length) {
     <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
   }
-  @if (!editing) {
+  @if (!editing && !persist()) {
     <p review>This trip starts without freight. Loads can be dispatched to it later.</p>
   }
 </app-form-shell>

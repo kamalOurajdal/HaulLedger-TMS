@@ -37,16 +37,20 @@ export class FormWorkflow {
     this.form = form;
     this.sections = sections;
     if (this.ref) {
-      this.ref.close = () => this.close();
+      const ref = this.ref;
+      const previousClose = ref.close.bind(ref);
+      const wrapped = () => this.close();
+      ref.close = wrapped;
       const unregister = this.actions.registerDialog(
-        this.ref,
+        ref,
         () => form.dirty,
-        () => this.closeRef?.(),
+        () => previousClose(),
       );
-      const closed = this.ref.onClose.subscribe(unregister);
+      const closed = ref.onClose.subscribe(unregister);
       this.destroyRef.onDestroy(() => {
         closed.unsubscribe();
         unregister();
+        if (ref.close === wrapped) ref.close = previousClose;
       });
     }
   }

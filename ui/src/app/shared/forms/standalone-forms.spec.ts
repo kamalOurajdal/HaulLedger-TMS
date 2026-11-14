@@ -615,8 +615,6 @@ describe('Standalone form lifecycle and requests', () => {
     await configureFormDialog({ loadId: 'load-1' });
     api.get.mockReturnValue(throwError(() => new Error('Offline')));
     const form = TestBed.createComponent(DispatchLoad).componentInstance;
-    form.form.patchValue({ truckId: 'truck-1', driverId: 'driver-1' });
-    await form.save();
     await form.dispatch();
     expect(api.post).not.toHaveBeenCalled();
     api.get.mockReturnValue(of({ data: { id: 'load-1', loadNumber: 'L01', loadStop_load: [] } }));

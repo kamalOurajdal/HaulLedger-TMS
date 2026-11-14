@@ -4,166 +4,123 @@
     [initializing]="initializing()"
     [initializationError]="initializationError()"
     (retry)="loadRecord()"
-    (cancel)="wizard.close()"
+    (cancel)="close()"
   />
 } @else {
-  @if (load && view) {
-    <div
-      class="dispatch-load-summary flex items-center justify-between gap-4 [border-width:1px] border-solid border-(--border) rounded-[14px] bg-(--surface) p-4.5 [&_h2]:m-0 [&_p]:m-0 [&_p]:text-(--muted) [&_p]:mt-1 [&_dl]:grid [&_dl]:grid-cols-[repeat(2,minmax(100px,1fr))] [&_dl]:gap-[12px_24px] [&_dl]:m-0 [&_dl_div]:grid [&_dl_div]:gap-0.5 [&_dt]:text-(--muted) [&_dt]:text-sm [&_dt]:font-extrabold [&_dt]:tracking-wider [&_dt]:uppercase [&_dd]:m-0 [&_dd]:font-bold max-[700.01px]:items-start max-[700.01px]:flex-col max-[700.01px]:[&_dl]:grid-cols-[1fr] max-[700.01px]:[&_dl]:w-full"
+  <div class="flex flex-col gap-4">
+    <p-selectbutton
+      [options]="tripModes"
+      [(ngModel)]="mode"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+      size="large"
+      [fluid]="true"
+      
+      ariaLabel="Dispatch method"
     >
-      <div>
-        <span
-          class="eyebrow text-(--muted) tracking-[1.4px] text-xs font-[650] mb-2 empty:hidden in-[.app-dark]:text-[#90a38d] max-[480.01px]:text-xs"
-          >LOAD TO DISPATCH</span
-        >
-        <h2>{{ load.loadNumber }}</h2>
-        <p>{{ view.route }}</p>
+      <ng-template #item let-option>
+        <span class="inline-flex items-center gap-2">
+          <i [class]="option.icon" aria-hidden="true"></i>
+          {{ option.label }}
+        </span>
+      </ng-template>
+    </p-selectbutton>
+
+    <div [hidden]="mode !== dispatchMode.EXISTING" class="flex flex-col gap-3">
+      @if (tripChoices()?.loading ?? true) {
+        <app-loading-skeleton layout="table" />
+      }
+      @if (tripChoices()?.error; as tripError) {
+        <app-error-state [message]="tripError" (retry)="search.setValue(search.value)" />
+      }
+      <label class="flex flex-col gap-2 text-sm font-medium" for="trip-search">
+        Search trips
+        <input
+          pInputText
+          id="trip-search"
+          class="w-full"
+          [formControl]="search"
+          placeholder="Trip, truck, or driver"
+        />
+      </label>
+      <div class="grid max-h-80 grid-cols-1 gap-3 overflow-auto p-0.5 md:grid-cols-2">
+        @for (trip of trips(); track trip.id) {
+          <button
+            type="button"
+            class="rounded-xl border border-(--border) bg-(--surface) p-4 text-left text-(--text)"
+            [class.outline]="selectedTripId === trip.id"
+            [class.outline-2]="selectedTripId === trip.id"
+            [class.outline-(--accent)]="selectedTripId === trip.id"
+            [attr.aria-pressed]="selectedTripId === trip.id"
+            (click)="selectedTripId = trip.id"
+          >
+            <div class="mb-3 flex items-center justify-between gap-3">
+              <strong>{{ trip.tripNumber }}</strong>
+              <app-status [value]="trip.status" />
+            </div>
+            <dl class="m-0 grid grid-cols-2 gap-x-4 gap-y-2">
+              <div>
+                <dt class="text-xs font-semibold tracking-wide text-(--muted) uppercase">Truck</dt>
+                <dd class="m-0 font-medium">{{ recordLabel(trip.truck) }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold tracking-wide text-(--muted) uppercase">Driver</dt>
+                <dd class="m-0 font-medium">{{ recordLabel(trip.driver) }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold tracking-wide text-(--muted) uppercase">
+                  Trailer
+                </dt>
+                <dd class="m-0 font-medium">{{ recordLabel(trip.trailer) }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold tracking-wide text-(--muted) uppercase">Loads</dt>
+                <dd class="m-0 font-medium">{{ readTripLoads(trip.id).length }}</dd>
+              </div>
+              <div class="col-span-2">
+                <dt class="text-xs font-semibold tracking-wide text-(--muted) uppercase">Start</dt>
+                <dd class="m-0 font-medium">
+                  {{ (trip.startDate | date: 'medium') || 'Not scheduled' }}
+                </dd>
+              </div>
+            </dl>
+          </button>
+        } @empty {
+          <app-empty
+            class="md:col-span-2"
+            title="No open trips match"
+            description="Create a new trip to dispatch this load."
+            action="New trip"
+            (activate)="mode = dispatchMode.NEW"
+          />
+        }
       </div>
-      <dl>
-        <div>
-          <dt>Customer</dt>
-          <dd>{{ view.customer }}</dd>
-        </div>
-        <div>
-          <dt>Rate</dt>
-          <dd>{{ load.rate | currency }}</dd>
-        </div>
-        <div>
-          <dt>Estimated miles</dt>
-          <dd>{{ load.estimatedRouteMiles | number }} mi</dd>
-        </div>
-        <div>
-          <dt>Stops</dt>
-          <dd>{{ view.stopCount }}</dd>
-        </div>
-      </dl>
+      @if (error) {
+        <p-message severity="error" class="w-full">{{ error }}</p-message>
+      }
+      <div class="flex justify-end gap-2 border-t border-(--border) pt-4">
+        <button pButton type="button" severity="secondary" variant="outlined" (click)="close()">
+          Cancel
+        </button>
+        <button
+          pButton
+          type="button"
+          [disabled]="!selectedTripId || saving"
+          [loading]="saving"
+          (click)="dispatch()"
+        >
+          Dispatch load
+        </button>
+      </div>
     </div>
-    <div
-      class="dispatch-mode grid grid-cols-[1fr_1fr] gap-3 mt-4.5 mr-0 mb-4.5 ml-0 [&_>_button]:[border-width:1px] [&_>_button]:border-solid [&_>_button]:border-(--border) [&_>_button]:bg-(--surface) [&_>_button]:text-(--text) [&_>_button]:cursor-pointer [&_>_button]:text-left [&_>_button]:flex [&_>_button]:items-center [&_>_button]:gap-3 [&_>_button]:p-4 [&_>_button]:rounded-xl [&_>_button_i]:text-(--accent) [&_>_button_i]:text-[22px] [&_>_button_span]:grid [&_>_button_span]:gap-1 [&_>_button_small]:text-(--muted) [&_>_button.active]:border-(--accent) [&_>_button.active]:[box-shadow:0_0_0_2px_color-mix(in_srgb,var(--accent)_18%,transparent)] max-[700.01px]:grid-cols-[1fr] max-[700.01px]:w-full"
-      role="group"
-      aria-label="Dispatch method"
-    >
-      <button
-        type="button"
-        [class.active]="mode === 'existing'"
-        [attr.aria-pressed]="mode === 'existing'"
-        (click)="mode = 'existing'"
-      >
-        Existing Trip</button
-      ><button
-        type="button"
-        [class.active]="mode === 'new'"
-        [attr.aria-pressed]="mode === 'new'"
-        (click)="mode = 'new'"
-      >
-        New Trip
-      </button>
-    </div>
-  }
-  @if (mode === 'existing') {
-    @if (tripChoices()?.loading ?? true) {
-      <app-loading-skeleton layout="table" />
-    }
-    @if (tripChoices()?.error; as error) {
-      <app-error-state [message]="error" (retry)="search.setValue(search.value)" />
-    }
-    <div
-      class="field flex flex-col gap-1.75 min-w-0 [&.full]:col-span-full max-[480.01px]:[&.full]:col-auto [&_>_label]:justify-between [&_>_label]:text-sm [&_>_label]:text-(--text) [&_>_label]:font-[550] [&_.p-select]:w-full [&_.p-select]:min-w-0 [&_.p-inputtext]:w-full [&_.error-text]:text-xs in-[.review-fields]:mb-4 in-[.target-setting]:max-w-40 max-[480.01px]:gap-2 max-[480.01px]:[&_label]:text-sm max-[480.01px]:in-[.target-setting]:max-w-none [&_p-datepicker]:w-full [&_.p-datepicker]:w-full"
-    >
-      <label for="trip-search">Search trips</label
-      ><input
-        pInputText
-        id="trip-search"
-        [formControl]="search"
-        placeholder="Trip, truck, or driver"
+
+    <div [hidden]="mode !== dispatchMode.NEW">
+      <app-trip-form
+        saveLabel="Create trip and dispatch"
+        successMessage="Trip created and load dispatched."
+        [persist]="createAndDispatch"
       />
     </div>
-    <div
-      class="trip-choice-list grid grid-cols-2 gap-2.5 max-h-77.5 overflow-auto p-0.5 max-[700.01px]:grid-cols-[1fr] max-[700.01px]:w-full"
-    >
-      @for (trip of trips(); track trip.id) {
-        <button
-          type="button"
-          class="trip-choice [&_dl]:grid [&_dl]:grid-cols-[repeat(2,minmax(100px,1fr))] [&_dl]:gap-[12px_24px] [&_dl]:m-0 [&_dl_div]:grid [&_dl_div]:gap-0.5 [&_dt]:text-(--muted) [&_dt]:text-sm [&_dt]:font-extrabold [&_dt]:tracking-wider [&_dt]:uppercase [&_dd]:m-0 [&_dd]:font-bold [border-width:1px] border-solid border-(--border) bg-(--surface) text-(--text) cursor-pointer text-left p-3.5 rounded-xl [&.selected]:border-(--accent) [&.selected]:[box-shadow:0_0_0_2px_color-mix(in_srgb,var(--accent)_18%,transparent)] [&_>_div:first-child]:flex [&_>_div:first-child]:items-center [&_>_div:first-child]:justify-between [&_>_div:first-child]:mb-3.5"
-          [class.selected]="selectedTripId === trip.id"
-          [attr.aria-pressed]="selectedTripId === trip.id"
-          (click)="selectedTripId = trip.id"
-        >
-          <div>
-            <strong>{{ trip.tripNumber }}</strong
-            ><app-status [value]="trip.status" />
-          </div>
-          <dl>
-            <div>
-              <dt>Truck</dt>
-              <dd>{{ recordLabel(trip.truck) }}</dd>
-            </div>
-            <div>
-              <dt>Driver</dt>
-              <dd>{{ recordLabel(trip.driver) }}</dd>
-            </div>
-            <div>
-              <dt>Trailer</dt>
-              <dd>{{ recordLabel(trip.trailer) }}</dd>
-            </div>
-            <div>
-              <dt>Existing loads</dt>
-              <dd>{{ readTripLoads(trip.id).length }}</dd>
-            </div>
-            <div>
-              <dt>Start</dt>
-              <dd>
-                {{ (trip.startDate | date: 'medium') || 'Not scheduled' }}
-              </dd>
-            </div>
-          </dl>
-        </button>
-      } @empty {
-        <p class="muted">No open trips match. Create a new trip to continue.</p>
-      }
-    </div>
-    @if (error) {
-      <p class="error-text" role="alert">{{ error }}</p>
-    }
-    <div
-      class="dialog-footer flex justify-end gap-2.5 pt-6 mt-6 [border-top-width:1px] [border-top-style:solid] border-t-(--border)"
-    >
-      <button pButton severity="secondary" variant="outlined" (click)="wizard.close()">
-        Cancel</button
-      ><button
-        pButton
-        [disabled]="!selectedTripId || saving"
-        [loading]="saving"
-        (click)="dispatch()"
-      >
-        Dispatch Load
-      </button>
-    </div>
-  } @else {
-    <app-form-shell
-      [initializing]="initializing()"
-      [initializationError]="initializationError()"
-      (retry)="loadRecord()"
-      [wizard]="wizard"
-      [saveLabel]="load ? 'Create Trip & Dispatch' : 'Create Trip'"
-      (cancel)="wizard.close()"
-      (save)="dispatch()"
-    >
-      @if (wizard.step() < sections.length) {
-        <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
-      }
-      <div
-        review
-        class="p-4.5 mt-3 mr-0 mb-3 ml-0 [border-width:1px] border-solid border-(--border) rounded-xl bg-(--surface) min-w-0 [&_h3]:mt-0 [&_h3]:mr-0 [&_h3]:mb-2.5 [&_h3]:ml-0 [&_dl]:m-0 [&_dl_>_div]:flex [&_dl_>_div]:justify-between [&_dl_>_div]:gap-4 [&_dl_>_div]:pt-2 [&_dl_>_div]:pr-0 [&_dl_>_div]:pb-2 [&_dl_>_div]:pl-0 [&_dl_>_div]:[border-bottom-width:1px] [&_dl_>_div]:[border-bottom-style:solid] [&_dl_>_div]:border-b-(--border) [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-right [&_dd]:wrap-anywhere max-[700.01px]:[&_dl_>_div]:flex-wrap"
-      >
-        @if (load) {
-          <h3>{{ load.loadNumber }} · {{ view?.customer }}</h3>
-          <p>First pickup: {{ view?.origin }}</p>
-          <p>Positioning distance will be recorded on the trip.</p>
-        } @else {
-          <p>This trip starts without freight. Loads can be dispatched to it later.</p>
-        }
-      </div></app-form-shell
-    >
-  }
+  </div>
 }
