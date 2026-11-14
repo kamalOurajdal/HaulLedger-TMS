@@ -11,7 +11,6 @@ import { LoadsService } from '../loads/loads.service';
 import { canCancelTrip, tripCancellationValidation, tripHasStarted } from './trip-cancellation';
 import {
   canAssignTrip,
-  canCompleteTrip,
   canDispatchTrip,
   canEditTrip,
   canStartTrip,
@@ -88,7 +87,7 @@ export class TripsActions {
       icon: 'pi pi-check-circle',
       tooltip: 'Complete trip',
       allowedRoles: DISPATCH_ROLES,
-      visible: (row) => canCompleteTrip(row),
+      visible: (row) => row.status === TripStatus.IN_PROGRESS,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.executeTrip(row.id, TripExecutionMode.COMPLETE),
     },
@@ -150,18 +149,10 @@ export class TripsActions {
   readonly commands = inject(ActionsService);
   private readonly actionRouter = inject(Router);
   private executeTrip(id: string, mode: TripExecutionMode) {
-    if (!this.permissions.hasAccess(DISPATCH_ROLES)) return;
     const companyId = this.permissions.company()?.id;
     return this.commands.run(async () => {
       const trip = await firstValueFrom(this.resourceData.get(id));
       if (companyId !== this.permissions.company()?.id) return;
-      if (!this.permissions.hasAccess(DISPATCH_ROLES)) return;
-      if (!(mode === TripExecutionMode.START ? canStartTrip(trip) : canCompleteTrip(trip))) {
-        this.commands.saved.next();
-        throw new Error(
-          'This trip is no longer eligible for that action. Review its current assignments and status.',
-        );
-      }
       if (!this.destroy.destroyed) this.tripExecution.set({ trip, mode });
     });
   }
@@ -324,11 +315,10 @@ export class TripsActions {
       }
     });
   }
+
   submitExecution(trip: Trip, mode: TripExecutionMode, date: string, odometer: string) {
     if (
-      this.cancellationCompany !== this.permissions.company()?.id ||
-      !this.permissions.hasAccess(DISPATCH_ROLES) ||
-      !(mode === TripExecutionMode.START ? canStartTrip(trip) : canCompleteTrip(trip))
+      this.cancellationCompany !== this.permissions.company()?.id
     )
       return Promise.resolve(false);
     this.executionError.set(null);

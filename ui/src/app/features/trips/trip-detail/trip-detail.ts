@@ -7,7 +7,6 @@ import { DialogModule } from 'primeng/dialog';
 import { TabsModule } from 'primeng/tabs';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
-import { RelationshipStrip } from '../../../shared/components/relationship-strip';
 import { RemotePageState } from '../../../shared/components/remote-page-state';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
@@ -45,8 +44,6 @@ import { TripExecutionDialog } from './trip-execution-dialog';
     ButtonModule,
     TabsModule,
     ...SHARED,
-
-    RelationshipStrip,
   ],
   templateUrl: './trip-detail.html',
 })
@@ -75,11 +72,7 @@ export class TripDetail extends ResourceDetailBase<Trip, TripsService> {
   readonly a = this.actionService;
   trip = this.readDetail;
   financial = computed(() => financialSummary(this.financials()));
-  assignments = computed(() =>
-    this.readTripLoadLinks()
-      .filter((assignment) => assignment.status !== TripLoadStatus.REMOVED)
-      .sort((a, b) => a.sequence - b.sequence),
-  );
+
 
   readonly commands = inject(ActionsService);
 

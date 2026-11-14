@@ -13,14 +13,14 @@ export const tripNumber = {
 } satisfies Prisma.TripDefaultArgs;
 export const tripInclude = {
   ...tripAssets,
-  tripLoad_trip: {
-    include: {
-      load: {
-        include: {
-          customer: true,
-          loadStop_load: { orderBy: { sequence: 'asc' } },
-        },
-      },
-    },
-  },
+  // tripLoad_trip: {
+  //   include: {
+  //     load: {
+  //       include: {
+  //         customer: true,
+  //         loadStop_load: { orderBy: { sequence: 'asc' } },
+  //       },
+  //     },
+  //   },
+  // },
 } satisfies Prisma.TripInclude;

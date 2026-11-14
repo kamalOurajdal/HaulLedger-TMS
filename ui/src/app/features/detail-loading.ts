@@ -202,14 +202,13 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     eyebrow: 'OPERATIONS',
     back: { label: 'All trips', path: '/trips' },
     actions: ['Add Load', 'Complete Trip', 'Add Expense', 'Add Fuel'],
-    relationships: ['Truck', 'Trailer', 'Driver'],
     stats: ['Trip revenue', 'Total cost', 'Margin', 'Margin / mile'],
     metrics: ['Start odometer', 'End odometer', 'Actual miles'],
     tabs: ['Overview', 'Loads', 'Expenses', 'Fuel', 'Documents'],
     panels: [
       {
         title: 'Trip summary',
-        rows: ['Start', 'End', 'Driver cost', 'Direct expenses', 'Notes'],
+        rows: ['Truck', 'Trailer', 'Driver', 'Start', 'Actual miles', 'Notes'],
       },
       {
         title: 'Trip Margin',

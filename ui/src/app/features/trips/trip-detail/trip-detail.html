@@ -19,17 +19,6 @@
 
       <app-record-actions [actions]="tripsTableActions" [record]="trip" />
     </app-page-header>
-    <app-relationships
-      [truck]="trip.truckId"
-      [labels]="{
-        truck: trip.truck?.unitNumber || '',
-        trailer: trip.trailer?.unitNumber || '',
-        driver:
-          trip.driver?.name || (trip.driver?.firstName || '') + ' ' + (trip.driver?.lastName || ''),
-      }"
-      [trailer]="trip.trailerId"
-      [driver]="trip.driverId"
-    />
     <div
       class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] items-start gap-4 mb-6"
     >
@@ -79,37 +68,79 @@
             <div class="grid items-start gap-5 xl:grid-cols-2 *:min-w-0">
               <section appDetailSection>
                 <h2>Trip summary</h2>
-                <dl appDetailFields class="sm:grid-cols-2">
+                <dl appDetailList>
+                  <div>
+                    <dt>Truck</dt>
+                    <dd>
+                      @if (trip.truckId) {
+                        <a [routerLink]="'/trucks/' + trip.truckId">{{
+                          trip.truck?.unitNumber || 'Truck'
+                        }}</a>
+                      } @else {
+                        —
+                      }
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Trailer</dt>
+                    <dd>
+                      @if (trip.trailerId) {
+                        <a [routerLink]="'/trailers/' + trip.trailerId">{{
+                          trip.trailer?.unitNumber || 'Trailer'
+                        }}</a>
+                      } @else {
+                        —
+                      }
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Driver</dt>
+                    <dd>
+                      @if (trip.driverId) {
+                        <a [routerLink]="'/drivers/' + trip.driverId">{{
+                          trip.driver?.name ||
+                            (
+                              (trip.driver?.firstName || '') +
+                              ' ' +
+                              (trip.driver?.lastName || '')
+                            ).trim() ||
+                            'Driver'
+                        }}</a>
+                      } @else {
+                        —
+                      }
+                    </dd>
+                  </div>
                   <div>
                     <dt>
                       {{
                         trip.status === tripStatus.PLANNED || trip.status === tripStatus.DISPATCHED
                           ? 'Planned start'
-                          : 'Start Date'
+                          : 'Start date'
                       }}
                     </dt>
                     <dd>{{ (trip.startDate | date: 'medium') || 'Not scheduled' }}</dd>
                   </div>
                   @if (trip.startOdometer != null) {
                     <div>
-                      <dt>Start Odometer</dt>
+                      <dt>Start odometer</dt>
                       <dd>{{ trip.startOdometer | number }} mi</dd>
                     </div>
                   }
                   @if (trip.endDate) {
                     <div>
-                      <dt>End Date</dt>
+                      <dt>End date</dt>
                       <dd>{{ trip.endDate | date: 'medium' }}</dd>
                     </div>
                   }
                   @if (trip.endOdometer != null) {
                     <div>
-                      <dt>End Odometer</dt>
+                      <dt>End odometer</dt>
                       <dd>{{ trip.endOdometer | number }} mi</dd>
                     </div>
                   }
                   <div>
-                    <dt>Actual Miles</dt>
+                    <dt>Actual miles</dt>
                     <dd>
                       {{
                         trip.actualMiles != null
@@ -121,11 +152,6 @@
                     </dd>
                   </div>
                   <div>
-                    <dt>Loads</dt>
-                    <dd>{{ assignments().length }}</dd>
-                  </div>
-
-                  <div class="sm:col-span-2">
                     <dt>Notes</dt>
                     <dd class="whitespace-pre-line">{{ trip.notes || 'No notes' }}</dd>
                   </div>

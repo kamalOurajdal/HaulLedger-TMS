@@ -65,15 +65,4 @@ export const canCompleteTrip = (trip: Trip) =>
   !!trip.truckId &&
   !!trip.driverId &&
   !!trip.startDate &&
-  trip.startOdometer != null &&
-  validLinks(
-    trip,
-    (link) =>
-      !!link.load &&
-      ((link.status === TripLoadStatus.IN_PROGRESS &&
-        [LoadStatus.DISPATCHED, LoadStatus.PICKED_UP, LoadStatus.IN_TRANSIT].includes(
-          link.load.status,
-        )) ||
-        (link.status === TripLoadStatus.COMPLETED &&
-          [LoadStatus.DELIVERED, LoadStatus.INVOICED, LoadStatus.PAID].includes(link.load.status))),
-  );
+  trip.startOdometer != null;

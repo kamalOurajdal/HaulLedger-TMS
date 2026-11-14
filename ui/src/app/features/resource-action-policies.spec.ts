@@ -2,7 +2,7 @@ import { actionLink, actionLoad, actionTrip } from '../testing/action-records';
 import { canInvoiceLoad, canRemoveLoad } from './loads/load-rules';
 import { LoadStatus } from './loads/loads.models';
 import { canCompleteTrip, canStartTrip, removableTripLoads } from './trips/trip-rules';
-import { TripLoadStatus, TripStatus } from './trips/trips.models';
+import { TripStatus } from './trips/trips.models';
 
 describe('load action policies', () => {
   it.each(Object.values(LoadStatus))(
@@ -46,38 +46,15 @@ describe('trip action policies', () => {
       ),
     ).toBe(false);
   });
-  it('completion delivers active freight and permits completed or removed assignments', () => {
+  it('completes an in-progress trip with or without load assignments', () => {
     const trip = actionTrip({
       status: TripStatus.IN_PROGRESS,
       startDate: '2026-10-01',
       startOdometer: '0',
     });
-    expect(
-      canCompleteTrip({
-        ...trip,
-        tripLoad_trip: [
-          actionLink({
-            status: TripLoadStatus.IN_PROGRESS,
-            load: actionLoad({ status: LoadStatus.IN_TRANSIT }),
-          }),
-        ],
-      }),
-    ).toBe(true);
-    expect(
-      canCompleteTrip({
-        ...trip,
-        tripLoad_trip: [
-          actionLink({
-            status: TripLoadStatus.COMPLETED,
-            load: actionLoad({ status: LoadStatus.DELIVERED }),
-          }),
-        ],
-      }),
-    ).toBe(true);
-    expect(
-      canCompleteTrip({ ...trip, tripLoad_trip: [actionLink({ status: TripLoadStatus.REMOVED })] }),
-    ).toBe(true);
-    expect(canCompleteTrip({ ...trip, tripLoad_trip: [actionLink()] })).toBe(false);
+    expect(canCompleteTrip(trip)).toBe(true);
+    expect(canCompleteTrip({ ...trip, tripLoad_trip: undefined })).toBe(true);
+    expect(canCompleteTrip({ ...trip, tripLoad_trip: [actionLink()] })).toBe(true);
     expect(canCompleteTrip({ ...trip, startOdometer: null })).toBe(false);
     expect(canCompleteTrip({ ...trip, startDate: null })).toBe(false);
     expect(removableTripLoads({ ...trip, tripLoad_trip: [actionLink()] })).toEqual([]);

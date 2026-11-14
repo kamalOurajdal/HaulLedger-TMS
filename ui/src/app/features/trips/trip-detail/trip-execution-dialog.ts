@@ -6,11 +6,9 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { firstValueFrom } from 'rxjs';
-import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { CommandError } from '../../../shared/components/command-error';
 import { TrucksService } from '../../trucks/trucks.service';
-import { canCompleteTrip, canStartTrip } from '../trip-rules';
 import { TripsActions } from '../trips-actions';
 import { Trip, TripExecutionMode } from '../trips.models';
 
@@ -18,7 +16,7 @@ import { Trip, TripExecutionMode } from '../trips.models';
   selector: 'app-trip-execution-dialog',
   imports: [CommandError, CommonModule, FormsModule, ButtonModule, DialogModule, InputTextModule],
   template: `
-    @if (showTrigger() && canStart()) {
+    @if (showTrigger() && mode() === executionMode.START) {
       <button
         pButton
         (click)="open(executionMode.START)"
@@ -26,7 +24,7 @@ import { Trip, TripExecutionMode } from '../trips.models';
       >
         Start Trip
       </button>
-    } @else if (showTrigger() && canComplete()) {
+    } @else if (showTrigger() && mode() === executionMode.COMPLETE) {
       <button
         pButton
         (click)="open(executionMode.COMPLETE)"
@@ -141,12 +139,8 @@ import { Trip, TripExecutionMode } from '../trips.models';
 export class TripExecutionDialog {
   readonly executionMode = TripExecutionMode;
   readonly actions = inject(ActionsService);
-  readonly canStart = computed(
-    () => this.actions.canManage(AppRessource.TRIPS) && canStartTrip(this.trip()),
-  );
-  readonly canComplete = computed(
-    () => this.actions.canManage(AppRessource.TRIPS) && canCompleteTrip(this.trip()),
-  );
+
+
   readonly trip = input.required<Trip>();
   readonly changed = output<void>();
   readonly closed = output<void>();
@@ -203,8 +197,7 @@ export class TripExecutionDialog {
   async open(mode: TripExecutionMode) {
     if (
       this.actions.actionBusy() ||
-      this.busy() ||
-      !(mode === TripExecutionMode.START ? this.canStart() : this.canComplete())
+      this.busy()
     )
       return;
     this.mode.set(mode);
@@ -237,8 +230,7 @@ export class TripExecutionDialog {
     if (
       this.busy() ||
       this.actions.mutating() ||
-      !this.ready() ||
-      !(this.mode() === TripExecutionMode.START ? this.canStart() : this.canComplete())
+      !this.ready()
     )
       return;
     this.error.set('');
