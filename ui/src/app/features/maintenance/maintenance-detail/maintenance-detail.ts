@@ -1,20 +1,20 @@
-import { FormMode } from '../../../shared/forms/form-dialog-data';
 import { CommonModule } from '@angular/common';
 import { Component, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
-import { RemotePageState } from '../../../shared/components/remote-page-state';
+import { FormMode } from '../../../shared/forms/form-dialog-data';
+
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
 import { DetailLoading } from '../../detail-loading';
 import { ExpensesTable } from '../../expenses/expenses-table';
 import { MaintenanceActions } from '../maintenance-actions';
 import { MaintenanceDeleteDialog } from '../maintenance-delete-dialog';
+import { MaintenanceForm } from '../maintenance-form/maintenance-form';
 import { MaintenanceRecord } from '../maintenance.models';
 import { MaintenanceService } from '../maintenance.service';
-import { MaintenanceForm } from '../maintenance-form/maintenance-form';
 @Component({
   providers: [MaintenanceActions],
   selector: 'app-maintenance-detail',
@@ -25,7 +25,6 @@ import { MaintenanceForm } from '../maintenance-form/maintenance-form';
     RouterLink,
     ButtonModule,
 
-    RemotePageState,
     DetailLoading,
     ...SHARED,
   ],
@@ -36,7 +35,6 @@ import { MaintenanceForm } from '../maintenance-form/maintenance-form';
         class="mb-5 inline-flex items-center gap-2 text-sm text-(--muted) hover:text-(--accent)"
         ><i class="pi pi-arrow-left text-xs" aria-hidden="true"></i>All maintenance</a
       >
-      <app-remote-page-state [error]="error()" (retry)="refresh()" />
       @if (loading()) {
         <app-detail-loading kind="maintenance" />
       }

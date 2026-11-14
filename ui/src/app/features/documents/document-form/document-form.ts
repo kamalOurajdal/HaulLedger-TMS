@@ -2,10 +2,10 @@ import { Component, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 
 import { ActionsService } from '../../../core/services/actions.service';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { documentsFormSections } from '../documents.form-fields';
 
 @Component({

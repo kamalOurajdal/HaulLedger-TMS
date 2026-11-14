@@ -4,8 +4,8 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
-import type { MaintenanceIntervalUnit } from '../maintenance.models';
 import { decimalString, isoDate } from '../../../shared/forms/input-values';
+import type { MaintenanceIntervalUnit } from '../maintenance.models';
 
 export function scheduleForm(requireDue = false) {
   return new FormGroup(

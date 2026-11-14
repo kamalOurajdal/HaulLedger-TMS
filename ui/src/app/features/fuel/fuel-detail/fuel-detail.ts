@@ -6,7 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { RelationshipStrip } from '../../../shared/components/relationship-strip';
-import { RemotePageState } from '../../../shared/components/remote-page-state';
+
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
 import { recordLabel } from '../../../shared/utils/record-label';
@@ -20,7 +20,6 @@ import { FuelService } from '../fuel.service';
   selector: 'app-fuel-detail',
   imports: [
     DetailLoading,
-    RemotePageState,
     CommonModule,
     FormsModule,
     RouterLink,

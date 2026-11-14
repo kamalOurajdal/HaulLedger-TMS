@@ -1,5 +1,3 @@
-import { provideFormDialog } from '../../testing/form-dialog';
-import { EquipmentType } from '../../features/trailers/trailers.models';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { defer, firstValueFrom, of } from 'rxjs';
@@ -8,7 +6,9 @@ import { LoadStopType } from '../../features/loads/loads.models';
 import { LoadsService } from '../../features/loads/loads.service';
 import { PaymentsService } from '../../features/payments/payments.service';
 import { SettlementsService } from '../../features/settlements/settlements.service';
+import { EquipmentType } from '../../features/trailers/trailers.models';
 import { TripsService } from '../../features/trips/trips.service';
+import { provideFormDialog } from '../../testing/form-dialog';
 import { AuthStore } from '../auth/auth-store';
 import { ActionsService } from './actions.service';
 // Domain transitions now live in the API integration suite. These tests cover the

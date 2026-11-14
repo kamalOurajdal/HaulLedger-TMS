@@ -41,12 +41,12 @@
   }
 
   <app-data-table
+    [meta]="meta()"
     [actions]="loadsTableActions"
     [resource]="resource"
     [loading]="loading()"
     [rows]="rows()"
     [columns]="displayColumns()"
+    (pageChange)="pageChanges.next($event)"
   />
 </section>
-
-<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

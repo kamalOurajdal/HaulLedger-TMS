@@ -1,11 +1,11 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
-import { MaintenanceForm } from './maintenance-form/maintenance-form';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { AppRessource } from '../../core/config/domain-options';
 import { ResourceStatisticsBase } from '../../shared/components/base/resource-statistics.base';
 import { SHARED } from '../../shared/components/ui';
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { MaintenanceForm } from './maintenance-form/maintenance-form';
 import { MaintenanceService } from './maintenance.service';
 
 import { ObservableValue } from '../../shared/components/base/resource-page.base';

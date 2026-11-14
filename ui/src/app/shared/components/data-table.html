@@ -12,8 +12,12 @@
 
 <p-table
   [value]="listLoading() ? skeletonRows() : rows()"
-  [paginator]="false"
-  [rows]="10"
+  [paginator]="true"
+  paginatorDropdownAppendTo="body"
+  (onPage)="pageChange.emit({ page: ($event.first ?? 0) + 1, pageSize: $event.rows ?? 10 })"
+  [rows]="meta()?.pageSize ?? 10"
+  [totalRecords]="meta()?.total ?? 0"
+  [first]="(meta().page - 1) * meta().pageSize"
   [rowsPerPageOptions]="[10, 20, 30, 50]"
   [showCurrentPageReport]="true"
   currentPageReportTemplate="{first}–{last} of {totalRecords} records"
@@ -29,7 +33,7 @@
         </th>
       }
       @if (actions().length > 0) {
-        <th>Actions</th>
+        <th class="w-20">Actions</th>
       }
     </tr>
   </ng-template>
@@ -41,7 +45,9 @@
           <td><p-skeleton width="100%" height="2.25rem" /></td>
         }
         @if (actions().length > 0) {
-          <td><p-skeleton width="4.5rem" height="2.25rem" /></td>
+          <td class="flex justify-center">
+            <p-skeleton width="2.25rem" height="2.25rem"/>
+          </td>
         }
       } @else {
         @for (c of columns(); track c.field) {
@@ -90,7 +96,7 @@
         }
 
         @if (actions().length > 0) {
-          <td>
+          <td class="text-center">
             <app-record-actions [actions]="actions()" [record]="row" />
           </td>
         }
@@ -109,7 +115,3 @@
     </tr>
   </ng-template>
 </p-table>
-
-@if (listLoading()) {
-  <span class="sr-only" role="status">Loading records…</span>
-}

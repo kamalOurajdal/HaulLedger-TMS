@@ -6,7 +6,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { AppRessource } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { DataTable } from '../../shared/components/data-table';
-import { RemotePageState } from '../../shared/components/remote-page-state';
+
 import { SHARED } from '../../shared/components/ui';
 import { PerDiemsActions } from './per-diems-actions';
 import { perDiemsTableColumns } from './per-diems-table-columns';
@@ -18,15 +18,7 @@ import { PerDiemPage } from './per-diems.service';
 @Component({
   providers: [PerDiemsActions],
   selector: 'app-per-diems-table',
-  imports: [
-    CommonModule,
-    FormsModule,
-    ...SHARED,
-    ButtonModule,
-    InputTextModule,
-    DataTable,
-    RemotePageState,
-  ],
+  imports: [CommonModule, FormsModule, ...SHARED, ButtonModule, InputTextModule, DataTable],
   templateUrl: './per-diems-table.html',
 })
 export class PerDiemsTable extends ResourceTableBase<PerDiemEntry, PerDiemPage> {

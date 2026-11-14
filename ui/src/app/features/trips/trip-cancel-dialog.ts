@@ -2,12 +2,12 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
+import { DatePicker } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { CommandError } from '../../shared/components/command-error';
 import { tripCancellationValidation } from './trip-cancellation';
 import { TripsActions } from './trips-actions';
-import { DatePicker } from 'primeng/datepicker';
 
 @Component({
   selector: 'app-trip-cancel-dialog',

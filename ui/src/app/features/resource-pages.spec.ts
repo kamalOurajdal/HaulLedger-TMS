@@ -1,4 +1,3 @@
-import { provideFormDialog } from '../testing/form-dialog';
 import { signal, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -7,6 +6,7 @@ import { AuthStore } from '../core/auth/auth-store';
 import { ActionsService } from '../core/services/actions.service';
 import { ApiClient } from '../data-access/http/api-client';
 import { ResourceTableBase } from '../shared/components/base/resource-table.base';
+import { provideFormDialog } from '../testing/form-dialog';
 import { CustomersTable } from './customers/customers-table';
 import { DocumentsTable } from './documents/documents-table';
 import { DriversTable } from './drivers/drivers-table';

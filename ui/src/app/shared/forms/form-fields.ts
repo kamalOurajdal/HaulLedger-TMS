@@ -1,5 +1,3 @@
-import { MessageService } from 'primeng/api';
-import { FieldType } from '../types/form-field';
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -16,7 +14,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { MessageService } from 'primeng/api';
 import { DatePickerModule } from 'primeng/datepicker';
+import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { Select, SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
@@ -35,7 +35,7 @@ import {
   timer,
 } from 'rxjs';
 import { labeledOptions } from '../../core/config/domain-options';
-import { InputNumberModule } from 'primeng/inputnumber';
+import { FieldType } from '../types/form-field';
 
 export interface FormOption {
   label: string;

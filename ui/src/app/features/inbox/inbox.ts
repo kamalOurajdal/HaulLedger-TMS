@@ -8,7 +8,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { AppRessource } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
-import { RemotePageState } from '../../shared/components/remote-page-state';
+
 import { SHARED } from '../../shared/components/ui';
 import { HasAccessPipe } from '../../shared/pipes/has-access.pipe';
 import { InboxActions } from './inbox-actions';
@@ -21,7 +21,6 @@ import { InboxService } from './inbox.service';
   imports: [
     HasAccessPipe,
     TooltipModule,
-    RemotePageState,
     CommonModule,
     FormsModule,
     RouterLink,

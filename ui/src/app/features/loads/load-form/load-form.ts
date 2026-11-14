@@ -1,29 +1,29 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal, DestroyRef } from '@angular/core';
-import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { TagModule, TagSeverity } from 'primeng/tag';
 import {
+  finalize,
+  firstValueFrom,
   map,
   skip,
-  takeUntil,
-  firstValueFrom,
   Subscription,
   take,
-  finalize,
+  takeUntil,
   throwIfEmpty,
 } from 'rxjs';
 
 import { AuthStore } from '../../../core/auth/auth-store';
 import { EQUIPMENT_TYPES, LOAD_STOP_TYPES } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { FormField, FormFields, FormSection, options } from '../../../shared/forms/form-fields';
 import { recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { dateTime } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { CustomersService } from '../../customers/customers.service';

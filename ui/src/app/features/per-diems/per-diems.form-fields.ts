@@ -1,8 +1,8 @@
-import { FieldType } from '../../shared/types/form-field';
 import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import { FormSection } from '../../shared/forms/form-fields';
-import { field, select, recordOption, recordOptionsPage } from '../../shared/forms/form-schema';
+import { field, recordOption, recordOptionsPage, select } from '../../shared/forms/form-schema';
+import { FieldType } from '../../shared/types/form-field';
 import { DriversService } from '../drivers/drivers.service';
 import { TripsService } from '../trips/trips.service';
 

@@ -1,5 +1,3 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
-import { TripForm } from '../trips/trip-form/trip-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -14,10 +12,12 @@ import { tripColumns } from '../../shared/components/domain-columns';
 import { MetricBars } from '../../shared/components/metric-bars';
 import { TableSort } from '../../shared/components/table-sorting';
 import { SHARED } from '../../shared/components/ui';
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { financialSummary } from '../../shared/utils/financial-summary';
 import { requestState } from '../../shared/utils/request-state';
 import { Load } from '../loads/loads.models';
 import { LoadsService } from '../loads/loads.service';
+import { TripForm } from '../trips/trip-form/trip-form';
 import { Trip } from '../trips/trips.models';
 import { TripsService } from '../trips/trips.service';
 import { Truck } from '../trucks/trucks.models';

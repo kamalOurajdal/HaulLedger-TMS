@@ -1,7 +1,7 @@
 import type { Page } from '../../data-access/http/api-client';
 import { FieldType } from '../types/form-field';
-import type { FormField, FormOption, FormOptionPage } from './form-fields';
 import { recordLabel } from '../utils/record-label';
+import type { FormField, FormOption, FormOptionPage } from './form-fields';
 
 export const recordOption = (record: { id: string }): FormOption => ({
   value: record.id,

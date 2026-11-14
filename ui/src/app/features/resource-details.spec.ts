@@ -1,15 +1,3 @@
-import { provideFormDialog } from '../testing/form-dialog';
-import { LoadsActions } from './loads/loads-actions';
-import { TripsActions } from './trips/trips-actions';
-import { DriversActions } from './drivers/drivers-actions';
-import { TrucksActions } from './trucks/trucks-actions';
-import { TrailersActions } from './trailers/trailers-actions';
-import { CustomersActions } from './customers/customers-actions';
-import { VendorsActions } from './vendors/vendors-actions';
-import { ExpensesActions } from './expenses/expenses-actions';
-import { FuelActions } from './fuel/fuel-actions';
-import { InvoicesActions } from './invoices/invoices-actions';
-import { SettlementsActions } from './settlements/settlements-actions';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
@@ -17,17 +5,29 @@ import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { AuthStore } from '../core/auth/auth-store';
 import { ActionsService } from '../core/services/actions.service';
 import { ApiClient } from '../data-access/http/api-client';
+import { provideFormDialog } from '../testing/form-dialog';
 import { CustomerDetail } from './customers/customer-detail/customer-detail';
+import { CustomersActions } from './customers/customers-actions';
 import { DriverDetail } from './drivers/driver-detail/driver-detail';
+import { DriversActions } from './drivers/drivers-actions';
 import { ExpenseDetail } from './expenses/expense-detail/expense-detail';
+import { ExpensesActions } from './expenses/expenses-actions';
+import { FuelActions } from './fuel/fuel-actions';
 import { FuelDetail } from './fuel/fuel-detail/fuel-detail';
 import { InvoiceDetail } from './invoices/invoice-detail/invoice-detail';
+import { InvoicesActions } from './invoices/invoices-actions';
 import { LoadDetail } from './loads/load-details/load-detail';
+import { LoadsActions } from './loads/loads-actions';
 import { SettlementDetail } from './settlements/settlement-detail/settlement-detail';
+import { SettlementsActions } from './settlements/settlements-actions';
 import { TrailerDetail } from './trailers/trailer-detail/trailer-detail';
+import { TrailersActions } from './trailers/trailers-actions';
 import { TripDetail } from './trips/trip-detail/trip-detail';
+import { TripsActions } from './trips/trips-actions';
 import { TruckDetail } from './trucks/truck-detail/truck-detail';
+import { TrucksActions } from './trucks/trucks-actions';
 import { VendorDetail } from './vendors/vendor-detail/vendor-detail';
+import { VendorsActions } from './vendors/vendors-actions';
 
 const page = {
   data: [{ id: 'related-1' }],

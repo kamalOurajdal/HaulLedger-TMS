@@ -13,7 +13,6 @@ import { AppRessource, DOCUMENT_TYPES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { ResourceTableBase } from '../../shared/components/base/resource-table.base';
 import { DataTable, TableAction } from '../../shared/components/data-table';
-import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
 import { recordLabel } from '../../shared/utils/record-label';
 import { requestState } from '../../shared/utils/request-state';
@@ -26,7 +25,6 @@ import { DocumentsService } from './documents.service';
   providers: [DocumentsActions],
   selector: 'app-documents-table',
   imports: [
-    RemotePageState,
     CommonModule,
     FormsModule,
     ButtonModule,

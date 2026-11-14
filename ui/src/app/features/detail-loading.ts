@@ -1,10 +1,10 @@
-import { DETAIL_LAYOUT } from '../shared/components/detail-layout';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TabsModule } from 'primeng/tabs';
+import { DETAIL_LAYOUT } from '../shared/components/detail-layout';
 import { LoadingContent } from '../shared/components/loading-content';
 import { PageHeader, StatCard, StatusBadge } from '../shared/components/ui';
 
@@ -50,7 +50,7 @@ const DETAIL_CONFIG: Record<DetailKind, DetailConfig> = {
     eyebrow: 'CONNECTED RECORDS',
     back: { label: 'All customers', path: '/customers' },
     status: true,
-    actions: ['Create invoice', 'Edit Customer'],
+    actions: ['Actions'],
     stats: ['Load revenue', 'Loads', 'Outstanding invoices', 'Average load rate'],
     tabs: ['Overview', 'Loads', 'Invoices', 'Payments', 'Documents', 'Notes'],
     panels: [

@@ -1,5 +1,3 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
-import { TruckForm } from './truck-form/truck-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +9,9 @@ import { TagModule } from 'primeng/tag';
 import { AppRessource, ASSET_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
-import { RemotePageState } from '../../shared/components/remote-page-state';
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { TruckForm } from './truck-form/truck-form';
+
 import { SHARED } from '../../shared/components/ui';
 import { financialSummary } from '../../shared/utils/financial-summary';
 import { recordLabel } from '../../shared/utils/record-label';
@@ -23,7 +23,6 @@ import { TrucksService } from './trucks.service';
   providers: [TrucksActions],
   selector: 'app-trucks',
   imports: [
-    RemotePageState,
     CommonModule,
     FormsModule,
     RouterLink,

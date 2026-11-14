@@ -1,4 +1,3 @@
-import { provideFormDialog } from '../testing/form-dialog';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -8,18 +7,19 @@ import { BehaviorSubject, Observable, of, Subject } from 'rxjs';
 import { AuthStore } from '../core/auth/auth-store';
 import { ActionsService } from '../core/services/actions.service';
 import { ApiClient } from '../data-access/http/api-client';
-import { DriverDetail } from './drivers/driver-detail/driver-detail';
+import { actionLoad, actionTrip } from '../testing/action-records';
+import { provideFormDialog } from '../testing/form-dialog';
 import { DocumentsTable } from './documents/documents-table';
+import { DriverDetail } from './drivers/driver-detail/driver-detail';
+import { ExpensesActions } from './expenses/expenses-actions';
 import { ExpensesTable } from './expenses/expenses-table';
+import { LoadsActions } from './loads/loads-actions';
 import { LoadsTable } from './loads/loads-table';
+import { LoadStatus } from './loads/loads.models';
 import { PerDiemsTable } from './per-diems/per-diems-table';
 import { SettlementsTable } from './settlements/settlements-table';
-import { TripsTable } from './trips/trips-table';
-import { ExpensesActions } from './expenses/expenses-actions';
-import { LoadsActions } from './loads/loads-actions';
 import { TripsActions } from './trips/trips-actions';
-import { actionLoad, actionTrip } from '../testing/action-records';
-import { LoadStatus } from './loads/loads.models';
+import { TripsTable } from './trips/trips-table';
 import { TripStatus } from './trips/trips.models';
 
 const relatedPage = (driverId: string) => ({

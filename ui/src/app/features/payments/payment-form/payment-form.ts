@@ -1,13 +1,13 @@
-import { Component, inject, DestroyRef } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 
 import { ActionsService } from '../../../core/services/actions.service';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { FormFields } from '../../../shared/forms/form-fields';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { decimalString } from '../../../shared/forms/input-values';
 import { paymentsFormSections } from '../payments.form-fields';
 import { InvoicePaymentInput } from '../payments.models';

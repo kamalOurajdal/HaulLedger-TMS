@@ -1,7 +1,7 @@
-import { TripStatus } from '../../features/trips/trips.models';
 import { CustomerType } from '../../features/customers/customers.models';
 import { LoadStatus } from '../../features/loads/loads.models';
 import { EquipmentType } from '../../features/trailers/trailers.models';
+import { TripStatus } from '../../features/trips/trips.models';
 import { statusMetadata } from './domain-metadata';
 
 const titleCase = (value: string) =>

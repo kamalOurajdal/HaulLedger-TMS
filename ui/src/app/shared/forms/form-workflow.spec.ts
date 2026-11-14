@@ -1,7 +1,7 @@
-import { provideFormDialog } from '../../testing/form-dialog';
 import { TestBed } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActionsService } from '../../core/services/actions.service';
+import { provideFormDialog } from '../../testing/form-dialog';
 import { FormWorkflow } from './form-workflow';
 
 function setup() {

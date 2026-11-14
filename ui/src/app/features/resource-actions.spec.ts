@@ -1,4 +1,3 @@
-import { provideFormDialog } from '../testing/form-dialog';
 import { Component, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -7,6 +6,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { AuthStore } from '../core/auth/auth-store';
 import { ActionsService } from '../core/services/actions.service';
 import { ApiClient } from '../data-access/http/api-client';
+import { provideFormDialog } from '../testing/form-dialog';
 import { CustomersActions } from './customers/customers-actions';
 import { DocumentsActions } from './documents/documents-actions';
 import { DriversActions } from './drivers/drivers-actions';

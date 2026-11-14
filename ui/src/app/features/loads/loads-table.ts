@@ -13,18 +13,16 @@ import { AppRessource } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { ResourceTableBase } from '../../shared/components/base/resource-table.base';
 import { DataTable } from '../../shared/components/data-table';
-import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
+import { Trip } from '../trips/trips.models';
 import { LoadsActions } from './loads-actions';
 import { Load } from './loads.models';
 import { LoadsService } from './loads.service';
-import { Trip } from '../trips/trips.models';
 
 @Component({
   providers: [LoadsActions],
   selector: 'app-loads-table',
   imports: [
-    RemotePageState,
     CommonModule,
     FormsModule,
     ButtonModule,

@@ -1,4 +1,3 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -9,6 +8,7 @@ import {
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { TableAction } from '../../shared/components/data-table';
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { ExpenseForm } from '../expenses/expense-form/expense-form';
 import { SettlementForm } from '../settlements/settlement-form/settlement-form';

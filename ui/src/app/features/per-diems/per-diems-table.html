@@ -1,4 +1,4 @@
-<app-remote-page-state [error]="error()" (retry)="refresh()" />
+
 <section class="rounded-xl border border-(--border) bg-(--surface) min-w-0 overflow-hidden">
   <div class="flex justify-between items-center gap-3 p-4">
     @if (showSearch()) {
@@ -24,9 +24,9 @@
   <app-data-table
     [actions]="perDiemsTableActions"
     resource="per-diems"
-    [loading]="loading()"
+    [meta]="meta()"
+    (pageChange)="pageChanges.next($event)"
     [rows]="rows()"
     [columns]="displayColumns()"
   />
 </section>
-<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

@@ -8,7 +8,7 @@ import { AppRessource } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { ResourceTableBase } from '../../shared/components/base/resource-table.base';
 import { Column, DataTable } from '../../shared/components/data-table';
-import { RemotePageState } from '../../shared/components/remote-page-state';
+
 import { SHARED } from '../../shared/components/ui';
 import { recordLabel } from '../../shared/utils/record-label';
 import { PaymentsActions } from './payments-actions';
@@ -20,7 +20,6 @@ import { PaymentsService } from './payments.service';
   providers: [PaymentsActions],
   selector: 'app-payments-table',
   imports: [
-    RemotePageState,
     CommonModule,
     FormsModule,
     RouterLink,

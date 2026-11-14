@@ -13,7 +13,7 @@ import { TripsActions } from './trips-actions';
 
 import { AppRessource } from '../../core/config/domain-options';
 import { DataTable } from '../../shared/components/data-table';
-import { RemotePageState } from '../../shared/components/remote-page-state';
+
 import { SHARED } from '../../shared/components/ui';
 
 import { ResourceTableBase } from '../../shared/components/base/resource-table.base';
@@ -32,7 +32,6 @@ import { TripsService } from './trips.service';
     ButtonModule,
     InputTextModule,
     SelectModule,
-    RemotePageState,
     DataTable,
     ...SHARED,
   ],

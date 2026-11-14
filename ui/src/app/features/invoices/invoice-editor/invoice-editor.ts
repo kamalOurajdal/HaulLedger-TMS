@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, signal, DestroyRef } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import {
   FormBuilder,
@@ -10,26 +10,26 @@ import {
 } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import {
+  finalize,
+  firstValueFrom,
   map,
   of,
   skip,
-  takeUntil,
-  tap,
-  firstValueFrom,
   Subscription,
   take,
-  finalize,
+  takeUntil,
+  tap,
   throwIfEmpty,
 } from 'rxjs';
 
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
 import { money } from '../../../domain/utils/money';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { FormField, FormFields, FormSection } from '../../../shared/forms/form-fields';
-import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
+import { optionRecords, recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { calendarDate, compact, decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { Customer } from '../../customers/customers.models';

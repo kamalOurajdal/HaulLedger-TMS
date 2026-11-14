@@ -1,13 +1,13 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { apiInterceptor } from './core/auth/api-interceptor';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
-import { providePrimeNG } from 'primeng/config';
-import { MessageService, ConfirmationService } from 'primeng/api';
-import Aura from '@primeuix/themes/aura';
 import { definePreset } from '@primeuix/themes';
-import { routes } from './app.routes';
+import Aura from '@primeuix/themes/aura';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { providePrimeNG } from 'primeng/config';
 import { DialogService } from 'primeng/dynamicdialog';
+import { routes } from './app.routes';
+import { apiInterceptor } from './core/auth/api-interceptor';
 const HaulTheme = definePreset(Aura, {
   semantic: {
     primary: {

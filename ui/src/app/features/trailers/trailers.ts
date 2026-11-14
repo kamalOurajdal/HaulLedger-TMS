@@ -1,5 +1,3 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
-import { TrailerForm } from './trailer-form/trailer-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +8,9 @@ import { SelectModule } from 'primeng/select';
 import { AppRessource, ASSET_STATUSES } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { ObservableValue, ResourcePageBase } from '../../shared/components/base/resource-page.base';
-import { RemotePageState } from '../../shared/components/remote-page-state';
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { TrailerForm } from './trailer-form/trailer-form';
+
 import { SHARED } from '../../shared/components/ui';
 import { financialSummary } from '../../shared/utils/financial-summary';
 import { recordLabel } from '../../shared/utils/record-label';
@@ -22,7 +22,6 @@ import { TrailersService } from './trailers.service';
   providers: [TrailersActions],
   selector: 'app-trailers',
   imports: [
-    RemotePageState,
     CommonModule,
     FormsModule,
     RouterLink,

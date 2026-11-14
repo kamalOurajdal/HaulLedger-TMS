@@ -1,5 +1,3 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
-import { InvoiceEditor } from './invoice-editor/invoice-editor';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,6 +8,8 @@ import { SelectModule } from 'primeng/select';
 import { AppRessource } from '../../core/config/domain-options';
 import { ResourceStatisticsBase } from '../../shared/components/base/resource-statistics.base';
 import { SHARED } from '../../shared/components/ui';
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { InvoiceEditor } from './invoice-editor/invoice-editor';
 import { InvoicesService } from './invoices.service';
 
 import { ObservableValue } from '../../shared/components/base/resource-page.base';

@@ -1,7 +1,3 @@
-import { FormMode } from '../../../shared/forms/form-dialog-data';
-import { MaintenanceForm } from '../../maintenance/maintenance-form/maintenance-form';
-import { ExpenseForm } from '../../expenses/expense-form/expense-form';
-import { TruckForm } from '../truck-form/truck-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +7,11 @@ import { DialogModule } from 'primeng/dialog';
 import { TabsModule } from 'primeng/tabs';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
-import { RemotePageState } from '../../../shared/components/remote-page-state';
+import { FormMode } from '../../../shared/forms/form-dialog-data';
+import { ExpenseForm } from '../../expenses/expense-form/expense-form';
+import { MaintenanceForm } from '../../maintenance/maintenance-form/maintenance-form';
+import { TruckForm } from '../truck-form/truck-form';
+
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
 import { financialSummary } from '../../../shared/utils/financial-summary';
@@ -40,7 +40,6 @@ import { TrucksService } from '../trucks.service';
 
     DialogModule,
     DetailLoading,
-    RemotePageState,
     CommonModule,
     FormsModule,
     RouterLink,

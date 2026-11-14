@@ -1,12 +1,12 @@
-import { Observable, takeUntil, skip, map } from 'rxjs';
+import { inject } from '@angular/core';
+import { map, Observable } from 'rxjs';
 import { Page } from '../../data-access/http/api-client';
 import { FormSection } from '../../shared/forms/form-fields';
-import { recordOptionsPage, recordOption } from '../../shared/forms/form-schema';
+import { recordOption, recordOptionsPage } from '../../shared/forms/form-schema';
 import { FieldType } from '../../shared/types/form-field';
 import { DriversService } from '../drivers/drivers.service';
 import { TrailersService } from '../trailers/trailers.service';
 import { TrucksService } from '../trucks/trucks.service';
-import { inject } from '@angular/core';
 
 export function tripFormSections(): FormSection[] {
   const trucksService = inject(TrucksService);

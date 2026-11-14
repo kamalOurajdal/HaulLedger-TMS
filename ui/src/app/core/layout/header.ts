@@ -1,4 +1,3 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Component, computed, HostListener, inject, input, output, PLATFORM_ID } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -8,9 +7,6 @@ import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { MenuModule } from 'primeng/menu';
 import { PopoverModule } from 'primeng/popover';
 import { filter, map } from 'rxjs';
-import { AuthStore } from '../auth/auth-store';
-import { ActionsService } from '../services/actions.service';
-import { WorkspaceSearch } from './workspace-search';
 import { ExpenseForm } from '../../features/expenses/expense-form/expense-form';
 import { FuelForm } from '../../features/fuel/fuel-form/fuel-form';
 import { InvoiceEditor } from '../../features/invoices/invoice-editor/invoice-editor';
@@ -18,6 +14,10 @@ import { LoadForm } from '../../features/loads/load-form/load-form';
 import { MaintenanceForm } from '../../features/maintenance/maintenance-form/maintenance-form';
 import { PerDiemForm } from '../../features/per-diems/per-diem-form/per-diem-form';
 import { TripForm } from '../../features/trips/trip-form/trip-form';
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { AuthStore } from '../auth/auth-store';
+import { ActionsService } from '../services/actions.service';
+import { WorkspaceSearch } from './workspace-search';
 @Component({
   selector: 'app-header',
   imports: [CommonModule, RouterLink, ButtonModule, MenuModule, PopoverModule],

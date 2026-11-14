@@ -8,7 +8,7 @@ import { SelectModule } from 'primeng/select';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { RelationshipStrip } from '../../../shared/components/relationship-strip';
-import { RemotePageState } from '../../../shared/components/remote-page-state';
+
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
 import { recordLabel } from '../../../shared/utils/record-label';
@@ -22,7 +22,6 @@ import { ExpensesService } from '../expenses.service';
   selector: 'app-expense-detail',
   imports: [
     DetailLoading,
-    RemotePageState,
     CommonModule,
     FormsModule,
     RouterLink,

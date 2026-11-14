@@ -152,6 +152,6 @@ export function createResourceTableState<T, TPage extends PageResult<T> = PageRe
     rows: computed(() => state()?.value?.data ?? []),
     loading: computed(() => state()?.loading ?? true),
     error: computed(() => state()?.error ?? ''),
-    meta: computed(() => state()?.value?.meta),
+    meta: computed(() => state()?.value?.meta || { page: 1, pageSize: 10, total: 0, totalPages: 0 }),
   };
 }

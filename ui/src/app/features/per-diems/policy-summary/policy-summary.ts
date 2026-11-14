@@ -9,10 +9,10 @@ import { requestState } from '../../../shared/utils/request-state';
 import { PerDiemsService } from '../per-diems.service';
 
 // PrimeNG Modules
-import { TagModule } from 'primeng/tag';
 import { DividerModule } from 'primeng/divider';
-import { SkeletonModule } from 'primeng/skeleton';
 import { MessageModule } from 'primeng/message';
+import { SkeletonModule } from 'primeng/skeleton';
+import { TagModule } from 'primeng/tag';
 
 @Component({
   selector: 'app-driver-per-diem-summary',

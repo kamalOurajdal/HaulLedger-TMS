@@ -1,14 +1,14 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { ACCOUNTING_ROLES } from '../../core/auth/action-permissions';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { TableAction } from '../../shared/components/data-table';
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
+import { VendorForm } from './vendor-form/vendor-form';
 import { Vendor } from './vendors.models';
 import { VendorsService } from './vendors.service';
-import { VendorForm } from './vendor-form/vendor-form';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()

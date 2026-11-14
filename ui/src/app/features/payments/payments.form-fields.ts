@@ -1,9 +1,9 @@
-import { FieldType } from '../../shared/types/form-field';
 import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import { PAYMENT_METHODS } from '../../core/config/domain-options';
 import { FormSection, options } from '../../shared/forms/form-fields';
-import { field, select, recordOption, recordOptionsPage } from '../../shared/forms/form-schema';
+import { field, recordOption, recordOptionsPage, select } from '../../shared/forms/form-schema';
+import { FieldType } from '../../shared/types/form-field';
 import { InvoicesService } from '../invoices/invoices.service';
 export function paymentsFormSections(): FormSection[] {
   const invoiceIdService = inject(InvoicesService);

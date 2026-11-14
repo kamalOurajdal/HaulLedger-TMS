@@ -1,8 +1,8 @@
-import { MessageService } from 'primeng/api';
 import { ChangeDetectionStrategy, Component, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { By } from '@angular/platform-browser';
+import { MessageService } from 'primeng/api';
 import { Select } from 'primeng/select';
 import { of, Subject, throwError } from 'rxjs';
 import { FieldType } from '../types/form-field';

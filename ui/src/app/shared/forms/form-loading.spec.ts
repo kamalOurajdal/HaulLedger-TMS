@@ -1,6 +1,3 @@
-import { provideFormDialog } from '../../testing/form-dialog';
-import { configureFormDialog } from '../../testing/form-dialog';
-import { FormMode } from './form-dialog-data';
 import { TestBed } from '@angular/core/testing';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
@@ -8,6 +5,8 @@ import { of, Subject } from 'rxjs';
 import { ActionsService } from '../../core/services/actions.service';
 import { ApiClient } from '../../data-access/http/api-client';
 import { TruckForm } from '../../features/trucks/truck-form/truck-form';
+import { configureFormDialog, provideFormDialog } from '../../testing/form-dialog';
+import { FormMode } from './form-dialog-data';
 
 it('renders loading, failure, retry, hydrated fields, and cancel with the actual form template', async () => {
   window.matchMedia ??= () => ({

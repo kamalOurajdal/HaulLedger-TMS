@@ -1,5 +1,3 @@
-import { FormMode } from '../../../shared/forms/form-dialog-data';
-import { ExpenseForm } from '../../expenses/expense-form/expense-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -22,13 +20,15 @@ import {
 } from '../../../core/utils/driver';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
+import { FormMode } from '../../../shared/forms/form-dialog-data';
 import { recordLabel } from '../../../shared/utils/record-label';
 import { DetailLoading } from '../../detail-loading';
 import { DocumentsTable } from '../../documents/documents-table';
+import { ExpenseForm } from '../../expenses/expense-form/expense-form';
 import { ExpensesTable } from '../../expenses/expenses-table';
 import { LoadsTable } from '../../loads/loads-table';
-import { PerDiemsTable } from '../../per-diems/per-diems-table';
 import { PerDiemForm } from '../../per-diems/per-diem-form/per-diem-form';
+import { PerDiemsTable } from '../../per-diems/per-diems-table';
 import { DriverPerDiemSummary } from '../../per-diems/policy-summary/policy-summary';
 import { SettlementsTable } from '../../settlements/settlements-table';
 import { TripsTable } from '../../trips/trips-table';

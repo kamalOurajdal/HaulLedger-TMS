@@ -1,10 +1,10 @@
-import { provideFormDialog } from '../../../testing/form-dialog';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
+import { provideFormDialog } from '../../../testing/form-dialog';
 import { ConfirmDialog } from './confirm-dialog';
 
 describe('shared rich confirmation template', () => {

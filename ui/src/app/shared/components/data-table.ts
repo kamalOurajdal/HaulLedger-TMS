@@ -1,28 +1,24 @@
-import { CommonModule, DOCUMENT } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import {
   Component,
-  DestroyRef,
-  afterNextRender,
   computed,
-  inject,
   input,
-  output,
-  viewChildren,
+  output
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { PopoverModule } from 'primeng/popover';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { AppRessource } from '../../core/config/domain-options';
 import { ApiRecord } from '../../data-access/http/api-types';
 import { ColumnValuePipe } from '../pipes/column-value.pipe';
-import { HasAccessPipe } from '../pipes/has-access.pipe';
+import { PageMeta } from './base/resource-page.base';
 import { ResourceFilterValue } from './resource-filters/resource-filter-registry';
 import { filterQuery, valueFromFilterQuery } from './resource-filters/resource-filter-state';
 import { TableSort } from './table-sorting';
 import { SHARED } from './ui';
-import { Popover, PopoverModule } from 'primeng/popover';
 
 export interface TableAction<T = any> {
   icon: string;
@@ -65,6 +61,7 @@ export class DataTable<T extends ApiRecord = ApiRecord> {
   loading = input(false);
   skeletonRowCount = input(10);
   serverSorted = input(false);
+  meta = input<PageMeta>({ page: 1, pageSize: 10, total: 0, totalPages: 0 });
   sort = input<TableSort>({});
   sortChange = output<TableSort>();
   resource = input<string>('');
@@ -72,6 +69,7 @@ export class DataTable<T extends ApiRecord = ApiRecord> {
   columns = input<Column[]>([]);
   listLoading = this.loading;
   actions = input<TableAction<T>[]>([]);
+  pageChange = output<{ page: number; pageSize: number }>();
   protected readonly skeletonRows = computed(() =>
     Array.from({ length: this.skeletonRowCount() }, () => ({})),
   );

@@ -1,10 +1,10 @@
 import { CommonModule, DOCUMENT } from '@angular/common';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { Component, inject } from '@angular/core';
 import { DialogModule } from 'primeng/dialog';
-import { SHARED } from '../../shared/components/ui';
 import { ActionsService } from '../../core/services/actions.service';
+import { SHARED } from '../../shared/components/ui';
 @Component({
   selector: 'app-integrations',
   imports: [CommonModule, FormsModule, ButtonModule, ...SHARED, DialogModule],

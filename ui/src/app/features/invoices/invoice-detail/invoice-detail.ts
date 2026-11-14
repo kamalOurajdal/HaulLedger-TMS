@@ -1,17 +1,17 @@
-import { FormMode } from '../../../shared/forms/form-dialog-data';
-import { PaymentForm } from '../../payments/payment-form/payment-form';
-import { InvoiceEditor } from '../invoice-editor/invoice-editor';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
+import { SelectModule } from 'primeng/select';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
 import { Column, DataTable } from '../../../shared/components/data-table';
 import { RelationshipStrip } from '../../../shared/components/relationship-strip';
-import { RemotePageState } from '../../../shared/components/remote-page-state';
+import { FormMode } from '../../../shared/forms/form-dialog-data';
+import { PaymentForm } from '../../payments/payment-form/payment-form';
+import { InvoiceEditor } from '../invoice-editor/invoice-editor';
+
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
 import { recordLabel } from '../../../shared/utils/record-label';
@@ -29,7 +29,6 @@ import { InvoicesService } from '../invoices.service';
     PaymentsTable,
     DocumentsTable,
     DetailLoading,
-    RemotePageState,
     CommonModule,
     FormsModule,
     RouterLink,

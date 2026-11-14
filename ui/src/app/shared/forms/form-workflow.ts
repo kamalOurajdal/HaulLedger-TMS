@@ -1,10 +1,10 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { FormGroup } from '@angular/forms';
+import { DynamicDialogRef } from 'primeng/dynamicdialog';
 import { firstValueFrom, isObservable } from 'rxjs';
+import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { FormSection } from './form-fields';
-import { DynamicDialogRef } from 'primeng/dynamicdialog';
-import { AuthStore } from '../../core/auth/auth-store';
 /** One form owns all sections, so moving between steps never discards input. */
 @Injectable()
 export class FormWorkflow {

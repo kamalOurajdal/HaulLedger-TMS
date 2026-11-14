@@ -1,11 +1,8 @@
-import { DynamicDialogRef } from 'primeng/dynamicdialog';
-import { provideFormDialog } from '../../testing/form-dialog';
-import { configureFormDialog } from '../../testing/form-dialog';
-import { FormMode } from './form-dialog-data';
 import { signal, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormGroup } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { DynamicDialogRef } from 'primeng/dynamicdialog';
 import { EMPTY, of, Subject, throwError } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
@@ -27,6 +24,8 @@ import { TrailerForm } from '../../features/trailers/trailer-form/trailer-form';
 import { TripForm } from '../../features/trips/trip-form/trip-form';
 import { TruckForm } from '../../features/trucks/truck-form/truck-form';
 import { VendorForm } from '../../features/vendors/vendor-form/vendor-form';
+import { configureFormDialog, provideFormDialog } from '../../testing/form-dialog';
+import { FormMode } from './form-dialog-data';
 import { FormWorkflow } from './form-workflow';
 
 interface Editor {

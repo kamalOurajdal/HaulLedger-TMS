@@ -1,7 +1,7 @@
-import { FieldType } from '../../shared/types/form-field';
 import { ASSET_STATUSES } from '../../core/config/domain-options';
 import { FormSection, options } from '../../shared/forms/form-fields';
 import { field } from '../../shared/forms/form-schema';
+import { FieldType } from '../../shared/types/form-field';
 export function trucksFormSections(): FormSection[] {
   return [
     {

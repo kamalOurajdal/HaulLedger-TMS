@@ -1,5 +1,3 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
-import { PerDiemForm } from './per-diem-form/per-diem-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -8,6 +6,8 @@ import { InputTextModule } from 'primeng/inputtext';
 import { AppRessource } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { SHARED } from '../../shared/components/ui';
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { PerDiemForm } from './per-diem-form/per-diem-form';
 import { PerDiemStatus } from './per-diems.models';
 
 import { PerDiemsTable } from './per-diems-table';

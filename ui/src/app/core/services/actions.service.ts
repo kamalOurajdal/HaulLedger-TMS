@@ -1,11 +1,11 @@
 import { effect, inject, Injectable, signal, Type } from '@angular/core';
 import { Confirmation, ConfirmationService, MessageService } from 'primeng/api';
+import { DialogService, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { firstValueFrom, isObservable, Observable, Subject } from 'rxjs';
 import { commandFailure } from '../../shared/utils/command-failure';
 import { managementRoles } from '../auth/action-permissions';
 import { AuthStore } from '../auth/auth-store';
 import { AppRessource } from '../config/domain-options';
-import { DialogService, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 
 export interface ConfirmOptions {
   header: string;

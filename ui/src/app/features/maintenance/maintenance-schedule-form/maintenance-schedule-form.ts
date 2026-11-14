@@ -1,17 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal, DestroyRef } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { map, firstValueFrom, Subscription, take, finalize, throwIfEmpty } from 'rxjs';
+import { finalize, firstValueFrom, map, Subscription, take, throwIfEmpty } from 'rxjs';
 
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { FormField, FormFields, FormSection } from '../../../shared/forms/form-fields';
 import { recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { calendarDate, compact, numberOrNull } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { TrailersService } from '../../trailers/trailers.service';

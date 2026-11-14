@@ -8,7 +8,6 @@ import { AppRessource } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { ResourceTableBase } from '../../shared/components/base/resource-table.base';
 import { DataTable } from '../../shared/components/data-table';
-import { RemotePageState } from '../../shared/components/remote-page-state';
 import { SHARED } from '../../shared/components/ui';
 import { ExpensesActions } from './expenses-actions';
 import { expensesTableColumns } from './expenses-table-columns';
@@ -19,7 +18,6 @@ import { ExpensesService } from './expenses.service';
   providers: [ExpensesActions],
   selector: 'app-expenses-table',
   imports: [
-    RemotePageState,
     CommonModule,
     FormsModule,
     ButtonModule,

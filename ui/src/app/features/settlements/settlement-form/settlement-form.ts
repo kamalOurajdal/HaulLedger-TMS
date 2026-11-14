@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, signal, DestroyRef } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, Validators } from '@angular/forms';
 import {
   Subject,
   combineLatest,
   debounceTime,
+  firstValueFrom,
   map,
   of,
   skip,
@@ -13,16 +14,15 @@ import {
   switchMap,
   takeUntil,
   tap,
-  firstValueFrom,
 } from 'rxjs';
 
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ActionsService } from '../../../core/services/actions.service';
+import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { FormFields, FormSection } from '../../../shared/forms/form-fields';
-import { recordOption, recordOptionsPage, optionRecords } from '../../../shared/forms/form-schema';
+import { optionRecords, recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { FormMode, injectFormDialogData } from '../../../shared/forms/form-dialog-data';
 import { decimalString, isoDate } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { requestState } from '../../../shared/utils/request-state';

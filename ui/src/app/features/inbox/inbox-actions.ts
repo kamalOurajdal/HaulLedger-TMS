@@ -1,4 +1,3 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -9,12 +8,13 @@ import {
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { TableAction } from '../../shared/components/data-table';
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
-import { InboxItem } from './inbox.models';
-import { InboxService } from './inbox.service';
 import { FuelForm } from '../fuel/fuel-form/fuel-form';
 import { LoadForm } from '../loads/load-form/load-form';
 import { MaintenanceForm } from '../maintenance/maintenance-form/maintenance-form';
+import { InboxItem } from './inbox.models';
+import { InboxService } from './inbox.service';
 
 @Injectable()
 export class InboxActions {

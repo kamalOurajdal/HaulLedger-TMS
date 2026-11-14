@@ -1,8 +1,8 @@
-import { MessageService } from 'primeng/api';
-import { Component, effect, inject, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TabsModule } from 'primeng/tabs';
+import { Component, effect, inject, input, output } from '@angular/core';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { TabsModule } from 'primeng/tabs';
 import { FormWorkflow } from './form-workflow';
 
 export interface FormReviewSection {

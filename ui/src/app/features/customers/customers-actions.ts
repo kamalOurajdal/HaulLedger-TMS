@@ -1,10 +1,10 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { ACCOUNTING_ROLES, DISPATCH_ROLES } from '../../core/auth/action-permissions';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { TableAction } from '../../shared/components/data-table';
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { InvoiceEditor } from '../invoices/invoice-editor/invoice-editor';
 import { CustomerForm } from './customer-form/customer-form';

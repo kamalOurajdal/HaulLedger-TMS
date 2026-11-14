@@ -1,4 +1,3 @@
-import { provideFormDialog } from '../../testing/form-dialog';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -6,6 +5,7 @@ import { Observable, of, Subject } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
 import { ApiClient } from '../../data-access/http/api-client';
+import { provideFormDialog } from '../../testing/form-dialog';
 import { LoadsTable } from './loads-table';
 const page = { data: [], meta: { page: 1, pageSize: 10, total: 0, totalPages: 0 } };
 describe('Loads table subscriptions', () => {

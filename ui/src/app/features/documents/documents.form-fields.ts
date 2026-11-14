@@ -1,9 +1,9 @@
-import { FieldType } from '../../shared/types/form-field';
 import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import { DOCUMENT_TYPES } from '../../core/config/domain-options';
 import { FormSection, options } from '../../shared/forms/form-fields';
-import { field, select, recordOption, recordOptionsPage } from '../../shared/forms/form-schema';
+import { field, recordOption, recordOptionsPage, select } from '../../shared/forms/form-schema';
+import { FieldType } from '../../shared/types/form-field';
 import { LoadsService } from '../loads/loads.service';
 import { TripsService } from '../trips/trips.service';
 export function documentsFormSections(): FormSection[] {

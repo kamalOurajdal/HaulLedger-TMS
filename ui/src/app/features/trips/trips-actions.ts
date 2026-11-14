@@ -1,10 +1,10 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
 import { DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ACCOUNTING_ROLES, DISPATCH_ROLES } from '../../core/auth/action-permissions';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ActionsService } from '../../core/services/actions.service';
+import { FormMode } from '../../shared/forms/form-dialog-data';
 import { CommandFailure, commandFailure } from '../../shared/utils/command-failure';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { LoadsService } from '../loads/loads.service';
@@ -13,12 +13,15 @@ import {
   canAssignTrip,
   canDispatchTrip,
   canEditTrip,
-  canStartTrip,
-  removableTripLoads,
+  removableTripLoads
 } from './trip-rules';
 
 import { TableAction } from '../../shared/components/data-table';
 
+import { ExpenseForm } from '../expenses/expense-form/expense-form';
+import { FuelForm } from '../fuel/fuel-form/fuel-form';
+import { AssignLoadForm } from '../loads/assign-load/assign-load';
+import { TripForm } from './trip-form/trip-form';
 import {
   CompleteTripInput,
   Trip,
@@ -28,10 +31,6 @@ import {
   TripStatus,
 } from './trips.models';
 import { TripsService } from './trips.service';
-import { ExpenseForm } from '../expenses/expense-form/expense-form';
-import { FuelForm } from '../fuel/fuel-form/fuel-form';
-import { AssignLoadForm } from '../loads/assign-load/assign-load';
-import { TripForm } from './trip-form/trip-form';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()

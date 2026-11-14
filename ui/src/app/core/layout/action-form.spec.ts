@@ -1,10 +1,10 @@
-import { provideFormDialog } from '../../testing/form-dialog';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { providePrimeNG } from 'primeng/config';
 import { of } from 'rxjs';
 import { TruckForm } from '../../features/trucks/truck-form/truck-form';
 import { TrucksService } from '../../features/trucks/trucks.service';
+import { provideFormDialog } from '../../testing/form-dialog';
 import { ActionsService } from '../services/actions.service';
 
 const existing = {

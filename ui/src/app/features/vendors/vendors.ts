@@ -1,5 +1,3 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
-import { VendorForm } from './vendor-form/vendor-form';
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -9,6 +7,8 @@ import { SelectModule } from 'primeng/select';
 import { AppRessource, ENTITY_STATUSES } from '../../core/config/domain-options';
 import { ResourceStatisticsBase } from '../../shared/components/base/resource-statistics.base';
 import { SHARED } from '../../shared/components/ui';
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { VendorForm } from './vendor-form/vendor-form';
 import { VendorsService } from './vendors.service';
 
 import { ObservableValue } from '../../shared/components/base/resource-page.base';

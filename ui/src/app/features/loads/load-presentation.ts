@@ -1,5 +1,5 @@
-import { Load, LoadView } from './loads.models';
 import { recordLabel } from '../../shared/utils/record-label';
+import { Load, LoadView } from './loads.models';
 
 export function loadView(load: Load): LoadView {
   const stops = [...(load.loadStop_load ?? [])].sort((a, b) => a.sequence - b.sequence);

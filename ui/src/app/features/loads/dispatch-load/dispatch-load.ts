@@ -20,6 +20,7 @@ import {
   throwIfEmpty,
 } from 'rxjs';
 
+import { SkeletonModule } from 'primeng/skeleton';
 import { ActionsService } from '../../../core/services/actions.service';
 import { SHARED } from '../../../shared/components/ui';
 import { FormShell } from '../../../shared/forms/form-shell';
@@ -27,13 +28,11 @@ import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { recordLabel } from '../../../shared/utils/record-label';
 import { requestState } from '../../../shared/utils/request-state';
 import { TripForm } from '../../trips/trip-form/trip-form';
-import { CreateTripInput, Trip } from '../../trips/trips.models';
+import { CreateTripInput, Trip, Tripscope } from '../../trips/trips.models';
 import { TripsService } from '../../trips/trips.service';
 import { Load } from '../loads.models';
 import { LoadsService } from '../loads.service';
 import { DispatchLoadMode } from './dispatch-load.models';
-import { SkeletonModule } from 'primeng/skeleton';
-import { Tripscope } from '../../trips/trips.models';
 
 @Component({
   providers: [FormWorkflow],

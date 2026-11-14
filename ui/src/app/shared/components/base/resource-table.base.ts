@@ -1,4 +1,4 @@
-import { computed, Directive, effect, inject, input, output } from '@angular/core';
+import { computed, Directive, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
@@ -7,7 +7,7 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { createResourceTableState } from '../../utils/resource-table-state';
 import { Column } from '../data-table';
 import { ResourceColumns } from '../domain-columns';
-import { PageResult, ResourceQuery } from './resource-page.base';
+import { PageMeta, PageResult, ResourceQuery } from './resource-page.base';
 
 @Directive()
 export abstract class ResourceTableBase<T, TPage extends PageResult<T> = PageResult<T>> {
@@ -31,7 +31,7 @@ export abstract class ResourceTableBase<T, TPage extends PageResult<T> = PageRes
   readonly rows;
   readonly loading;
   readonly error;
-  readonly meta;
+  readonly meta = signal<PageMeta>({ page: 1, pageSize: 10, total: 0, totalPages: 0 });
   readonly columns: Column[];
   readonly displayColumns = computed(() => this.columns);
 
@@ -60,7 +60,7 @@ export abstract class ResourceTableBase<T, TPage extends PageResult<T> = PageRes
     this.rows = this.table.rows;
     this.loading = this.table.loading;
     this.error = this.table.error;
-    this.meta = this.table.meta;
+    this.meta.set(this.table.meta());
     effect(() => this.queryChange.emit(this.table.query()));
     this.actionsService.saved.pipe(takeUntilDestroyed()).subscribe(() => this.refresh());
   }

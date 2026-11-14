@@ -1,4 +1,3 @@
-import { DETAIL_LAYOUT } from './detail-layout';
 import { CommonModule } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -13,10 +12,11 @@ import { TableModule } from 'primeng/table';
 import { TabsModule } from 'primeng/tabs';
 import { TooltipModule } from 'primeng/tooltip';
 import { statusMetadata } from '../../core/config/domain-metadata';
+import { DETAIL_LAYOUT } from './detail-layout';
 import { LoadingContent } from './loading-content';
 import { ErrorState, LoadingSkeleton } from './presentation-state';
-import { RelatedPanel } from './related-panel';
 import { RecordActions } from './record-actions';
+import { RelatedPanel } from './related-panel';
 import { ResourceFiltersComponent } from './resource-filters/resource-filters';
 export const UI = [
   CommonModule,

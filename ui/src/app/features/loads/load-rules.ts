@@ -1,4 +1,3 @@
-import { TripStatus } from '../trips/trips.models';
 import { Load, LoadStatus } from './loads.models';
 
 export const canEditLoad = (load: Load) =>

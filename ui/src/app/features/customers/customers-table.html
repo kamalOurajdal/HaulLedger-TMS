@@ -1,4 +1,3 @@
-<app-remote-page-state [error]="error()" (retry)="refresh()" />
 <section
   class="bg-(--surface) [border-width:1px] border-solid border-(--border) rounded-[9px] [box-shadow:var(--shadow)] min-w-0 overflow-hidden"
 >
@@ -12,8 +11,8 @@
       @if (showSearch()) {
         <input
           pInputText
-          [placeholder]="'Search ' + kind + '...'"
-          [attr.aria-label]="'Search ' + kind"
+          [placeholder]="'Search Customers...'"
+          [attr.aria-label]="'Search Customers'"
           [ngModel]="search()"
           (ngModelChange)="search.set($event)"
         />
@@ -36,6 +35,7 @@
     [loading]="loading()"
     [rows]="rows()"
     [columns]="displayColumns()"
+    [meta]="meta()"
+    (pageChange)="pageChanges.next($event)"
   />
 </section>
-<app-remote-page-state [meta]="meta()" (pageChange)="pageChanges.next($event)" />

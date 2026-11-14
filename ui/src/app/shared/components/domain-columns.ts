@@ -1,7 +1,7 @@
 import { AppRessource } from '../../core/config/domain-options';
 import { driverCompliance, formatPayConfig } from '../../core/utils/driver';
-import { Trailer } from '../../features/trailers/trailers.models';
 import { PerDiemEntry } from '../../features/per-diems/per-diems.models';
+import { Trailer } from '../../features/trailers/trailers.models';
 import { Column } from './data-table';
 
 // TRIPS

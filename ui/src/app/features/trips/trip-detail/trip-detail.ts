@@ -7,7 +7,7 @@ import { DialogModule } from 'primeng/dialog';
 import { TabsModule } from 'primeng/tabs';
 import { AppRessource } from '../../../core/config/domain-options';
 import { ActionsService } from '../../../core/services/actions.service';
-import { RemotePageState } from '../../../shared/components/remote-page-state';
+
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
 import { financialSummary } from '../../../shared/utils/financial-summary';
@@ -20,7 +20,7 @@ import { TripPerDiem } from '../../per-diems/trip-per-diem/trip-per-diem';
 import { TripCancelDialog } from '../trip-cancel-dialog';
 import { canAssignTrip, removableTripLoads } from '../trip-rules';
 import { TripsActions } from '../trips-actions';
-import { Trip, TripLoad, TripLoadStatus, TripStatus } from '../trips.models';
+import { Trip, TripLoad, TripStatus } from '../trips.models';
 import { TripsService } from '../trips.service';
 import { TripExecutionDialog } from './trip-execution-dialog';
 
@@ -36,7 +36,6 @@ import { TripExecutionDialog } from './trip-execution-dialog';
     TripExecutionDialog,
     DialogModule,
     DetailLoading,
-    RemotePageState,
     TripPerDiem,
     CommonModule,
     FormsModule,
@@ -72,7 +71,6 @@ export class TripDetail extends ResourceDetailBase<Trip, TripsService> {
   readonly a = this.actionService;
   trip = this.readDetail;
   financial = computed(() => financialSummary(this.financials()));
-
 
   readonly commands = inject(ActionsService);
 

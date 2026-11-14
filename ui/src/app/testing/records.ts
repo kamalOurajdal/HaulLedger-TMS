@@ -11,7 +11,7 @@ import { MaintenanceRecord, MaintenanceSchedule } from '../features/maintenance/
 import { Payment } from '../features/payments/payments.models';
 import { DriverSettlement, SettlementLineItem } from '../features/settlements/settlements.models';
 import { EquipmentType, Trailer, TrailerStatus } from '../features/trailers/trailers.models';
-import { Trip, TripLoad, TripStatus, TripLoadStatus } from '../features/trips/trips.models';
+import { Trip, TripLoad, TripLoadStatus, TripStatus } from '../features/trips/trips.models';
 import { Truck } from '../features/trucks/trucks.models';
 import { Vendor } from '../features/vendors/vendors.models';
 

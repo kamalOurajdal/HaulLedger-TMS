@@ -1,60 +1,21 @@
 <div appDetailPage>
-  <app-remote-page-state [error]="error()" (retry)="refresh()" />
   @if (loading()) {
     <app-detail-loading kind="customer" />
   }
   @if (!loading() && entity(); as e) {
     <a
-      [routerLink]="'/' + kind"
+      [routerLink]="'/customers'"
       class="mb-5 inline-flex items-center gap-2 text-sm text-(--muted) hover:text-(--accent) [&_.pi]:text-xs"
-      ><i aria-hidden="true" class="pi pi-arrow-left"></i> All {{ kind }}</a
+      ><i aria-hidden="true" class="pi pi-arrow-left"></i> All customers</a
     ><app-page-header
       [title]="name()"
-      [subtitle]="
-        kind === 'customers' ? 'Customer account · ' + e.type : 'Vendor account · ' + e.type
-      "
+      [subtitle]="'Customer account · ' + e.type"
       eyebrow="CONNECTED RECORDS"
     >
       <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><app-status
         page-status
         [value]="e.status"
       />
-      @if (kind === 'customers') {
-        <p-button
-          label="Create invoice"
-          ariaLabel="Create customer invoice"
-          icon="pi pi-plus"
-          (onClick)="
-            a.show(InvoiceEditor, {
-              header: 'Create Invoice',
-              data: { mode: FormMode.Create, values: { customerId: e.id } },
-            })
-          "
-        />
-      } @else if (kind === 'vendors') {
-        <p-button
-          label="Add expense"
-          ariaLabel="Add expense"
-          icon="pi pi-plus"
-          (onClick)="
-            a.show(ExpenseForm, { header: 'Add Expense', data: { mode: FormMode.Create } })
-          "
-        />
-      }
-      <button
-        pButton
-        type="button"
-        severity="secondary"
-        variant="outlined"
-        (click)="
-          a.show(CustomerForm, {
-            header: 'Edit Customer',
-            data: { mode: FormMode.Edit, recordId: e.id },
-          })
-        "
-      >
-        Edit Customer
-      </button>
       @if (e) {
         <app-record-actions [actions]="customersTableActions" [record]="e" />
       }
@@ -62,15 +23,6 @@
     <div
       class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] items-start gap-4 mb-6"
     >
-      @if (kind === 'vendors') {
-        <app-stat
-          label="Ledger spend"
-          [value]="spend() | currency: 'USD' : 'symbol' : '1.0-0'"
-        /><app-stat label="Transactions" [value]="'' + (finance()['transactions'] ?? 0)" /><app-stat
-          label="Fuel purchases"
-          [value]="'' + (finance()['fuelPurchases'] ?? 0)"
-        /><app-stat label="Service records" [value]="'' + (finance()['serviceRecords'] ?? 0)" />
-      } @else {
         <app-stat
           label="Load revenue"
           [value]="revenue() | currency: 'USD' : 'symbol' : '1.0-0'"
@@ -82,7 +34,6 @@
           [value]="averageRate() | currency: 'USD' : 'symbol' : '1.0-0'"
           [featured]="true"
         />
-      }
     </div>
     <p-tabs
       [scrollable]="true"
@@ -113,33 +64,23 @@
                 >
                   <i
                     aria-hidden="true"
-                    [class]="kind === 'customers' ? 'pi pi-building' : 'pi pi-shop'"
+                    class="pi pi-building"
                   ></i>
                   <div>
-                    <h3>
-                      {{
-                        kind === 'customers'
-                          ? 'From freight to payment'
-                          : 'One transaction, one expense'
-                      }}
-                    </h3>
+                    <h3>From freight to payment</h3>
                     <p>
                       {{
-                        kind === 'customers'
-                          ? 'Loads earn revenue. Invoices group the charges. Payments reduce the balance.'
-                          : 'Fuel and maintenance explain the event. Their linked expense is the financial record.'
+                        'Loads earn revenue. Invoices group the charges. Payments reduce the balance.'
                       }}
                     </p>
                   </div>
                 </section>
-                @if (kind === 'customers') {
                   <section appDetailSection>
                     <h2>Account notes</h2>
                     <p class="text-(--muted) whitespace-pre-line">
                       {{ e.notes || 'No account notes.' }}
                     </p>
                   </section>
-                }
               </div>
             </div>
           }
@@ -176,26 +117,8 @@
               [refreshKey]="refreshTick()"
             />
           }</p-tabpanel
-        ><p-tabpanel value="Notes">
-          @if (selectedTab() === 'Notes') {
-            <section appDetailSection>
-              <h2>Customer notes</h2>
-              <div class="mt-4 flex min-w-0 flex-col gap-2 [&_label]:text-sm [&_label]:font-medium">
-                <label for="customer-notes">Account notes</label
-                ><textarea
-                  pTextarea
-                  class="w-full resize-y rounded-lg border border-(--field-border) p-3"
-                  id="customer-notes"
-                  rows="6"
-                  [ngModel]="notes || e.notes"
-                  (ngModelChange)="notes = $event"
-                ></textarea>
-              </div>
-              <div class="mt-4 flex flex-wrap justify-end gap-2">
-                <p-button label="Save notes" ariaLabel="Save notes" (onClick)="saveNotes()" />
-              </div>
-            </section>
-          }</p-tabpanel></p-tabpanels
+        >
+      </p-tabpanels
     ></p-tabs>
   } @else if (!loading() && !error()) {
     <app-empty
@@ -203,8 +126,8 @@
       description="Return to the directory to choose a record."
     /><a
       class="inline-flex items-center gap-2 text-sm font-medium text-(--accent) hover:underline"
-      [routerLink]="'/' + kind"
-      >Back to {{ kind }}</a
+      [routerLink]="'/customers'"
+      >Back to customers</a
     >
   }
 </div>

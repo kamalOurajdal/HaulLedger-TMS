@@ -1,5 +1,3 @@
-import { FormMode } from '../../shared/forms/form-dialog-data';
-import { MaintenanceScheduleForm } from './maintenance-schedule-form/maintenance-schedule-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +7,9 @@ import { AppRessource } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { ResourceTableBase } from '../../shared/components/base/resource-table.base';
 import { Column, DataTable } from '../../shared/components/data-table';
-import { RemotePageState } from '../../shared/components/remote-page-state';
+import { FormMode } from '../../shared/forms/form-dialog-data';
+import { MaintenanceScheduleForm } from './maintenance-schedule-form/maintenance-schedule-form';
+
 import { SHARED } from '../../shared/components/ui';
 import { recordLabel } from '../../shared/utils/record-label';
 import { MaintenanceSchedulesActions } from './maintenance-schedules-actions';
@@ -20,15 +20,7 @@ import { repeatLabel } from './schedule-fields/schedule-fields';
 @Component({
   providers: [MaintenanceSchedulesActions],
   selector: 'app-maintenance-schedules-table',
-  imports: [
-    InputTextModule,
-    RemotePageState,
-    CommonModule,
-    FormsModule,
-    ButtonModule,
-    ...SHARED,
-    DataTable,
-  ],
+  imports: [InputTextModule, CommonModule, FormsModule, ButtonModule, ...SHARED, DataTable],
   templateUrl: './maintenance-schedules-table.html',
 })
 export class MaintenanceSchedulesTable extends ResourceTableBase<MaintenanceSchedule> {

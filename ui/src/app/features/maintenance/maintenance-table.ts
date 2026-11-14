@@ -7,7 +7,7 @@ import { AppRessource } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { ResourceTableBase } from '../../shared/components/base/resource-table.base';
 import { DataTable } from '../../shared/components/data-table';
-import { RemotePageState } from '../../shared/components/remote-page-state';
+
 import { SHARED } from '../../shared/components/ui';
 import { MaintenanceActions } from './maintenance-actions';
 import { MaintenanceDeleteDialog } from './maintenance-delete-dialog';
@@ -20,7 +20,6 @@ import { MaintenanceService } from './maintenance.service';
   imports: [
     MaintenanceDeleteDialog,
     InputTextModule,
-    RemotePageState,
     CommonModule,
     FormsModule,
     ButtonModule,

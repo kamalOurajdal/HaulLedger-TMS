@@ -6,10 +6,10 @@ import { AuthStore } from '../../core/auth/auth-store';
 import { AppRessource } from '../../core/config/domain-options';
 import { ActionsService } from '../../core/services/actions.service';
 import { ApiClient } from '../../data-access/http/api-client';
-import { Reports } from '../../features/reports/reports';
-import { Profitability } from '../../features/profitability/profitability';
 import { ExpenseCategories } from '../../features/expense-categories/expense-categories';
 import { ExpenseCategoriesActions } from '../../features/expense-categories/expense-categories-actions';
+import { Profitability } from '../../features/profitability/profitability';
+import { Reports } from '../../features/reports/reports';
 import { provideFormDialog } from '../../testing/form-dialog';
 import { DataTable } from './data-table';
 import {
