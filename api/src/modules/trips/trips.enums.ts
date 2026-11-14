@@ -5,3 +5,7 @@ export const activeTripStatuses: TripStatus[] = [
   TripStatus.DISPATCHED,
   TripStatus.IN_PROGRESS,
 ];
+
+export enum TripScope {
+  AVAILABLE = 'available'
+}

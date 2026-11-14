@@ -17,7 +17,7 @@ import type { Actor } from '../auth/actor.js';
 import { loadReadRow } from './loads.response.js';
 import { loadInclude } from '../loads/loads.includes.js';
 import { TripLoadStatus } from '../trips/trips.enums.js';
-import { Loadscope, LoadStatus, LoadStopType, LoadTab } from './loads.enums.js';
+import { Loadscope, LoadStatus, LoadStopType } from './loads.enums.js';
 
 const config: ReadConfig = {
   search: ['loadNumber', 'customerLoadNumber', 'poNumber'],
@@ -138,27 +138,6 @@ export function loadWhere(a: Actor, q: ListQuery): RecordRow {
       },
     });
   if (conditions.length) where.AND = conditions;
-  const tabs: Record<string, string[]> = {
-    [LoadTab.AVAILABLE]: [LoadStatus.AVAILABLE],
-    [LoadTab.DISPATCHED]: [
-      LoadStatus.DISPATCHED,
-      LoadStatus.PICKED_UP,
-      LoadStatus.IN_TRANSIT,
-    ],
-    [LoadTab.DELIVERED]: [LoadStatus.DELIVERED],
-    [LoadTab.UNPAID]: [LoadStatus.DELIVERED, LoadStatus.INVOICED],
-    [LoadTab.PAID]: [LoadStatus.PAID],
-  };
-  if (q.tab && Object.hasOwn(tabs, q.tab) && tabs[q.tab]) {
-    if (where.status)
-      where.AND = [...(where.AND ?? []), { status: where.status }];
-    where.status = { in: tabs[q.tab] };
-  }
-  if (q.tab === LoadTab.NEEDS_ATTENTION)
-    where.AND = [
-      ...(where.AND ?? []),
-      { loadStop_load: { some: { appointmentStart: null } } },
-    ];
 
   if (q.scope === Loadscope.AVAILABLE) {
     where.AND = [
