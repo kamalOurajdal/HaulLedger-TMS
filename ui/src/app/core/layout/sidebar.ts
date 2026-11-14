@@ -59,6 +59,7 @@ export const navigation = [
 ];
 @Component({
   selector: 'app-sidebar',
+  host: { class: 'contents' },
   imports: [FormsModule, RouterLink, RouterLinkActive, InputTextModule, TooltipModule],
   templateUrl: './sidebar.html',
 })
@@ -71,6 +72,7 @@ export class AppSidebar {
   unread = computed(() => this.inbox()?.meta.total ?? 0);
   collapsed = input(false);
   navigate = output<void>();
+  close = output<void>();
   readonly query = signal('');
   private readonly closed = signal<ReadonlySet<string>>(new Set());
   readonly groups = computed(() => {

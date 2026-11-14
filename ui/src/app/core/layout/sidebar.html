@@ -1,33 +1,48 @@
 <aside
-  class="sidebar w-(--sidebar-width) fixed inset-[0_auto_0_0] flex flex-col bg-(--surface) [border-right-width:1px] [border-right-style:solid] border-r-(--border) z-40 [transition:width_0.2s] pt-0 pr-3.75 pb-0 pl-3.75 [&_nav]:overflow-auto [&_nav]:flex-1"
+  class="sidebar group fixed inset-y-0 left-0 z-40 flex h-dvh w-(--sidebar-width) flex-col overflow-hidden border-r border-(--border) bg-(--surface) px-3 py-4 transition-[width] duration-300 in-[.mobile-nav]:static! in-[.mobile-nav]:inset-auto in-[.mobile-nav]:z-auto in-[.mobile-nav]:h-full! in-[.mobile-nav]:w-full! in-[.mobile-nav]:border-0"
   [class.collapsed]="collapsed()"
 >
-  <a
-    class="brand flex items-center gap-2.25 h-19.75 pt-0 pr-2 pb-0 pl-2 shrink-0 in-[.collapsed]:pt-0 in-[.collapsed]:pr-1.5 in-[.collapsed]:pb-0 in-[.collapsed]:pl-1.5 min-[1600px]:h-21.25"
-    routerLink="/dashboard"
-    aria-label="HaulLedger home"
-  >
-    <span
-      class="brand-mark rounded-[9px] bg-(--accent) inline-flex items-center justify-center text-[white] [box-shadow:0_3px_5px_#18795b13] size-8.25 [&_.pi]:text-[19px] in-[.app-dark]:bg-[#376c4b] in-[.app-dark]:text-[#e8f7ea]"
+  <!-- Brand -->
+  <div class="flex items-center gap-2 h-14 shrink-0">
+    <a
+      class="flex min-w-0 flex-1 items-center gap-3 px-2 transition-all"
+      routerLink="/dashboard"
+      aria-label="HaulLedger home"
+      (click)="navigate.emit()"
     >
-      <i aria-hidden="true" class="pi pi-truck"> </i>
-    </span>
-    <span
-      class="brand-name text-[20px] font-[750] [letter-spacing:-0.8px] text-(--heading) whitespace-nowrap [&_>_span]:font-medium [&_sup]:text-xs [&_sup]:align-top [&_sup]:ml-0.5 [&_sup]:relative [&_sup]:top-1.5 in-[.collapsed]:hidden max-[1100.01px]:text-[18px]"
-      >Haul<span>Ledger</span>
-      <sup>®</sup>
-    </span>
-  </a>
-  <div class="px-2 pb-3 in-[.collapsed]:hidden mb-4">
-    <label class="relative block">
+      <span
+        class="flex items-center justify-center w-8 h-8 rounded-lg bg-(--accent) dark:bg-[#376c4b] text-white shadow-sm shrink-0"
+      >
+        <i aria-hidden="true" class="pi pi-truck text-lg"></i>
+      </span>
+      <span
+        class="truncate text-xl font-bold tracking-tight text-(--heading) whitespace-nowrap group-[.collapsed]:hidden"
+      >
+        Haul<span class="font-medium">Ledger</span
+        ><sup class="text-xs ml-0.5 align-top relative top-1">®</sup>
+      </span>
+    </a>
+    <button
+      type="button"
+      class="hidden size-9 shrink-0 items-center justify-center rounded-lg text-(--muted) hover:bg-(--surface-alt) hover:text-(--heading) in-[.mobile-nav]:inline-flex"
+      aria-label="Close navigation"
+      (click)="close.emit()"
+    >
+      <i aria-hidden="true" class="pi pi-times"></i>
+    </button>
+  </div>
+
+  <!-- Global Search -->
+  <div class="px-2 mt-2 mb-6 group-[.collapsed]:hidden">
+    <label class="relative block w-full">
       <span class="sr-only">Search pages</span>
       <i
-        class="pi pi-search pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-(--muted)"
+        class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-(--muted) text-sm pointer-events-none"
         aria-hidden="true"
       ></i>
       <input
         pInputText
-        class="w-full pl-9"
+        class="w-full pl-9 py-2 bg-(--surface) border-(--border) rounded-lg shadow-sm"
         type="search"
         placeholder="Search pages"
         aria-label="Search pages"
@@ -36,78 +51,95 @@
       />
     </label>
   </div>
-  <nav aria-label="Main navigation">
+
+  <!-- Navigation -->
+  <nav aria-label="Main navigation" class="flex-1 overflow-y-auto overflow-x-hidden pr-1">
     @for (group of groups(); track group.label) {
       <div
-        class="nav-group mb-5 [&_a]:flex [&_a]:items-center [&_a]:gap-3 [&_a]:rounded-md [&_a]:min-h-11 [&_a]:pt-1.75 [&_a]:pr-2.75 [&_a]:pb-1.75 [&_a]:pl-2.75 [&_a]:text-(--muted) [&_a]:mt-0.5 [&_a]:mr-0 [&_a]:mb-0.5 [&_a]:ml-0 [&_a]:text-sm [&_a]:relative [&_a_>_.pi]:text-sm [&_a_>_.pi]:w-4 [&_a_>_.pi]:text-center [&_a:hover]:bg-(--surface-alt) [&_a:hover]:text-(--heading) [&_a.active]:bg-(--accent-soft) [&_a.active]:text-(--accent) [&_a.active]:font-semibold [&_a.active:before]:[content:''] [&_a.active:before]:absolute [&_a.active:before]:-left-3.75 [&_a.active:before]:top-2 [&_a.active:before]:bottom-2 [&_a.active:before]:w-0.75 [&_a.active:before]:bg-(--accent) [&_a.active:before]:rounded-[0_3px_3px_0] in-[.collapsed]:mb-5 in-[.collapsed]:pt-1.25 in-[.collapsed]:[border-top-width:1px] in-[.collapsed]:[border-top-style:solid] in-[.collapsed]:border-t-(--border) [.collapsed_&_a]:justify-center [.collapsed_&_a]:p-2.75 [.app-dark_&_a]:text-[#9aab9d] [.app-dark_&_a.active]:text-[#a1cfaf] min-[1600px]:[&_a]:min-h-11 min-[1600px]:[&_a]:text-sm min-[1600px]:mb-5.75"
+        class="mb-6 group-[.collapsed]:mb-4 group-[.collapsed]:border-t group-[.collapsed]:border-(--border) group-[.collapsed]:pt-2"
       >
+        <!-- Group Header -->
         <button
           type="button"
-          class="nav-label flex w-full items-center justify-between gap-2 text-left text-xs tracking-[1px] uppercase text-(--muted) pt-0 pr-3 pb-1.75 pl-3 font-[650] in-[.collapsed]:hidden in-[.app-dark]:text-[#90a38d] min-[1600px]:text-xs"
+          class="flex w-full items-center justify-between px-3 py-2 text-xs font-bold tracking-wider uppercase text-(--muted) hover:bg-(--surface-alt) rounded-md transition-colors group-[.collapsed]:hidden"
           [attr.aria-expanded]="expanded(group.label)"
           (click)="toggle(group.label)"
         >
           {{ group.label }}
           <i
-            class="pi text-[10px]"
+            class="pi text-[10px] transition-transform duration-200"
             [class.pi-chevron-down]="expanded(group.label)"
             [class.pi-chevron-right]="!expanded(group.label)"
             aria-hidden="true"
           ></i>
         </button>
+
+        <!-- Group Items -->
         @if (expanded(group.label) || collapsed()) {
-        @for (item of group.items; track item[1]) {
-          <a
-            [routerLink]="'/' + item[1]"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{ exact: item[1] === 'dashboard' }"
-            (click)="navigate.emit()"
-            [pTooltip]="collapsed() ? item[0] : ''"
-            tooltipPosition="right"
-            [attr.aria-label]="item[0]"
-          >
-            <i aria-hidden="true" [class]="'pi ' + item[2]"> </i>
-            <span class="nav-copy in-[.collapsed]:hidden">{{ item[0] }}</span>
-            @if (item[1] === 'inbox') {
-              <span
-                class="nav-count ml-auto bg-[#eef0ec] pt-px pr-1.5 pb-px pl-1.5 text-xs min-w-4.5 text-center rounded-sm text-(--muted) in-[.collapsed]:hidden in-[.app-dark]:bg-[#303d30] in-[.app-dark]:text-[#adbba5]"
-                >{{ unread() }}</span
+          <div class="flex flex-col mt-1 gap-0.5">
+            @for (item of group.items; track item[1]) {
+              <a
+                [routerLink]="'/' + item[1]"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
+                [routerLinkActiveOptions]="{ exact: item[1] === 'dashboard' }"
+                (click)="navigate.emit()"
+                [pTooltip]="collapsed() ? item[0] : ''"
+                tooltipPosition="right"
+                [attr.aria-label]="item[0]"
+                class="relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-(--muted) transition-colors hover:text-(--heading) hover:bg-(--surface-alt) group-[.collapsed]:justify-center group-[.collapsed]:px-0 [&.active]:bg-(--accent-soft) [&.active]:text-(--accent) [&.active]:font-semibold [&.active]:before:absolute [&.active]:before:left-0 [&.active]:before:top-2 [&.active]:before:bottom-2 [&.active]:before:w-1 [&.active]:before:bg-(--accent) [&.active]:before:rounded-r-md"
               >
+                <i aria-hidden="true" [class]="'pi text-center w-5 ' + item[2]"></i>
+                <span class="flex-1 truncate group-[.collapsed]:hidden">{{ item[0] }}</span>
+
+                @if (item[1] === 'inbox') {
+                  <span
+                    class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-xs rounded-md bg-(--surface-alt) text-(--muted) group-[.collapsed]:hidden"
+                  >
+                    {{ unread() }}
+                  </span>
+                }
+              </a>
             }
-          </a>
-        }
+          </div>
         }
       </div>
     } @empty {
-      <p class="px-3 pb-4 text-sm text-(--muted) in-[.collapsed]:hidden">No pages match.</p>
+      <p class="px-3 text-sm text-(--muted) group-[.collapsed]:hidden">No pages match.</p>
     }
   </nav>
-  <div class="sidebar-bottom pt-2.5">
+
+  <!-- Footer -->
+  <div class="mt-auto pt-4 flex flex-col gap-2 border-t border-(--border)">
+    <!-- Getting Started -->
     <a
-      class="help-link flex items-center gap-2.5 mt-2 mr-2 mb-5 ml-2 text-(--muted) text-sm [&_.small-dot]:ml-auto [.collapsed_&_.small-dot]:hidden in-[.collapsed]:justify-center"
       routerLink="/onboarding"
+      class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-(--muted) hover:bg-(--surface-alt) transition-colors group-[.collapsed]:justify-center group-[.collapsed]:px-0"
     >
-      <i aria-hidden="true" class="pi pi-compass"> </i>
-      <span class="nav-copy in-[.collapsed]:hidden">Getting started</span>
-      <span
-        class="small-dot inline-block rounded-[50%] bg-(--accent) size-1.5 in-[.fleet-note]:size-1"
-      >
-      </span>
+      <i aria-hidden="true" class="pi pi-compass w-5 text-center"></i>
+      <span class="flex-1 group-[.collapsed]:hidden">Getting started</span>
+      <span class="w-1.5 h-1.5 rounded-full bg-(--accent) group-[.collapsed]:hidden"></span>
     </a>
+
+    <!-- User/Company Settings -->
     <a
-      class="company flex gap-2.25 items-center [border-top-width:1px] [border-top-style:solid] border-t-(--border) pt-4.25 pr-0 pb-4.5 pl-0 [&_.avatar]:text-xs [&_.avatar]:bg-[#ecefe6] [&_.avatar]:text-[#64715e] [&_.avatar]:[border-width:1px] [&_.avatar]:border-solid [&_.avatar]:border-[#e3e7d9] [&_.avatar]:size-7.5 [&_.nav-copy]:flex-1 [&_.nav-copy]:min-w-0 [&_strong]:text-sm [&_strong]:wrap-anywhere [&_small]:block [&_small]:text-xs [&_small]:text-(--muted) [&_>_.pi]:text-sm [&_>_.pi]:text-(--muted) [.collapsed_&_>_.pi]:hidden in-[.collapsed]:justify-center [.app-dark_&_.avatar]:bg-[#2a392b] [.app-dark_&_.avatar]:text-[#b7c8a4] [.app-dark_&_.avatar]:border-[#394b36] max-[1100.01px]:[&_strong]:text-sm"
       routerLink="/settings"
+      class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-(--surface-alt) transition-colors cursor-pointer group-[.collapsed]:justify-center"
     >
+      <!-- Avatar -->
       <span
-        class="avatar inline-flex items-center justify-center shrink-0 rounded-[50%] bg-[#eee4d7] text-[#8c7154] [border-width:1px] border-solid border-[#e6d8c7] text-xs font-[650] size-8 in-[.app-dark]:bg-[#483e31] in-[.app-dark]:border-[#5c4d37] in-[.app-dark]:text-[#d3b993]"
-        >{{ auth.initials() }}</span
+        class="flex items-center justify-center shrink-0 w-8 h-8 rounded-full bg-[#eee4d7] dark:bg-[#483e31] border border-[#e6d8c7] dark:border-[#5c4d37] text-[#8c7154] dark:text-[#d3b993] text-xs font-bold"
       >
-      <span class="nav-copy in-[.collapsed]:hidden">
-        <strong>{{ auth.company()?.name }}</strong>
-        <small>Fleet plan <span class="plan-dot mt-0 mr-0.75 mb-0 ml-0.75">•</span> 4 trucks</small>
+        {{ auth.initials() }}
       </span>
-      <i aria-hidden="true" class="pi pi-cog"> </i>
+
+      <!-- Copy -->
+      <div class="flex-1 min-w-0 flex flex-col group-[.collapsed]:hidden">
+        <strong class="text-sm text-(--heading) truncate">{{ auth.company()?.name }}</strong>
+        <small class="text-xs text-(--muted) truncate">Fleet plan • 4 trucks</small>
+      </div>
+
+      <i aria-hidden="true" class="pi pi-cog text-(--muted) group-[.collapsed]:hidden"></i>
     </a>
   </div>
 </aside>

@@ -56,11 +56,10 @@
 @defer (when mobileNav) {
   <p-drawer
     [(visible)]="mobileNav"
-    [closable]="true"
-    styleClass="mobile-nav [&_.p-drawer-content]:p-0! [&_.sidebar]:static [&_.sidebar]:[border-width:0px] [&_.sidebar]:size-full [&_.sidebar-bottom]:mt-3.75 [&_.nav-group]:mb-3.75 max-[999.01px]:w-72.5! max-[999.01px]:[&_.sidebar]:[--sidebar-width:100%] max-[999.01px]:[&_.sidebar]:pt-0 max-[999.01px]:[&_.sidebar]:pr-4.25 max-[999.01px]:[&_.sidebar]:pb-0 max-[999.01px]:[&_.sidebar]:pl-4.25 max-[999.01px]:[&_.nav-group_a]:min-h-10 max-[999.01px]:[&_.nav-group_a]:text-sm max-[999.01px]:[&_.nav-label]:text-xs max-[999.01px]:[&_.workspace-switch_strong]:text-sm max-[999.01px]:[&_.workspace-switch_small]:text-xs max-[999.01px]:[&_.company_strong]:text-sm max-[999.01px]:[&_.company_small]:text-xs max-[999.01px]:[&_.company]:pt-3.25 max-[999.01px]:[&_.company]:pr-0 max-[999.01px]:[&_.company]:pb-3.25 max-[999.01px]:[&_.company]:pl-0 max-[999.01px]:[&_.help-link]:mb-2.5 max-[760.01px]:max-w-[90vw]"
-    header="Navigation"
+    [closable]="false"
+    styleClass="mobile-nav [&_.p-drawer-header]:hidden [&_.p-drawer-content]:flex [&_.p-drawer-content]:h-full [&_.p-drawer-content]:flex-col [&_.p-drawer-content]:p-0! w-72.5! max-w-[90vw]"
   >
-    <app-sidebar (navigate)="mobileNav = false" />
+    <app-sidebar (navigate)="mobileNav = false" (close)="mobileNav = false" />
   </p-drawer>
 }
 <p-toast position="top-right">
