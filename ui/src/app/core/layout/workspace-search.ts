@@ -12,7 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { DynamicDialogRef } from 'primeng/dynamicdialog';
-import { debounceTime, of, switchMap } from 'rxjs';
+import { distinctUntilChanged, map, of, switchMap, timer } from 'rxjs';
 import { requestState } from '../../shared/utils/request-state';
 import { SearchService } from '../services/search.service';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -32,12 +32,23 @@ export class WorkspaceSearch {
   readonly query = signal('');
   private readonly searchState = toSignal(
     toObservable(this.query).pipe(
-      debounceTime(350),
-      switchMap((query) =>
-        requestState(query.trim() ? this.searchService.search(query.trim()) : of([])),
+      map(query => query.trim()),
+      distinctUntilChanged(),
+      switchMap(query =>
+        query
+          ? requestState(
+              timer(350).pipe(
+                switchMap(() => this.searchService.search(query)),
+              ),
+            )
+          : of({ value: [], loading: false, error: '' }),
       ),
     ),
+    {
+      initialValue: { value: [], loading: false, error: '' },
+    },
   );
+
   readonly results = computed(() => this.searchState()?.value ?? []);
   readonly searchLoading = computed(() => this.searchState()?.loading ?? false);
   readonly searchError = computed(() => this.searchState()?.error ?? '');
