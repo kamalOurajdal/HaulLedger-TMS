@@ -12,6 +12,7 @@ import { loadWhere } from '../loads/loads.read-model.js';
 import { tripWhere } from '../trips/trips.read-model.js';
 import { vendorWhere } from '../vendors/vendors.read-model.js';
 import { expenseWhere } from '../expenses/expenses.read-model.js';
+import { AppRessource } from '../../common/domain/resources.models.js';
 @Injectable()
 export class SearchService {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
@@ -22,55 +23,55 @@ export class SearchService {
         name: 'loads',
         delegate: this.db.load as unknown as ReadDelegate,
         where: loadWhere(a, q),
-        icon: 'pi-box',
+        type: AppRessource.LOADS,
       },
       {
         name: 'trips',
         delegate: this.db.trip as unknown as ReadDelegate,
         where: tripWhere(a, q),
-        icon: 'pi-directions',
+        type: AppRessource.TRIPS,
       },
       {
         name: 'customers',
         delegate: this.db.customer as unknown as ReadDelegate,
         where: customerWhere(a, q),
-        icon: 'pi-building',
+        type: AppRessource.CUSTOMERS,
       },
       {
         name: 'vendors',
         delegate: this.db.vendor as unknown as ReadDelegate,
         where: vendorWhere(a, q),
-        icon: 'pi-shop',
+        type: AppRessource.VENDORS,
       },
       {
         name: 'trucks',
         delegate: this.db.truck as unknown as ReadDelegate,
         where: truckWhere(a, q),
-        icon: 'pi-truck',
+        type: AppRessource.TRUCKS,
       },
       {
         name: 'drivers',
         delegate: this.db.driver as unknown as ReadDelegate,
         where: driverWhere(a, q),
-        icon: 'pi-user',
+        type: AppRessource.DRIVERS,
       },
       {
         name: 'invoices',
         delegate: this.db.invoice as unknown as ReadDelegate,
         where: invoiceWhere(a, q),
-        icon: 'pi-receipt',
+        type: AppRessource.INVOICES,
       },
       {
         name: 'documents',
         delegate: this.db.document as unknown as ReadDelegate,
         where: documentWhere(a, q),
-        icon: 'pi-file',
+        type: AppRessource.DOCUMENTS,
       },
       {
         name: 'expenses',
         delegate: this.db.expense as unknown as ReadDelegate,
         where: expenseWhere(a, q),
-        icon: 'pi-money-bill',
+        type: AppRessource.EXPENSES,
       },
     ];
     const results = await Promise.all(
@@ -94,7 +95,8 @@ export class SearchService {
             source.name === 'documents'
               ? '/documents'
               : '/' + source.name + '/' + row.id,
-          icon: source.icon,
+          row: row,
+          type: source.type,
         }));
       }),
     );

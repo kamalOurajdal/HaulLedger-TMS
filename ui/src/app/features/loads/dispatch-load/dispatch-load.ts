@@ -183,7 +183,7 @@ export class DispatchLoad {
           required: true,
           options: this.readDrivers().map((d) => ({
             value: d.id,
-            label: d.firstName + ' ' + d.lastName,
+            label: d.name || d.firstName + ' ' + d.lastName,
             detail: `${d.engagementType || 'Company driver'} · ${this.readIsDriverAvailable(d.id) ? 'Available' : d.status === 'ACTIVE' ? 'Assigned' : d.status} · ${d.defaultPayRate || 0} ${d.defaultPayMethod || ''}`,
             disabled: !this.readIsDriverAvailable(d.id),
           })),

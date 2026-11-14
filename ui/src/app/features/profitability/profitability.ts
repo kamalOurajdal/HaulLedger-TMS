@@ -125,7 +125,9 @@ export class Profitability {
         startDate: r['startDate'],
         endDate: r['endDate'],
         truck: r['truck']?.unitNumber,
-        driver: [r['driver']?.firstName, r['driver']?.lastName].filter(Boolean).join(' '),
+        driver:
+          r['driver']?.name ||
+          [r['driver']?.firstName, r['driver']?.lastName].filter(Boolean).join(' '),
         loads: key === 'trip' ? (r['tripLoad_trip']?.length ?? 0) : f['loads'],
         miles: f.totalMiles,
         averageRate: f['averageRate'],

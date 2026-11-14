@@ -1,3 +1,4 @@
+import { driverNameSearch } from '../../common/query/driver-name.js';
 import { field, recordSorts } from '../../common/query/table-sorting.js';
 import {
   columnFilterWhere,
@@ -23,7 +24,7 @@ import { driverReadRow } from './drivers.response.js';
 
 const config: ReadConfig = {
   deleted: true,
-  search: ['firstName', 'lastName', 'employeeNumber', 'email'],
+  search: ['employeeNumber', 'email'],
   statuses: Object.values(DriverStatus),
 };
 
@@ -56,7 +57,7 @@ export const driverReadOptions: ReadOptions = {
   sorts: {
     ...recordSorts,
     firstName: field('firstName', 'lastName'),
-    name: field('firstName', 'lastName'),
+    name: field('name'),
     status: field('status'),
     engagement: field('engagementType'),
     defaultPay: field('defaultPayRate', 'defaultPayMethod'),
@@ -69,6 +70,11 @@ export function driverWhere(a: Actor, q: ListQuery): RecordRow {
     { ...q, dateFrom: undefined, dateTo: undefined },
     config,
   );
+  const names = driverNameSearch(q.search).map((name) => ({
+    name: { contains: name, mode: 'insensitive' },
+  }));
+  if (names.length)
+    where.OR = [...(Array.isArray(where.OR) ? where.OR : []), ...names];
 
   const conditions: RecordRow[] = [];
 

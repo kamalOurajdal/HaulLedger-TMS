@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { LoadStopType } from '../../modules/loads/loads.enums.js';
 import { TripLoadStatus } from '../../modules/trips/trips.enums.js';
+import { driverNameSearch } from './driver-name.js';
 export type ColumnFilterInput = {
   field: string;
   matchMode: string;
@@ -151,31 +152,38 @@ function stopDate(type: 'PICKUP' | 'DELIVERY', mode: string, value: unknown) {
   return { loadStop_load: { some: { type, appointmentStart: filter } } };
 }
 
-function driverName(
+export function driverNameFilter(
   mode: string,
   value: unknown,
 ): Record<string, unknown> | undefined {
   if (mode === 'in' && Array.isArray(value)) {
     const clauses = value
-      .map((item) => driverName('equals', item))
+      .map((item) => driverNameFilter('equals', item))
       .filter((item): item is Record<string, unknown> => !!item);
     return clauses.length ? { OR: clauses } : undefined;
   }
-  if (typeof value !== 'string' && typeof value !== 'number') return;
-  const parts = String(value).trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return;
-  if (mode === 'equals' && parts.length > 1) {
-    return {
-      AND: [
-        { firstName: { equals: parts[0], mode: 'insensitive' } },
-        { lastName: { equals: parts.slice(1).join(' '), mode: 'insensitive' } },
-      ],
-    };
+  const orders = driverNameSearch(value);
+  if (!orders.length) return;
+  if (orders.length === 1) {
+    const filter = text(mode, orders[0] ?? '');
+    if (!filter) return;
+    if (mode === 'equals')
+      return {
+        OR: [{ name: filter }, { firstName: filter }, { lastName: filter }],
+      };
+    if (mode === 'notEquals')
+      return {
+        AND: [{ name: filter }, { firstName: filter }, { lastName: filter }],
+      };
+    return { name: filter };
   }
-  const filter = text(mode, parts.join(' '));
-  return filter
-    ? { OR: [{ firstName: filter }, { lastName: filter }] }
-    : undefined;
+  const clauses = orders.flatMap((order) => {
+    const filter = text(mode, order);
+    return filter ? [{ name: filter }] : [];
+  });
+  if (!clauses.length) return;
+  if (mode === 'notContains' || mode === 'notEquals') return { AND: clauses };
+  return { OR: clauses };
 }
 
 function loadDispatch(mode: string, value: unknown) {
@@ -240,10 +248,10 @@ function clause(
   }
   if (spec.kind === 'driverName') {
     if (spec.nested) {
-      const value = driverName(filter.matchMode, filter.value);
+      const value = driverNameFilter(filter.matchMode, filter.value);
       return value ? { driver: value } : undefined;
     }
-    return driverName(filter.matchMode, filter.value);
+    return driverNameFilter(filter.matchMode, filter.value);
   }
   if (spec.kind === 'loadOrigin')
     return stopLocation(LoadStopType.PICKUP, filter.matchMode, filter.value);
@@ -256,7 +264,7 @@ function clause(
   if (spec.kind === 'loadAssignment') {
     const value =
       spec.field === 'driver'
-        ? driverName(filter.matchMode, filter.value)
+        ? driverNameFilter(filter.matchMode, filter.value)
         : { unitNumber: texts(filter.matchMode, filter.value) };
     return {
       tripLoad_load: {

@@ -46,7 +46,7 @@ export const settlementReadOptions: ReadOptions = {
   sorts: {
     ...recordSorts,
     settlementNumber: field('settlementNumber'),
-    driver: field('driver.firstName', 'driver.lastName'),
+    driver: field('driver.name'),
     period: field('periodStart', 'periodEnd'),
     periodStart: field('periodStart'),
     periodEnd: field('periodEnd'),

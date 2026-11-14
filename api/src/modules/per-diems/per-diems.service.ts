@@ -1,4 +1,7 @@
-import { parseColumnFilters } from '../../common/query/column-filters.js';
+import {
+  driverNameFilter,
+  parseColumnFilters,
+} from '../../common/query/column-filters.js';
 import { ErrorCode } from '../../common/domain/error-code.js';
 import { perDiemSettlementInclude } from './per-diems.includes.js';
 import { Inject, Injectable } from '@nestjs/common';
@@ -29,7 +32,7 @@ import {
 } from './per-diems.enums.js';
 import { perDiemReadOptions, perDiemWhere } from './per-diems.read-model.js';
 const include = {
-  driver: { select: { id: true, firstName: true, lastName: true } },
+  driver: { select: { id: true, name: true, firstName: true, lastName: true } },
   trip: { select: { id: true, tripNumber: true } },
   ...perDiemSettlementInclude,
 } satisfies Prisma.PerDiemEntryInclude;
@@ -41,12 +44,13 @@ export class PerDiemsService {
   ) {}
   async list(a: Actor, q: PerDiemQuery) {
     const where: Prisma.PerDiemEntryWhereInput = perDiemWhere(a, q);
-    if (q.search)
+    if (q.search) {
+      const name = driverNameFilter('contains', q.search);
       where.OR = [
-        { driver: { firstName: { contains: q.search, mode: 'insensitive' } } },
-        { driver: { lastName: { contains: q.search, mode: 'insensitive' } } },
+        ...(name ? [{ driver: name }] : []),
         { trip: { tripNumber: { contains: q.search, mode: 'insensitive' } } },
       ];
+    }
     const [rows, total, groups] = await Promise.all([
       this.db.perDiemEntry.findMany({
         where,

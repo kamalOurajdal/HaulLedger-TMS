@@ -17,7 +17,7 @@
       <i aria-hidden="true" class="pi pi-arrow-left"></i> Drivers
     </a>
     <app-page-header
-      [title]="d.firstName + ' ' + d.lastName"
+      [title]="d.name || d.firstName + ' ' + d.lastName"
       [subtitle]="d.employeeNumber || 'Driver profile'"
       eyebrow="YOUR TEAM ON THE ROAD"
     >

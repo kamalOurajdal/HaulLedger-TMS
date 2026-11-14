@@ -52,7 +52,7 @@ export interface PerDiemEntry extends RecordState {
   settlementId?: string | null;
   notes?: string | null;
   approvedAt?: string | null;
-  driver?: { id: string; firstName: string; lastName: string };
+  driver?: { id: string; name?: string | null; firstName: string; lastName: string };
   trip?: { id: string; tripNumber: string } | null;
   settlement?: { id: string; settlementNumber: string } | null;
 }

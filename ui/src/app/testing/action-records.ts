@@ -31,6 +31,7 @@ export const actionTrip = (overrides: Partial<Trip> = {}): Trip => ({
     companyId: 'company-1',
     firstName: 'Test',
     lastName: 'Driver',
+    name: 'Test Driver',
     status: 'ACTIVE',
     engagementType: 'EMPLOYEE',
     defaultPayMethod: 'PER_MILE',

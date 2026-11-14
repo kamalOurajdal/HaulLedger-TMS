@@ -306,7 +306,10 @@ export class ExpenseForm {
         ...choose(
           'driverId',
           'Driver',
-          this.readDrivers().map((d) => ({ id: d.id, name: d.firstName + ' ' + d.lastName })),
+          this.readDrivers().map((d) => ({
+            id: d.id,
+            name: d.name || d.firstName + ' ' + d.lastName,
+          })),
         ),
         loadOption: (value) => this.driversService.get(value).pipe(map(recordOption)),
         loadOptions: (search, page, pageSize) =>
@@ -376,7 +379,10 @@ export class ExpenseForm {
         ...choose(
           'driverId',
           v.paidBy === 'DRIVER' ? 'Driver who paid' : 'Driver to deduct from',
-          this.readDrivers().map((d) => ({ id: d.id, name: d.firstName + ' ' + d.lastName })),
+          this.readDrivers().map((d) => ({
+            id: d.id,
+            name: d.name || d.firstName + ' ' + d.lastName,
+          })),
           true,
         ),
         loadOption: (value) => this.driversService.get(value).pipe(map(recordOption)),

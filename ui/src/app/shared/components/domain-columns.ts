@@ -328,7 +328,9 @@ export const perDiemColumns: Column<PerDiemEntry>[] = [
     route: '/drivers',
     idField: 'driverId',
     valueGetter: (row) =>
-      [row.driver?.firstName, row.driver?.lastName].filter(Boolean).join(' ') || '—',
+      row.driver?.name ||
+      [row.driver?.firstName, row.driver?.lastName].filter(Boolean).join(' ') ||
+      '—',
   },
   {
     field: 'trip',
@@ -388,7 +390,8 @@ export const driverColumns: Column[] = [
     idField: 'id',
     type: 'link',
     route: '/drivers',
-    valueGetter: (row) => [row.firstName, row.lastName].filter(Boolean).join(' ') || '—',
+    valueGetter: (row) =>
+      row.name || [row.firstName, row.lastName].filter(Boolean).join(' ') || '—',
   },
   { field: 'status', label: 'Status', type: 'status' },
   {
@@ -477,9 +480,11 @@ export const trailerColumns: Column[] = [
     field: 'driver',
     label: 'Driver',
     valueGetter: (row: Trailer) =>
+      row.currentTrip?.driver?.name ||
       [row.currentTrip?.driver?.firstName, row.currentTrip?.driver?.lastName]
         .filter(Boolean)
-        .join(' ') || '—',
+        .join(' ') ||
+      '—',
   },
   {
     field: 'tripNumber',

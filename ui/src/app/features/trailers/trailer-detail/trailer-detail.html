@@ -161,7 +161,10 @@
                       truck: trip()?.truck?.unitNumber || '',
                       trip: trip()?.tripNumber || '',
                       driver:
-                        (trip()?.driver?.firstName || '') + ' ' + (trip()?.driver?.lastName || ''),
+                        trip()?.driver?.name ||
+                          (trip()?.driver?.firstName || '') +
+                            ' ' +
+                            (trip()?.driver?.lastName || ''),
                     }"
                     [driver]="trip()?.driverId"
                     [trip]="trip()?.id"

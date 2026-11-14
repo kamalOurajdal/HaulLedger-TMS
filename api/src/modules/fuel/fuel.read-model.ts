@@ -50,7 +50,7 @@ export const fuelReadOptions: ReadOptions = {
     ...recordSorts,
     date: field('date'),
     truck: field('truck.unitNumber'),
-    driver: field('driver.firstName', 'driver.lastName'),
+    driver: field('driver.name'),
     trip: field('trip.tripNumber'),
     location: field('city', 'state'),
     vendor: field('vendor.name'),

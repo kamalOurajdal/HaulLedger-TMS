@@ -22,6 +22,7 @@ export interface Driver extends RecordState {
   companyId: string;
   firstName: string;
   lastName: string;
+  name: string;
   phone?: string | null;
   email?: string | null;
   employeeNumber?: string | null;

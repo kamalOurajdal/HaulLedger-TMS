@@ -110,4 +110,39 @@ describe('column filters', () => {
       { rate: { gte: 2000 } },
     ]);
   });
+
+  it('filters a driver by full name in either order', () => {
+    expect(
+      columnFilterWhere(
+        'drivers',
+        JSON.stringify([
+          { field: 'name', matchMode: 'contains', value: 'Smith John' },
+        ]),
+      ),
+    ).toEqual([
+      {
+        OR: [
+          { name: { contains: 'Smith John', mode: 'insensitive' } },
+          { name: { contains: 'John Smith', mode: 'insensitive' } },
+        ],
+      },
+    ]);
+    expect(
+      columnFilterWhere(
+        'trips',
+        JSON.stringify([
+          { field: 'driver', matchMode: 'equals', value: 'John Smith' },
+        ]),
+      ),
+    ).toEqual([
+      {
+        driver: {
+          OR: [
+            { name: { equals: 'John Smith', mode: 'insensitive' } },
+            { name: { equals: 'Smith John', mode: 'insensitive' } },
+          ],
+        },
+      },
+    ]);
+  });
 });

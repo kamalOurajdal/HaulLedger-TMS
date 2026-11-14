@@ -174,7 +174,7 @@ export class SettlementForm {
           required: true,
           options: this.readDrivers().map((d) => ({
             value: d.id,
-            label: d.firstName + ' ' + d.lastName,
+            label: d.name || d.firstName + ' ' + d.lastName,
           })),
         },
         { key: 'periodStart', label: 'Period start', type: FieldType.Date, required: true },

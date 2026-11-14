@@ -26,7 +26,7 @@
         truck: f.truck?.unitNumber || '',
         trip: f.trip?.tripNumber || '',
         vendor: f.vendor?.name || '',
-        driver: (f.driver?.firstName || '') + ' ' + (f.driver?.lastName || ''),
+        driver: f.driver?.name || (f.driver?.firstName || '') + ' ' + (f.driver?.lastName || ''),
       }"
       [trailer]="f.trip?.trailerId"
       [driver]="f.driverId"

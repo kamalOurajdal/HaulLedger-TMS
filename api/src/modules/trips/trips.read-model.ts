@@ -47,7 +47,7 @@ export const tripReadOptions: ReadOptions = {
     endDate: field('endDate'),
     truck: field('truck.unitNumber'),
     trailer: field('trailer.unitNumber'),
-    driver: field('driver.firstName', 'driver.lastName'),
+    driver: field('driver.name'),
     status: field('status'),
   },
 };

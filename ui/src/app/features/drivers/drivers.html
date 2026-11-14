@@ -68,7 +68,7 @@
           >{{ (d.firstName[0] + d.lastName[0]).toUpperCase() }}</span
         >
         <div class="min-w-0 flex-1">
-          <h2>{{ d.firstName + ' ' + d.lastName }}</h2>
+          <h2>{{ d.name || d.firstName + ' ' + d.lastName }}</h2>
           <span class="muted">{{ d.compliance }} · {{ d.availability }}</span>
         </div>
         <div class="inline-flex flex-nowrap items-center gap-2 shrink-0 [&_app-status]:inline-flex">
@@ -79,7 +79,7 @@
             size="small"
             severity="secondary"
             variant="text"
-            [attr.aria-label]="'Edit ' + (d.firstName + ' ' + d.lastName)"
+            [attr.aria-label]="'Edit ' + (d.name || d.firstName + ' ' + d.lastName)"
             (click)="actionsService.show(DriverForm, { header: 'Edit Driver', data: { mode: FormMode.Edit, recordId: d.id } })"
           >
             <i class="pi pi-pencil" aria-hidden="true"></i>

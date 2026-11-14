@@ -131,7 +131,9 @@ export class PerDiemSuggestionService {
         where: { companyId: a.companyId, tripId },
         orderBy: { date: 'asc' },
         include: {
-          driver: { select: { id: true, firstName: true, lastName: true } },
+          driver: {
+            select: { id: true, name: true, firstName: true, lastName: true },
+          },
           trip: { select: { id: true, tripNumber: true } },
           ...perDiemSettlementInclude,
         },
@@ -149,7 +151,7 @@ export class PerDiemSuggestionService {
       tripNumber: trip.tripNumber,
       driver: {
         id: trip.driverId,
-        name: `${trip.driver.firstName} ${trip.driver.lastName}`,
+        name: trip.driver.name,
       },
       actualStartDate: trip.startDate,
       actualEndDate: trip.endDate,

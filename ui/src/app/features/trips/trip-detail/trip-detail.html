@@ -24,7 +24,8 @@
       [labels]="{
         truck: trip.truck?.unitNumber || '',
         trailer: trip.trailer?.unitNumber || '',
-        driver: (trip.driver?.firstName || '') + ' ' + (trip.driver?.lastName || ''),
+        driver:
+          trip.driver?.name || (trip.driver?.firstName || '') + ' ' + (trip.driver?.lastName || ''),
       }"
       [trailer]="trip.trailerId"
       [driver]="trip.driverId"
