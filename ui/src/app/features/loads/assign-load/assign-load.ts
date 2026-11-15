@@ -53,9 +53,7 @@ export class AssignLoadForm {
       toObservable(this.attempt),
     ]).pipe(
       switchMap(([search]) =>
-        requestState(
-          this.loadsService.list({ search, scope: Loadscope.AVAILABLE, pageSize: 20 }),
-        ),
+        requestState(this.loadsService.list({ search, scope: Loadscope.AVAILABLE, pageSize: 20 })),
       ),
     ),
   );

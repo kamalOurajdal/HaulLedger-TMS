@@ -446,10 +446,16 @@ export const driverColumns: Column[] = [
   },
 ];
 
-function tripDriverName(row: { currentTrip?: { driver?: { name?: string | null; firstName?: string | null; lastName?: string | null } | null } | null }) {
+function tripDriverName(row: {
+  currentTrip?: {
+    driver?: { name?: string | null; firstName?: string | null; lastName?: string | null } | null;
+  } | null;
+}) {
   return (
     row.currentTrip?.driver?.name ||
-    [row.currentTrip?.driver?.firstName, row.currentTrip?.driver?.lastName].filter(Boolean).join(' ') ||
+    [row.currentTrip?.driver?.firstName, row.currentTrip?.driver?.lastName]
+      .filter(Boolean)
+      .join(' ') ||
     '—'
   );
 }

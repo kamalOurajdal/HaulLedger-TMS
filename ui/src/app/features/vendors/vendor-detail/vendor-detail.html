@@ -15,7 +15,7 @@
       <app-refresh-button [loading]="loading()" (refresh)="refresh()" /><app-status
         page-status
         [value]="e.status"
-      /> 
+      />
       @if (e) {
         <app-record-actions [actions]="vendorsTableActions" [record]="e" />
       }
@@ -23,13 +23,13 @@
     <div
       class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] items-start gap-4 mb-6"
     >
-        <app-stat
-          label="Ledger spend"
-          [value]="spend() | currency: 'USD' : 'symbol' : '1.0-0'"
-        /><app-stat label="Transactions" [value]="'' + (finance()['transactions'] ?? 0)" /><app-stat
-          label="Fuel purchases"
-          [value]="'' + (finance()['fuelPurchases'] ?? 0)"
-        /><app-stat label="Service records" [value]="'' + (finance()['serviceRecords'] ?? 0)" />
+      <app-stat
+        label="Ledger spend"
+        [value]="spend() | currency: 'USD' : 'symbol' : '1.0-0'"
+      /><app-stat label="Transactions" [value]="'' + (finance()['transactions'] ?? 0)" /><app-stat
+        label="Fuel purchases"
+        [value]="'' + (finance()['fuelPurchases'] ?? 0)"
+      /><app-stat label="Service records" [value]="'' + (finance()['serviceRecords'] ?? 0)" />
     </div>
     <p-tabs
       [value]="selectedTab()"
@@ -57,14 +57,12 @@
                 <section
                   class="flex items-start gap-3 rounded-xl border border-(--border) bg-(--accent-soft) p-5 text-sm wrap-anywhere [&_>_.pi]:mt-1 [&_>_.pi]:text-(--accent) [&_>_div]:min-w-0 [&_h3]:mb-2 [&_p]:leading-relaxed [&_p]:text-(--muted) [&_a]:mt-3"
                 >
-                  <i
-                    aria-hidden="true"
-                    class="pi pi-building"
-                  ></i>
+                  <i aria-hidden="true" class="pi pi-building"></i>
                   <div>
                     <h3>One transaction, one expense</h3>
                     <p>
-                      Fuel and maintenance explain the event. Their linked expense is the financial record.
+                      Fuel and maintenance explain the event. Their linked expense is the financial
+                      record.
                     </p>
                   </div>
                 </section>

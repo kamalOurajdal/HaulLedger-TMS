@@ -22,7 +22,15 @@ import { SearchService } from '../services/search.service';
 
 @Component({
   selector: 'app-workspace-search',
-  imports: [FormsModule, RouterLink, InputTextModule, IconFieldModule, InputIconModule, SkeletonModule, ButtonModule],
+  imports: [
+    FormsModule,
+    RouterLink,
+    InputTextModule,
+    IconFieldModule,
+    InputIconModule,
+    SkeletonModule,
+    ButtonModule,
+  ],
   templateUrl: './workspace-search.html',
 })
 export class WorkspaceSearch {
@@ -32,15 +40,11 @@ export class WorkspaceSearch {
   readonly query = signal('');
   private readonly searchState = toSignal(
     toObservable(this.query).pipe(
-      map(query => query.trim()),
+      map((query) => query.trim()),
       distinctUntilChanged(),
-      switchMap(query =>
+      switchMap((query) =>
         query
-          ? requestState(
-              timer(350).pipe(
-                switchMap(() => this.searchService.search(query)),
-              ),
-            )
+          ? requestState(timer(350).pipe(switchMap(() => this.searchService.search(query))))
           : of({ value: [], loading: false, error: '' }),
       ),
     ),

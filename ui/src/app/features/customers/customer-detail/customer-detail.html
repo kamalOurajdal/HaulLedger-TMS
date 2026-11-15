@@ -23,17 +23,17 @@
     <div
       class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] items-start gap-4 mb-6"
     >
-        <app-stat
-          label="Load revenue"
-          [value]="revenue() | currency: 'USD' : 'symbol' : '1.0-0'"
-        /><app-stat label="Loads" [value]="'' + (finance()['loads'] ?? 0)" /><app-stat
-          label="Outstanding invoices"
-          [value]="outstanding() | currency: 'USD' : 'symbol' : '1.0-0'"
-        /><app-stat
-          label="Average load rate"
-          [value]="averageRate() | currency: 'USD' : 'symbol' : '1.0-0'"
-          [featured]="true"
-        />
+      <app-stat
+        label="Load revenue"
+        [value]="revenue() | currency: 'USD' : 'symbol' : '1.0-0'"
+      /><app-stat label="Loads" [value]="'' + (finance()['loads'] ?? 0)" /><app-stat
+        label="Outstanding invoices"
+        [value]="outstanding() | currency: 'USD' : 'symbol' : '1.0-0'"
+      /><app-stat
+        label="Average load rate"
+        [value]="averageRate() | currency: 'USD' : 'symbol' : '1.0-0'"
+        [featured]="true"
+      />
     </div>
     <p-tabs
       [scrollable]="true"
@@ -62,10 +62,7 @@
                 <section
                   class="flex items-start gap-3 rounded-xl border border-(--border) bg-(--accent-soft) p-5 text-sm wrap-anywhere [&_>_.pi]:mt-1 [&_>_.pi]:text-(--accent) [&_>_div]:min-w-0 [&_h3]:mb-2 [&_p]:leading-relaxed [&_p]:text-(--muted) [&_a]:mt-3"
                 >
-                  <i
-                    aria-hidden="true"
-                    class="pi pi-building"
-                  ></i>
+                  <i aria-hidden="true" class="pi pi-building"></i>
                   <div>
                     <h3>From freight to payment</h3>
                     <p>
@@ -75,12 +72,12 @@
                     </p>
                   </div>
                 </section>
-                  <section appDetailSection>
-                    <h2>Account notes</h2>
-                    <p class="text-(--muted) whitespace-pre-line">
-                      {{ e.notes || 'No account notes.' }}
-                    </p>
-                  </section>
+                <section appDetailSection>
+                  <h2>Account notes</h2>
+                  <p class="text-(--muted) whitespace-pre-line">
+                    {{ e.notes || 'No account notes.' }}
+                  </p>
+                </section>
               </div>
             </div>
           }
@@ -116,9 +113,8 @@
               [fixedFilters]="{ customerId: recordId() }"
               [refreshKey]="refreshTick()"
             />
-          }</p-tabpanel
-        >
-      </p-tabpanels
+          }
+        </p-tabpanel> </p-tabpanels
     ></p-tabs>
   } @else if (!loading() && !error()) {
     <app-empty

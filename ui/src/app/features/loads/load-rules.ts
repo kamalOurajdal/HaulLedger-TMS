@@ -9,8 +9,7 @@ export const canAssignLoad = (load: Load) =>
 export function canRemoveLoad(load: Load) {
   const link = load.assignment;
   return (
-    !!link?.tripId &&
-    !!link.trip
+    !!link?.tripId && !!link.trip
     // link.trip.id === link.tripId &&
     // [
     //   TripStatus.PLANNED,

@@ -73,52 +73,64 @@
         } @else {
           @for (trip of trips(); track trip.id) {
             <button
-            type="button"
-            class="flex flex-col gap-3 rounded-xl border-2 bg-(--surface) p-4 text-left text-(--text) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
-            [class.border-(--border)]="selectedTripId !== trip.id"
-            [class.hover:border-(--accent)/50]="selectedTripId !== trip.id"
-            [class.border-(--accent)]="selectedTripId === trip.id"
-            [attr.aria-pressed]="selectedTripId === trip.id"
-            [attr.aria-label]="'Select trip ' + trip.tripNumber"
-            (click)="selectedTripId = trip.id"
-          >
-            <span class="flex items-center justify-between gap-3">
-              <span class="flex min-w-0 items-center gap-2">
-                <i
-                  class="pi shrink-0 text-(--accent)"
-                  [class.pi-circle]="selectedTripId !== trip.id"
-                  [class.pi-check-circle]="selectedTripId === trip.id"
-                  aria-hidden="true"
-                ></i>
-                <strong class="truncate">{{ trip.tripNumber }}</strong>
+              type="button"
+              class="flex flex-col gap-3 rounded-xl border-2 bg-(--surface) p-4 text-left text-(--text) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+              [class.border-(--border)]="selectedTripId !== trip.id"
+              [class.hover:border-(--accent)/50]="selectedTripId !== trip.id"
+              [class.border-(--accent)]="selectedTripId === trip.id"
+              [attr.aria-pressed]="selectedTripId === trip.id"
+              [attr.aria-label]="'Select trip ' + trip.tripNumber"
+              (click)="selectedTripId = trip.id"
+            >
+              <span class="flex items-center justify-between gap-3">
+                <span class="flex min-w-0 items-center gap-2">
+                  <i
+                    class="pi shrink-0 text-(--accent)"
+                    [class.pi-circle]="selectedTripId !== trip.id"
+                    [class.pi-check-circle]="selectedTripId === trip.id"
+                    aria-hidden="true"
+                  ></i>
+                  <strong class="truncate">{{ trip.tripNumber }}</strong>
+                </span>
+                <app-status [value]="trip.status" />
               </span>
-              <app-status [value]="trip.status" />
-            </span>
-            <span class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-              <span>
-                <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase">Truck</span>
-                <span class="font-medium">{{ recordLabel(trip.truck) }}</span>
+              <span class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                <span>
+                  <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase"
+                    >Truck</span
+                  >
+                  <span class="font-medium">{{ recordLabel(trip.truck) }}</span>
+                </span>
+                <span>
+                  <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase"
+                    >Driver</span
+                  >
+                  <span class="font-medium">{{ recordLabel(trip.driver) }}</span>
+                </span>
+                <span>
+                  <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase"
+                    >Trailer</span
+                  >
+                  <span class="font-medium">{{
+                    trip.trailer ? recordLabel(trip.trailer) : ''
+                  }}</span>
+                </span>
+                <span>
+                  <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase"
+                    >Loads</span
+                  >
+                  <span class="font-medium">{{ trip.loadCount ?? 0 }}</span>
+                </span>
+                <span class="col-span-2">
+                  <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase"
+                    >Start</span
+                  >
+                  <span class="font-medium">{{
+                    (trip.startDate | date: 'short') || 'Not scheduled'
+                  }}</span>
+                </span>
               </span>
-              <span>
-                <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase">Driver</span>
-                <span class="font-medium">{{ recordLabel(trip.driver) }}</span>
-              </span>
-              <span>
-                <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase">Trailer</span>
-                <span class="font-medium">{{ trip.trailer ? recordLabel(trip.trailer) : '' }}</span>
-              </span>
-              <span>
-                <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase">Loads</span>
-                <span class="font-medium">{{ trip.loadCount ?? 0 }}</span>
-              </span>
-              <span class="col-span-2">
-                <span class="block text-xs font-semibold tracking-wide text-(--muted) uppercase">Start</span>
-                <span class="font-medium">{{
-                  (trip.startDate | date: 'short') || 'Not scheduled'
-                }}</span>
-              </span>
-            </span>
-          </button>
+            </button>
           } @empty {
             <app-empty
               class="md:col-span-2"

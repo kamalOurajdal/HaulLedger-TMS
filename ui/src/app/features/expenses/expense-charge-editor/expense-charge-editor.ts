@@ -69,9 +69,7 @@ export class ExpenseChargeEditor {
       .list({ search, scope: 'available', page, pageSize })
       .pipe(map(recordOptionsPage));
   private readonly vendorOptions = (search: string, page: number, pageSize: number) =>
-    this.vendors
-      .list({ search, scope: 'available', page, pageSize })
-      .pipe(map(recordOptionsPage));
+    this.vendors.list({ search, scope: 'available', page, pageSize }).pipe(map(recordOptionsPage));
   private readonly driverOptions = (search: string, page: number, pageSize: number) =>
     this.drivers.list({ search, page, pageSize }).pipe(map(recordOptionsPage));
   private readonly tripOptions = (search: string, page: number, pageSize: number) =>

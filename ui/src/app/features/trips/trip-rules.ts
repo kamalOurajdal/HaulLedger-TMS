@@ -41,10 +41,7 @@ function validLinks(trip: Trip, valid: (link: TripLoad) => boolean) {
     trip.tripLoad_trip.every(
       (link) =>
         link.status === TripLoadStatus.REMOVED ||
-        (          !!link.loadId &&
-          link.tripId === trip.id &&
-          !!link.load &&
-          valid(link)),
+        (!!link.loadId && link.tripId === trip.id && !!link.load && valid(link)),
     )
   );
 }

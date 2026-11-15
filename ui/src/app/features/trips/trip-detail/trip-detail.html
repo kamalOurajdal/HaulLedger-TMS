@@ -24,11 +24,7 @@
       <app-stat label="Trip revenue" [value]="financial().revenue | currency" /><app-stat
         label="Total cost"
         [value]="financial().costs | currency"
-      /><app-stat
-        label="Trip margin"
-        [value]="financial().margin | currency"
-        [featured]="true"
-      />
+      /><app-stat label="Trip margin" [value]="financial().margin | currency" [featured]="true" />
       <!-- actual miles -->
       <app-stat label="Actual miles" [value]="(trip.actualMiles | number: '1.0-2') ?? '—'" />
       <app-stat label="Margin / mile" [value]="(financial().marginPerMile | currency) ?? '—'" />

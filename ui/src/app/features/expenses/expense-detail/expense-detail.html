@@ -25,8 +25,7 @@
         truck: recordLabel(e.truck),
         trailer: e.trailer?.unitNumber || '',
         vendor: recordLabel(e.vendor),
-        driver:
-          e.driver?.name || (e.driver?.firstName || '') + ' ' + (e.driver?.lastName || ''),
+        driver: e.driver?.name || (e.driver?.firstName || '') + ' ' + (e.driver?.lastName || ''),
       }"
       [truck]="e.truckId"
       [trailer]="e.trailerId"
@@ -72,7 +71,7 @@
           <dt>Receipt</dt>
           <dd>
             @if (e.document_expense?.length) {
-            <a routerLink="/documents">{{
+              <a routerLink="/documents">{{
                 e.document_expense?.length ? 'Available' : 'Missing'
               }}</a>
             } @else {

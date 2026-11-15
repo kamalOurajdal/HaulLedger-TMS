@@ -9,12 +9,7 @@ import { CommandFailure, commandFailure } from '../../shared/utils/command-failu
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { LoadsService } from '../loads/loads.service';
 import { canCancelTrip, tripCancellationValidation, tripHasStarted } from './trip-cancellation';
-import {
-  canAssignTrip,
-  canDispatchTrip,
-  canEditTrip,
-  removableTripLoads
-} from './trip-rules';
+import { canAssignTrip, canDispatchTrip, canEditTrip, removableTripLoads } from './trip-rules';
 
 import { TableAction } from '../../shared/components/data-table';
 
@@ -316,10 +311,7 @@ export class TripsActions {
   }
 
   submitExecution(trip: Trip, mode: TripExecutionMode, date: string, odometer: string) {
-    if (
-      this.cancellationCompany !== this.permissions.company()?.id
-    )
-      return Promise.resolve(false);
+    if (this.cancellationCompany !== this.permissions.company()?.id) return Promise.resolve(false);
     this.executionError.set(null);
     const companyId = this.permissions.company()?.id;
     return this.commands.run(async () => {

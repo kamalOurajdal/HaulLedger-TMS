@@ -145,7 +145,7 @@ export class LoadsActions {
         warning: 'This cannot be undone.',
         acceptLabel: 'Delete load',
       },
-  
+
       async () => {
         const companyId = this.permissions.company()?.id;
         await this.commands.mutate(this.resourceData.delete(row.id), 'Load deleted.');

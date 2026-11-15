@@ -140,7 +140,6 @@ export class TripExecutionDialog {
   readonly executionMode = TripExecutionMode;
   readonly actions = inject(ActionsService);
 
-
   readonly trip = input.required<Trip>();
   readonly changed = output<void>();
   readonly closed = output<void>();
@@ -195,11 +194,7 @@ export class TripExecutionDialog {
   });
   readonly ready = computed(() => this.odometer() !== null && !!this.date() && !this.validation());
   async open(mode: TripExecutionMode) {
-    if (
-      this.actions.actionBusy() ||
-      this.busy()
-    )
-      return;
+    if (this.actions.actionBusy() || this.busy()) return;
     this.mode.set(mode);
     this.error.set('');
     this.rowActions.executionError.set(null);
@@ -227,12 +222,7 @@ export class TripExecutionDialog {
     }
   }
   async submit() {
-    if (
-      this.busy() ||
-      this.actions.mutating() ||
-      !this.ready()
-    )
-      return;
+    if (this.busy() || this.actions.mutating() || !this.ready()) return;
     this.error.set('');
     const success = await this.rowActions.submitExecution(
       this.trip(),
