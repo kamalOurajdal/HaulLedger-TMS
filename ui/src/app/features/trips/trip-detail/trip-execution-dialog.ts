@@ -11,8 +11,10 @@ import { ActionsService } from '../../../core/services/actions.service';
 import { CommandError } from '../../../shared/components/command-error';
 import { TrucksService } from '../../trucks/trucks.service';
 import { TripsActions } from '../trips-actions';
+import { LoadStatus } from '../../loads/loads.models';
 import {
   Trip,
+  TripLoad,
   TripExecutionMode,
   TripLoadStatus,
   TripLoadOutcome,
@@ -65,8 +67,9 @@ import {
         @if (mode() === executionMode.COMPLETE) {
           <section class="flex flex-col gap-3" aria-label="Load outcomes">
             <p>
-              Choose what happened to every load. Delivered loads earn eligible driver pay. Loads
-              not picked up become available and their eligible unsettled load pay is removed.
+              Choose what happened to each unfinished load. Recorded deliveries and their earnings
+              are preserved. Loads not picked up become available and their eligible unsettled load
+              pay is removed.
             </p>
             <div class="flex flex-wrap gap-2">
               <button
@@ -99,9 +102,14 @@ import {
                 placeholder="Choose an outcome"
                 [ngModel]="selections()[link.loadId]"
                 (ngModelChange)="selectOutcome(link.loadId, $event)"
-                [disabled]="actions.actionBusy() || busy()"
+                [disabled]="actions.actionBusy() || busy() || isDelivered(link)"
                 appendTo="body"
               />
+              @if (isDelivered(link)) {
+                <small class="text-(--muted)"
+                  >Recorded delivery is preserved. Correct this load separately if needed.</small
+                >
+              }
             } @empty {
               <p>No loads are assigned. Trip pay is based on the driver's applicable pay policy.</p>
             }
@@ -205,12 +213,24 @@ export class TripExecutionDialog {
     (this.trip().tripLoad_trip ?? []).filter((link) => link.status !== TripLoadStatus.REMOVED),
   );
   readonly selections = signal<Record<string, TripLoadOutcome>>({});
+  isDelivered(link: TripLoad) {
+    return (
+      link.status === TripLoadStatus.COMPLETED ||
+      (!!link.load &&
+        [LoadStatus.DELIVERED, LoadStatus.INVOICED, LoadStatus.PAID].includes(link.load.status))
+    );
+  }
   selectOutcome(loadId: string, outcome: TripLoadOutcome) {
     this.selections.update((current) => ({ ...current, [loadId]: outcome }));
   }
   markAll(outcome: TripLoadOutcome) {
     this.selections.set(
-      Object.fromEntries(this.assignedLoads().map((link) => [link.loadId, outcome])),
+      Object.fromEntries(
+        this.assignedLoads().map((link) => [
+          link.loadId,
+          this.isDelivered(link) ? TripLoadOutcome.DELIVERED : outcome,
+        ]),
+      ),
     );
   }
   readonly actions = inject(ActionsService);
@@ -274,7 +294,13 @@ export class TripExecutionDialog {
   async open(mode: TripExecutionMode) {
     if (this.actions.actionBusy() || this.busy()) return;
     this.mode.set(mode);
-    this.selections.set({});
+    this.selections.set(
+      Object.fromEntries(
+        this.assignedLoads()
+          .filter((link) => this.isDelivered(link))
+          .map((link) => [link.loadId, TripLoadOutcome.DELIVERED]),
+      ),
+    );
     this.error.set('');
     this.rowActions.executionError.set(null);
     this.odometer.set(null);

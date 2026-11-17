@@ -9,7 +9,13 @@ import { CommandFailure, commandFailure } from '../../shared/utils/command-failu
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { LoadsService } from '../loads/loads.service';
 import { canCancelTrip, tripCancellationValidation, tripHasStarted } from './trip-cancellation';
-import { canAssignTrip, canDispatchTrip, canEditTrip, removableTripLoads } from './trip-rules';
+import {
+  canAssignTrip,
+  canDispatchTrip,
+  canEditTrip,
+  canReopenTrip,
+  removableTripLoads,
+} from './trip-rules';
 
 import { TableAction } from '../../shared/components/data-table';
 
@@ -85,6 +91,15 @@ export class TripsActions {
       visible: (row) => row.status === TripStatus.IN_PROGRESS,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.executeTrip(row.id, TripExecutionMode.COMPLETE),
+    },
+    {
+      icon: 'pi pi-refresh',
+      tooltip: 'Reopen Trip',
+      allowedRoles: DISPATCH_ROLES,
+      visible: canReopenTrip,
+      disabled: () => this.commands.actionBusy(),
+      loading: (row) => this.reopeningTripId() === row.id,
+      onClick: (row) => this.reopenTrip(row),
     },
     {
       icon: 'pi pi-receipt',
@@ -190,6 +205,35 @@ export class TripsActions {
 
   private readonly permissions = inject(AuthStore);
   private readonly resourceData = inject(TripsService);
+  readonly reopeningTripId = signal<string | null>(null);
+
+  reopenTrip(trip: Trip) {
+    if (!this.permissions.hasAccess(DISPATCH_ROLES) || !canReopenTrip(trip)) return;
+    this.commands.confirm(
+      {
+        header: 'Reopen Trip?',
+        message:
+          'This trip will return to In Progress. Its completion date and end odometer will be cleared. Existing expenses, fuel transactions, and delivered Loads will remain unchanged.',
+        effects: [
+          'Eligible unsettled trip and mileage earnings and automatic per diem suggestions will be removed. Delivered-load earnings are preserved.',
+          'Protected completion-dependent financial records or conflicting truck, driver, or trailer assignments must be resolved first.',
+        ],
+        acceptLabel: 'Reopen Trip',
+      },
+      async () => {
+        if (!this.permissions.hasAccess(DISPATCH_ROLES) || !canReopenTrip(trip)) return;
+        this.reopeningTripId.set(trip.id);
+        try {
+          await this.commands.mutate(
+            this.resourceData.reopen(trip.id),
+            'Trip reopened. Transportation is in progress.',
+          );
+        } finally {
+          this.reopeningTripId.set(null);
+        }
+      },
+    );
+  }
 
   deleteTrip(row: Trip) {
     if (!row.id) return;

@@ -122,6 +122,12 @@ export class TripsController {
   ) {
     return this.service.completeTrip(a, id, d);
   }
+  @Post(':id/reopen') reopen(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.reopen(a, id);
+  }
   @Patch(':id/odometers') odometers(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,

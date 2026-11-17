@@ -73,6 +73,17 @@ tenant-foreign targets return 404. Repeated financial transitions fail without
 another adjustment. The dialog keeps errors and refreshes eligibility after failure.
 Swagger includes the explicit transition routes and validated request schemas.
 
+`POST /trips/:id/reopen` returns a completed trip to `IN_PROGRESS`. It clears only
+the end date and end odometer, preserving the actual start, truck current odometer,
+loads, delivery statuses, expenses, and fuel. Active asset assignments and later
+overlapping work must be resolved first. Eligible completion-dependent trip/mileage
+earnings and automatic per diem suggestions are removed with audit history;
+settlement-linked or imported completion pay and protected automatic per diems
+block reopening. Delivered-load earnings and independent manual per diems remain.
+Completing the trip again preserves recorded deliveries and generates trip pay
+through the existing unique earning source. Completed-trip edits and historical
+load assignments do not require reopening.
+
 ## Queries and financial effects
 
 - Normal business lists/details exclude `deletedAt` records. Retained relations

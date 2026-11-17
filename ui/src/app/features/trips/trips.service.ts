@@ -73,6 +73,9 @@ export class TripsService {
   completeTrip(id: string, input: CompleteTripInput) {
     return this.api.post<Trip>(`trips/${id}/complete`, input);
   }
+  reopen(id: string) {
+    return this.api.post<Trip>(`trips/${id}/reopen`, {});
+  }
   previewCorrection(id: string, input: UpdateTripInput) {
     return this.api.post<TripCorrectionPreview>(`trips/${id}/correction-preview`, input);
   }

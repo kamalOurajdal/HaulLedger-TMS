@@ -3,8 +3,8 @@
     <app-error-state [message]="tripError" (retry)="retry()" />
   }
   @if (completedTrip()) {
-    <p-message severity="info">
-      These loads will automatically be marked DELIVERED. The trip stays COMPLETED with its actual
+    <p-message severity="info" class="mt-2">
+      These loads will automatically be marked <span class="font-bold">DELIVERED</span>. The trip stays <span class="font-bold">COMPLETED</span> with its actual
       dates and odometer readings preserved. Eligible additional load earnings will be recorded.
     </p-message>
   }

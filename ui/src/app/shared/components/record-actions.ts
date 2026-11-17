@@ -1,5 +1,13 @@
 import { DOCUMENT } from '@angular/common';
-import { afterNextRender, Component, DestroyRef, inject, input, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { HasAccessPipe } from '../pipes/has-access.pipe';
@@ -16,6 +24,9 @@ import type { TableAction } from './data-table';
       severity="secondary"
       variant="outlined"
       aria-label="Open actions menu"
+      [loading]="busy()"
+      [disabled]="busy()"
+      [attr.aria-busy]="busy()"
       (click)="$event.stopPropagation(); actionMenu.toggle($event)"
     >
       <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
@@ -49,6 +60,7 @@ import type { TableAction } from './data-table';
 export class RecordActions<T> {
   readonly record = input.required<T>();
   readonly actions = input.required<TableAction<T>[]>();
+  readonly busy = computed(() => this.actions().some((action) => action.loading?.(this.record())));
   private readonly menu = viewChild(Popover);
 
   constructor() {

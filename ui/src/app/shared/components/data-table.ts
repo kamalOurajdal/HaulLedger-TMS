@@ -24,6 +24,7 @@ export interface TableAction<T = any> {
   onClick: (row: T) => void;
   visible?: (row: T) => boolean;
   disabled?: (row: T) => boolean;
+  loading?: (row: T) => boolean;
 }
 
 export interface Column<T = any> {

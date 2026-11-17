@@ -94,6 +94,8 @@ export class PerDiemSuggestionService {
       companyId: a.companyId,
       tripId,
       settlementId: null,
+      approvedAt: null,
+      approvedByUserId: null,
       settlementLineItem_perDiem: { none: {} },
       policySource: { not: PerDiemPolicySource.MANUAL },
       status: PerDiemStatus.SUGGESTED,

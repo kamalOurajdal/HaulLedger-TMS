@@ -9,6 +9,7 @@ import {
   PerDiemStatus,
   PerDiemPolicySource,
   PayMethod,
+  FlatRateUnit,
   type Prisma,
 } from '../../generated/prisma/client.js';
 import {
@@ -144,6 +145,7 @@ export class TripsService {
     companyId: string,
     input: { truckId: string; driverId: string; trailerId?: string | null },
     exceptId?: string,
+    allowAssignedAssets = false,
   ) {
     await validateReferences(tx, companyId, {
       ...input,
@@ -157,8 +159,11 @@ export class TripsService {
       await tx.driver.findFirst({ where: { id: input.driverId, companyId } }),
       'Driver',
     );
+    const availableStatuses: AssetStatus[] = allowAssignedAssets
+      ? [AssetStatus.AVAILABLE, AssetStatus.ASSIGNED, AssetStatus.IN_TRANSIT]
+      : [AssetStatus.AVAILABLE];
     invariant(
-      truck.status === AssetStatus.AVAILABLE &&
+      availableStatuses.includes(truck.status) &&
         driver.status === DriverStatus.ACTIVE,
       ErrorCode.ASSET_UNAVAILABLE,
       'Truck must be available and driver active.',
@@ -171,7 +176,7 @@ export class TripsService {
         'Trailer',
       );
       invariant(
-        trailer.status === AssetStatus.AVAILABLE,
+        availableStatuses.includes(trailer.status),
         ErrorCode.ASSET_UNAVAILABLE,
         'Trailer is unavailable.',
       );
@@ -191,7 +196,7 @@ export class TripsService {
     invariant(
       !busy,
       ErrorCode.ASSET_UNAVAILABLE,
-      'A selected asset already has an active trip.',
+      `The ${busy?.truckId === input.truckId ? 'truck' : busy?.driverId === input.driverId ? 'driver' : 'trailer'} is already assigned to active trip ${busy?.tripNumber}. Resolve that assignment before continuing.`,
     );
   }
 
@@ -351,6 +356,20 @@ export class TripsService {
           `Load ${link.load.loadNumber} has another retained trip assignment. Correct that assignment first.`,
           409,
         );
+        const alreadyDelivered = isOneOf(link.load.status, [
+          LoadStatus.DELIVERED,
+          LoadStatus.INVOICED,
+          LoadStatus.PAID,
+        ]);
+        invariant(
+          outcome === TripLoadOutcome.DELIVERED ||
+            (!alreadyDelivered && link.status !== TripLoadStatus.COMPLETED),
+          ErrorCode.INVALID_STATE,
+          `Load ${link.load.loadNumber} already has a recorded delivery. Correct that load separately before changing its delivery outcome.`,
+        );
+        // Completing a reopened trip must not rewrite delivery dates or regenerate load pay.
+        if (alreadyDelivered && link.status === TripLoadStatus.COMPLETED)
+          continue;
         if (outcome === TripLoadOutcome.NOT_PICKED_UP) {
           assertEligible(loadLifecycle(link.load).delete);
           await removeGeneratedEarnings(
@@ -456,6 +475,103 @@ export class TripsService {
     return this.db.transaction(
       async (tx) => (await this.correctInTransaction(tx, a, id, input)).trip,
     );
+  }
+
+  reopen(a: Actor, id: string) {
+    return this.db.transaction(async (tx) => {
+      const trip = found(
+        await tx.trip.findFirst({ where: { companyId: a.companyId, id } }),
+        'Trip',
+      );
+      invariant(
+        trip.status === TripStatus.COMPLETED,
+        ErrorCode.INVALID_STATE,
+        'Only completed trips can be reopened.',
+      );
+      this.validateDate(trip.startDate, 'Actual start');
+      this.validateOdometer(trip.startOdometer, 'Start');
+      await this.validateAssets(tx, a.companyId, trip, id, true);
+      // Reopening creates an open-ended interval from the original actual start.
+      // Later completed work cannot share that truck, driver, or trailer either.
+      const overlap = await tx.trip.findFirst({
+        where: {
+          companyId: a.companyId,
+          id: { not: id },
+          OR: [
+            { truckId: trip.truckId },
+            { driverId: trip.driverId },
+            ...(trip.trailerId ? [{ trailerId: trip.trailerId }] : []),
+          ],
+          AND: [
+            {
+              OR: [
+                { startedAt: { not: null } },
+                { startOdometer: { not: null } },
+              ],
+            },
+            { OR: [{ endDate: null }, { endDate: { gt: trip.startDate! } }] },
+          ],
+        },
+        select: { tripNumber: true },
+      });
+      invariant(
+        !overlap,
+        ErrorCode.TRIP_OVERLAP,
+        `Reopening would overlap trip ${overlap?.tripNumber}. Correct the truck, driver, or trailer history before reopening.`,
+      );
+      await this.assertPerDiemsCanRegenerate(tx, a, id, 'reopen');
+      const earnings = await removeGeneratedEarnings(
+        tx,
+        a,
+        this.audit,
+        {
+          tripId: id,
+          OR: [
+            { sourceKey: `trip:${id}` },
+            // Legacy mileage pay may have a load source; its policy still depends on completion.
+            {
+              policy: {
+                OR: [
+                  { method: PayMethod.PER_MILE },
+                  {
+                    method: PayMethod.FLAT_RATE,
+                    flatRateUnit: FlatRateUnit.PER_TRIP,
+                  },
+                ],
+              },
+            },
+          ],
+        },
+        'Trip reopened: completion-dependent pay invalidated',
+      );
+      await this.perDiems.clearSuggestions(tx, a, id);
+      const updated = await tx.trip.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: {
+          status: TripStatus.IN_PROGRESS,
+          endDate: null,
+          endOdometer: null,
+        },
+      });
+      await this.audit.write(tx, a, 'Trip', id, 'TRIP_REOPENED', {
+        oldValue: {
+          status: trip.status,
+          startDate: trip.startDate!.toISOString(),
+          startOdometer: trip.startOdometer!.toString(),
+          endDate: trip.endDate?.toISOString() ?? null,
+          endOdometer: trip.endOdometer?.toString() ?? null,
+          actualMiles: calculateTripMiles(trip)?.toString() ?? null,
+        },
+        newValue: {
+          status: updated.status,
+          endDate: null,
+          endOdometer: null,
+          actualMiles: null,
+          removedEarningIds: earnings.map((earning) => earning.id),
+        },
+      });
+      return { ...updated, actualMiles: calculateTripMiles(updated) };
+    });
   }
 
   async previewCorrection(a: Actor, id: string, input: UpdateTripDto) {
@@ -822,20 +938,28 @@ export class TripsService {
     tx: Transaction,
     a: Actor,
     tripId: string,
+    operation: 'update' | 'reopen' = 'update',
   ) {
     const locked = await tx.perDiemEntry.findFirst({
       where: {
         companyId: a.companyId,
         tripId,
+        // Manual daily entries do not depend on a trip's completion boundary.
+        ...(operation === 'reopen'
+          ? { policySource: { not: PerDiemPolicySource.MANUAL } }
+          : {}),
         OR: [
           { status: { not: PerDiemStatus.SUGGESTED } },
           { policySource: PerDiemPolicySource.MANUAL },
           { approvedAt: { not: null } },
+          { approvedByUserId: { not: null } },
           { settlementId: { not: null } },
           { settlementLineItem_perDiem: { some: {} } },
         ],
       },
       select: {
+        id: true,
+        date: true,
         status: true,
         policySource: true,
         approvedAt: true,
@@ -866,7 +990,7 @@ export class TripsService {
     invariant(
       false,
       ErrorCode.PER_DIEM_LOCKED,
-      `Cannot update this trip. ${message}`,
+      `Cannot ${operation} this trip. Per diem ${locked.id} (${locked.date.toISOString().slice(0, 10)}): ${message}`,
       409,
     );
   }

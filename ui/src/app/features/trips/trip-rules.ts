@@ -10,6 +10,7 @@ export const canAssignTrip = (trip: Trip) =>
     TripStatus.COMPLETED,
   ].includes(trip.status);
 export const canEditTrip = (trip: Trip) => Object.values(TripStatus).includes(trip.status);
+export const canReopenTrip = (trip: Trip) => trip.status === TripStatus.COMPLETED;
 export const removableTripLoads = (trip: Trip) =>
   canAssignTrip(trip)
     ? (trip.tripLoad_trip ?? []).filter(
