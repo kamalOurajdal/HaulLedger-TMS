@@ -139,15 +139,28 @@ export function loadWhere(a: Actor, q: ListQuery): RecordRow {
     });
   if (conditions.length) where.AND = conditions;
 
-  if (q.scope === Loadscope.AVAILABLE) {
+  if (
+    q.scope === Loadscope.AVAILABLE ||
+    q.scope === Loadscope.HISTORICAL_ASSIGNABLE
+  ) {
     where.AND = [
       ...(where.AND ?? []),
-      { status: { in: [LoadStatus.DRAFT, LoadStatus.AVAILABLE] } },
+      {
+        status: {
+          in: [
+            LoadStatus.DRAFT,
+            LoadStatus.AVAILABLE,
+            ...(q.scope === Loadscope.HISTORICAL_ASSIGNABLE
+              ? [LoadStatus.DELIVERED]
+              : []),
+          ],
+        },
+      },
       {
         tripLoad_load: {
           none: {
             status: {
-              notIn: [TripLoadStatus.REMOVED, TripLoadStatus.COMPLETED],
+              not: TripLoadStatus.REMOVED,
             },
           },
         },

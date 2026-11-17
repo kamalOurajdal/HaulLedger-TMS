@@ -3,5 +3,6 @@ export { LoadStatus, LoadStopType } from '../../generated/prisma/enums.js';
 
 export enum Loadscope {
   AVAILABLE = 'available',
+  HISTORICAL_ASSIGNABLE = 'historical-assignable',
   INVOICE_ELIGIBLE = 'invoice-eligible',
 }

@@ -15,7 +15,11 @@ import {
 import { TripStatus as FilterTripStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
 import { tripInclude } from '../trips/trips.includes.js';
-import { TripScope, TripStatus } from './trips.enums.js';
+import {
+  assignableTripStatuses,
+  TripScope,
+  TripStatus,
+} from './trips.enums.js';
 import { driverNameSearch } from '../../common/query/driver-name.js';
 
 const config: ReadConfig = {
@@ -74,7 +78,7 @@ export function tripWhere(a: Actor, q: ListQuery): RecordRow {
 
   if (q.scope === TripScope.AVAILABLE)
     where.status = {
-      in: [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS],
+      in: assignableTripStatuses,
     };
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)

@@ -35,6 +35,21 @@ type LifecycleLoad = Prisma.LoadGetPayload<{
 }>;
 export function loadLifecycle(load: LifecycleLoad) {
   return {
+    changeAssignment: eligibility(
+      ...earningRemovalEligibility(load.earnings).reasons,
+      (load._count.invoiceLineItem_load > 0 ||
+        load.status === LoadStatus.INVOICED) && {
+        code: ErrorCode.INVOICE_HISTORY,
+        message:
+          'This load is linked to an invoice. Correct or remove its invoice before changing its trip assignment.',
+      },
+      (load._count.settlementLineItem_load > 0 ||
+        load.status === LoadStatus.PAID) && {
+        code: ErrorCode.SETTLEMENT_HISTORY,
+        message:
+          'This load has settlement or payment history. Correct or release its settlement before changing its trip assignment.',
+      },
+    ),
     delete: eligibility(
       ...earningRemovalEligibility(load.earnings).reasons,
       dependency(

@@ -11,6 +11,7 @@ import { DispatchLoad } from './dispatch-load/dispatch-load';
 import { LoadForm } from './load-form/load-form';
 import { Load, LoadStatus } from './loads.models';
 import { LoadsService } from './loads.service';
+import { canAssignLoad, canRemoveLoad } from './load-rules';
 
 /** Shared row and record actions; one instance per consuming view. */
 @Injectable()
@@ -56,7 +57,7 @@ export class LoadsActions {
       icon: 'pi pi-send',
       tooltip: 'Dispatch',
       allowedRoles: DISPATCH_ROLES,
-      visible: (load: Load) => [LoadStatus.DRAFT, LoadStatus.AVAILABLE].includes(load.status),
+      visible: canAssignLoad,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) =>
         this.commands.show(DispatchLoad, { header: 'Dispatch Load', data: { loadId: row.id } }),
@@ -88,7 +89,7 @@ export class LoadsActions {
       icon: 'pi pi-times',
       tooltip: 'Remove from trip',
       allowedRoles: DISPATCH_ROLES,
-      visible: (load: Load) => !!load.assignment,
+      visible: canRemoveLoad,
       severity: 'danger',
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.removeLoad(row),
@@ -115,9 +116,18 @@ export class LoadsActions {
   private readonly actionRouter = inject(Router);
   removeLoad(load: Load) {
     const tripId = load.assignment?.tripId;
-    if (!tripId) return;
+    if (!tripId || !canRemoveLoad(load) || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
     this.commands.confirm(
-      `Remove ${load.loadNumber} from its trip? The load will become available for dispatch again.`,
+      {
+        header: 'Remove load from trip?',
+        message: `Remove ${load.loadNumber} from its trip?`,
+        effects: [
+          'Eligible unsettled load earnings will be removed. Invoice, settlement, or protected compensation records may block removal.',
+          'Loads marked delivered only by this historical assignment become available when safe. Genuine deliveries stay delivered.',
+          'The trip status, actual dates, and odometer readings are preserved.',
+        ],
+        acceptLabel: 'Remove load',
+      },
       () => {
         return this.commands.mutate(
           this.resourceData.removeFromTrip(load.id, tripId),

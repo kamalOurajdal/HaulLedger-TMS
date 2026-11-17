@@ -8,23 +8,25 @@
   />
 } @else {
   <div class="flex flex-col gap-4">
-    <p-selectbutton
-      [options]="tripModes"
-      [(ngModel)]="mode"
-      optionLabel="label"
-      optionValue="value"
-      [allowEmpty]="false"
-      size="large"
-      [fluid]="true"
-      ariaLabel="Dispatch method"
-    >
-      <ng-template #item let-option>
-        <span class="inline-flex items-center gap-2">
-          <i [class]="option.icon" aria-hidden="true"></i>
-          {{ option.label }}
-        </span>
-      </ng-template>
-    </p-selectbutton>
+    @if (!deliveredOnly()) {
+      <p-selectbutton
+        [options]="tripModes"
+        [(ngModel)]="mode"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        size="large"
+        [fluid]="true"
+        ariaLabel="Dispatch method"
+      >
+        <ng-template #item let-option>
+          <span class="inline-flex items-center gap-2">
+            <i [class]="option.icon" aria-hidden="true"></i>
+            {{ option.label }}
+          </span>
+        </ng-template>
+      </p-selectbutton>
+    }
 
     <div [hidden]="mode !== dispatchMode.EXISTING" class="flex flex-col gap-3">
       @if (tripChoices()?.error; as tripError) {
@@ -38,6 +40,7 @@
           class="w-full"
           [formControl]="search"
           placeholder="Trip, truck, trailer, or driver"
+          [readonly]="saving"
         />
       </label>
 
@@ -80,6 +83,7 @@
               [class.border-(--accent)]="selectedTripId === trip.id"
               [attr.aria-pressed]="selectedTripId === trip.id"
               [attr.aria-label]="'Select trip ' + trip.tripNumber"
+              [disabled]="saving"
               (click)="selectedTripId = trip.id"
             >
               <span class="flex items-center justify-between gap-3">
@@ -132,17 +136,31 @@
               </span>
             </button>
           } @empty {
-            <app-empty
-              class="md:col-span-2"
-              title="No open trips match"
-              description="Create a new trip to dispatch this load."
-              action="New trip"
-              (activate)="mode = dispatchMode.NEW"
-            />
+            @if (deliveredOnly()) {
+              <app-empty
+                class="md:col-span-2"
+                title="No completed trips match"
+                description="Delivered loads can only be assigned to completed trips. Try a different search."
+              />
+            } @else {
+              <app-empty
+                class="md:col-span-2"
+                title="No eligible trips match"
+                description="Create a new trip to dispatch this load."
+                action="New trip"
+                (activate)="mode = dispatchMode.NEW"
+              />
+            }
           }
         }
       </div>
 
+      @if (selectedCompletedTrip()) {
+        <p-message severity="info">
+          This load will automatically be marked DELIVERED. The trip stays COMPLETED with its actual
+          dates and odometer readings preserved. Eligible additional load earnings will be recorded.
+        </p-message>
+      }
       @if (error) {
         <p-message severity="error" class="w-full">{{ error }}</p-message>
       }
@@ -153,7 +171,7 @@
         <button
           pButton
           type="button"
-          [disabled]="!selectedTripId || saving"
+          [disabled]="!selectedTrip() || saving || initializing()"
           [loading]="saving"
           (click)="dispatch()"
         >

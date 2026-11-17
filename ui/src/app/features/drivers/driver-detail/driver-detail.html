@@ -299,12 +299,9 @@
         </p-tabpanel>
         <p-tabpanel value="Compliance">
           @if (selectedTab() === 'Compliance') {
-            <p class="my-4 text-sm leading-relaxed text-(--muted)">
-              Compliance tracking only. HaulLedger does not verify legal or DOT compliance.
-            </p>
             @if (licenseStatus() === 'EXPIRING_SOON' && daysUntil(d.cdlExpiration) != null) {
               <p-message
-                class="mt-3.5"
+                class="mb-3.5"
                 severity="warn"
                 icon="pi pi-exclamation-triangle"
                 [closable]="true"

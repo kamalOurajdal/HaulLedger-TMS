@@ -3,16 +3,24 @@ import { TrailerStatus } from '../trailers/trailers.models';
 import { Trip, TripLoad, TripLoadStatus, TripStatus } from './trips.models';
 
 export const canAssignTrip = (trip: Trip) =>
-  [TripStatus.PLANNED, TripStatus.DISPATCHED].includes(trip.status);
+  [
+    TripStatus.PLANNED,
+    TripStatus.DISPATCHED,
+    TripStatus.IN_PROGRESS,
+    TripStatus.COMPLETED,
+  ].includes(trip.status);
 export const canEditTrip = (trip: Trip) => Object.values(TripStatus).includes(trip.status);
 export const removableTripLoads = (trip: Trip) =>
   canAssignTrip(trip)
     ? (trip.tripLoad_trip ?? []).filter(
         (link) =>
           !!link.loadId &&
-          [TripLoadStatus.ASSIGNED, TripLoadStatus.DISPATCHED, TripLoadStatus.IN_PROGRESS].includes(
-            link.status,
-          ),
+          [
+            TripLoadStatus.ASSIGNED,
+            TripLoadStatus.DISPATCHED,
+            TripLoadStatus.IN_PROGRESS,
+            TripLoadStatus.COMPLETED,
+          ].includes(link.status),
       )
     : [];
 
@@ -45,7 +53,7 @@ function validLinks(trip: Trip, valid: (link: TripLoad) => boolean) {
   );
 }
 export const canStartTrip = (trip: Trip) =>
-  canAssignTrip(trip) &&
+  [TripStatus.PLANNED, TripStatus.DISPATCHED].includes(trip.status) &&
   assetsReady(trip) &&
   validLinks(
     trip,

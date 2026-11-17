@@ -1,4 +1,10 @@
-import { policyAt } from '../fleet/driver-pay.js';
+import { earnLoadPay, policyAt } from '../fleet/driver-pay.js';
+import { removeGeneratedEarnings } from '../fleet/driver-earnings.lifecycle.js';
+import {
+  loadLifecycle,
+  loadLifecycleInclude,
+} from '../loads/loads.lifecycle.js';
+import { assertEligible } from '../../common/domain/lifecycle.js';
 import { ErrorCode } from '../../common/domain/error-code.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
@@ -11,8 +17,13 @@ import {
 import type { Actor } from '../auth/actor.js';
 import { LoadStatus } from '../loads/loads.enums.js';
 import { DispatchDto } from './trips.dto.js';
-import { TripLoadStatus, TripStatus } from './trips.enums.js';
+import {
+  assignableTripStatuses,
+  TripLoadStatus,
+  TripStatus,
+} from './trips.enums.js';
 import { TripsService } from './trips.service.js';
+import { AssetStatus } from '../fleet/fleet.enums.js';
 const openAssignments = [
   TripLoadStatus.ASSIGNED,
   TripLoadStatus.DISPATCHED,
@@ -41,29 +52,21 @@ export class DispatchService {
       const load = found(
         await tx.load.findFirst({
           where: { companyId: a.companyId, id: loadId },
+          include: loadLifecycleInclude,
         }),
         'Load',
       );
-      invariant(
-        isOneOf(load.status, [
-          LoadStatus.DRAFT,
-          LoadStatus.AVAILABLE,
-          LoadStatus.DISPATCHED,
-        ]),
-        ErrorCode.INVALID_STATE,
-        'This load cannot be dispatched in its current state.',
+      const assignments = load.tripLoad_load.filter((link) =>
+        isOneOf(link.status, removableAssignments),
       );
-      const previous = await tx.tripLoad.findFirst({
-        where: {
-          companyId: a.companyId,
-          loadId,
-          status: { in: [...openAssignments] },
-        },
-      });
+      const previous = assignments[0];
       invariant(
-        !previous || reassign,
+        !previous ||
+          (reassign &&
+            assignments.length === 1 &&
+            isOneOf(previous.status, openAssignments)),
         ErrorCode.LOAD_ALREADY_DISPATCHED,
-        `Load ${load.loadNumber} already has an active trip assignment.`,
+        `Load ${load.loadNumber} already has a trip assignment. Remove its existing assignment before assigning it again.`,
       );
       if (reassign)
         invariant(
@@ -71,7 +74,6 @@ export class DispatchService {
           ErrorCode.INVALID_STATE,
           'The load has no active assignment to reassign.',
         );
-      if (previous) await this.removeInTransaction(tx, a, loadId);
       const trip = input.newTrip
         ? await this.trips.createInTransaction(tx, a, input.newTrip)
         : found(
@@ -89,41 +91,76 @@ export class DispatchService {
         'Select a different trip for reassignment.',
       );
       invariant(
-        isOneOf(trip.status, [
-          TripStatus.PLANNED,
-          TripStatus.DISPATCHED,
-          TripStatus.IN_PROGRESS,
-        ]),
+        isOneOf(trip.status, assignableTripStatuses),
         ErrorCode.INVALID_STATE,
-        'Loads cannot be added to a completed or cancelled trip.',
+        'Loads cannot be added to a cancelled trip.',
       );
+      const completed = trip.status === TripStatus.COMPLETED;
+      invariant(
+        isOneOf(load.status, [
+          LoadStatus.DRAFT,
+          LoadStatus.AVAILABLE,
+          LoadStatus.DISPATCHED,
+        ]) ||
+          (completed && load.status === LoadStatus.DELIVERED),
+        ErrorCode.INVALID_STATE,
+        'Only open loads can be dispatched. Delivered loads can only be assigned to a completed trip.',
+      );
+      assertEligible(loadLifecycle(load).changeAssignment);
+      invariant(
+        !load.earnings.length,
+        ErrorCode.COMPENSATION_HISTORY,
+        'This load already has earnings. Correct its existing compensation before changing its trip assignment.',
+      );
+      if (previous)
+        await this.removeInTransaction(tx, a, loadId, previous.tripId);
       const last = await tx.tripLoad.aggregate({
         where: { companyId: a.companyId, tripId: trip.id },
         _max: { sequence: true },
       });
       const started = trip.status === TripStatus.IN_PROGRESS;
-      const workStartedAt = new Date();
-      const policy = started
-        ? await policyAt(tx, a.companyId, trip.driverId, workStartedAt)
-        : null;
+      invariant(
+        !completed || (trip.endDate && (trip.startedAt || trip.startDate)),
+        ErrorCode.PAY_INPUT_REQUIRED,
+        'Correct the completed trip’s actual start and end dates before adding loads.',
+        422,
+      );
+      const workStartedAt = completed
+        ? (trip.startedAt ?? trip.startDate)!
+        : new Date();
+      const payPolicyId =
+        completed && trip.payPolicyId
+          ? trip.payPolicyId
+          : started || completed
+            ? (await policyAt(tx, a.companyId, trip.driverId, workStartedAt)).id
+            : null;
+      const loadStatus = completed
+        ? LoadStatus.DELIVERED
+        : started
+          ? LoadStatus.IN_TRANSIT
+          : LoadStatus.DISPATCHED;
       const link = await tx.tripLoad.create({
         data: {
           companyId: a.companyId,
           tripId: trip.id,
           loadId,
           sequence: (last._max.sequence ?? 0) + 1,
-          status: started
-            ? TripLoadStatus.IN_PROGRESS
-            : TripLoadStatus.DISPATCHED,
-          ...(started
-            ? { executionStartedAt: workStartedAt, payPolicyId: policy!.id }
+          status: completed
+            ? TripLoadStatus.COMPLETED
+            : started
+              ? TripLoadStatus.IN_PROGRESS
+              : TripLoadStatus.DISPATCHED,
+          deliveredByAssignment:
+            completed && load.status !== LoadStatus.DELIVERED,
+          ...(started || completed
+            ? { executionStartedAt: workStartedAt, payPolicyId }
             : {}),
         },
       });
       await tx.load.update({
         where: { companyId_id: { companyId: a.companyId, id: loadId } },
         data: {
-          status: started ? LoadStatus.IN_TRANSIT : LoadStatus.DISPATCHED,
+          status: loadStatus,
         },
       });
       await tx.trip.update({
@@ -136,10 +173,14 @@ export class DispatchService {
         },
       });
 
-      // await tx.truck.update({
-      //   where: { companyId_id: { companyId: a.companyId, id: trip.truckId } },
-      //   data: { status: AssetStatus.ASSIGNED },
-      // });
+      if (completed) {
+        // Assignment corrections never change trip/mileage pay or current asset availability.
+        await earnLoadPay(tx, a, this.audit, trip.id, loadId, trip.endDate!);
+      } else
+        await tx.truck.update({
+          where: { companyId_id: { companyId: a.companyId, id: trip.truckId } },
+          data: { status: AssetStatus.ASSIGNED },
+        });
 
       await this.audit.write(
         tx,
@@ -147,7 +188,17 @@ export class DispatchService {
         'Load',
         loadId,
         reassign ? 'REASSIGN' : 'DISPATCH',
-        { newValue: { tripId: trip.id } },
+        {
+          oldValue: { status: load.status, tripId: previous?.tripId ?? null },
+          newValue: {
+            tripId: trip.id,
+            assignmentId: link.id,
+            assignmentStatus: link.status,
+            status: loadStatus,
+            deliveredByAssignment: link.deliveredByAssignment,
+            payPolicyId: link.payPolicyId,
+          },
+        },
       );
       return link;
     });
@@ -172,64 +223,41 @@ export class DispatchService {
           tripId: expectedTripId,
           status: { in: [...removableAssignments] },
         },
-        include: { trip: true, load: true },
+        include: { trip: true, load: { include: loadLifecycleInclude } },
       }),
       'Active assignment',
     );
+    assertEligible(loadLifecycle(link.load).changeAssignment);
     invariant(
-      link.load.status !== LoadStatus.INVOICED,
-      ErrorCode.INVOICE_HISTORY,
-      'This load has been invoiced. Remove it from invoices before removing it from the trip.',
-    );
-
-    invariant(
-      link.load.status !== LoadStatus.PAID,
-      ErrorCode.SETTLEMENT_HISTORY,
-      'This load has been paid. Remove it from settlements before removing it from the trip.',
-    );
-    const [invoiceLines, settlementLines] = await Promise.all([
-      tx.invoiceLineItem.count({
-        where: { companyId: a.companyId, loadId },
-      }),
-      tx.settlementLineItem.count({
-        where: { companyId: a.companyId, loadId },
-      }),
-    ]);
-    invariant(
-      invoiceLines === 0,
-      ErrorCode.INVOICE_HISTORY,
-      'This load is linked to an invoice. Remove it from invoices before removing it from the trip.',
-    );
-    invariant(
-      settlementLines === 0,
-      ErrorCode.SETTLEMENT_HISTORY,
-      'This load is included in a settlement. Remove it from the settlement before removing it from the trip.',
-    );
-
-    invariant(
-      !(await tx.driverEarning.count({
-        where: { companyId: a.companyId, loadId },
-      })),
-      ErrorCode.SETTLEMENT_HISTORY,
-      'A load with earned compensation must retain its assignment.',
-    );
-    invariant(
-      !link.executionStartedAt,
+      !link.executionStartedAt || link.trip.status === TripStatus.COMPLETED,
       ErrorCode.INVALID_STATE,
       'Started work must retain its original pay terms and assignment.',
+    );
+    await removeGeneratedEarnings(
+      tx,
+      a,
+      this.audit,
+      { loadId, tripId: link.tripId },
+      'Load removed from trip',
     );
     await tx.tripLoad.delete({
       where: { companyId_id: { companyId: a.companyId, id: link.id } },
     });
-    // Only undo the dispatch status automatically.
-    if (
-      isOneOf(link.load.status, [
+    const otherAssignments = link.load.tripLoad_load.filter(
+      (other) =>
+        other.id !== link.id && other.status !== TripLoadStatus.REMOVED,
+    );
+    const release =
+      !otherAssignments.length &&
+      !link.load.earnings.some((earning) => earning.tripId !== link.tripId) &&
+      (isOneOf(link.load.status, [
         LoadStatus.DISPATCHED,
         LoadStatus.IN_TRANSIT,
         LoadStatus.PICKED_UP,
-        LoadStatus.DELIVERED,
-      ])
-    ) {
+      ]) ||
+        (link.load.status === LoadStatus.DELIVERED &&
+          link.deliveredByAssignment));
+    if (release) {
       await tx.load.update({
         where: {
           companyId_id: {
@@ -253,9 +281,13 @@ export class DispatchService {
         tripNumber: link.trip.tripNumber,
         tripStatus: link.trip.status,
         assignmentStatus: link.status,
+        assignmentId: link.id,
         loadStatus: link.load.status,
-        executionStartedAt: null,
+        executionStartedAt: link.executionStartedAt?.toISOString() ?? null,
+        payPolicyId: link.payPolicyId,
+        deliveredByAssignment: link.deliveredByAssignment,
       },
+      newValue: { status: release ? LoadStatus.AVAILABLE : link.load.status },
     });
 
     return { loadId, tripId: link.tripId, removed: true };

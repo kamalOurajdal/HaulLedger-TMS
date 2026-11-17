@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
@@ -11,6 +11,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { TagModule } from 'primeng/tag';
 import {
   debounceTime,
+  combineLatest,
   finalize,
   firstValueFrom,
   startWith,
@@ -28,9 +29,10 @@ import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { recordLabel } from '../../../shared/utils/record-label';
 import { requestState } from '../../../shared/utils/request-state';
 import { TripForm } from '../../trips/trip-form/trip-form';
-import { CreateTripInput, Trip, Tripscope } from '../../trips/trips.models';
+import { CreateTripInput, Trip, Tripscope, TripStatus } from '../../trips/trips.models';
 import { TripsService } from '../../trips/trips.service';
-import { Load } from '../loads.models';
+import { Load, LoadStatus } from '../loads.models';
+import { commandFailure } from '../../../shared/utils/command-failure';
 import { LoadsService } from '../loads.service';
 import { DispatchLoadMode } from './dispatch-load.models';
 
@@ -78,16 +80,30 @@ export class DispatchLoad {
   saving = false;
   load: Load | undefined;
   private loadSubscription?: Subscription;
+  readonly deliveredOnly = signal(false);
   readonly tripChoices = toSignal(
-    this.search.valueChanges.pipe(
-      startWith(''),
-      debounceTime(350),
-      switchMap((search) =>
-        requestState(this.tripsService.list({ search, scope: Tripscope.AVAILABLE, pageSize: 25 })),
+    combineLatest([
+      this.search.valueChanges.pipe(startWith(''), debounceTime(350)),
+      toObservable(this.deliveredOnly),
+    ]).pipe(
+      switchMap(([search, deliveredOnly]) =>
+        requestState(
+          this.tripsService.list({
+            search,
+            ...(deliveredOnly ? { status: TripStatus.COMPLETED } : { scope: Tripscope.AVAILABLE }),
+            pageSize: 25,
+          }),
+        ),
       ),
     ),
   );
   readonly trips = computed<Trip[]>(() => this.tripChoices()?.value?.data ?? []);
+  selectedTrip() {
+    return this.trips().find((trip) => trip.id === this.selectedTripId);
+  }
+  selectedCompletedTrip() {
+    return this.selectedTrip()?.status === TripStatus.COMPLETED;
+  }
 
   readonly createAndDispatch = async (input: CreateTripInput) => {
     if (!this.load) throw new Error('The load was not found.');
@@ -112,16 +128,19 @@ export class DispatchLoad {
     this.saving = true;
     this.error = '';
     try {
-      if (!this.load || !this.selectedTripId) throw new Error('Select a trip.');
+      const trip = this.selectedTrip();
+      if (!this.load || !trip) throw new Error('Select a trip from the current search results.');
       await firstValueFrom(
-        this.data
-          .dispatchToTrip(this.load.id, this.selectedTripId)
-          .pipe(takeUntilDestroyed(this.destroyRef)),
+        this.data.dispatchToTrip(this.load.id, trip.id).pipe(takeUntilDestroyed(this.destroyRef)),
       );
-      this.actions.finish(`Load ${this.load.loadNumber} dispatched successfully.`);
+      this.actions.finish(
+        trip.status === TripStatus.COMPLETED
+          ? `Load ${this.load.loadNumber} assigned and marked delivered. Trip remains completed.`
+          : `Load ${this.load.loadNumber} dispatched successfully.`,
+      );
       this.dialogRef?.close();
     } catch (error) {
-      this.error = error instanceof Error ? error.message : 'Unable to dispatch the load.';
+      this.error = commandFailure(error).message;
     } finally {
       this.saving = false;
     }
@@ -146,6 +165,7 @@ export class DispatchLoad {
             return;
           }
           this.load = record;
+          this.deliveredOnly.set(record.status === LoadStatus.DELIVERED);
           this.mode = DispatchLoadMode.EXISTING;
         },
         error: (error: unknown) =>

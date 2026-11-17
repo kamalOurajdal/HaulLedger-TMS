@@ -12,6 +12,7 @@ import {
   debounceTime,
   distinctUntilChanged,
   firstValueFrom,
+  of,
   startWith,
   switchMap,
 } from 'rxjs';
@@ -19,6 +20,10 @@ import {
 import { ActionsService } from '../../../core/services/actions.service';
 import { SHARED } from '../../../shared/components/ui';
 import { requestState } from '../../../shared/utils/request-state';
+import { commandFailure } from '../../../shared/utils/command-failure';
+import { canAssignTrip } from '../../trips/trip-rules';
+import { TripStatus } from '../../trips/trips.models';
+import { TripsService } from '../../trips/trips.service';
 import { loadView } from '../load-presentation';
 import { Loadscope } from '../loads.models';
 import { LoadsService } from '../loads.service';
@@ -42,18 +47,40 @@ export class AssignLoadForm {
   private readonly dialogRef = inject(DynamicDialogRef, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
   private readonly loadsService = inject(LoadsService);
+  private readonly tripsService = inject(TripsService);
   readonly search = new FormControl('', { nonNullable: true });
   readonly selected = signal<string[]>([]);
   readonly saving = signal(false);
   readonly error = signal('');
   private readonly attempt = signal(0);
+  readonly tripState = toSignal(
+    toObservable(this.attempt).pipe(
+      switchMap(() => requestState(this.tripsService.get(this.dialogData?.tripId ?? ''))),
+    ),
+  );
+  readonly completedTrip = computed(() => this.tripState()?.value?.status === TripStatus.COMPLETED);
+  readonly assignable = computed(() => {
+    const trip = this.tripState()?.value;
+    return !!trip && !this.tripState()?.loading && canAssignTrip(trip);
+  });
   readonly loadChoices = toSignal(
     combineLatest([
       this.search.valueChanges.pipe(startWith(''), debounceTime(350), distinctUntilChanged()),
-      toObservable(this.attempt),
+      toObservable(this.tripState),
     ]).pipe(
-      switchMap(([search]) =>
-        requestState(this.loadsService.list({ search, scope: Loadscope.AVAILABLE, pageSize: 20 })),
+      switchMap(([search, trip]) =>
+        trip?.value
+          ? requestState(
+              this.loadsService.list({
+                search,
+                scope:
+                  trip.value.status === TripStatus.COMPLETED
+                    ? Loadscope.HISTORICAL_ASSIGNABLE
+                    : Loadscope.AVAILABLE,
+                pageSize: 20,
+              }),
+            )
+          : of(null),
       ),
     ),
   );
@@ -80,7 +107,7 @@ export class AssignLoadForm {
   async save() {
     const tripId = this.dialogData?.tripId ?? '';
     const ids = this.selected();
-    if (!tripId || !ids.length || this.saving()) return;
+    if (!tripId || !ids.length || this.saving() || !this.assignable()) return;
     this.saving.set(true);
     this.error.set('');
     const remaining = [...ids];
@@ -92,13 +119,20 @@ export class AssignLoadForm {
         remaining.shift();
       }
       const count = ids.length;
-      this.actions.finish(count === 1 ? 'Load assigned.' : `${count} loads assigned.`);
+      this.actions.finish(
+        this.completedTrip()
+          ? `${count} load(s) assigned and marked delivered. Trip remains completed.`
+          : count === 1
+            ? 'Load assigned.'
+            : `${count} loads assigned.`,
+      );
       this.dialogRef?.close();
     } catch (error) {
       this.selected.set(remaining);
-      this.error.set(
-        error instanceof Error ? error.message : 'Unable to assign the selected loads.',
-      );
+      this.error.set(commandFailure(error).message);
+      // Earlier successful requests must refresh affected records even if a later load fails.
+      if (remaining.length !== ids.length) this.actions.saved.next();
+      this.retry();
     } finally {
       this.saving.set(false);
     }

@@ -26,6 +26,7 @@ export enum LoadStopType {
 
 export enum Loadscope {
   AVAILABLE = 'available',
+  HISTORICAL_ASSIGNABLE = 'historical-assignable',
   INVOICE_ELIGIBLE = 'invoice-eligible',
 }
 

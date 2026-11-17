@@ -1,4 +1,13 @@
 <div class="flex flex-col gap-4">
+  @if (tripState()?.error; as tripError) {
+    <app-error-state [message]="tripError" (retry)="retry()" />
+  }
+  @if (completedTrip()) {
+    <p-message severity="info">
+      These loads will automatically be marked DELIVERED. The trip stays COMPLETED with its actual
+      dates and odometer readings preserved. Eligible additional load earnings will be recorded.
+    </p-message>
+  }
   @if (loadChoices()?.error; as loadError) {
     <app-error-state [message]="loadError" (retry)="retry()" />
   }
@@ -142,7 +151,7 @@
       <button
         pButton
         type="button"
-        [disabled]="!selectedCount() || saving()"
+        [disabled]="!selectedCount() || saving() || !assignable()"
         [loading]="saving()"
         (click)="save()"
       >

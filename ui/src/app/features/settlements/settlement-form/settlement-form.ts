@@ -224,6 +224,7 @@ export class SettlementForm {
     combineLatest([
       this.form.valueChanges.pipe(startWith(this.form.value), debounceTime(350)),
       this.previewRefresh.pipe(startWith(undefined)),
+      this.actions.saved.pipe(startWith(undefined)),
       this.companyChanges,
     ]).pipe(
       switchMap(() => {
