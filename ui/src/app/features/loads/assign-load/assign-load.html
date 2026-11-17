@@ -130,6 +130,19 @@
     }
   </div>
 
+  @if (!loadChoices()?.error && total() > 0) {
+    <p-paginator
+      appendTo="body"
+      [first]="(paging().page - 1) * paging().pageSize"
+      [rows]="paging().pageSize"
+      [totalRecords]="total()"
+      [rowsPerPageOptions]="[10, 20, 30, 50]"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="{first}–{last} of {totalRecords}"
+      (onPageChange)="changePage($event)"
+    />
+  }
+
   @if (error()) {
     <p-message severity="error" class="w-full">{{ error() }}</p-message>
   }

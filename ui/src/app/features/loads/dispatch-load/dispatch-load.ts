@@ -7,17 +7,21 @@ import { CardModule } from 'primeng/card';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
+import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TagModule } from 'primeng/tag';
 import {
   debounceTime,
   combineLatest,
+  distinctUntilChanged,
   finalize,
   firstValueFrom,
   startWith,
+  Subject,
   Subscription,
   switchMap,
   take,
+  tap,
   throwIfEmpty,
 } from 'rxjs';
 
@@ -49,6 +53,7 @@ import { DispatchLoadMode } from './dispatch-load.models';
     FormShell,
     InputTextModule,
     MessageModule,
+    PaginatorModule,
     SelectButtonModule,
     TagModule,
     TripForm,
@@ -76,6 +81,10 @@ export class DispatchLoad {
   mode: DispatchLoadMode = DispatchLoadMode.EXISTING;
   search = new FormControl<string>('', { nonNullable: true });
   selectedTripId = '';
+  private chosenTrip?: Trip;
+  readonly paging = signal({ page: 1, pageSize: 20 });
+  readonly total = signal(0);
+  private readonly pages = new Subject<{ page: number; pageSize: number }>();
   error = '';
   saving = false;
   load: Load | undefined;
@@ -83,23 +92,56 @@ export class DispatchLoad {
   readonly deliveredOnly = signal(false);
   readonly tripChoices = toSignal(
     combineLatest([
-      this.search.valueChanges.pipe(startWith(''), debounceTime(350)),
+      this.search.valueChanges.pipe(startWith(''), debounceTime(350), distinctUntilChanged()),
       toObservable(this.deliveredOnly),
     ]).pipe(
-      switchMap(([search, deliveredOnly]) =>
-        requestState(
-          this.tripsService.list({
-            search,
-            ...(deliveredOnly ? { status: TripStatus.COMPLETED } : { scope: Tripscope.AVAILABLE }),
-            pageSize: 25,
+      switchMap(([search, deliveredOnly]) => {
+        const first = { page: 1, pageSize: this.paging().pageSize };
+        this.paging.set(first);
+        this.selectedTripId = '';
+        this.chosenTrip = undefined;
+        return this.pages.pipe(
+          startWith(first),
+          switchMap((paging) => {
+            this.paging.set(paging);
+            return requestState(
+              this.tripsService.list({
+                search,
+                ...(deliveredOnly
+                  ? { status: TripStatus.COMPLETED }
+                  : { scope: Tripscope.AVAILABLE }),
+                page: paging.page,
+                pageSize: paging.pageSize,
+              }),
+            ).pipe(
+              tap((state) => {
+                if (state.value?.meta) this.total.set(state.value.meta.total);
+              }),
+            );
           }),
-        ),
-      ),
+        );
+      }),
     ),
   );
   readonly trips = computed<Trip[]>(() => this.tripChoices()?.value?.data ?? []);
+  selectTrip(trip: Trip) {
+    if (this.saving) return;
+    this.selectedTripId = trip.id;
+    this.chosenTrip = trip;
+  }
   selectedTrip() {
-    return this.trips().find((trip) => trip.id === this.selectedTripId);
+    return (
+      this.trips().find((trip) => trip.id === this.selectedTripId) ??
+      (this.chosenTrip?.id === this.selectedTripId ? this.chosenTrip : undefined)
+    );
+  }
+  changePage(event: PaginatorState) {
+    const next = {
+      page: (event.page ?? 0) + 1,
+      pageSize: event.rows ?? this.paging().pageSize,
+    };
+    if (next.page === this.paging().page && next.pageSize === this.paging().pageSize) return;
+    this.pages.next(next);
   }
   selectedCompletedTrip() {
     return this.selectedTrip()?.status === TripStatus.COMPLETED;

@@ -84,7 +84,7 @@
               [attr.aria-pressed]="selectedTripId === trip.id"
               [attr.aria-label]="'Select trip ' + trip.tripNumber"
               [disabled]="saving"
-              (click)="selectedTripId = trip.id"
+              (click)="selectTrip(trip)"
             >
               <span class="flex items-center justify-between gap-3">
                 <span class="flex min-w-0 items-center gap-2">
@@ -154,6 +154,19 @@
           }
         }
       </div>
+
+      @if (!tripChoices()?.error && total() > 0) {
+        <p-paginator
+          appendTo="body"
+          [first]="(paging().page - 1) * paging().pageSize"
+          [rows]="paging().pageSize"
+          [totalRecords]="total()"
+          [rowsPerPageOptions]="[10, 20, 30, 50]"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first}–{last} of {totalRecords}"
+          (onPageChange)="changePage($event)"
+        />
+      }
 
       @if (selectedCompletedTrip()) {
         <p-message severity="info">

@@ -6,6 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
+import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { SkeletonModule } from 'primeng/skeleton';
 import {
   combineLatest,
@@ -14,7 +15,9 @@ import {
   firstValueFrom,
   of,
   startWith,
+  Subject,
   switchMap,
+  tap,
 } from 'rxjs';
 
 import { ActionsService } from '../../../core/services/actions.service';
@@ -37,6 +40,7 @@ import { LoadsService } from '../loads.service';
     ButtonModule,
     InputTextModule,
     MessageModule,
+    PaginatorModule,
     SkeletonModule,
   ],
   templateUrl: './assign-load.html',
@@ -52,6 +56,9 @@ export class AssignLoadForm {
   readonly selected = signal<string[]>([]);
   readonly saving = signal(false);
   readonly error = signal('');
+  readonly paging = signal({ page: 1, pageSize: 20 });
+  readonly total = signal(0);
+  private readonly pages = new Subject<{ page: number; pageSize: number }>();
   private readonly attempt = signal(0);
   readonly tripState = toSignal(
     toObservable(this.attempt).pipe(
@@ -68,20 +75,33 @@ export class AssignLoadForm {
       this.search.valueChanges.pipe(startWith(''), debounceTime(350), distinctUntilChanged()),
       toObservable(this.tripState),
     ]).pipe(
-      switchMap(([search, trip]) =>
-        trip?.value
-          ? requestState(
-              this.loadsService.list({
-                search,
-                scope:
-                  trip.value.status === TripStatus.COMPLETED
-                    ? Loadscope.HISTORICAL_ASSIGNABLE
-                    : Loadscope.AVAILABLE,
-                pageSize: 20,
-              }),
-            )
-          : of(null),
-      ),
+      switchMap(([search, trip]) => {
+        const first = { page: 1, pageSize: this.paging().pageSize };
+        this.paging.set(first);
+        return this.pages.pipe(
+          startWith(first),
+          switchMap((paging) => {
+            this.paging.set(paging);
+            return trip?.value
+              ? requestState(
+                  this.loadsService.list({
+                    search,
+                    scope:
+                      trip.value.status === TripStatus.COMPLETED
+                        ? Loadscope.HISTORICAL_ASSIGNABLE
+                        : Loadscope.AVAILABLE,
+                    page: paging.page,
+                    pageSize: paging.pageSize,
+                  }),
+                ).pipe(
+                  tap((state) => {
+                    if (state.value?.meta) this.total.set(state.value.meta.total);
+                  }),
+                )
+              : of(null);
+          }),
+        );
+      }),
     ),
   );
   readonly loads = computed(() =>
@@ -95,6 +115,15 @@ export class AssignLoadForm {
 
   retry() {
     this.attempt.update((value) => value + 1);
+  }
+
+  changePage(event: PaginatorState) {
+    const next = {
+      page: (event.page ?? 0) + 1,
+      pageSize: event.rows ?? this.paging().pageSize,
+    };
+    if (next.page === this.paging().page && next.pageSize === this.paging().pageSize) return;
+    this.pages.next(next);
   }
 
   toggle(id: string) {
