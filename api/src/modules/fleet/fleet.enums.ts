@@ -5,4 +5,5 @@ export {
   EngagementType,
   EquipmentType,
   PayMethod,
+  FlatRateUnit,
 } from '../../generated/prisma/enums.js';

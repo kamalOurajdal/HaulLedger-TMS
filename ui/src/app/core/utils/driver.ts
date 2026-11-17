@@ -10,7 +10,7 @@ export const DEMO_AS_OF = '2026-10-20';
 export const PAY_METHOD_LABELS: Record<DriverPayMethod, string> = {
   PER_MILE: 'Per Mile',
   PERCENTAGE: 'Percentage of Load Revenue',
-  FLAT_RATE: 'Flat Amount per Load',
+  FLAT_RATE: 'Flat Rate',
   HOURLY: 'Hourly',
   SALARY: 'Salary',
   CUSTOM: 'Custom',
@@ -77,7 +77,7 @@ export function formatPayConfig(config?: Driver): string {
     case 'PERCENTAGE':
       return `${config.defaultPayRate ?? 0}% of load revenue`;
     case 'FLAT_RATE':
-      return `${money(config.defaultPayRate)} / load`;
+      return `${money(config.defaultPayRate)} / ${config.flatRateUnit === 'PER_TRIP' ? 'trip' : 'load'}`;
     case 'HOURLY':
       return `${money(config.defaultPayRate)} / hour`;
     case 'SALARY':

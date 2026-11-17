@@ -1,0 +1,52 @@
+// Policies are append-only. Work references the policy effective when it began.
+model DriverPayPolicy {
+  id String @id @default(uuid()) @db.Uuid
+  companyId String @db.Uuid
+  driverId String @db.Uuid
+  driver Driver @relation(fields: [companyId, driverId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  effectiveAt DateTime
+  salaryEffectiveAt DateTime
+  salaryAnchor DateTime?
+  method PayMethod
+  rate Decimal @db.Decimal(12, 4)
+  flatRateUnit FlatRateUnit?
+  salaryPeriod String?
+  legacy Boolean @default(false)
+  createdAt DateTime @default(now())
+  trips Trip[]
+  loads TripLoad[]
+  earnings DriverEarning[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, driverId, effectiveAt])
+  @@index([companyId, driverId, salaryEffectiveAt])
+}
+
+// Exactly one earning per compensated source. Amount and inputs survive work corrections.
+model DriverEarning {
+  id String @id @default(uuid()) @db.Uuid
+  companyId String @db.Uuid
+  driverId String @db.Uuid
+  driver Driver @relation(fields: [companyId, driverId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  policyId String @db.Uuid
+  policy DriverPayPolicy @relation(fields: [companyId, policyId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  sourceKey String
+  tripId String? @db.Uuid
+  trip Trip? @relation(fields: [companyId, tripId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  loadId String? @db.Uuid
+  load Load? @relation(fields: [companyId, loadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  earnedAt DateTime
+  periodStart DateTime?
+  periodEnd DateTime?
+  description String
+  amount Decimal @db.Decimal(14, 2)
+  inputs Json
+  createdAt DateTime @default(now())
+  settlementLines SettlementLineItem[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, sourceKey])
+  @@index([companyId, driverId, earnedAt])
+  @@index([companyId, tripId])
+  @@index([companyId, loadId])
+}

@@ -1,7 +1,8 @@
+import { TripForm } from '../../trips/trip-form/trip-form';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
@@ -29,7 +30,8 @@ import { PerDiemsService } from '../per-diems.service';
     DialogModule,
     InputTextModule,
   ],
-  template: ` @if (loading()) {
+  template: `
+    @if (loading()) {
       <app-loading-skeleton layout="card" />
     }
     @if (loadError()) {
@@ -137,49 +139,7 @@ import { PerDiemsService } from '../per-diems.service';
         </button></ng-template
       >
     </p-dialog>
-    <p-dialog
-      header="Record actual trip dates"
-      [(visible)]="datesOpen"
-      [modal]="true"
-      [closable]="!busy()"
-      styleClass="w-[min(600px,95vw)]"
-    >
-      <form [formGroup]="dates" (ngSubmit)="saveDates()" class="space-y-4">
-        <p>
-          Enter recorded execution times in {{ browserTimezone }}. Travel days will be determined
-          using the company timezone.
-        </p>
-        <div class="flex flex-col gap-2">
-          <label for="actual-start">Actual start *</label
-          ><input pInputText id="actual-start" type="datetime-local" formControlName="start" />
-        </div>
-        <div class="flex flex-col gap-2">
-          <label for="actual-end">Actual end *</label
-          ><input pInputText id="actual-end" type="datetime-local" formControlName="end" />
-        </div>
-        <p class="text-sm text-(--muted)">
-          Suggested entries may be regenerated. Approved and settled amounts remain unchanged and
-          must be reviewed separately.
-        </p>
-        @if (dates.invalid && dates.touched) {
-          <p class="error-text">Enter both actual dates.</p>
-        }
-        @if (error()) {
-          <p class="error-text" role="alert">{{ error() }}</p>
-        }
-        <div class="flex justify-end gap-3">
-          <button
-            pButton
-            type="button"
-            severity="secondary"
-            [disabled]="busy()"
-            (click)="datesOpen = false"
-          >
-            Cancel</button
-          ><button pButton type="submit" [loading]="busy()">Save actual dates</button>
-        </div>
-      </form>
-    </p-dialog>`,
+  `,
 })
 export class TripPerDiem {
   readonly FormMode = FormMode;
@@ -192,7 +152,6 @@ export class TripPerDiem {
   tripId = input.required<string>();
   store = inject(PerDiemsService);
   private auth = inject(AuthStore);
-  private fb = inject(FormBuilder).nonNullable;
   private readonly refresh = signal(0);
   private readonly summaryState = toSignal(
     combineLatest([
@@ -209,16 +168,12 @@ export class TripPerDiem {
   readonly busy = this.actions.actionBusy;
   reviewOpen = false;
   generateOpen = false;
-  datesOpen = false;
   private readonly companyContext = effect(() => {
     this.auth.company();
     this.generateOpen = false;
-    this.datesOpen = false;
     this.error.set('');
   });
-  browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   readonly canRecordDates = computed(() => this.auth.hasAccess(DISPATCH_ROLES));
-  dates = this.fb.group({ start: ['', Validators.required], end: ['', Validators.required] });
   load() {
     this.refresh.update((value) => value + 1);
   }
@@ -248,29 +203,10 @@ export class TripPerDiem {
     if (await this.rowActions.generateForTrip(this.tripId())) this.generateOpen = false;
   }
   openDates() {
-    const local = (v: string | null | undefined) => {
-      if (!v) return '';
-      const d = new Date(v);
-      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    };
-    this.dates.reset({
-      start: local(this.summary()?.actualStartDate),
-      end: local(this.summary()?.actualEndDate),
+    this.actions.show(TripForm, {
+      header: 'Correct trip',
+      data: { mode: FormMode.Edit, recordId: this.tripId() },
     });
-    this.datesOpen = true;
-  }
-  async saveDates() {
-    this.dates.markAllAsTouched();
-    if (this.dates.invalid || this.busy()) return;
-    const values = this.dates.getRawValue();
-    if (
-      await this.rowActions.saveTripDates(
-        this.tripId(),
-        new Date(values.start).toISOString(),
-        new Date(values.end).toISOString(),
-      )
-    )
-      this.datesOpen = false;
   }
 
   readonly commands = inject(ActionsService);

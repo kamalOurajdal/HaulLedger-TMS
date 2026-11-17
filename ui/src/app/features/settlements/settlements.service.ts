@@ -34,6 +34,12 @@ export class SettlementsService {
   preview(query: SettlementPreviewQuery) {
     return this.api.get<SettlementPreview>('settlements/preview', { ...query });
   }
+  recordPeriodPay(input: { driverId: string; workDate: string; approvedHours?: string }) {
+    return this.api.post<{ id: string }>('settlements/earnings', input);
+  }
+  correctEarning(id: string, input: { amount: string; reason: string }) {
+    return this.api.patch<{ id: string }>('settlements/earnings/' + id, input);
+  }
   approveSettlement(id: string) {
     return this.api.post<DriverSettlement>('settlements/' + id + '/approve', {});
   }

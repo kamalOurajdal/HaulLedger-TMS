@@ -7,5 +7,9 @@ export const activeTripStatuses: TripStatus[] = [
 ];
 
 export enum TripScope {
-  AVAILABLE = 'available'
+  AVAILABLE = 'available',
+}
+export enum TripLoadOutcome {
+  DELIVERED = 'DELIVERED',
+  NOT_PICKED_UP = 'NOT_PICKED_UP',
 }

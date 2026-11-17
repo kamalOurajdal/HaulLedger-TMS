@@ -8,7 +8,7 @@ import { DriversService } from '../drivers/drivers.service';
 import { TrailersService } from '../trailers/trailers.service';
 import { TrucksService } from '../trucks/trucks.service';
 
-export function tripFormSections(): FormSection[] {
+export function tripFormSections(historical: () => boolean = () => false): FormSection[] {
   const trucksService = inject(TrucksService);
   const driversService = inject(DriversService);
   const trailersService = inject(TrailersService);
@@ -26,7 +26,14 @@ export function tripFormSections(): FormSection[] {
           required: true,
           loadOption: (id) => trucksService.get(id).pipe(map(recordOption)),
           loadOptions: (search, page, pageSize) =>
-            choices(trucksService.list({ search, scope: 'available', page, pageSize })),
+            choices(
+              trucksService.list({
+                search,
+                scope: historical() ? undefined : 'available',
+                page,
+                pageSize,
+              }),
+            ),
         },
         {
           key: 'driverId',
@@ -35,7 +42,14 @@ export function tripFormSections(): FormSection[] {
           required: true,
           loadOption: (id) => driversService.get(id).pipe(map(recordOption)),
           loadOptions: (search, page, pageSize) =>
-            choices(driversService.list({ search, scope: 'available', page, pageSize })),
+            choices(
+              driversService.list({
+                search,
+                scope: historical() ? undefined : 'available',
+                page,
+                pageSize,
+              }),
+            ),
         },
         {
           key: 'trailerId',
@@ -43,7 +57,14 @@ export function tripFormSections(): FormSection[] {
           type: FieldType.Select,
           loadOption: (id) => trailersService.get(id).pipe(map(recordOption)),
           loadOptions: (search, page, pageSize) =>
-            choices(trailersService.list({ search, scope: 'available', page, pageSize })),
+            choices(
+              trailersService.list({
+                search,
+                scope: historical() ? undefined : 'available',
+                page,
+                pageSize,
+              }),
+            ),
         },
         {
           key: 'startDate',

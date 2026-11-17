@@ -35,5 +35,4 @@ export class CustomersTable extends ResourceTableBase<Customer> {
   }
 
   appResource = AppRessource;
-
 }

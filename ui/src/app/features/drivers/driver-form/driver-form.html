@@ -10,6 +10,10 @@
   @if (wizard.step() < sections.length) {
     <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
     @if (wizard.step() === 2) {
+      <p class="text-sm text-(--muted) my-4">
+        Pay changes apply when future work begins. Existing earnings keep their original pay terms.
+        Salary changes apply from the next pay period.
+      </p>
       <app-driver-per-diem-policy [form]="form.controls.perDiemConfig" />
     }
   }

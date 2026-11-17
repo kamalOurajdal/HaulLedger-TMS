@@ -135,12 +135,13 @@ export class LoadsActions {
     this.commands.confirm(
       {
         header: 'Delete load?',
-        message: 'Delete this load only if it was created by mistake and was never hauled.',
+        message:
+          'Delete this load and clean up its eligible generated earnings and trip assignments.',
         effects: [
           'The load will be permanently deleted.',
-          'Documents that belong only to this load will be deleted.',
+          'Exclusively owned documents follow the retention policy: protected evidence is archived; other documents are soft-deleted.',
           'Documents also attached to a trip or an expense will stay, but will no longer be linked to this load.',
-          'A load that is on a trip, already picked up or delivered, invoiced, or on a settlement cannot be deleted.',
+          'Retained invoices, settlements, or protected earnings prevent deletion. The server will explain any dependencies.',
         ],
         warning: 'This cannot be undone.',
         acceptLabel: 'Delete load',

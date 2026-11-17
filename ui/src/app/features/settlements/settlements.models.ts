@@ -38,6 +38,7 @@ export interface SettlementLineItem {
   amount: string;
   settlementId: string;
   settlement?: DriverSettlement;
+  earningId?: string | null;
   loadId?: string | null;
   load?: Load | null;
   expenseAdjustmentId?: string | null;
@@ -52,6 +53,7 @@ export interface SettlementPreview {
   lines: {
     requiresAmountConfirmation?: boolean;
     type: SettlementLineType;
+    earningId?: string;
     loadId?: string;
     description: string;
     amount: string;
@@ -73,6 +75,7 @@ export interface SettlementPreviewQuery {
 /** Request body accepted by the settlements API. */
 export interface SettlementLineInput {
   type: 'LOAD_PAY' | 'REIMBURSEMENT' | 'DEDUCTION' | 'PER_DIEM' | 'BONUS' | 'ADVANCE' | 'OTHER';
+  earningId?: string | null;
   loadId?: string | null;
   expenseAdjustmentId?: string | null;
   perDiemId?: string | null;

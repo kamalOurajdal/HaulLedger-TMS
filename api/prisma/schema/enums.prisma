@@ -232,3 +232,8 @@ enum InboxStatus {
   PROCESSED
   IGNORED
 }
+
+enum FlatRateUnit {
+  PER_LOAD
+  PER_TRIP
+}

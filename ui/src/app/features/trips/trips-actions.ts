@@ -19,6 +19,7 @@ import { AssignLoadForm } from '../loads/assign-load/assign-load';
 import { TripForm } from './trip-form/trip-form';
 import {
   CompleteTripInput,
+  LoadCompletionOutcome,
   Trip,
   TripExecutionMode,
   TripLoad,
@@ -188,8 +189,9 @@ export class TripsActions {
         header: 'Delete trip?',
         message: 'You are about to delete this trip.',
         effects: [
-          'This unused or safely removable trip will be removed from active views.',
-          'Trips with execution, load assignments, costs, or protected documents cannot be deleted.',
+          'Assignments and eligible generated earnings will be removed. Loads and genuine delivery statuses are retained.',
+          'Expenses, fuel, per diems, invoices, and settlement history may block deletion. The server will explain any dependencies.',
+          'Current truck odometer readings and audit history are preserved. Retained documents are archived.',
         ],
         warning: 'This cannot be undone.',
         acceptLabel: 'Delete trip',
@@ -290,7 +292,7 @@ export class TripsActions {
     );
   }
 
-  submitCancellation(input: CompleteTripInput) {
+  submitCancellation(input: Pick<CompleteTripInput, 'endDate' | 'endOdometer'>) {
     if (this.cancellationCompany !== this.permissions.company()?.id) return;
     const trip = this.cancellation();
     if (!trip || !this.permissions.hasAccess(DISPATCH_ROLES) || !canCancelTrip(trip)) return;
@@ -310,7 +312,13 @@ export class TripsActions {
     });
   }
 
-  submitExecution(trip: Trip, mode: TripExecutionMode, date: string, odometer: string) {
+  submitExecution(
+    trip: Trip,
+    mode: TripExecutionMode,
+    date: string,
+    odometer: string,
+    loadOutcomes: LoadCompletionOutcome[] = [],
+  ) {
     if (this.cancellationCompany !== this.permissions.company()?.id) return Promise.resolve(false);
     this.executionError.set(null);
     const companyId = this.permissions.company()?.id;
@@ -319,7 +327,12 @@ export class TripsActions {
         const request =
           mode === TripExecutionMode.START
             ? this.resourceData.startTrip(trip.id, { startDate: date, startOdometer: odometer })
-            : this.resourceData.completeTrip(trip.id, { endDate: date, endOdometer: odometer });
+            : this.resourceData.completeTrip(trip.id, {
+                endDate: date,
+                endOdometer: odometer,
+                loadOutcomes,
+                expectedUpdatedAt: trip.updatedAt,
+              });
         await this.commands.mutate(
           request,
           mode === TripExecutionMode.START ? 'Trip started.' : 'Trip completed.',

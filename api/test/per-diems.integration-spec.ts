@@ -59,6 +59,7 @@ async function complete() {
   await trips.completeTrip(f.actor, trip.id, {
     endDate: end,
     endOdometer: '521184',
+    loadOutcomes: [],
   });
   return trip;
 }

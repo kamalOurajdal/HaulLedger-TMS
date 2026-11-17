@@ -32,6 +32,20 @@ export enum TripLoadStatus {
   REMOVED = 'REMOVED',
 }
 
+export enum TripLoadOutcome {
+  DELIVERED = 'DELIVERED',
+  NOT_PICKED_UP = 'NOT_PICKED_UP',
+}
+export interface LoadCompletionOutcome {
+  loadId: string;
+  outcome: TripLoadOutcome;
+}
+export interface TripCorrectionPreview {
+  effects: string[];
+  previousEarnings: { driverId: string; amount: string; description: string }[];
+  earnings: { driverId: string; amount: string; description: string }[];
+}
+
 export enum TripExecutionMode {
   START = 'START',
   COMPLETE = 'COMPLETE',
@@ -60,6 +74,8 @@ export interface Trip extends RecordState {
   id: string;
   companyId: string;
   tripNumber: string;
+  plannedStartDate?: string | null;
+  startedAt?: string | null;
   startDate?: string | null;
   endDate?: string | null;
   startOdometer?: string | null;
@@ -92,12 +108,21 @@ export interface CreateTripInput {
 }
 export interface UpdateTripInput extends Partial<CreateTripInput> {
   status?: TripStatus.PLANNED | TripStatus.DISPATCHED;
+  actualStartDate?: string;
+  actualEndDate?: string;
+  startOdometer?: string;
+  endOdometer?: string;
+  correctionReason?: string;
+  expectedUpdatedAt?: string;
+  removeTrailer?: boolean;
 }
 export interface StartTripInput {
   startDate?: string;
   startOdometer?: string;
 }
 export interface CompleteTripInput {
+  loadOutcomes: LoadCompletionOutcome[];
+  expectedUpdatedAt?: string;
   endDate: string;
   endOdometer: string;
 }

@@ -16,6 +16,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 export const driverLifecycleInclude = {
   _count: {
     select: {
+      earnings: true,
       trip_driver: { where: retainedTripWhere },
       expense_driver: { where: retainedExpenseWhere },
       driverExpenseAdjustment_driver: { where: retainedAdjustmentWhere },
@@ -48,6 +49,11 @@ export function driverLifecycle(row: Record) {
   );
   return {
     delete: eligibility(
+      dependency(
+        row._count.earnings,
+        ErrorCode.COMPENSATION_HISTORY,
+        'This driver has earned compensation. Deactivate the driver to retain pay history.',
+      ),
       dependency(
         row._count.trip_driver,
         ErrorCode.TRIPS_HISTORY,

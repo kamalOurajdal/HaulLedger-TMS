@@ -6,12 +6,14 @@ these responses for its shared action menu and confirmation dialog. Every mutati
 rechecks eligibility in the existing serializable transaction, with serialization
 retries. Authentication, tenant context, and area permissions use the existing guards.
 
+The load/trip rows and [trip execution guide](trip-execution.md) describe the current correction workflows; historical soft-deletion notes below do not override these rules.
+
 ## Policy matrix
 
 | Record             | Delete                                                                                                                                            | Retained-history action                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Load               | Soft delete with no active assignment, execution, billing, compensation, or protected documents. Removed, never-executed assignments are allowed. | Cancel an undelivered, unassigned load with a reason.                                                       |
-| Trip               | Soft delete only before execution, with no remaining loads, odometer history, costs, per diems, or documents.                                     | Cancel planned/dispatched/in-progress trips; preserve costs and completed deliveries.                       |
+| Load | Permanently delete in any status without retained invoices, settlements, or protected earnings; remove assignments and eligible generated earnings. Retain document evidence and audit history. | See [trip execution and corrections](trip-execution.md) for current load/trip rules. |
+| Trip | Permanently delete in any status without active costs/per diems, retained invoice/settlement history, or protected earnings. Preserve loads, genuine delivery states, current truck readings, and audit snapshots. | Completed trips remain editable through the shared correction workflow. |
 | Truck / trailer    | Soft delete without active dependencies or protected operational, maintenance, or cost history.                                                                            | Deactivate to `OUT_OF_SERVICE`; reactivate to `AVAILABLE`. Active trips block availability changes.         |
 | Driver             | Soft delete without active dependencies or protected operational or compensation history.                                                                                  | Deactivate/reactivate; existing pay obligations remain. Active trips block availability changes.            |
 | Customer / vendor  | Soft delete without active dependencies or protected commercial or financial history.                                                                                      | Deactivate/reactivate; existing relationships and balances remain.                                          |

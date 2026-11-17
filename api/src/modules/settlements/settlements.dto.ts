@@ -17,6 +17,7 @@ import { ListQuery } from '../../common/query/list-query.dto.js';
 import { SettlementLineType, SettlementStatus } from './settlements.enums.js';
 
 export class SettlementLineDto {
+  @Id() earningId?: string;
   @Choice(SettlementLineType, true) type: SettlementLineType;
   @Id() loadId?: string;
   @Id() expenseAdjustmentId?: string;
@@ -51,4 +52,14 @@ export class SettlementPreviewQuery extends SettlementQuery {
   @DecimalInput(false) bonus?: string;
   @DecimalInput(false) advance?: string;
   @DecimalInput(false) otherEarnings?: string;
+}
+
+export class RecordPeriodPayDto {
+  @Id(true) driverId: string;
+  @DateInput() workDate: Date;
+  @DecimalInput(false, 4) approvedHours?: string;
+}
+export class CorrectEarningDto {
+  @DecimalInput(true) amount: string;
+  @Text(true, 1000) reason: string;
 }

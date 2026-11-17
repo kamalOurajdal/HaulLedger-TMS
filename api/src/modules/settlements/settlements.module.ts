@@ -19,6 +19,8 @@ import {
 import type { Actor } from '../auth/actor.js';
 import {
   CreateSettlementDto,
+  RecordPeriodPayDto,
+  CorrectEarningDto,
   PaySettlementDto,
   SettlementPreviewQuery,
   SettlementQuery,
@@ -45,6 +47,19 @@ export class SettlementsController {
   }
   @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: SettlementQuery) {
     return this.service.stats(a, q);
+  }
+  @Post('earnings') recordPeriodPay(
+    @CurrentUser() a: Actor,
+    @Body() d: RecordPeriodPayDto,
+  ) {
+    return this.service.recordPeriodPay(a, d);
+  }
+  @Patch('earnings/:id') correctEarning(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() d: CorrectEarningDto,
+  ) {
+    return this.service.correctEarning(a, id, d);
   }
   @Get(':id') get(
     @CurrentUser() a: Actor,

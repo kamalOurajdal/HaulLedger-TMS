@@ -102,8 +102,9 @@ export class DriverForm {
     cdlExpiration: this.fb.control<Date | null>(null),
     medicalCardExpiration: this.fb.control<Date | null>(null),
 
-    defaultPayMethod: this.fb.control<DriverPayMethod>('PER_MILE'),
-    defaultPayRate: [0.65, Validators.min(0)],
+    defaultPayMethod: this.fb.control<DriverPayMethod>('PER_MILE', Validators.required),
+    defaultPayRate: [0.65, [Validators.required, Validators.min(0)]],
+    flatRateUnit: this.fb.control<'PER_LOAD' | 'PER_TRIP'>('PER_LOAD'),
     salaryPeriod: ['WEEKLY'],
 
     perDiemConfig: driverPolicyGroup(this.formBuilder),
@@ -197,20 +198,16 @@ export class DriverForm {
         {
           key: 'defaultPayMethod',
           label: 'Pay method',
+          required: true,
           type: FieldType.Select,
           options: Object.entries(PAY_METHOD_LABELS).map(([value, label]) => ({ value, label })),
         },
         {
           key: 'defaultPayRate',
-          label: 'Pay rate',
+          label: 'Rate per Mile ($/mi)',
+          required: true,
           type: FieldType.Number,
           min: 0,
-        },
-        {
-          key: 'salaryPeriod',
-          label: 'Salary period',
-          type: FieldType.Select,
-          options: options([...SALARY_PERIODS]),
         },
         {
           key: 'defaultReimbursementPercent',
@@ -235,8 +232,13 @@ export class DriverForm {
 
   constructor() {
     this.wizard.init(this.form, this.sections);
+    this.form.controls.defaultPayMethod.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.syncPayFields());
+    this.syncPayFields();
     if (this.dialogData.mode !== FormMode.Create) this.load();
     else if (this.dialogData.values) this.form.patchValue(this.dialogData.values);
+    this.syncPayFields();
     effect(() => {
       if (this.isEditMode) return;
 
@@ -254,6 +256,63 @@ export class DriverForm {
         deduction.setValue(Number(defaults.defaultDeductionPercent), { emitEvent: false });
       }
     });
+  }
+
+  private syncPayFields() {
+    const method = this.form.controls.defaultPayMethod.value;
+    const labels: Record<DriverPayMethod, string> = {
+      PER_MILE: 'Rate per Mile ($/mi)',
+      PERCENTAGE: 'Percentage of Load Revenue (%)',
+      FLAT_RATE: 'Flat Rate ($)',
+      HOURLY: 'Hourly Rate ($/hour)',
+      SALARY: 'Salary Amount ($)',
+      CUSTOM: 'Pay rate',
+    };
+    const rate = this.form.controls.defaultPayRate;
+    rate.setValidators([
+      Validators.required,
+      Validators.min(0),
+      ...(method === 'PERCENTAGE' ? [Validators.max(100)] : []),
+    ]);
+    rate.updateValueAndValidity({ emitEvent: false });
+    for (const [control, active] of [
+      [this.form.controls.flatRateUnit, method === 'FLAT_RATE'],
+      [this.form.controls.salaryPeriod, method === 'SALARY'],
+    ] as const) {
+      control.setValidators(active ? [Validators.required] : []);
+      if (active) control.enable({ emitEvent: false });
+      else control.disable({ emitEvent: false });
+      control.updateValueAndValidity({ emitEvent: false });
+    }
+    const fields = this.sections[2].fields.filter(
+      (f) => !['flatRateUnit', 'salaryPeriod'].includes(f.key),
+    );
+    const index = fields.findIndex((f) => f.key === 'defaultPayRate');
+    fields[index] = {
+      ...fields[index],
+      label: labels[method] ?? 'Pay rate',
+      max: method === 'PERCENTAGE' ? 100 : undefined,
+    };
+    if (method === 'FLAT_RATE')
+      fields.splice(index, 0, {
+        key: 'flatRateUnit',
+        label: 'Flat Rate Applies To',
+        type: FieldType.Select,
+        required: true,
+        options: [
+          { value: 'PER_LOAD', label: 'Per Load' },
+          { value: 'PER_TRIP', label: 'Per Trip' },
+        ],
+      });
+    if (method === 'SALARY')
+      fields.splice(index, 0, {
+        key: 'salaryPeriod',
+        label: 'Salary Period',
+        type: FieldType.Select,
+        required: true,
+        options: options([...SALARY_PERIODS]),
+      });
+    this.sections[2].fields = fields;
   }
 
   load(): void {
@@ -306,6 +365,7 @@ export class DriverForm {
               defaultPayMethod: driver.defaultPayMethod ?? 'PER_MILE',
               defaultPayRate: Number(driver.defaultPayRate ?? 0.65),
               salaryPeriod: driver.salaryPeriod ?? 'WEEKLY',
+              flatRateUnit: driver.flatRateUnit ?? 'PER_LOAD',
 
               defaultReimbursementPercent: Number(
                 driver.defaultReimbursementPercent ?? this.defaults.defaultReimbursementPercent,
@@ -326,6 +386,7 @@ export class DriverForm {
             { emitEvent: false },
           );
 
+          this.syncPayFields();
           this.form.markAsPristine();
           this.form.markAsUntouched();
         },
@@ -365,6 +426,8 @@ export class DriverForm {
         defaultPayMethod: v.defaultPayMethod,
 
         defaultPayRate: decimalString(v.defaultPayRate, 4),
+        flatRateUnit: v.defaultPayMethod === 'FLAT_RATE' ? v.flatRateUnit : undefined,
+        salaryPeriod: v.defaultPayMethod === 'SALARY' ? v.salaryPeriod : undefined,
 
         defaultReimbursementPercent: decimalString(v.defaultReimbursementPercent),
 

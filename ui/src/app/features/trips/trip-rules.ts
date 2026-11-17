@@ -4,8 +4,7 @@ import { Trip, TripLoad, TripLoadStatus, TripStatus } from './trips.models';
 
 export const canAssignTrip = (trip: Trip) =>
   [TripStatus.PLANNED, TripStatus.DISPATCHED].includes(trip.status);
-export const canEditTrip = (trip: Trip) =>
-  [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS].includes(trip.status);
+export const canEditTrip = (trip: Trip) => Object.values(TripStatus).includes(trip.status);
 export const removableTripLoads = (trip: Trip) =>
   canAssignTrip(trip)
     ? (trip.tripLoad_trip ?? []).filter(

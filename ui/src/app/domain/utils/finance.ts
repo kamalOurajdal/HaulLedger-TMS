@@ -6,6 +6,7 @@ export const calculateTripRevenue = (loads: Load[]) =>
   sumMoney(loads.filter((l) => l.status !== 'CANCELLED').map((l) => Number(l.rate)));
 export const calculateTripMargin = (revenue: number, costs: number[]) =>
   money(revenue - sumMoney(costs));
+/** Planning only. Historical costs come from the API earning ledger. */
 export function estimatedDriverPay(
   driver: Driver | undefined,
   loads: Load[],
@@ -16,9 +17,21 @@ export function estimatedDriverPay(
     case 'PER_MILE':
       return money((actualMiles ?? 0) * rate);
     case 'PERCENTAGE':
-      return money((calculateTripRevenue(loads) * rate) / 100);
+      return money(
+        (calculateTripRevenue(
+          loads.filter((load) => ['DELIVERED', 'INVOICED', 'PAID'].includes(load.status)),
+        ) *
+          rate) /
+          100,
+      );
     case 'FLAT_RATE':
-      return money(rate);
+      return money(
+        rate *
+          (driver.flatRateUnit === 'PER_TRIP'
+            ? 1
+            : loads.filter((load) => ['DELIVERED', 'INVOICED', 'PAID'].includes(load.status))
+                .length),
+      );
     // Hourly/salary/custom need a confirmed period line; no invented hours or repeated salary per trip.
     default:
       return 0;

@@ -1,3 +1,5 @@
+import { EarningCorrectionForm } from './earning-correction-form';
+import { PeriodEarningForm } from './period-earning-form';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -33,7 +35,7 @@ import { SettlementsService } from '../settlements.service';
 @Component({
   providers: [FormWorkflow],
   selector: 'app-settlement-form',
-  imports: [CommonModule, FormsModule, FormFields, FormShell],
+  imports: [CommonModule, FormsModule, FormFields, FormShell, PeriodEarningForm],
   template: ` <app-form-shell
     [wizard]="wizard"
     saveLabel="Create Settlement"
@@ -47,7 +49,7 @@ import { SettlementsService } from '../settlements.service';
       <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
     }
     @if (wizard.step() === 1) {
-      @for (line of earnings(); track line.loadId) {
+      @for (line of earnings(); track line.earningId ?? line.loadId) {
         @if (line.requiresAmountConfirmation) {
           <label class="flex flex-col gap-2 my-3"
             >{{ line.description }} · Confirm pay amount
@@ -66,14 +68,31 @@ import { SettlementsService } from '../settlements.service';
             loads.</small
           >
         } @else {
-          <p>{{ line.description }} · {{ line.amount | currency }}</p>
+          <div class="flex items-center justify-between gap-3 py-2">
+            <p>{{ line.description }} · {{ line.amount | currency }}</p>
+            @if (line.earningId) {
+              <button
+                type="button"
+                class="text-sm text-(--accent) underline"
+                (click)="correctEarning(line.earningId, line.amount)"
+              >
+                Correct earning
+              </button>
+            }
+          </div>
         }
       } @empty {
         <p class="muted">
-          No unpaid delivered loads in this period. Hourly, salary, or custom pay can be entered as
-          confirmed period earnings.
+          No unreserved earnings in this period. Record approved hours or a completed salary period
+          below.
         </p>
       }
+    }
+    @if (wizard.step() === 1) {
+      <app-period-earning-form
+        [driverId]="form.controls.driverId.value"
+        (recorded)="loadPreview()"
+      />
     }
     @if (wizard.step() === 2) {
       <p>Reimbursements: {{ totals().reimbursements | currency }}</p>
@@ -186,7 +205,7 @@ export class SettlementForm {
       fields: [
         {
           key: 'otherEarnings',
-          label: 'Confirmed period earnings ($)',
+          label: 'Additional earnings ($)',
           type: FieldType.Number,
           min: 0,
         },
@@ -229,6 +248,13 @@ export class SettlementForm {
   readonly preview = computed(() => this.previewState()?.value?.preview ?? null);
   readonly previewing = computed(() => this.previewState()?.loading ?? false);
 
+  correctEarning(id: string, amount: number) {
+    const ref = this.actions.show(EarningCorrectionForm, {
+      header: 'Correct earning',
+      data: { mode: FormMode.Edit, recordId: id, values: { amount } },
+    });
+    ref?.onClose.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadPreview());
+  }
   loadPreview() {
     this.previewRefresh.next();
   }
@@ -277,22 +303,24 @@ export class SettlementForm {
             periodStart: isoDate(v.periodStart)!,
             periodEnd: isoDate(v.periodEnd)!,
             lines: preview.lines.map((line) =>
-              line.loadId
-                ? {
-                    type: line.type,
-                    loadId: line.loadId,
-                    description: line.description,
-                    ...(line.requiresAmountConfirmation
-                      ? { amount: decimalString(this.confirmedPay()[line.loadId]!) }
-                      : {}),
-                  }
-                : {
-                    type: line.type,
-                    description: line.description,
-                    amount: line.amount,
-                    expenseAdjustmentId: line.expenseAdjustmentId,
-                    perDiemId: line.perDiemId,
-                  },
+              line.earningId
+                ? { type: line.type, earningId: line.earningId, description: line.description }
+                : line.loadId
+                  ? {
+                      type: line.type,
+                      loadId: line.loadId,
+                      description: line.description,
+                      ...(line.requiresAmountConfirmation
+                        ? { amount: decimalString(this.confirmedPay()[line.loadId]!) }
+                        : {}),
+                    }
+                  : {
+                      type: line.type,
+                      description: line.description,
+                      amount: line.amount,
+                      expenseAdjustmentId: line.expenseAdjustmentId,
+                      perDiemId: line.perDiemId,
+                    },
             ),
           })
           .pipe(takeUntilDestroyed(this.destroyRef)),

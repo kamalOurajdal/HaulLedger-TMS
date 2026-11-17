@@ -1,3 +1,7 @@
+import {
+  earningLifecycleInclude,
+  earningRemovalEligibility,
+} from '../fleet/driver-earnings.lifecycle.js';
 import { ErrorCode } from '../../common/domain/error-code.js';
 import { LoadStatus } from './loads.enums.js';
 import { retainedInvoiceWhere } from '../invoices/invoices.retention.js';
@@ -7,6 +11,7 @@ import { dependency, eligibility } from '../../common/domain/lifecycle.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 
 export const loadLifecycleInclude = {
+  earnings: { include: earningLifecycleInclude },
   tripLoad_load: {
     include: {
       trip: true,
@@ -14,6 +19,7 @@ export const loadLifecycleInclude = {
   },
   _count: {
     select: {
+      earnings: true,
       invoiceLineItem_load: { where: { invoice: retainedInvoiceWhere } },
       settlementLineItem_load: {
         where: { settlement: retainedSettlementWhere },
@@ -29,20 +35,21 @@ type LifecycleLoad = Prisma.LoadGetPayload<{
 }>;
 export function loadLifecycle(load: LifecycleLoad) {
   return {
-    delete: eligibility(  
+    delete: eligibility(
+      ...earningRemovalEligibility(load.earnings).reasons,
       dependency(
         load._count.invoiceLineItem_load,
         ErrorCode.INVOICE_HISTORY,
         'This load is linked to an invoice. Remove it from invoices before deleting it. Loads with issued invoices must be kept.',
       ),
-  
+
       dependency(
         load._count.settlementLineItem_load,
         ErrorCode.SETTLEMENT_HISTORY,
         'This load is included in a settlement and cannot be deleted while its payment records are retained. Remove it from the settlement before deleting it.',
       ),
     ),
-  
+
     cancel: eligibility(
       load.status === LoadStatus.CANCELLED && {
         code: ErrorCode.INVALID_STATE,

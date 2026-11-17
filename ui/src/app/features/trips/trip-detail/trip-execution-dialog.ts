@@ -4,17 +4,32 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
+import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
 import { firstValueFrom } from 'rxjs';
 import { ActionsService } from '../../../core/services/actions.service';
 import { CommandError } from '../../../shared/components/command-error';
 import { TrucksService } from '../../trucks/trucks.service';
 import { TripsActions } from '../trips-actions';
-import { Trip, TripExecutionMode } from '../trips.models';
+import {
+  Trip,
+  TripExecutionMode,
+  TripLoadStatus,
+  TripLoadOutcome,
+  LoadCompletionOutcome,
+} from '../trips.models';
 
 @Component({
   selector: 'app-trip-execution-dialog',
-  imports: [CommandError, CommonModule, FormsModule, ButtonModule, DialogModule, InputTextModule],
+  imports: [
+    SelectModule,
+    CommandError,
+    CommonModule,
+    FormsModule,
+    ButtonModule,
+    DialogModule,
+    InputTextModule,
+  ],
   template: `
     @if (showTrigger() && mode() === executionMode.START) {
       <button
@@ -48,6 +63,49 @@ import { Trip, TripExecutionMode } from '../trips.models';
         <app-command-error [error]="rowActions.executionError()" />
         <p>Truck {{ trip().truck?.unitNumber }}</p>
         @if (mode() === executionMode.COMPLETE) {
+          <section class="flex flex-col gap-3" aria-label="Load outcomes">
+            <p>
+              Choose what happened to every load. Delivered loads earn eligible driver pay. Loads
+              not picked up become available and their eligible unsettled load pay is removed.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                pButton
+                type="button"
+                variant="outlined"
+                [disabled]="actions.actionBusy() || busy()"
+                (click)="markAll(loadOutcome.DELIVERED)"
+              >
+                Mark all as Delivered
+              </button>
+              <button
+                pButton
+                type="button"
+                variant="outlined"
+                [disabled]="actions.actionBusy() || busy()"
+                (click)="markAll(loadOutcome.NOT_PICKED_UP)"
+              >
+                Mark all as Not Picked Up
+              </button>
+            </div>
+            @for (link of assignedLoads(); track link.id) {
+              <label [for]="'outcome-' + link.id">{{ link.load?.loadNumber ?? link.loadId }}</label>
+              <p-select
+                [inputId]="'outcome-' + link.id"
+                [name]="'outcome-' + link.id"
+                [options]="outcomeOptions"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Choose an outcome"
+                [ngModel]="selections()[link.loadId]"
+                (ngModelChange)="selectOutcome(link.loadId, $event)"
+                [disabled]="actions.actionBusy() || busy()"
+                appendTo="body"
+              />
+            } @empty {
+              <p>No loads are assigned. Trip pay is based on the driver's applicable pay policy.</p>
+            }
+          </section>
           <dl class="grid grid-cols-2 gap-2">
             <dt>Start Date</dt>
             <dd>{{ trip().startDate | date: 'medium' }}</dd>
@@ -138,6 +196,23 @@ import { Trip, TripExecutionMode } from '../trips.models';
 })
 export class TripExecutionDialog {
   readonly executionMode = TripExecutionMode;
+  readonly loadOutcome = TripLoadOutcome;
+  readonly outcomeOptions = [
+    { label: 'Delivered', value: TripLoadOutcome.DELIVERED },
+    { label: 'Not Picked Up', value: TripLoadOutcome.NOT_PICKED_UP },
+  ];
+  readonly assignedLoads = computed(() =>
+    (this.trip().tripLoad_trip ?? []).filter((link) => link.status !== TripLoadStatus.REMOVED),
+  );
+  readonly selections = signal<Record<string, TripLoadOutcome>>({});
+  selectOutcome(loadId: string, outcome: TripLoadOutcome) {
+    this.selections.update((current) => ({ ...current, [loadId]: outcome }));
+  }
+  markAll(outcome: TripLoadOutcome) {
+    this.selections.set(
+      Object.fromEntries(this.assignedLoads().map((link) => [link.loadId, outcome])),
+    );
+  }
   readonly actions = inject(ActionsService);
 
   readonly trip = input.required<Trip>();
@@ -181,6 +256,9 @@ export class TripExecutionDialog {
     )
       return 'Start odometer cannot be lower than the truck current odometer.';
     if (this.mode() === TripExecutionMode.COMPLETE) {
+      if (!this.trip().tripLoad_trip) return 'Reload the trip to load its assignments.';
+      if (this.assignedLoads().some((link) => !this.selections()[link.loadId]))
+        return 'Choose an outcome for every load.';
       if (this.trip().startOdometer == null || !this.trip().startDate)
         return 'This trip is missing its start date or odometer. Correct the trip before completing it.';
       if (reading != null && reading < Number(this.trip().startOdometer))
@@ -196,6 +274,7 @@ export class TripExecutionDialog {
   async open(mode: TripExecutionMode) {
     if (this.actions.actionBusy() || this.busy()) return;
     this.mode.set(mode);
+    this.selections.set({});
     this.error.set('');
     this.rowActions.executionError.set(null);
     this.odometer.set(null);
@@ -229,6 +308,10 @@ export class TripExecutionDialog {
       this.mode(),
       new Date(this.date()).toISOString(),
       String(this.odometer()),
+      this.assignedLoads().map((link) => ({
+        loadId: link.loadId,
+        outcome: this.selections()[link.loadId],
+      })) as LoadCompletionOutcome[],
     );
     if (success) {
       this.visible = false;

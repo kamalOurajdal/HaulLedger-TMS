@@ -1,3 +1,4 @@
+import { policyAt } from '../fleet/driver-pay.js';
 import { ErrorCode } from '../../common/domain/error-code.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
@@ -101,6 +102,10 @@ export class DispatchService {
         _max: { sequence: true },
       });
       const started = trip.status === TripStatus.IN_PROGRESS;
+      const workStartedAt = new Date();
+      const policy = started
+        ? await policyAt(tx, a.companyId, trip.driverId, workStartedAt)
+        : null;
       const link = await tx.tripLoad.create({
         data: {
           companyId: a.companyId,
@@ -111,7 +116,7 @@ export class DispatchService {
             ? TripLoadStatus.IN_PROGRESS
             : TripLoadStatus.DISPATCHED,
           ...(started
-            ? { executionStartedAt: trip.startedAt ?? new Date() }
+            ? { executionStartedAt: workStartedAt, payPolicyId: policy!.id }
             : {}),
         },
       });
@@ -121,11 +126,15 @@ export class DispatchService {
           status: started ? LoadStatus.IN_TRANSIT : LoadStatus.DISPATCHED,
         },
       });
-      if (trip.status === TripStatus.PLANNED)
-        await tx.trip.update({
-          where: { companyId_id: { companyId: a.companyId, id: trip.id } },
-          data: { status: TripStatus.DISPATCHED },
-        });
+      await tx.trip.update({
+        where: { companyId_id: { companyId: a.companyId, id: trip.id } },
+        data: {
+          ...(trip.status === TripStatus.PLANNED
+            ? { status: TripStatus.DISPATCHED }
+            : {}),
+          updatedAt: new Date(),
+        },
+      });
 
       // await tx.truck.update({
       //   where: { companyId_id: { companyId: a.companyId, id: trip.truckId } },
@@ -197,6 +206,18 @@ export class DispatchService {
       'This load is included in a settlement. Remove it from the settlement before removing it from the trip.',
     );
 
+    invariant(
+      !(await tx.driverEarning.count({
+        where: { companyId: a.companyId, loadId },
+      })),
+      ErrorCode.SETTLEMENT_HISTORY,
+      'A load with earned compensation must retain its assignment.',
+    );
+    invariant(
+      !link.executionStartedAt,
+      ErrorCode.INVALID_STATE,
+      'Started work must retain its original pay terms and assignment.',
+    );
     await tx.tripLoad.delete({
       where: { companyId_id: { companyId: a.companyId, id: link.id } },
     });
@@ -222,6 +243,10 @@ export class DispatchService {
       });
     }
 
+    await tx.trip.updateMany({
+      where: { companyId: a.companyId, id: link.tripId },
+      data: { updatedAt: new Date() },
+    });
     await this.audit.write(tx, a, 'Load', loadId, 'REMOVE_DISPATCH', {
       oldValue: {
         tripId: link.tripId,
@@ -229,7 +254,7 @@ export class DispatchService {
         tripStatus: link.trip.status,
         assignmentStatus: link.status,
         loadStatus: link.load.status,
-        executionStartedAt: link.executionStartedAt?.toISOString() ?? null,
+        executionStartedAt: null,
       },
     });
 

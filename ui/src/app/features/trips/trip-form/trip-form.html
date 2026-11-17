@@ -3,12 +3,44 @@
   [initializationError]="initializationError()"
   (retry)="load()"
   [wizard]="wizard"
-  [saveLabel]="saveLabel() || (editing ? 'Save Trip' : 'Create Trip')"
+  [saveLabel]="
+    previewing()
+      ? 'Checking correction…'
+      : preview()
+        ? 'Apply correction'
+        : saveLabel() || (editing ? 'Review and save' : 'Create Trip')
+  "
   (cancel)="wizard.close()"
   (save)="save()"
 >
   @if (wizard.step() < sections.length) {
     <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
+  }
+  @if (preview(); as result) {
+    <section
+      review
+      class="col-span-full rounded-xl border border-(--border) bg-(--surface) p-4 space-y-3"
+      aria-live="polite"
+    >
+      <h3 class="font-semibold">Correction preview</h3>
+      <p>The server checked these changes. Review the consequences, then apply the correction.</p>
+      @for (effect of result.effects; track effect) {
+        <p>{{ effect }}</p>
+      }
+      @if (result.previousEarnings.length) {
+        <h4 class="font-semibold">Earnings being replaced</h4>
+        @for (earning of result.previousEarnings; track $index) {
+          <p>{{ earning.description }} · {{ earning.amount | currency }}</p>
+        }
+      }
+      @if (result.earnings.length) {
+        <h4 class="font-semibold">Trip earnings after correction</h4>
+        @for (earning of result.earnings; track $index) {
+          <p>{{ earning.description }} · {{ earning.amount | currency }}</p>
+        }
+      }
+      <p>Eligibility is checked again when saved. The trip keeps its current status.</p>
+    </section>
   }
   @if (!editing && !persist()) {
     <p review>This trip starts without freight. Loads can be dispatched to it later.</p>

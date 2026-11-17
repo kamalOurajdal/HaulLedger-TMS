@@ -1,4 +1,5 @@
 model Load {
+  earnings DriverEarning[]
   cancelledAt        DateTime?
   cancelledByUserId  String?
 
@@ -62,6 +63,9 @@ model LoadStop {
 }
 
 model Trip {
+  payPolicyId String? @db.Uuid
+  payPolicy DriverPayPolicy? @relation(fields: [companyId, payPolicyId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  earnings DriverEarning[]
   cancelledAt        DateTime?
   cancelledByUserId  String?
   startedAt          DateTime?
@@ -70,6 +74,7 @@ model Trip {
   companyId            String            @db.Uuid
   company              Company           @relation(fields: [companyId], references: [id], onDelete: Restrict)
   tripNumber           String
+  plannedStartDate     DateTime?
   startDate            DateTime?
   endDate              DateTime?
   startOdometer        Decimal?          @db.Decimal(14, 2)
@@ -100,6 +105,8 @@ model Trip {
 }
 
 model TripLoad {
+  payPolicyId String? @db.Uuid
+  payPolicy DriverPayPolicy? @relation(fields: [companyId, payPolicyId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   executionStartedAt DateTime?
 
   id           String         @id @default(uuid()) @db.Uuid

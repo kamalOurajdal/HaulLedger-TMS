@@ -76,11 +76,16 @@ describe('connected frontend workflows', () => {
   });
   it('sends trip transitions and propagates server validation errors', async () => {
     await firstValueFrom(
-      trips.completeTrip('trip-1', { endDate: '2026-10-28T12:00:00.000Z', endOdometer: '521184' }),
+      trips.completeTrip('trip-1', {
+        endDate: '2026-10-28T12:00:00.000Z',
+        endOdometer: '521184',
+        loadOutcomes: [],
+      }),
     );
     expect(repo.command).toHaveBeenCalledWith('POST', 'trips/trip-1/complete', {
       endDate: '2026-10-28T12:00:00.000Z',
       endOdometer: '521184',
+      loadOutcomes: [],
     });
     repo.command.mockRejectedValueOnce(new Error('Trip is closed'));
     await expect(firstValueFrom(trips.startTrip('trip-1', {}))).rejects.toThrow('Trip is closed');

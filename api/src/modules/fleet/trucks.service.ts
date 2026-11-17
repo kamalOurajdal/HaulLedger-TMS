@@ -1,3 +1,4 @@
+import { minimumTruckOdometer } from './truck-mileage.js';
 import { ErrorCode } from '../../common/domain/error-code.js';
 import { assertEligible } from '../../common/domain/lifecycle.js';
 import { truckLifecycle, truckLifecycleInclude } from './trucks.lifecycle.js';
@@ -46,14 +47,15 @@ export class TrucksService {
         }),
         'Truck',
       );
-      invariant(
-        d.currentOdometer === undefined ||
-          old.currentOdometer === null ||
-          old.currentOdometer.lte(d.currentOdometer),
-        ErrorCode.INVALID_ODOMETER,
-        'Current odometer cannot be lowered.',
-        422,
-      );
+      if (d.currentOdometer !== undefined) {
+        const minimum = await minimumTruckOdometer(tx, a.companyId, id);
+        invariant(
+          !minimum || minimum.lte(d.currentOdometer),
+          ErrorCode.INVALID_ODOMETER,
+          `This odometer is too low. A trip, fuel purchase, or maintenance record for this truck already shows ${minimum?.toString()} miles. Enter at least that mileage, or correct that record first.`,
+          422,
+        );
+      }
       await assertAssetStatus(
         tx,
         a,
@@ -65,6 +67,18 @@ export class TrucksService {
         where: { companyId_id: { companyId: a.companyId, id } },
         data: d,
       });
+      if (
+        d.currentOdometer !== undefined &&
+        old.currentOdometer?.toString() !== saved.currentOdometer?.toString()
+      )
+        await this.audit.write(tx, a, 'Truck', id, 'ODOMETER_CORRECTED', {
+          oldValue: {
+            currentOdometer: old.currentOdometer?.toString() ?? null,
+          },
+          newValue: {
+            currentOdometer: saved.currentOdometer?.toString() ?? null,
+          },
+        });
       if (d.status && d.status !== old.status)
         await this.audit.write(
           tx,

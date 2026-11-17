@@ -112,7 +112,7 @@ try {
               registrationExpiration: day(31),
             },
           });
-          await tx.driver.create({
+          const driver = await tx.driver.create({
             data: {
               id: id(`driver-${i}`),
               companyId,
@@ -139,6 +139,18 @@ try {
               },
               cdlState: 'WI',
               status: 'ACTIVE',
+            },
+          });
+          await tx.driverPayPolicy.create({
+            data: {
+              companyId: driver.companyId,
+              driverId: driver.id,
+              effectiveAt: new Date(
+                driver.createdAt.toISOString().slice(0, 10),
+              ),
+              salaryEffectiveAt: driver.createdAt,
+              method: driver.defaultPayMethod,
+              rate: driver.defaultPayRate,
             },
           });
         }

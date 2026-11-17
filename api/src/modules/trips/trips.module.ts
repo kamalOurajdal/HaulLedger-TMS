@@ -67,6 +67,13 @@ export class TripsController {
   ) {
     return this.service.update(a, id, d);
   }
+  @Post(':id/correction-preview') previewCorrection(
+    @CurrentUser() a: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() d: UpdateTripDto,
+  ) {
+    return this.service.previewCorrection(a, id, d);
+  }
   @Patch(':id/actual-dates') actualDates(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,

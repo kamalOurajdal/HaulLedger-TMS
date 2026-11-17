@@ -75,6 +75,17 @@ export async function fleetFinancials(
       driverId: true,
     },
   });
+  const periodEarnings =
+    name === 'drivers'
+      ? await db.driverEarning.findMany({
+          where: {
+            companyId: a.companyId,
+            driverId: { in: ids },
+            tripId: null,
+            earnedAt: dateRange(period),
+          },
+        })
+      : [];
   for (const row of rows) {
     const tripIds = new Set(
       trips.filter((t) => t[field] === row.id).map((t) => t.id),
@@ -121,8 +132,22 @@ export async function fleetFinancials(
       trips: values.length,
       revenue: sumKey('revenue'),
       expenses: sumKey('expenses').plus(extra),
-      driverCost: sumKey('driverCost'),
-      margin: sumKey('margin').minus(extra),
+      driverCost: sumKey('driverCost').plus(
+        sum(
+          periodEarnings
+            .filter((e) => e.driverId === row.id)
+            .map((e) => e.amount),
+        ),
+      ),
+      margin: sumKey('margin')
+        .minus(extra)
+        .minus(
+          sum(
+            periodEarnings
+              .filter((e) => e.driverId === row.id)
+              .map((e) => e.amount),
+          ),
+        ),
       totalMiles: fleetMiles(values),
     };
   }

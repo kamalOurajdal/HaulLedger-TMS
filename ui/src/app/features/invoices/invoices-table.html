@@ -26,10 +26,11 @@
   }
   <app-data-table
     [actions]="invoicesTableActions"
-    resource="invoices"
+    [resource]="resource"
     [loading]="loading()"
     [rows]="rows()"
     [meta]="meta()"
     (pageChange)="pageChanges.next($event)"
+    [columns]="displayColumns()"
   />
 </section>

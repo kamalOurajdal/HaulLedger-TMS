@@ -1,3 +1,5 @@
+import { removeGeneratedEarnings } from '../fleet/driver-earnings.lifecycle.js';
+import { detachParentDocuments } from '../documents/document-parent-deletion.js';
 import { ErrorCode } from '../../common/domain/error-code.js';
 import { consumeInbox } from '../inbox/consume-inbox.js';
 import { assertEligible } from '../../common/domain/lifecycle.js';
@@ -133,50 +135,40 @@ export class LoadsService {
         }),
         'Load',
       );
-      
+
       assertEligible(loadLifecycle(load).delete);
-  
+      await removeGeneratedEarnings(
+        tx,
+        a,
+        this.audit,
+        { loadId: id },
+        'Load deleted',
+      );
+      await detachParentDocuments(tx, a, this.audit, 'loadId', id);
       await tx.loadStop.deleteMany({
         where: { companyId: a.companyId, loadId: id },
       });
       await tx.tripLoad.deleteMany({
         where: { companyId: a.companyId, loadId: id },
       });
-  
-      const documents = await tx.document.findMany({
-        where: { companyId: a.companyId, loadId: id },
-        select: { id: true, tripId: true, expenseId: true },
+
+      await tx.trip.updateMany({
+        where: {
+          companyId: a.companyId,
+          id: { in: load.tripLoad_load.map((link) => link.tripId) },
+        },
+        data: { updatedAt: new Date() },
       });
-
-      const onlyThisLoad = documents
-        .filter((document) => !document.tripId && !document.expenseId)
-        .map((document) => document.id);
-
-      const shared = documents
-        .filter((document) => document.tripId || document.expenseId)
-        .map((document) => document.id);
-  
-      if (shared.length)
-        await tx.document.updateMany({
-          where: { companyId: a.companyId, id: { in: shared } },
-          data: { loadId: null },
-        });
-
-      if (onlyThisLoad.length) {
-        await tx.inboxItem.updateMany({
-          where: { companyId: a.companyId, documentId: { in: onlyThisLoad } },
-          data: { documentId: null },
-        });
-        await tx.document.deleteMany({
-          where: { companyId: a.companyId, id: { in: onlyThisLoad } },
-        });
-      }
-  
       const archived = await tx.load.delete({
         where: { companyId_id: { companyId: a.companyId, id } },
       });
 
-      await this.audit.write(tx, a, 'Load', id, 'LOAD_DELETED');
+      await this.audit.write(tx, a, 'Load', id, 'LOAD_DELETED', {
+        oldValue: JSON.parse(JSON.stringify(load)),
+        newValue: {
+          affectedTripIds: load.tripLoad_load.map((link) => link.tripId),
+        },
+      });
       return archived;
     });
   }
@@ -190,11 +182,16 @@ export class LoadsService {
         }),
         'Load',
       );
-      invariant(
-        loadLifecycle(load).cancel,
-        ErrorCode.INVALID_STATE,
-        'Delivered, billed, paid, or already cancelled loads cannot be cancelled.',
-      );
+      // invariant(
+      //   !isOneOf(load.status, [
+      //     LoadStatus.DELIVERED,
+      //     LoadStatus.INVOICED,
+      //     LoadStatus.PAID,
+      //     LoadStatus.CANCELLED,
+      //   ]),
+      //   ErrorCode.INVALID_STATE,
+      //   'Delivered, billed, paid, or already cancelled loads cannot be cancelled.',
+      // );
       assertEligible(loadLifecycle(load).cancel!);
       const result = await tx.load.update({
         where: { companyId_id: { companyId: a.companyId, id } },

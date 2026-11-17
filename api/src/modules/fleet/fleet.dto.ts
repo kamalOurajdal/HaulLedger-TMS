@@ -17,6 +17,7 @@ import {
   EngagementType,
   EquipmentType,
   PayMethod,
+  FlatRateUnit,
 } from './fleet.enums.js';
 
 import { DriverPerDiemConfigDto } from '../per-diems/per-diem.dto.js';
@@ -67,6 +68,7 @@ export class CreateDriverDto {
   @Choice(DriverStatus) status?: DriverStatus;
   @DateInput(false) hireDate?: Date;
   @Text(false, 5000) notes?: string;
+  @Choice(FlatRateUnit) flatRateUnit?: FlatRateUnit;
   @Text(false, 30) salaryPeriod?: string;
   @Text(false, 1000) customPayDescription?: string;
   @Text(false, 1000) payNotes?: string;

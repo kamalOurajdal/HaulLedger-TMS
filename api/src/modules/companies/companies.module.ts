@@ -1,3 +1,8 @@
+import {
+  payTerms,
+  salaryPeriods,
+  salaryPolicyDates,
+} from '../fleet/driver-pay.js';
 import { ErrorCode } from '../../common/domain/error-code.js';
 import {
   Body,
@@ -138,8 +143,42 @@ class CompaniesService {
           422,
         );
         const { perDiemConfig: _perDiemConfig, ...driverData } = d.driver!;
-        await tx.driver.create({
-          data: { ...driverData, companyId: a.companyId },
+        invariant(
+          driverData.defaultPayMethod !== 'SALARY' ||
+            (driverData.salaryPeriod &&
+              salaryPeriods.includes(driverData.salaryPeriod)),
+          ErrorCode.VALIDATION_ERROR,
+          'Choose a supported salary period.',
+          422,
+        );
+        const driver = await tx.driver.create({
+          data: {
+            ...driverData,
+            flatRateUnit:
+              driverData.defaultPayMethod === 'FLAT_RATE'
+                ? (driverData.flatRateUnit ?? 'PER_LOAD')
+                : null,
+            salaryPeriod:
+              driverData.defaultPayMethod === 'SALARY'
+                ? driverData.salaryPeriod
+                : null,
+            companyId: a.companyId,
+          },
+        });
+        await tx.driverPayPolicy.create({
+          data: {
+            companyId: a.companyId,
+            driverId: driver.id,
+            effectiveAt: new Date(driver.createdAt.toISOString().slice(0, 10)),
+            ...payTerms(driver),
+            ...(await salaryPolicyDates(
+              tx,
+              a.companyId,
+              driver.id,
+              payTerms(driver),
+              driver.createdAt,
+            )),
+          },
         });
       }
       const settings = [0, 3].includes(d.step) ? (d.company ?? {}) : {};

@@ -82,6 +82,7 @@ model Driver {
   status                         DriverStatus              @default(ACTIVE)
   hireDate                       DateTime?                 @db.Date
   notes                          String?
+  flatRateUnit                   FlatRateUnit?
   salaryPeriod                   String?
   customPayDescription           String?
   payNotes                       String?
@@ -97,6 +98,8 @@ model Driver {
   user                           User?                     @relation("Driver_user", fields: [companyId, userId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   createdAt                      DateTime                  @default(now())
   updatedAt                      DateTime                  @updatedAt
+  payPolicies                    DriverPayPolicy[]
+  earnings                       DriverEarning[]
   trip_driver                    Trip[]                    @relation("Trip_driver")
   expense_driver                 Expense[]                 @relation("Expense_driver")
   driverExpenseAdjustment_driver DriverExpenseAdjustment[] @relation("DriverExpenseAdjustment_driver")

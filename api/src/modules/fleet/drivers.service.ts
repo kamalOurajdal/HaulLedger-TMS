@@ -6,7 +6,9 @@ import {
 } from './drivers.lifecycle.js';
 import { AuditService } from '../../database/audit.service.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { found } from '../../common/domain/domain-error.js';
+import { payTerms, salaryPeriods, salaryPolicyDates } from './driver-pay.js';
+import { ErrorCode } from '../../common/domain/error-code.js';
+import { found, invariant } from '../../common/domain/domain-error.js';
 import { percentOf } from '../../common/domain/money.js';
 import { pageArgs, paged, PageQuery } from '../../common/dto/query.dto.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
@@ -69,7 +71,25 @@ export class DriversService {
       await this.validateDriver(a, d, tx);
       const { perDiemConfig, ...data } = d;
       const row = await tx.driver.create({
-        data: { ...data, companyId: a.companyId },
+        data: { ...data, ...this.normalizePay(data), companyId: a.companyId },
+      });
+      await tx.driverPayPolicy.create({
+        data: {
+          companyId: a.companyId,
+          driverId: row.id,
+          effectiveAt: new Date(row.createdAt.toISOString().slice(0, 10)),
+          ...payTerms(row),
+          ...(await salaryPolicyDates(
+            tx,
+            a.companyId,
+            row.id,
+            payTerms(row),
+            row.createdAt,
+          )),
+        },
+      });
+      await this.audit.write(tx, a, 'Driver', row.id, 'CREATE', {
+        newValue: { ...payTerms(row), rate: row.defaultPayRate.toString() },
       });
       if (perDiemConfig)
         await this.policies.saveDriverConfig(a, row.id, perDiemConfig, tx);
@@ -84,12 +104,18 @@ export class DriversService {
         }),
         'Driver',
       );
+      const nextPay = this.normalizePay({
+        defaultPayMethod: d.defaultPayMethod ?? old.defaultPayMethod,
+        flatRateUnit: d.flatRateUnit ?? old.flatRateUnit ?? undefined,
+        salaryPeriod: d.salaryPeriod ?? old.salaryPeriod ?? undefined,
+      });
       await this.validateDriver(
         a,
         {
           ...d,
           defaultPayMethod: d.defaultPayMethod ?? old.defaultPayMethod,
           defaultPayRate: d.defaultPayRate ?? old.defaultPayRate.toString(),
+          salaryPeriod: nextPay.salaryPeriod ?? undefined,
         },
         tx,
       );
@@ -100,8 +126,37 @@ export class DriversService {
         await this.policies.saveDriverConfig(a, id, perDiemConfig, tx);
       const saved = await tx.driver.update({
         where: { companyId_id: { companyId: a.companyId, id } },
-        data,
+        data: { ...data, ...nextPay },
       });
+      if (JSON.stringify(payTerms(old)) !== JSON.stringify(payTerms(saved))) {
+        const effectiveAt = new Date();
+        const salaryDates = await salaryPolicyDates(
+          tx,
+          a.companyId,
+          id,
+          payTerms(saved),
+          effectiveAt,
+        );
+        await tx.driverPayPolicy.create({
+          data: {
+            companyId: a.companyId,
+            driverId: id,
+            effectiveAt,
+            ...payTerms(saved),
+            ...salaryDates,
+          },
+        });
+        await this.audit.write(tx, a, 'Driver', id, 'PAY_POLICY_CHANGED', {
+          oldValue: { ...payTerms(old), rate: old.defaultPayRate.toString() },
+          newValue: {
+            ...payTerms(saved),
+            rate: saved.defaultPayRate.toString(),
+            effectiveAt: effectiveAt.toISOString(),
+            salaryEffectiveAt: salaryDates.salaryEffectiveAt.toISOString(),
+            salaryAnchor: salaryDates.salaryAnchor?.toISOString() ?? null,
+          },
+        });
+      }
       if (d.status && d.status !== old.status)
         await this.audit.write(
           tx,
@@ -119,11 +174,35 @@ export class DriversService {
       return saved;
     });
   }
+  private normalizePay(
+    d: Pick<
+      UpdateDriverDto,
+      'defaultPayMethod' | 'flatRateUnit' | 'salaryPeriod'
+    >,
+  ) {
+    return {
+      flatRateUnit:
+        d.defaultPayMethod === PayMethod.FLAT_RATE
+          ? (d.flatRateUnit ?? ('PER_LOAD' as const))
+          : null,
+      salaryPeriod:
+        d.defaultPayMethod === PayMethod.SALARY
+          ? (d.salaryPeriod ?? null)
+          : null,
+    };
+  }
   private async validateDriver(
     a: Actor,
     d: UpdateDriverDto,
     tx: Transaction = this.db,
   ) {
+    if (d.defaultPayMethod === PayMethod.SALARY)
+      invariant(
+        d.salaryPeriod && salaryPeriods.includes(d.salaryPeriod),
+        ErrorCode.VALIDATION_ERROR,
+        'Choose a supported salary period.',
+        422,
+      );
     if (d.defaultReimbursementPercent)
       percentOf(1, d.defaultReimbursementPercent);
     if (d.defaultDeductionPercent) percentOf(1, d.defaultDeductionPercent);

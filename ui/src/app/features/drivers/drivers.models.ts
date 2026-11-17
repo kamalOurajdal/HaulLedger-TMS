@@ -30,6 +30,7 @@ export interface Driver extends RecordState {
   status: 'ACTIVE' | 'INACTIVE' | 'ON_LEAVE';
   hireDate?: string | null;
   notes?: string | null;
+  flatRateUnit?: 'PER_LOAD' | 'PER_TRIP' | null;
   salaryPeriod?: string | null;
   customPayDescription?: string | null;
   payNotes?: string | null;
@@ -70,6 +71,7 @@ export interface CreateDriverInput {
   status?: ('ACTIVE' | 'INACTIVE' | 'ON_LEAVE') | null;
   hireDate?: string | null;
   notes?: string | null;
+  flatRateUnit?: 'PER_LOAD' | 'PER_TRIP' | null;
   salaryPeriod?: string | null;
   customPayDescription?: string | null;
   payNotes?: string | null;
@@ -97,6 +99,7 @@ export interface UpdateDriverInput {
   status?: ('ACTIVE' | 'INACTIVE' | 'ON_LEAVE') | null;
   hireDate?: string | null;
   notes?: string | null;
+  flatRateUnit?: 'PER_LOAD' | 'PER_TRIP' | null;
   salaryPeriod?: string | null;
   customPayDescription?: string | null;
   payNotes?: string | null;

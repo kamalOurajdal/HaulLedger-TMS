@@ -2,9 +2,8 @@ import { ErrorCode } from '../../common/domain/error-code.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { found, invariant } from '../../common/domain/domain-error.js';
 import { isOneOf } from '../../common/domain/enum-values.js';
-import { driverPay, settlementTotals } from '../../common/domain/finance.js';
+import { settlementTotals } from '../../common/domain/finance.js';
 import { money } from '../../common/domain/money.js';
-import { calculateTripMiles } from '../../common/domain/trip-mileage.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import {
   aggregateMetrics,
@@ -22,12 +21,12 @@ import {
   AdjustmentStatus,
   AdjustmentType,
 } from '../expenses/expenses.enums.js';
-import { PayMethod } from '../fleet/fleet.enums.js';
-import { LoadStatus } from '../loads/loads.enums.js';
+import { recordPeriodPay } from '../fleet/driver-pay.js';
 import { PerDiemStatus } from '../per-diems/per-diems.enums.js';
-import { TripLoadStatus } from '../trips/trips.enums.js';
 import {
   CreateSettlementDto,
+  RecordPeriodPayDto,
+  CorrectEarningDto,
   SettlementLineDto,
   SettlementPreviewQuery,
   UpdateSettlementDto,
@@ -61,42 +60,22 @@ export class SettlementsService {
       end = q.dateTo!;
     this.period({ periodStart: start, periodEnd: end });
     return this.db.transaction(async (tx) => {
-      const driver = found(
+      found(
         await tx.driver.findFirst({
           where: { companyId: a.companyId, id: driverId, deletedAt: null },
         }),
         'Driver',
       );
       const endOfDay = new Date(end.getTime() + 86400000 - 1);
-      const [links, adjustments, perDiems] = await Promise.all([
-        tx.tripLoad.findMany({
+      const [earnings, adjustments, perDiems] = await Promise.all([
+        tx.driverEarning.findMany({
           where: {
             companyId: a.companyId,
-            status: TripLoadStatus.COMPLETED,
-            trip: { driverId, endDate: { gte: start, lte: endOfDay } },
-            load: {
-              status: {
-                in: [
-                  LoadStatus.DELIVERED,
-                  LoadStatus.INVOICED,
-                  LoadStatus.PAID,
-                ],
-              },
-              settlementLineItem_load: {
-                none: {},
-              },
-            },
+            driverId,
+            earnedAt: { gte: start, lte: endOfDay },
+            settlementLines: { none: {} },
           },
-          include: {
-            load: true,
-            trip: {
-              include: {
-                tripLoad_trip: {
-                  where: { status: { not: TripLoadStatus.REMOVED } },
-                },
-              },
-            },
-          },
+          orderBy: [{ earnedAt: 'asc' }, { id: 'asc' }],
           take: 201,
         }),
         tx.driverExpenseAdjustment.findMany({
@@ -129,39 +108,19 @@ export class SettlementsService {
         }),
       ]);
       invariant(
-        links.length <= 200 &&
+        earnings.length <= 200 &&
           adjustments.length <= 200 &&
           perDiems.length <= 200,
         ErrorCode.PERIOD_TOO_LARGE,
         'Use a shorter settlement period to include every eligible source.',
         422,
       );
-      const needsConfirmedPay = isOneOf(driver.defaultPayMethod, [
-        PayMethod.HOURLY,
-        PayMethod.SALARY,
-        PayMethod.CUSTOM,
-      ]);
-      const confirmationIds = new Set(
-        links
-          .filter(
-            (link) =>
-              !needsConfirmedPay &&
-              driver.defaultPayMethod !== PayMethod.PERCENTAGE &&
-              (link.trip.tripLoad_trip.length > 1 ||
-                (driver.defaultPayMethod === PayMethod.PER_MILE &&
-                  calculateTripMiles(link.trip) === null)),
-          )
-          .map((link) => link.loadId),
-      );
       const inputs: SettlementLineDto[] = [
-        ...(!needsConfirmedPay
-          ? links.map((l) => ({
-              type: SettlementLineType.LOAD_PAY,
-              loadId: l.loadId,
-              description: 'Load pay · ' + l.load.loadNumber,
-              ...(confirmationIds.has(l.loadId) ? { amount: '0' } : {}),
-            }))
-          : []),
+        ...earnings.map((earning) => ({
+          type: SettlementLineType.LOAD_PAY,
+          earningId: earning.id,
+          description: earning.description,
+        })),
         ...adjustments.map((x) => ({
           type:
             x.type === AdjustmentType.REIMBURSE
@@ -212,16 +171,52 @@ export class SettlementsService {
         inputs,
       );
       return {
-        lines: lines.map((line) => ({
-          ...line,
-          requiresAmountConfirmation:
-            !!line.loadId && confirmationIds.has(line.loadId),
-        })),
+        lines,
         totals: settlementTotals(lines),
-        needsConfirmedPay: needsConfirmedPay || confirmationIds.size > 0,
+        needsConfirmedPay: false,
       };
     });
   }
+  recordPeriodPay(a: Actor, d: RecordPeriodPayDto) {
+    return this.db.transaction((tx) => recordPeriodPay(tx, a, this.audit, d));
+  }
+
+  correctEarning(a: Actor, id: string, d: CorrectEarningDto) {
+    return this.db.transaction(async (tx) => {
+      const old = found(
+        await tx.driverEarning.findFirst({
+          where: { companyId: a.companyId, id },
+          include: { settlementLines: true },
+        }),
+        'Driver earning',
+      );
+      invariant(
+        !old.settlementLines.length,
+        ErrorCode.INVALID_STATE,
+        'Reserved, finalized, or paid earnings cannot be changed. Release a draft first, or record a separate settlement adjustment.',
+      );
+      invariant(
+        d.reason.trim().length > 0,
+        ErrorCode.VALIDATION_ERROR,
+        'A correction reason is required.',
+        422,
+      );
+      const row = await tx.driverEarning.update({
+        where: { companyId_id: { companyId: a.companyId, id } },
+        data: { amount: money(d.amount) },
+      });
+      await this.audit.write(tx, a, 'DriverEarning', id, 'EARNING_CORRECTED', {
+        oldValue: {
+          amount: old.amount.toString(),
+          inputs: old.inputs,
+          policyId: old.policyId,
+        },
+        newValue: { amount: row.amount.toString(), reason: d.reason },
+      });
+      return row;
+    });
+  }
+
   async get(a: Actor, id: string) {
     const settlement = found(
       await this.db.driverSettlement.findFirst({
@@ -308,7 +303,8 @@ export class SettlementsService {
           type: l.type,
           description: l.description,
           amount: l.amount.toString(),
-          loadId: l.loadId ?? undefined,
+          earningId: l.earningId ?? undefined,
+          loadId: l.earningId ? undefined : (l.loadId ?? undefined),
           expenseAdjustmentId: l.expenseAdjustmentId ?? undefined,
           perDiemId: l.perDiemId ?? undefined,
         }));
@@ -367,7 +363,7 @@ export class SettlementsService {
     inputs: SettlementLineDto[],
     settlementId?: string,
   ) {
-    const driver = found(
+    found(
       await tx.driver.findFirst({
         where: { companyId, id: driverId, deletedAt: null },
       }),
@@ -375,8 +371,27 @@ export class SettlementsService {
     );
     const rows = [];
     const sources = new Set<string>();
-    for (const line of inputs) {
+    for (const input of inputs) {
+      const line = { ...input };
+      const requestedLoadId = line.loadId;
+      if (line.earningId) delete line.loadId;
+      // Legacy load-linked requests resolve to the same historical earning.
+      if (line.loadId && !line.earningId) {
+        const earning = await tx.driverEarning.findFirst({
+          where: { companyId, driverId, loadId: line.loadId },
+        });
+        invariant(
+          earning,
+          ErrorCode.PAY_INPUT_REQUIRED,
+          'Use the earning returned by the settlement preview.',
+          422,
+        );
+        line.earningId = earning.id;
+        delete line.loadId;
+      }
+
       const refs = [
+        line.earningId,
         line.loadId,
         line.expenseAdjustmentId,
         line.perDiemId,
@@ -401,6 +416,7 @@ export class SettlementsService {
             companyId,
             settlementId: settlementId ? { not: settlementId } : undefined,
             OR: [
+              ...(line.earningId ? [{ earningId: line.earningId }] : []),
               ...(line.loadId ? [{ loadId: line.loadId }] : []),
               ...(line.expenseAdjustmentId
                 ? [{ expenseAdjustmentId: line.expenseAdjustmentId }]
@@ -416,73 +432,40 @@ export class SettlementsService {
         );
       }
       let amount = line.amount ? money(line.amount) : undefined;
-      if (line.loadId) {
+      if (line.earningId) {
         invariant(
-          line.type === SettlementLineType.LOAD_PAY,
+          line.type === SettlementLineType.LOAD_PAY ||
+            line.type === SettlementLineType.OTHER,
           ErrorCode.INVALID_SETTLEMENT,
-          'Load sources require LOAD_PAY.',
+          'Earnings require an earnings line type.',
           422,
         );
-        const link = found(
-          await tx.tripLoad.findFirst({
-            where: {
-              companyId,
-              loadId: line.loadId,
-              status: TripLoadStatus.COMPLETED,
-              trip: { driverId, companyId },
-            },
-            include: {
-              load: true,
-              trip: {
-                include: {
-                  tripLoad_trip: {
-                    where: { status: { not: TripLoadStatus.REMOVED } },
-                    include: { load: true },
-                  },
-                },
-              },
-            },
+        const earning = found(
+          await tx.driverEarning.findFirst({
+            where: { companyId, driverId, id: line.earningId },
           }),
-          'Completed driver load',
+          'Driver earning',
         );
-        const completed = link.trip.endDate;
         invariant(
-          completed && this.inPeriod(completed, start, end),
+          !requestedLoadId || requestedLoadId === earning.loadId,
           ErrorCode.INVALID_SETTLEMENT,
-          'Load completion must fall within the settlement period.',
+          'The load must match the original earning.',
           422,
         );
-        if (!amount) {
-          const assigned = link.trip.tripLoad_trip.map((v) => v.load);
-          const miles = calculateTripMiles(link.trip);
-          // Settlement amounts remain load-linked; multi-load mileage/flat pay needs confirmation.
-          invariant(
-            driver.defaultPayMethod === PayMethod.PERCENTAGE ||
-              assigned.length === 1,
-            ErrorCode.PAY_INPUT_REQUIRED,
-            'Enter a confirmed pay amount for each load on a multi-load trip.',
-            422,
-          );
-          invariant(
-            driver.defaultPayMethod !== PayMethod.PER_MILE || miles !== null,
-            ErrorCode.PAY_INPUT_REQUIRED,
-            'Complete the trip with odometer readings before calculating mileage pay.',
-            422,
-          );
-          const estimate = driverPay(
-            driver.defaultPayMethod,
-            driver.defaultPayRate,
-            miles ?? 0,
-            link.load.rate,
-          );
-          invariant(
-            estimate,
-            ErrorCode.PAY_INPUT_REQUIRED,
-            'Enter a confirmed amount for hourly, salary, or custom pay.',
-            422,
-          );
-          amount = estimate;
-        }
+        line.loadId = earning.loadId ?? undefined;
+        invariant(
+          this.inPeriod(earning.earnedAt, start, end),
+          ErrorCode.INVALID_SETTLEMENT,
+          'Earning date is outside this settlement period.',
+          422,
+        );
+        invariant(
+          !amount || amount.eq(earning.amount),
+          ErrorCode.INVALID_SETTLEMENT,
+          'Use the audited earning correction workflow to change earned pay.',
+          422,
+        );
+        amount = earning.amount;
       } else if (line.expenseAdjustmentId) {
         const adjustment = found(
           await tx.driverExpenseAdjustment.findFirst({

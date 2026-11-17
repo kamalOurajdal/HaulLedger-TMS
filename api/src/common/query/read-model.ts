@@ -71,7 +71,7 @@ function readRow(
   row: RecordRow,
   options: ReadOptions,
   summaries: RecordRow = {},
-) {
+): RecordRow {
   return {
     ...(options.map ? options.map(row) : row),
     ...rowFinancials(row, options, summaries),
