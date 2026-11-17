@@ -105,8 +105,6 @@ model Trip {
 }
 
 model TripLoad {
-  // Only historical assignments that changed an undelivered load may undo delivery.
-  deliveredByAssignment Boolean @default(false)
   payPolicyId String? @db.Uuid
   payPolicy DriverPayPolicy? @relation(fields: [companyId, payPolicyId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   executionStartedAt DateTime?

@@ -123,7 +123,7 @@ export class LoadsActions {
         message: `Remove ${load.loadNumber} from its trip?`,
         effects: [
           'Eligible unsettled load earnings will be removed. Invoice, settlement, or protected compensation records may block removal.',
-          'Loads marked delivered only by this historical assignment become available when safe. Genuine deliveries stay delivered.',
+          'The load becomes available. A load still assigned to another trip keeps its current status.',
           'The trip status, actual dates, and odometer readings are preserved.',
         ],
         acceptLabel: 'Remove load',

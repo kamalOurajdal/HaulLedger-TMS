@@ -150,8 +150,6 @@ export class DispatchService {
             : started
               ? TripLoadStatus.IN_PROGRESS
               : TripLoadStatus.DISPATCHED,
-          deliveredByAssignment:
-            completed && load.status !== LoadStatus.DELIVERED,
           ...(started || completed
             ? { executionStartedAt: workStartedAt, payPolicyId }
             : {}),
@@ -195,7 +193,6 @@ export class DispatchService {
             assignmentId: link.id,
             assignmentStatus: link.status,
             status: loadStatus,
-            deliveredByAssignment: link.deliveredByAssignment,
             payPolicyId: link.payPolicyId,
           },
         },
@@ -250,13 +247,12 @@ export class DispatchService {
     const release =
       !otherAssignments.length &&
       !link.load.earnings.some((earning) => earning.tripId !== link.tripId) &&
-      (isOneOf(link.load.status, [
+      isOneOf(link.load.status, [
         LoadStatus.DISPATCHED,
         LoadStatus.IN_TRANSIT,
         LoadStatus.PICKED_UP,
-      ]) ||
-        (link.load.status === LoadStatus.DELIVERED &&
-          link.deliveredByAssignment));
+        LoadStatus.DELIVERED,
+      ]);
     if (release) {
       await tx.load.update({
         where: {
@@ -285,7 +281,6 @@ export class DispatchService {
         loadStatus: link.load.status,
         executionStartedAt: link.executionStartedAt?.toISOString() ?? null,
         payPolicyId: link.payPolicyId,
-        deliveredByAssignment: link.deliveredByAssignment,
       },
       newValue: { status: release ? LoadStatus.AVAILABLE : link.load.status },
     });
