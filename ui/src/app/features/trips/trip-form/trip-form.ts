@@ -20,7 +20,6 @@ import {
   UpdateTripInput,
   Trip,
   TripStatus,
-  TripCorrectionPreview,
 } from '../trips.models';
 import { TripsService } from '../trips.service';
 
@@ -53,8 +52,6 @@ export class TripForm {
   readonly initializationError = signal('');
   readonly addingLoad = signal(false);
   readonly selectedLoads = signal<Load[]>([]);
-  readonly preview = signal<TripCorrectionPreview | null>(null);
-  readonly previewing = signal(false);
   readonly tripStatus = TripStatus;
   private original?: Trip;
   readonly form = this.fb.group({
@@ -286,13 +283,7 @@ export class TripForm {
   }
 
   async save() {
-    if (
-      this.initializing() ||
-      this.initializationError() ||
-      this.previewing() ||
-      this.addingLoad() ||
-      this.wizard.saving
-    )
+    if (this.initializing() || this.initializationError() || this.addingLoad() || this.wizard.saving)
       return;
     this.form.markAllAsTouched();
     if (this.form.invalid) {
@@ -321,33 +312,6 @@ export class TripForm {
       confirmDelivered: value.confirmDelivered,
     };
     const input = this.editing ? this.correctionInput() : create;
-    const consequential =
-      this.editing &&
-      Object.keys(input).some((key) => !['expectedUpdatedAt', 'notes'].includes(key));
-    if (consequential && !this.preview()) {
-      this.previewing.set(true);
-      this.wizard.error = '';
-      try {
-        const result = await firstValueFrom(
-          this.data
-            .previewCorrection(this.recordId, input)
-            .pipe(takeUntilDestroyed(this.destroyRef)),
-        );
-        if (JSON.stringify(this.correctionInput()) !== JSON.stringify(input)) {
-          this.wizard.error =
-            'The form changed during the preview. Review the updated correction again.';
-          return;
-        }
-        this.preview.set(result);
-        this.wizard.go(this.sections.length);
-      } catch (error) {
-        this.wizard.error =
-          error instanceof Error ? error.message : 'Unable to preview this correction.';
-      } finally {
-        this.previewing.set(false);
-      }
-      return;
-    }
     return this.wizard.submit(
       async () => {
         const persist = this.persist();
@@ -365,10 +329,9 @@ export class TripForm {
 
   constructor() {
     this.wizard.init(this.form, this.sections);
-    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.preview.set(null);
-      this.configureFields();
-    });
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.configureFields());
     this.configureFields();
     effect(() => {
       const load = this.attachedLoad();

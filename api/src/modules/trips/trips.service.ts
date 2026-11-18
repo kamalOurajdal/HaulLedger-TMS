@@ -538,22 +538,6 @@ export class TripsService {
     );
   }
 
-  /**
-   * Run the exact correction workflow and roll it back, returning affected earnings and consequences. Saving must revalidate because financial dependencies may change after preview.
-   */
-  async previewCorrection(a: Actor, id: string, input: UpdateTripDto) {
-    // Exercise exactly the same validation and calculators; rollback every simulated write.
-    try {
-      await this.db.transaction(async (tx) => {
-        const result = await this.correctInTransaction(tx, a, id, input);
-        throw new CorrectionPreview(result);
-      });
-    } catch (error) {
-      if (error instanceof CorrectionPreview) return error.result;
-      throw error;
-    }
-  }
-
   private async correctInTransaction(
     tx: Transaction,
     a: Actor,
@@ -735,13 +719,6 @@ export class TripsService {
         ),
         ...tripMileageSummary(trip),
       },
-      effects,
-      previousEarnings,
-      earnings: change.tripPayAffected
-        ? await tx.driverEarning.findMany({
-            where: { companyId: a.companyId, tripId: id },
-          })
-        : [],
     };
   }
 
@@ -1751,11 +1728,5 @@ export class TripsService {
       miles: Number(sum(summaries.map((r) => r.totalMiles ?? 0))),
       margin: Number(sum(summaries.map((r) => r.margin))),
     };
-  }
-}
-
-class CorrectionPreview extends Error {
-  constructor(readonly result: unknown) {
-    super('Correction preview rollback');
   }
 }

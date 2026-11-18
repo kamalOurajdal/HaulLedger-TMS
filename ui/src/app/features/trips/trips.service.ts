@@ -4,7 +4,6 @@ import { ApiClient, Page } from '../../data-access/http/api-client';
 import { ApiRecord } from '../../data-access/http/api-types';
 import {
   CompleteTripInput,
-  TripCorrectionPreview,
   CreateTripInput,
   StartTripInput,
   Trip,
@@ -74,9 +73,6 @@ export class TripsService {
     return this.api.post<Trip>(`trips/${id}/complete`, input);
   }
 
-  previewCorrection(id: string, input: UpdateTripInput) {
-    return this.api.post<TripCorrectionPreview>(`trips/${id}/correction-preview`, input);
-  }
   update(id: string, input: UpdateTripInput) {
     return this.api.patch<Trip>('trips/' + id, input);
   }

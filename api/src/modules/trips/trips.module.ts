@@ -72,14 +72,6 @@ export class TripsController {
   ) {
     return this.service.update(a, id, d);
   }
-  /** Preview Trip form corrections by rolling back the real transaction; the eventual save must pass the same checks again. */
-  @Post(':id/correction-preview') previewCorrection(
-    @CurrentUser() a: Actor,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() d: UpdateTripDto,
-  ) {
-    return this.service.previewCorrection(a, id, d);
-  }
   /** Delegate legacy date corrections to the shared Trip update workflow and its accounting safeguards. */
   @Patch(':id/actual-dates') actualDates(
     @CurrentUser() a: Actor,

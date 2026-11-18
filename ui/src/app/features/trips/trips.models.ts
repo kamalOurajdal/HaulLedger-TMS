@@ -39,12 +39,6 @@ export interface LoadCompletionOutcome {
   loadId: string;
   outcome: TripLoadOutcome;
 }
-export interface TripCorrectionPreview {
-  effects: string[];
-  previousEarnings: { driverId: string; amount: string; description: string }[];
-  earnings: { driverId: string; amount: string; description: string }[];
-}
-
 export enum TripExecutionMode {
   START = 'START',
   COMPLETE = 'COMPLETE',

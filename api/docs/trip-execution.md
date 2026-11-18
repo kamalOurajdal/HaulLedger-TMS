@@ -34,7 +34,7 @@ Only affected earnings are recalculated. A status-only change away from COMPLETE
 
 Only unapproved automatic per-diem suggestions may be regenerated or removed. Manual, approved, and settled entries remain protected. Noncompleted or unassigned Trips never generate suggestions from retained completion dates.
 
-Forms send `expectedUpdatedAt` to reject stale edits. The correction-preview endpoint runs the real workflow and rolls it back; saving repeats all checks because dependencies may change after preview.
+Forms send `expectedUpdatedAt` to reject stale edits.
 
 ## Load status and delivery
 
