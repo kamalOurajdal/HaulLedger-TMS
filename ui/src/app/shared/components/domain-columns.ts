@@ -70,6 +70,14 @@ export const expenseColumns: Column[] = [
     valueGetter: (row) => row.vendor?.name ?? '—',
   },
   {
+    field: 'load',
+    idField: 'loadId',
+    label: 'Load',
+    type: 'link',
+    route: '/loads',
+    valueGetter: (row) => row.load?.loadNumber ?? '—',
+  },
+  {
     field: 'trip',
     idField: 'tripId',
     label: 'Trip',

@@ -1,5 +1,11 @@
 import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsUUID } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsUUID,
+  ValidateIf,
+} from 'class-validator';
 import {
   Bool,
   Choice,
@@ -19,7 +25,12 @@ export class CreateExpenseDto {
   @Id() vendorId?: string;
   @Id() truckId?: string;
   @Id() trailerId?: string;
-  @Id() tripId?: string;
+  @ValidateIf((_o, v) => v != null)
+  @Id()
+  tripId?: string | null;
+  @ValidateIf((_o, v) => v != null)
+  @Id()
+  loadId?: string | null;
   @Id() driverId?: string;
   @DateInput() date: Date;
   @DecimalInput() amount: string;
@@ -33,10 +44,12 @@ export class UpdateExpenseDto extends PartialType(
   {
     skipNullProperties: false,
   },
-) {}
-export class ExpenseQuery extends OmitType(ListQuery, ['loadId'] as const) {
+) {
+  @DateInput(false) expectedUpdatedAt?: Date;
+}
+export class ExpenseQuery extends ListQuery {
   @Id() declare categoryId?: string;
-  @Id() maintenanceRecordId?: string;
+  @Id() declare maintenanceRecordId?: string;
   @Choice(PaidBy) paidBy?: PaidBy;
 }
 export class CreateCategoryDto {

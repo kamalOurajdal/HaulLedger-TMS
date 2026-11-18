@@ -2084,7 +2084,7 @@ export const trips: Trip[] = [
     endDate: null,
     startOdometer: null,
     endOdometer: null,
-    status: TripStatus.DISPATCHED,
+    status: TripStatus.PLANNED,
     notes: null,
     truckId: '01',
     driverId: '1',

@@ -139,8 +139,8 @@
             @if (deliveredOnly()) {
               <app-empty
                 class="md:col-span-2"
-                title="No completed trips match"
-                description="Delivered loads can only be assigned to completed trips. Try a different search."
+                title="This load already has a recorded delivery"
+                description="Review its existing trip assignment before dispatching it. Only planned and in-progress trips accept additional loads."
               />
             } @else {
               <app-empty
@@ -168,12 +168,6 @@
         />
       }
 
-      @if (selectedCompletedTrip()) {
-        <p-message severity="info">
-          This load will automatically be marked DELIVERED. The trip stays COMPLETED with its actual
-          dates and odometer readings preserved. Eligible additional load earnings will be recorded.
-        </p-message>
-      }
       @if (error) {
         <p-message severity="error" class="w-full">{{ error }}</p-message>
       }
@@ -198,6 +192,7 @@
         saveLabel="Create trip and dispatch"
         successMessage="Trip created and load dispatched."
         [persist]="createAndDispatch"
+        [attachedLoad]="load"
       />
     </div>
   </div>

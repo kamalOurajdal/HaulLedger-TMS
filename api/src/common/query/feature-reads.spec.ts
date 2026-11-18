@@ -58,6 +58,9 @@ describe('feature lazy detail reads', () => {
           ...(name === 'trips'
             ? {
                 actualMiles: null,
+                deadheadMiles: null,
+                loadedMiles: null,
+                deadheadPercentage: null,
                 loadCount: (record as { _count?: { tripLoad_trip?: number } })
                   ._count?.tripLoad_trip,
               }

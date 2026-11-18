@@ -6,6 +6,7 @@ import { ActionsService } from '../../core/services/actions.service';
 import { TableAction } from '../../shared/components/data-table';
 import { FormMode } from '../../shared/forms/form-dialog-data';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
+import { ExpenseForm } from '../expenses/expense-form/expense-form';
 import { InvoiceEditor } from '../invoices/invoice-editor/invoice-editor';
 import { DispatchLoad } from './dispatch-load/dispatch-load';
 import { LoadForm } from './load-form/load-form';
@@ -42,6 +43,17 @@ export class LoadsActions {
         this.commands.show(LoadForm, {
           header: 'Edit load',
           data: { mode: FormMode.Edit, recordId: row.id },
+        }),
+    },
+    {
+      icon: 'pi pi-receipt',
+      tooltip: 'Add expense',
+      allowedRoles: ACCOUNTING_ROLES,
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.show(ExpenseForm, {
+          header: 'Add Expense',
+          data: { mode: FormMode.Create, values: { loadId: row.id } },
         }),
     },
     // mark as delivered

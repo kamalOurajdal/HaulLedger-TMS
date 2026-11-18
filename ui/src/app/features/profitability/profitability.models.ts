@@ -7,6 +7,10 @@ export interface FinancialSummary {
   margin: number;
   operatingResult: number;
   totalMiles: number | null;
+  deadheadMiles?: number | null;
+  loadedMiles?: number | null;
+  deadheadPercentage?: number | null;
+  tripsMissingDeadhead?: number;
   revenuePerMile: number | null;
   costPerMile: number | null;
   marginPerMile: number | null;

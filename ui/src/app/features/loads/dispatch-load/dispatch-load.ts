@@ -33,7 +33,7 @@ import { FormWorkflow } from '../../../shared/forms/form-workflow';
 import { recordLabel } from '../../../shared/utils/record-label';
 import { requestState } from '../../../shared/utils/request-state';
 import { TripForm } from '../../trips/trip-form/trip-form';
-import { CreateTripInput, Trip, Tripscope, TripStatus } from '../../trips/trips.models';
+import { CreateTripInput, Trip, Tripscope } from '../../trips/trips.models';
 import { TripsService } from '../../trips/trips.service';
 import { Load, LoadStatus } from '../loads.models';
 import { commandFailure } from '../../../shared/utils/command-failure';
@@ -107,9 +107,7 @@ export class DispatchLoad {
             return requestState(
               this.tripsService.list({
                 search,
-                ...(deliveredOnly
-                  ? { status: TripStatus.COMPLETED }
-                  : { scope: Tripscope.AVAILABLE }),
+                scope: Tripscope.AVAILABLE,
                 page: paging.page,
                 pageSize: paging.pageSize,
               }),
@@ -123,7 +121,9 @@ export class DispatchLoad {
       }),
     ),
   );
-  readonly trips = computed<Trip[]>(() => this.tripChoices()?.value?.data ?? []);
+  readonly trips = computed<Trip[]>(() =>
+    this.deliveredOnly() ? [] : (this.tripChoices()?.value?.data ?? []),
+  );
   selectTrip(trip: Trip) {
     if (this.saving) return;
     this.selectedTripId = trip.id;
@@ -143,10 +143,6 @@ export class DispatchLoad {
     if (next.page === this.paging().page && next.pageSize === this.paging().pageSize) return;
     this.pages.next(next);
   }
-  selectedCompletedTrip() {
-    return this.selectedTrip()?.status === TripStatus.COMPLETED;
-  }
-
   readonly createAndDispatch = async (input: CreateTripInput) => {
     if (!this.load) throw new Error('The load was not found.');
     await firstValueFrom(
@@ -175,11 +171,7 @@ export class DispatchLoad {
       await firstValueFrom(
         this.data.dispatchToTrip(this.load.id, trip.id).pipe(takeUntilDestroyed(this.destroyRef)),
       );
-      this.actions.finish(
-        trip.status === TripStatus.COMPLETED
-          ? `Load ${this.load.loadNumber} assigned and marked delivered. Trip remains completed.`
-          : `Load ${this.load.loadNumber} dispatched successfully.`,
-      );
+      this.actions.finish(`Load ${this.load.loadNumber} dispatched successfully.`);
       this.dialogRef?.close();
     } catch (error) {
       this.error = commandFailure(error).message;

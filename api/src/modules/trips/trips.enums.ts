@@ -1,14 +1,10 @@
 import { TripStatus } from '../../generated/prisma/enums.js';
 export { TripLoadStatus, TripStatus } from '../../generated/prisma/enums.js';
 export const activeTripStatuses: TripStatus[] = [
-  // TripStatus.PLANNED,
-  // TripStatus.DISPATCHED,
+  TripStatus.PLANNED,
   TripStatus.IN_PROGRESS,
 ];
-export const assignableTripStatuses = [
-  ...activeTripStatuses,
-  TripStatus.COMPLETED,
-];
+export const assignableTripStatuses = [...activeTripStatuses];
 
 export enum TripScope {
   AVAILABLE = 'available',

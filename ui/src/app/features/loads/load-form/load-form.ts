@@ -24,11 +24,11 @@ import { FormField, FormFields, FormSection, options } from '../../../shared/for
 import { recordOption, recordOptionsPage } from '../../../shared/forms/form-schema';
 import { FormShell } from '../../../shared/forms/form-shell';
 import { FormWorkflow } from '../../../shared/forms/form-workflow';
-import { dateTime } from '../../../shared/forms/input-values';
+import { dateTime, iso } from '../../../shared/forms/input-values';
 import { FieldType } from '../../../shared/types/form-field';
 import { CustomersService } from '../../customers/customers.service';
 import { EquipmentType } from '../../trailers/trailers.models';
-import { Load, LoadStop, LoadStopType } from '../loads.models';
+import { Load, LoadStatus, LoadStop, LoadStopType } from '../loads.models';
 import { LoadsService } from '../loads.service';
 
 export type LoadFormValues = Omit<Partial<Load>, 'rate' | 'weightLb' | 'estimatedRouteMiles'> & {
@@ -73,6 +73,7 @@ export class LoadForm {
   readonly initializing = signal(false);
   readonly initializationError = signal('');
   private loadSubscription?: Subscription;
+  private original?: Load;
 
   // --- DATA SOURCES ---
   private readonly companyChanges = toObservable(this.authStore.company);
@@ -90,6 +91,8 @@ export class LoadForm {
 
   // --- FORM DEFINITION ---
   readonly form = this.fb.group({
+    status: this.fb.control<LoadStatus>(LoadStatus.AVAILABLE, Validators.required),
+    deliveredAt: this.fb.control<Date | null>(null),
     customerId: ['', Validators.required],
     customerLoadNumber: [''],
     poNumber: [''],
@@ -109,6 +112,24 @@ export class LoadForm {
     {
       label: 'Load Details',
       fields: [
+        {
+          key: 'status',
+          label: 'Status',
+          type: FieldType.Select,
+          required: true,
+          options: options(
+            Object.values(LoadStatus).filter(
+              (s) => ![LoadStatus.INVOICED, LoadStatus.PAID].includes(s),
+            ),
+          ),
+          hint: 'Delivery does not require a Trip. Invoiced and Paid are controlled by financial records.',
+        },
+        {
+          key: 'deliveredAt',
+          label: 'Delivery date',
+          type: FieldType.Datetime,
+          hint: 'Recorded automatically when marked delivered if left blank.',
+        },
         {
           key: 'customerId',
           label: 'Customer',
@@ -247,6 +268,8 @@ export class LoadForm {
 
   private applyData(data: Partial<LoadFormValues>): void {
     this.form.patchValue({
+      status: this.isDuplicateMode ? LoadStatus.AVAILABLE : (data.status ?? LoadStatus.AVAILABLE),
+      deliveredAt: this.isDuplicateMode ? null : dateTime(data.deliveredAt),
       customerId: data.customerId ?? '',
       customerLoadNumber: data.customerLoadNumber ?? '',
       poNumber: data.poNumber ?? '',
@@ -300,6 +323,7 @@ export class LoadForm {
             );
             return;
           }
+          this.original = record;
           this.applyData(record);
         },
         error: (error: unknown) => {
@@ -313,7 +337,17 @@ export class LoadForm {
   save() {
     if (this.initializing() || this.initializationError()) return;
     return this.wizard.submit(async () => {
-      const data = this.form.getRawValue();
+      const raw = this.form.getRawValue();
+      const data = {
+        ...raw,
+        stops: raw.stops.map((stop) => ({
+          ...stop,
+          appointmentStart: stop.appointmentStart ?? undefined,
+          appointmentEnd: stop.appointmentEnd ?? undefined,
+        })),
+        deliveredAt: iso(raw.deliveredAt),
+        ...(this.isEditMode ? { expectedUpdatedAt: this.original?.updatedAt } : {}),
+      };
 
       if (this.isEditMode) {
         const id = this.recordId;

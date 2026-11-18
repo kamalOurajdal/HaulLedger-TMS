@@ -9,6 +9,7 @@ import { recordLabel } from '../../../shared/utils/record-label';
 import { DriversService } from '../../drivers/drivers.service';
 import { ExpenseCategoriesService } from '../../expense-categories/expense-categories.service';
 import { MaintenanceExpenseInput } from '../../maintenance/maintenance.models';
+import { LoadsService } from '../../loads/loads.service';
 import { TripsService } from '../../trips/trips.service';
 import { VendorsService } from '../../vendors/vendors.service';
 import { Expense } from '../expenses.models';
@@ -24,6 +25,7 @@ export function expenseChargeForm(expense?: Expense, date = new Date()) {
     description: [expense?.description ?? ''],
     vendorId: [expense?.vendorId ?? ''],
     tripId: [expense?.tripId ?? ''],
+    loadId: [expense?.loadId ?? ''],
     driverId: [expense?.driverId ?? ''],
     paidBy: [expense?.paidBy ?? 'COMPANY'],
     driverAdjustmentType: [adjustment?.type ?? 'NONE'],
@@ -37,13 +39,16 @@ export function expenseChargeInput(form: FormGroup): MaintenanceExpenseInput {
   const v = form.getRawValue();
   if ((v.paidBy === 'DRIVER' || v.driverAdjustmentType !== 'NONE') && !v.driverId)
     throw new Error('Select a driver for expenses paid by a driver or with a driver adjustment.');
+  if (v.loadId && v.tripId)
+    throw new Error('Choose either a Trip or a Load for this expense, then clear the other.');
   return compact({
     categoryId: v.categoryId,
     date: isoDate(v.date)!,
     amount: decimalString(v.amount)!,
     description: v.description,
     vendorId: v.vendorId || undefined,
-    tripId: v.tripId || undefined,
+    tripId: v.tripId || null,
+    loadId: v.loadId || null,
     driverId: v.driverId || undefined,
     paidBy: v.paidBy,
     driverAdjustmentType: v.driverAdjustmentType,
@@ -64,6 +69,7 @@ export class ExpenseChargeEditor {
   private vendors = inject(VendorsService);
   private drivers = inject(DriversService);
   private trips = inject(TripsService);
+  private loads = inject(LoadsService);
   private readonly categoryOptions = (search: string, page: number, pageSize: number) =>
     this.categories
       .list({ search, scope: 'available', page, pageSize })
@@ -98,6 +104,16 @@ export class ExpenseChargeEditor {
         loadOption: (value) => this.vendors.get(value).pipe(map(recordOption)),
         loadOptions: this.vendorOptions,
         options: selected(row?.vendorId, row?.vendor?.name),
+      },
+      {
+        key: 'loadId',
+        label: 'Load',
+        type: FieldType.Select,
+        hint: 'Link to a Load or a Trip. Clear the other field before saving.',
+        loadOption: (id) => this.loads.get(id).pipe(map(recordOption)),
+        loadOptions: (search, page, pageSize) =>
+          this.loads.list({ search, page, pageSize }).pipe(map(recordOptionsPage)),
+        options: selected(row?.loadId, row?.load?.loadNumber),
       },
       {
         key: 'tripId',

@@ -13,6 +13,7 @@ import { Prisma } from '../../generated/prisma/client.js';
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(ApiExceptionFilter.name);
+  /** Translate domain and concurrent database failures into actionable HTTP errors without exposing database internals. */
   catch(error: unknown, host: ArgumentsHost) {
     const response = host.switchToHttp().getResponse<Response>();
     const request = host.switchToHttp().getRequest<Request>();
@@ -46,7 +47,18 @@ export class ApiExceptionFilter implements ExceptionFilter {
       if (error.code === PrismaErrorCode.UNIQUE_CONSTRAINT) {
         statusCode = 409;
         code = ErrorCode.CONFLICT;
-        message = 'A record with these unique values already exists.';
+        const target = JSON.stringify(error.meta?.target ?? error.meta ?? {});
+        // Execution uniqueness is enforced by PostgreSQL after the application check;
+        // the losing dispatcher needs a resolution path, not a generic duplicate error.
+        const assignment =
+          target.includes('Trip_one_active') ||
+          (error.meta?.modelName === 'Trip' &&
+            /truckId|driverId|trailerId/.test(target));
+        message = assignment
+          ? 'The truck, driver, or trailer was assigned to another in-progress trip. Reload and resolve that assignment before starting this trip.'
+          : target.includes('TripLoad_one_active')
+            ? 'This Load was assigned concurrently. Reload it and review its current Trip before assigning it again.'
+            : 'A record with these unique values already exists.';
       }
       if (error.code === PrismaErrorCode.FOREIGN_KEY_CONSTRAINT) {
         statusCode = 409;

@@ -5,12 +5,12 @@ import {
 } from '../../../test/feature-read-fixtures.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import type { Actor } from '../auth/actor.js';
-import { activeTrip } from '../trips/trips.includes.js';
+import { executingTrip } from '../trips/trips.includes.js';
 
 const actor = { companyId: 'company-1' } as Actor;
 
 describe('trailer current trip response', () => {
-  it.each(['PLANNED', 'DISPATCHED', 'IN_PROGRESS', null])(
+  it.each(['IN_PROGRESS', null])(
     'returns the single current trip or null for %s',
     async (status) => {
       const trip = status
@@ -55,7 +55,7 @@ describe('trailer current trip response', () => {
       expect(
         trailer.findFirst.mock.calls[0][0].include.trip_trailer,
       ).toMatchObject({
-        where: activeTrip,
+        where: executingTrip,
         take: 1,
         include: { driver: true, truck: true },
       });

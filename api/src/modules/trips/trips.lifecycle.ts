@@ -114,21 +114,6 @@ export function tripLifecycle(trip: LifecycleTrip) {
         code: ErrorCode.INVALID_STATE,
         message: 'This trip has already been cancelled.',
       },
-      dependency(
-        trip._count.expense_trip,
-        ErrorCode.EXPENSE_HISTORY,
-        'Remove or reassign the expenses on this trip before cancelling it.',
-      ),
-      dependency(
-        trip._count.fuelTransaction_trip,
-        ErrorCode.FUEL_HISTORY,
-        'Remove or reassign the fuel purchases on this trip before cancelling it.',
-      ),
-      dependency(
-        trip._count.perDiemEntry_trip,
-        ErrorCode.COMPENSATION_HISTORY,
-        'Remove the per diem entries on this trip before cancelling it.',
-      ),
     ),
   };
 }

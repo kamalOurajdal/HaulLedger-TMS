@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, throwError } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ApiClient, Page } from '../../data-access/http/api-client';
 import { DocumentRecord } from '../documents/documents.models';
 import { Invoice } from '../invoices/invoices.models';
@@ -58,11 +58,8 @@ export class LoadsService {
     return this.api.patch<Load>('loads/' + id, input);
   }
 
+  /** Update an operational Load status; standalone delivery is valid and never changes Trip status. */
   update(id: string, status: LoadStatus, tripId?: string) {
-    if ([LoadStatus.DELIVERED].includes(status)) {
-      if (!tripId) return throwError(() => Error('Dispatch this load before recording delivery.'));
-      return this.api.post<Load>(`trips/${tripId}/loads/${id}/deliver`, {});
-    }
     return this.api.patch<Load>('loads/' + id, { status });
   }
 

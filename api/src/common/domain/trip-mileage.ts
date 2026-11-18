@@ -1,19 +1,19 @@
 import { TripStatus } from '../../modules/trips/trips.enums.js';
-import { isOneOf } from './enum-values.js';
 import { decimal, type DecimalValue } from './money.js';
 
 export interface TripMileage {
   status?: TripStatus;
-  truckId?: string;
+  truckId?: string | null;
   startOdometer?: DecimalValue | null;
   endOdometer?: DecimalValue | null;
+  deadheadMiles?: DecimalValue | null;
 }
 
-/** Completed and cancelled trips retain their measured final mileage. */
+/** Only completed trips contribute measured mileage; retained completion values are provisional in every other status. */
 export function calculateTripMiles(trip: TripMileage) {
   if (
     !trip.status ||
-    !isOneOf(trip.status, [TripStatus.COMPLETED, TripStatus.CANCELLED]) ||
+    trip.status !== TripStatus.COMPLETED ||
     trip.startOdometer == null ||
     trip.endOdometer == null
   )
@@ -51,4 +51,44 @@ export function fleetMiles(trips: TripMileage[]) {
     }
   }
   return miles;
+}
+
+/** Missing deadhead is unknown, never zero; reopened completion values are provisional. */
+export function tripMileageSummary(trip: TripMileage) {
+  const actualMiles = calculateTripMiles(trip);
+  const deadheadMiles =
+    trip.deadheadMiles == null ? null : decimal(trip.deadheadMiles);
+  const known = actualMiles !== null && deadheadMiles !== null;
+  return {
+    actualMiles,
+    deadheadMiles,
+    loadedMiles: known ? actualMiles.minus(deadheadMiles) : null,
+    deadheadPercentage:
+      known && actualMiles.gt(0)
+        ? deadheadMiles.div(actualMiles).times(100)
+        : null,
+  };
+}
+
+/** Report totals only when every measured trip has a manually confirmed value. */
+export function fleetDeadheadSummary(trips: TripMileage[]) {
+  const measured = trips
+    .map(tripMileageSummary)
+    .filter((t) => t.actualMiles !== null);
+  const complete =
+    measured.length > 0 && measured.every((t) => t.deadheadMiles !== null);
+  const actual = measured.reduce((n, t) => n.plus(t.actualMiles!), decimal(0));
+  const deadhead = complete
+    ? measured.reduce((n, t) => n.plus(t.deadheadMiles!), decimal(0))
+    : null;
+  return {
+    deadheadMiles: deadhead,
+    loadedMiles: deadhead === null ? null : actual.minus(deadhead),
+    deadheadPercentage:
+      deadhead !== null && actual.gt(0)
+        ? deadhead.div(actual).times(100)
+        : null,
+    tripsMissingDeadhead: measured.filter((t) => t.deadheadMiles === null)
+      .length,
+  };
 }

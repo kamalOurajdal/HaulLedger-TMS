@@ -35,6 +35,9 @@ export class PerDiemSuggestionService {
       this.generateInTransaction(tx, a, tripId, options),
     );
   }
+  /**
+   * Generate per-diem suggestions only for a completed, assigned trip. Regeneration removes only unapproved automatic suggestions; retained completion dates on other statuses authorize no allowance.
+   */
   async generateInTransaction(
     tx: Transaction,
     a: Actor,
@@ -47,14 +50,16 @@ export class PerDiemSuggestionService {
       }),
       'Trip',
     );
+    if (options.regenerate) await this.clearSuggestions(tx, a, tripId);
+    // Retained completion dates on a plan or aborted trip do not authorize per diem.
+    if (trip.status !== TripStatus.COMPLETED || !trip.driverId)
+      return { created: 0, reason: SuggestionReason.TRIP_NOT_COMPLETED };
+    const driverId = trip.driverId;
     const policy = await this.policies.resolveEffectivePolicy(
       a.companyId,
-      trip.driverId,
+      driverId,
       tx,
     );
-    if (options.regenerate) await this.clearSuggestions(tx, a, tripId);
-    if (trip.status !== TripStatus.COMPLETED)
-      return { created: 0, reason: SuggestionReason.TRIP_NOT_COMPLETED };
     if (options.automatic && !policy.autoSuggestOnTripCompletion)
       return { created: 0, reason: SuggestionReason.AUTO_SUGGEST_DISABLED };
     const calculated = calculatePerDiems(policy, trip.startDate, trip.endDate);
@@ -72,7 +77,7 @@ export class PerDiemSuggestionService {
       data: entries.map((entry) => ({
         ...entry,
         companyId: a.companyId,
-        driverId: trip.driverId,
+        driverId,
         tripId,
         policySource: policy.source,
         status: PerDiemStatus.SUGGESTED,
@@ -119,6 +124,9 @@ export class PerDiemSuggestionService {
       { oldValue: { entries: JSON.parse(JSON.stringify(previous)) } },
     );
   }
+  /**
+   * Return company-scoped trip allowance information, including an unassigned planning state. Provisional completion dates never make a noncompleted trip eligible for generation.
+   */
   async summary(a: Actor, tripId: string) {
     const trip = found(
       await this.db.trip.findFirst({
@@ -153,7 +161,7 @@ export class PerDiemSuggestionService {
       tripNumber: trip.tripNumber,
       driver: {
         id: trip.driverId,
-        name: trip.driver.name,
+        name: trip.driver?.name ?? 'Unassigned',
       },
       actualStartDate: trip.startDate,
       actualEndDate: trip.endDate,

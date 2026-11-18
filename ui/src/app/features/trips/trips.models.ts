@@ -11,7 +11,6 @@ import type { Truck } from '../trucks/trucks.models';
 
 export enum TripStatus {
   PLANNED = 'PLANNED',
-  DISPATCHED = 'DISPATCHED',
   IN_PROGRESS = 'IN_PROGRESS',
   COMPLETED = 'COMPLETED',
   CANCELLED = 'CANCELLED',
@@ -71,10 +70,12 @@ export interface TripLoad {
 export interface Trip extends RecordState {
   financials?: Partial<Record<keyof FinancialSummary, string | number | null>>;
   actualMiles?: string | null;
+  loadedMiles?: string | null;
+  deadheadPercentage?: string | null;
+  deadheadMiles?: string | null;
   id: string;
   companyId: string;
   tripNumber: string;
-  plannedStartDate?: string | null;
   startedAt?: string | null;
   startDate?: string | null;
   endDate?: string | null;
@@ -82,10 +83,10 @@ export interface Trip extends RecordState {
   endOdometer?: string | null;
   status: TripStatus;
   notes?: string | null;
-  truckId: string;
-  truck?: Truck;
-  driverId: string;
-  driver?: Driver;
+  truckId: string | null;
+  truck?: Truck | null;
+  driverId: string | null;
+  driver?: Driver | null;
   trailerId?: string | null;
   trailer?: Trailer | null;
   createdAt: string;
@@ -100,19 +101,24 @@ export interface Trip extends RecordState {
 
 /** Request body accepted by the trips API. */
 export interface CreateTripInput {
-  truckId: string;
-  driverId: string;
+  truckId?: string | null;
+  driverId?: string | null;
   trailerId?: string;
+  status?: TripStatus;
   startDate?: string;
-  notes?: string;
-}
-export interface UpdateTripInput extends Partial<CreateTripInput> {
-  status?: TripStatus.PLANNED | TripStatus.DISPATCHED;
-  actualStartDate?: string;
-  actualEndDate?: string;
+  endDate?: string;
   startOdometer?: string;
   endOdometer?: string;
-  correctionReason?: string;
+  deadheadMiles?: string | null;
+  loadIds?: string[];
+  confirmDelivered?: boolean;
+  notes?: string;
+}
+export interface UpdateTripInput extends Partial<
+  Omit<CreateTripInput, 'startDate' | 'endDate' | 'confirmDelivered'>
+> {
+  startDate?: string | null;
+  endDate?: string | null;
   expectedUpdatedAt?: string;
   removeTrailer?: boolean;
 }
@@ -125,4 +131,5 @@ export interface CompleteTripInput {
   expectedUpdatedAt?: string;
   endDate: string;
   endOdometer: string;
+  deadheadMiles?: string | null;
 }

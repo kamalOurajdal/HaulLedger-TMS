@@ -14,7 +14,73 @@
   (save)="save()"
 >
   @if (wizard.step() < sections.length) {
-    <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
+    @if (wizard.step() < 2) {
+      <app-form-fields [form]="form" [fields]="sections[wizard.step()].fields" />
+      @if (wizard.step() === 0) {
+        <p class="mt-4 text-sm text-(--muted)">
+          Busy trucks, drivers, and trailers can be scheduled for future trips. Check their current
+          trip before choosing a start date. Only one trip may be in progress per asset.
+        </p>
+        @if (editing) {
+          <p class="mt-2 text-sm text-(--muted)">
+            Change status here. Dates and readings are retained; linked Load statuses stay
+            unchanged.
+          </p>
+        }
+      }
+      @if (wizard.step() === 1 && provisional()) {
+        <p class="mt-4 text-sm text-(--muted)">
+          Retained end date, end odometer, and deadhead miles are provisional until this trip is
+          completed again.
+        </p>
+      }
+    } @else {
+      <section class="space-y-4" aria-label="Assigned loads">
+        @if (canAddLoads()) {
+          <app-form-fields [form]="form" [fields]="loadFields" />
+          <button
+            pButton
+            type="button"
+            [disabled]="!form.controls.selectedLoadId.value || addingLoad() || wizard.saving"
+            [loading]="addingLoad()"
+            (click)="addLoad()"
+          >
+            Add load
+          </button>
+        } @else {
+          <p class="text-sm text-(--muted)">
+            Save this trip as planned or in progress before assigning additional loads.
+          </p>
+        }
+        @for (load of selectedLoads(); track load.id) {
+          <div
+            class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-(--border) bg-(--surface) p-3"
+          >
+            <span>{{ load.loadNumber }} · {{ load.status }} · {{ load.rate | currency }}</span>
+            @if (canRemoveLoad(load)) {
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                variant="text"
+                [disabled]="wizard.saving"
+                (click)="removeLoad(load)"
+                [attr.aria-label]="'Remove ' + load.loadNumber"
+              >
+                Remove
+              </button>
+            }
+          </div>
+        } @empty {
+          <p class="text-sm text-(--muted)">
+            No loads selected. Empty and deadhead-only trips are allowed.
+          </p>
+        }
+        @if (completedCreation() && selectedLoads().length) {
+          <app-form-fields [form]="form" [fields]="deliveryFields" />
+        }
+      </section>
+    }
   }
   @if (preview(); as result) {
     <section
@@ -39,10 +105,24 @@
           <p>{{ earning.description }} · {{ earning.amount | currency }}</p>
         }
       }
-      <p>Eligibility is checked again when saved. The trip keeps its current status.</p>
+      <p>Eligibility and financial safeguards are checked again when saved.</p>
     </section>
   }
-  @if (!editing && !persist()) {
-    <p review>This trip starts without freight. Loads can be dispatched to it later.</p>
-  }
+  <section
+    review
+    class="col-span-full rounded-xl border border-(--border) bg-(--surface) p-4 space-y-2"
+  >
+    <h3 class="font-semibold">Selected loads</h3>
+    @for (load of selectedLoads(); track load.id) {
+      <p>{{ load.loadNumber }}</p>
+    } @empty {
+      <p>No loads selected.</p>
+    }
+    @if (completedCreation() && selectedLoads().length) {
+      <p>
+        These loads will be recorded as delivered. Eligible driver earnings and automatic per diem
+        suggestions will be generated.
+      </p>
+    }
+  </section>
 </app-form-shell>

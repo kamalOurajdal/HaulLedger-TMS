@@ -23,7 +23,7 @@ describe('load action policies', () => {
 describe('trip action policies', () => {
   it.each(Object.values(TripStatus))('limits trip execution for %s', (status) => {
     const trip = actionTrip({ status, startDate: '2026-10-01', startOdometer: '0' });
-    expect(canStartTrip(trip)).toBe([TripStatus.PLANNED, TripStatus.DISPATCHED].includes(status));
+    expect(canStartTrip(trip)).toBe([TripStatus.PLANNED].includes(status));
     expect(canCompleteTrip(trip)).toBe(status === TripStatus.IN_PROGRESS);
   });
   it('allows deadhead trips but checks assets and loaded freight', () => {

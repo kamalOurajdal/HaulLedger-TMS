@@ -18,7 +18,7 @@ import {
   TripStatus,
 } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
-import { activeTrip, tripAssets } from '../trips/trips.includes.js';
+import { executingTrip, tripAssets } from '../trips/trips.includes.js';
 import { DriverStatus } from './fleet.enums.js';
 import { driverReadRow } from './drivers.response.js';
 
@@ -52,7 +52,7 @@ export const driverReadOptions: ReadOptions = {
   map: driverReadRow,
   include: {
     perDiemConfig: true,
-    trip_driver: { where: activeTrip, take: 1, include: tripAssets },
+    trip_driver: { where: executingTrip, take: 1, include: tripAssets },
   },
   sorts: {
     ...recordSorts,
@@ -74,10 +74,7 @@ export function driverWhere(a: Actor, q: ListQuery): RecordRow {
   const nameSearch = driverNameSearch(q.search);
 
   if (nameSearch) {
-    where.OR = [
-      ...(Array.isArray(where.OR) ? where.OR : []),
-      nameSearch,
-    ];
+    where.OR = [...(Array.isArray(where.OR) ? where.OR : []), nameSearch];
   }
 
   const conditions: RecordRow[] = [];
@@ -94,18 +91,10 @@ export function driverWhere(a: Actor, q: ListQuery): RecordRow {
     });
   }
 
-  conditions.push(
-    ...columnFilterWhere(
-      columns,
-      q.filters ?? q.columnFilters,
-    ),
-  );
+  conditions.push(...columnFilterWhere(columns, q.filters ?? q.columnFilters));
 
   if (conditions.length) {
-    where.AND = [
-      ...(Array.isArray(where.AND) ? where.AND : []),
-      ...conditions,
-    ];
+    where.AND = [...(Array.isArray(where.AND) ? where.AND : []), ...conditions];
   }
 
   return where;

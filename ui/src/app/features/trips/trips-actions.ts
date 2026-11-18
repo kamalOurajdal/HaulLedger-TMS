@@ -9,13 +9,7 @@ import { CommandFailure, commandFailure } from '../../shared/utils/command-failu
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { LoadsService } from '../loads/loads.service';
 import { canCancelTrip, tripCancellationValidation, tripHasStarted } from './trip-cancellation';
-import {
-  canAssignTrip,
-  canDispatchTrip,
-  canEditTrip,
-  canReopenTrip,
-  removableTripLoads,
-} from './trip-rules';
+import { canAssignTrip, canEditTrip, removableTripLoads } from './trip-rules';
 
 import { TableAction } from '../../shared/components/data-table';
 
@@ -69,18 +63,10 @@ export class TripsActions {
         }),
     },
     {
-      icon: 'pi pi-send',
-      tooltip: 'Dispatch trip',
-      allowedRoles: DISPATCH_ROLES,
-      visible: (row) => canDispatchTrip(row),
-      disabled: () => this.commands.actionBusy(),
-      onClick: (row) => this.dispatchTrip(row),
-    },
-    {
       icon: 'pi pi-play',
       tooltip: 'Start trip',
       allowedRoles: DISPATCH_ROLES,
-      visible: (row) => [TripStatus.PLANNED, TripStatus.DISPATCHED].includes(row.status),
+      visible: (row) => [TripStatus.PLANNED].includes(row.status),
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.executeTrip(row.id, TripExecutionMode.START),
     },
@@ -91,15 +77,6 @@ export class TripsActions {
       visible: (row) => row.status === TripStatus.IN_PROGRESS,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.executeTrip(row.id, TripExecutionMode.COMPLETE),
-    },
-    {
-      icon: 'pi pi-refresh',
-      tooltip: 'Reopen Trip',
-      allowedRoles: DISPATCH_ROLES,
-      visible: canReopenTrip,
-      disabled: () => this.commands.actionBusy(),
-      loading: (row) => this.reopeningTripId() === row.id,
-      onClick: (row) => this.reopenTrip(row),
     },
     {
       icon: 'pi pi-receipt',
@@ -113,8 +90,8 @@ export class TripsActions {
             mode: FormMode.Create,
             values: {
               tripId: row.id,
-              truckId: row.truckId,
-              driverId: row.driverId,
+              truckId: row.truckId ?? '',
+              driverId: row.driverId ?? '',
               trailerId: row.trailerId ?? '',
             },
           },
@@ -132,8 +109,8 @@ export class TripsActions {
             mode: FormMode.Create,
             values: {
               tripId: row.id,
-              truckId: row.truckId,
-              driverId: row.driverId,
+              truckId: row.truckId ?? '',
+              driverId: row.driverId ?? '',
               trailerId: row.trailerId ?? '',
             },
           },
@@ -143,7 +120,7 @@ export class TripsActions {
       icon: 'pi pi-ban',
       tooltip: 'Cancel',
       allowedRoles: DISPATCH_ROLES,
-      visible: (row) => row.status != TripStatus.CANCELLED,
+      visible: canCancelTrip,
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.cancelTrip(row),
     },
@@ -205,36 +182,6 @@ export class TripsActions {
 
   private readonly permissions = inject(AuthStore);
   private readonly resourceData = inject(TripsService);
-  readonly reopeningTripId = signal<string | null>(null);
-
-  reopenTrip(trip: Trip) {
-    if (!this.permissions.hasAccess(DISPATCH_ROLES) || !canReopenTrip(trip)) return;
-    this.commands.confirm(
-      {
-        header: 'Reopen Trip?',
-        message:
-          'This trip will return to In Progress. Its completion date and end odometer will be cleared. Existing expenses, fuel transactions, and delivered Loads will remain unchanged.',
-        effects: [
-          'Eligible unsettled trip and mileage earnings and automatic per diem suggestions will be removed. Delivered-load earnings are preserved.',
-          'Protected completion-dependent financial records or conflicting truck, driver, or trailer assignments must be resolved first.',
-        ],
-        acceptLabel: 'Reopen Trip',
-      },
-      async () => {
-        if (!this.permissions.hasAccess(DISPATCH_ROLES) || !canReopenTrip(trip)) return;
-        this.reopeningTripId.set(trip.id);
-        try {
-          await this.commands.mutate(
-            this.resourceData.reopen(trip.id),
-            'Trip reopened. Transportation is in progress.',
-          );
-        } finally {
-          this.reopeningTripId.set(null);
-        }
-      },
-    );
-  }
-
   deleteTrip(row: Trip) {
     if (!row.id) return;
     this.commands.confirm(
@@ -262,17 +209,6 @@ export class TripsActions {
       },
     );
   }
-  dispatchTrip(row: Trip) {
-    if (!this.permissions.hasAccess(DISPATCH_ROLES) || !canDispatchTrip(row)) return;
-    this.commands.confirm(`Dispatch ${row.tripNumber}?`, () => {
-      if (!this.permissions.hasAccess(DISPATCH_ROLES) || !canDispatchTrip(row)) return;
-      return this.commands.mutate(
-        this.resourceData.setTripStatus(row.id, TripStatus.DISPATCHED),
-        'Trip dispatched.',
-      );
-    });
-  }
-
   readonly cancellation = signal<Trip | null>(null);
   readonly cancellationError = signal<CommandFailure | null>(null);
   private cancellationCompany = this.permissions.company()?.id;
@@ -286,19 +222,16 @@ export class TripsActions {
   });
   private readonly destroy = inject(DestroyRef);
 
+  /** Explain cancellation without promising to release freight or erase historical execution. */
   cancellationEffects(trip: Trip) {
-    const active = (trip.tripLoad_trip ?? []).filter((link) =>
-      [TripLoadStatus.ASSIGNED, TripLoadStatus.DISPATCHED, TripLoadStatus.IN_PROGRESS].includes(
-        link.status,
-      ),
-    ).length;
     return [
-      `Uncompleted load(s) will become available for dispatch.`,
+      `Load statuses and assignments are preserved. Resolve unfinished freight separately.`,
       `Active expense(s) and fuel purchase(s) will remain.`,
       'Mileage, documents, and completed deliveries will be retained.',
     ];
   }
 
+  /** Load the latest company-scoped Trip before collecting any explicitly changed cancellation readings. */
   async cancelTrip(row: Trip) {
     if (!row.id || !this.permissions.hasAccess(DISPATCH_ROLES)) return;
     const companyId = this.permissions.company()?.id;
@@ -317,7 +250,7 @@ export class TripsActions {
     const trip = current;
     if (!canCancelTrip(trip)) {
       await this.commands.run(() => {
-        throw new Error('Only planned, dispatched, or in-progress trips can be cancelled.');
+        throw new Error('Only planned or in-progress trips can be cancelled.');
       });
       return;
     }
@@ -331,7 +264,7 @@ export class TripsActions {
         header: `Cancel ${trip.tripNumber}?`,
         message: 'Cancel this trip and preserve its operational and financial history.',
         effects: [
-          `Uncompleted load(s) will become available for dispatch.`,
+          `Load statuses and assignments are preserved. Resolve unfinished freight separately.`,
           `Active expense(s) and fuel purchase(s) will remain.`,
           'Mileage, documents, and completed deliveries will be retained.',
         ],

@@ -518,6 +518,7 @@ export class FormFields implements DoCheck, OnDestroy {
 
   errorMessage(field: FormField) {
     const errors = this.control(field.key).errors;
+    if (errors?.['message']) return String(errors['message']);
     if (errors?.['required']) return `${field.label} is required.`;
     if (errors?.['email']) return 'Enter an email address, such as name@company.com.';
     if (errors?.['min']) return `Enter ${errors['min'].min} or more.`;

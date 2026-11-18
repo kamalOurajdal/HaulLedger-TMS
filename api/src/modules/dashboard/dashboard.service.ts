@@ -13,7 +13,7 @@ import { LoadsService } from '../loads/loads.service.js';
 import { ProfitabilityService } from '../profitability/profitability.service.js';
 import { SettlementStatus } from '../settlements/settlements.enums.js';
 import { TripStatus } from '../trips/trips.enums.js';
-import { activeTrip } from '../trips/trips.includes.js';
+import { executingTrip } from '../trips/trips.includes.js';
 import { TripsService } from '../trips/trips.service.js';
 @Injectable()
 export class DashboardService {
@@ -24,6 +24,7 @@ export class DashboardService {
     @Inject(LoadsService) private readonly loads: LoadsService,
     @Inject(TripsService) private readonly trips: TripsService,
   ) {}
+  /** Summarize company operations and finances, counting only in-progress Trips as active execution. */
   async get(a: Actor) {
     const where = { companyId: a.companyId };
     const [
@@ -40,7 +41,7 @@ export class DashboardService {
       this.db.trip.count({
         where: {
           ...where,
-          status: { in: [TripStatus.DISPATCHED, TripStatus.IN_PROGRESS] },
+          status: { in: [TripStatus.IN_PROGRESS] },
         },
       }),
       this.db.truck.count({
@@ -48,7 +49,7 @@ export class DashboardService {
           deletedAt: null,
           ...where,
           status: AssetStatus.AVAILABLE,
-          trip_truck: { none: activeTrip },
+          trip_truck: { none: executingTrip },
         },
       }),
       this.db.invoice.findMany({

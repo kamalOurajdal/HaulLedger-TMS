@@ -13,7 +13,7 @@ import {
 
 import { AssetStatus as FilterAssetStatus } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
-import { activeTrip, tripAssets } from '../trips/trips.includes.js';
+import { executingTrip, tripAssets } from '../trips/trips.includes.js';
 import { AssetStatus } from './fleet.enums.js';
 import { trailerReadRow } from './trailers.response.js';
 
@@ -36,7 +36,7 @@ export const columns: Record<string, FilterKind> = {
 export const trailerReadOptions: ReadOptions = {
   map: trailerReadRow,
   include: {
-    trip_trailer: { where: activeTrip, take: 1, include: tripAssets },
+    trip_trailer: { where: executingTrip, take: 1, include: tripAssets },
   },
   sorts: {
     ...recordSorts,
@@ -53,7 +53,7 @@ export function trailerWhere(a: Actor, q: ListQuery): RecordRow {
   if (q.scope === 'active') where.status = { not: AssetStatus.OUT_OF_SERVICE };
   if (q.scope === 'available') {
     where.status = AssetStatus.AVAILABLE;
-    where.trip_trailer = { none: activeTrip };
+    where.trip_trailer = { none: executingTrip };
   }
   const filters = columnFilterWhere(columns, q.filters ?? q.columnFilters);
   if (filters.length)

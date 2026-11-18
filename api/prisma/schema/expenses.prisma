@@ -40,6 +40,9 @@ model Expense {
   trailer                         Trailer?                  @relation("Expense_trailer", fields: [companyId, trailerId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   tripId                          String?                   @db.Uuid
   trip                            Trip?                     @relation("Expense_trip", fields: [companyId, tripId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  // Mutually exclusive with tripId (service validation and database CHECK).
+  loadId                          String?                   @db.Uuid
+  load                            Load?                     @relation("Expense_load", fields: [companyId, loadId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   driverId                        String?                   @db.Uuid
   driver                          Driver?                   @relation("Expense_driver", fields: [companyId, driverId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
   createdAt                       DateTime                  @default(now())
@@ -54,6 +57,7 @@ model Expense {
   @@index([companyId, createdAt])
   @@index([companyId, date])
   @@index([companyId, tripId])
+  @@index([companyId, loadId])
   @@index([companyId, maintenanceRecordId])
 }
 

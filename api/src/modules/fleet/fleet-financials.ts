@@ -66,6 +66,7 @@ export async function fleetFinancials(
       companyId: a.companyId,
       [field]: { in: ids },
       tripId: null,
+      loadId: null,
       date: dateRange(period),
     },
     select: {

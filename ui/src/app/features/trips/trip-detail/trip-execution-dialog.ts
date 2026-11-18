@@ -268,19 +268,18 @@ export class TripExecutionDialog {
       return 'Odometer must be a nonnegative number.';
     if (reading != null && !/^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/.test(String(reading)))
       return 'Use at most two decimal places.';
-    if (
-      this.mode() === TripExecutionMode.START &&
-      reading != null &&
-      this.currentOdometer() !== null &&
-      reading < this.currentOdometer()!
-    )
-      return 'Start odometer cannot be lower than the truck current odometer.';
     if (this.mode() === TripExecutionMode.COMPLETE) {
       if (!this.trip().tripLoad_trip) return 'Reload the trip to load its assignments.';
       if (this.assignedLoads().some((link) => !this.selections()[link.loadId]))
         return 'Choose an outcome for every load.';
       if (this.trip().startOdometer == null || !this.trip().startDate)
         return 'This trip is missing its start date or odometer. Correct the trip before completing it.';
+      if (
+        this.trip().deadheadMiles != null &&
+        this.miles() != null &&
+        Number(this.trip().deadheadMiles) > this.miles()!
+      )
+        return 'Deadhead miles exceed actual trip miles. Correct the trip’s deadhead miles or end odometer.';
       if (reading != null && reading < Number(this.trip().startOdometer))
         return 'End odometer cannot be lower than the trip start odometer.';
       if (this.date() && new Date(this.date()) < new Date(this.trip().startDate!))
@@ -305,16 +304,22 @@ export class TripExecutionDialog {
     this.rowActions.executionError.set(null);
     this.odometer.set(null);
     this.currentOdometer.set(null);
-    const now = new Date();
+    const savedDate =
+      mode === TripExecutionMode.START ? this.trip().startDate : this.trip().endDate;
+    const now = savedDate ? new Date(savedDate) : new Date();
     this.date.set(
       new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16),
     );
+    if (mode === TripExecutionMode.COMPLETE)
+      this.odometer.set(this.trip().endOdometer == null ? null : Number(this.trip().endOdometer));
     this.visible = true;
     if (mode === TripExecutionMode.START) {
       this.busy.set(true);
       try {
+        const truckId = this.trip().truckId;
+        if (!truckId) throw new Error('Assign a truck and driver in Edit Trip before starting.');
         const truck = await firstValueFrom(
-          this.trucks.get(this.trip().truckId).pipe(takeUntilDestroyed(this.destroyRef)),
+          this.trucks.get(truckId).pipe(takeUntilDestroyed(this.destroyRef)),
         );
         const reading = truck.currentOdometer == null ? null : Number(truck.currentOdometer);
         this.currentOdometer.set(reading);

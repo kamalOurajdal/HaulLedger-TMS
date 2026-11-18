@@ -4,8 +4,7 @@
   }
   @if (completedTrip()) {
     <p-message severity="info" class="mt-2">
-      These loads will automatically be marked <span class="font-bold">DELIVERED</span>. The trip stays <span class="font-bold">COMPLETED</span> with its actual
-      dates and odometer readings preserved. Eligible additional load earnings will be recorded.
+      Save this trip as planned or in progress before assigning additional loads.
     </p-message>
   }
   @if (loadChoices()?.error; as loadError) {
@@ -24,7 +23,7 @@
   </label>
 
   <div class="grid max-h-96 grid-cols-1 gap-3 overflow-auto p-0.5">
-    @if (loadChoices()?.loading ?? true) {
+    @if ((tripState()?.loading ?? true) || loadChoices()?.loading) {
       @for (i of [1, 2]; track i) {
         <div
           class="flex flex-col gap-3 rounded-xl border-2 border-(--border) bg-(--surface) p-4"

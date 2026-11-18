@@ -20,6 +20,7 @@ export const loadLifecycleInclude = {
   _count: {
     select: {
       earnings: true,
+      expense_load: true,
       invoiceLineItem_load: { where: { invoice: retainedInvoiceWhere } },
       settlementLineItem_load: {
         where: { settlement: retainedSettlementWhere },
@@ -41,16 +42,22 @@ export function loadLifecycle(load: LifecycleLoad) {
         load.status === LoadStatus.INVOICED) && {
         code: ErrorCode.INVOICE_HISTORY,
         message:
-          'This load is linked to an invoice. Correct or remove its invoice before changing its trip assignment.',
+          'This load is linked to an invoice. Correct or remove its invoice before changing its status, delivery date, commercial terms, or assignment.',
       },
       (load._count.settlementLineItem_load > 0 ||
         load.status === LoadStatus.PAID) && {
         code: ErrorCode.SETTLEMENT_HISTORY,
         message:
-          'This load has settlement or payment history. Correct or release its settlement before changing its trip assignment.',
+          'This load has settlement or payment history. Correct or release its settlement before changing its status, delivery date, commercial terms, or assignment.',
       },
     ),
     delete: eligibility(
+      // Every expense is a retained ledger cost, even when it has no driver adjustment.
+      dependency(
+        load._count.expense_load,
+        ErrorCode.EXPENSE_HISTORY,
+        'This load has expenses. Explicitly reassign or resolve those expenses before deleting it.',
+      ),
       ...earningRemovalEligibility(load.earnings).reasons,
       dependency(
         load._count.invoiceLineItem_load,
@@ -66,6 +73,7 @@ export function loadLifecycle(load: LifecycleLoad) {
     ),
 
     cancel: eligibility(
+      ...earningRemovalEligibility(load.earnings).reasons,
       load.status === LoadStatus.CANCELLED && {
         code: ErrorCode.INVALID_STATE,
         message: 'This load has already been cancelled.',

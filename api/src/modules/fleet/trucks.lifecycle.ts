@@ -22,7 +22,7 @@ export const truckLifecycleInclude = {
   trip_truck: {
     where: {
       status: {
-        in: [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS],
+        in: [TripStatus.PLANNED, TripStatus.IN_PROGRESS],
       },
     },
     select: { id: true, tripNumber: true },

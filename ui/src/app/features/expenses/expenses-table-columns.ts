@@ -1,11 +1,12 @@
 import { Column } from '../../shared/components/data-table';
 import { expenseColumns } from '../../shared/components/domain-columns';
 export const expensesTableColumns: Record<string, Column[]> = {
+  load: expenseColumns.filter((column) => !['load', 'trip'].includes(column.field)),
   driver: [
     ...expenseColumns.filter((column) =>
       ['date', 'category', 'vendor', 'trip', 'amount', 'paidBy'].includes(column.field),
     ),
-    { field: 'load', idField: 'loadId', label: 'Load', type: 'link', route: '/loads' },
+    expenseColumns.find((column) => column.field === 'load')!,
     {
       field: 'adjustment',
       label: 'Driver adjustment',

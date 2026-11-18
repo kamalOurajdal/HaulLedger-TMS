@@ -38,7 +38,6 @@ export const LOAD_STATUSES = [
 
 export const TRIP_STATUSES = [
   { value: TripStatus.PLANNED, label: 'Planned' },
-  { value: TripStatus.DISPATCHED, label: 'Dispatched' },
   { value: TripStatus.IN_PROGRESS, label: 'In progress' },
   { value: TripStatus.COMPLETED, label: 'Completed' },
   { value: TripStatus.CANCELLED, label: 'Cancelled' },

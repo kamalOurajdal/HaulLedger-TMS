@@ -16,7 +16,7 @@ import {
   TripStatus,
 } from '../../generated/prisma/enums.js';
 import type { Actor } from '../auth/actor.js';
-import { activeTrip, tripAssets } from '../trips/trips.includes.js';
+import { executingTrip, tripAssets } from '../trips/trips.includes.js';
 import { AssetStatus } from './fleet.enums.js';
 import { truckReadRow } from './trucks.response.js';
 
@@ -42,7 +42,7 @@ export const columns: Record<string, FilterKind> = {
 export const truckReadOptions: ReadOptions = {
   map: truckReadRow,
   include: {
-    trip_truck: { where: activeTrip, take: 1, include: tripAssets },
+    trip_truck: { where: executingTrip, take: 1, include: tripAssets },
   },
   sorts: {
     ...recordSorts,

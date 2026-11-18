@@ -82,14 +82,11 @@ export class AssignLoadForm {
           startWith(first),
           switchMap((paging) => {
             this.paging.set(paging);
-            return trip?.value
+            return trip?.value && canAssignTrip(trip.value)
               ? requestState(
                   this.loadsService.list({
                     search,
-                    scope:
-                      trip.value.status === TripStatus.COMPLETED
-                        ? Loadscope.HISTORICAL_ASSIGNABLE
-                        : Loadscope.AVAILABLE,
+                    scope: Loadscope.AVAILABLE,
                     page: paging.page,
                     pageSize: paging.pageSize,
                   }),
@@ -148,13 +145,7 @@ export class AssignLoadForm {
         remaining.shift();
       }
       const count = ids.length;
-      this.actions.finish(
-        this.completedTrip()
-          ? `${count} load(s) assigned and marked delivered. Trip remains completed.`
-          : count === 1
-            ? 'Load assigned.'
-            : `${count} loads assigned.`,
-      );
+      this.actions.finish(count === 1 ? 'Load assigned.' : `${count} loads assigned.`);
       this.dialogRef?.close();
     } catch (error) {
       this.selected.set(remaining);

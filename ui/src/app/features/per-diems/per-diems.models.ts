@@ -60,7 +60,7 @@ export interface PerDiemEntry extends RecordState {
 export interface PerDiemSuggestion {
   tripId: string;
   tripNumber: string;
-  driver: { id: string; name: string };
+  driver: { id: string | null; name: string };
   actualStartDate: string | null;
   actualEndDate: string | null;
   timezone: string;

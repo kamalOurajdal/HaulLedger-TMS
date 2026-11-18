@@ -70,8 +70,25 @@ describe('feature sorting', () => {
       findMany: vi.fn(async (args) => {
         expect(args.where).toMatchObject({
           companyId: actor.companyId,
-          tripId: 'trip-1',
+          AND: [
+            {
+              OR: [
+                { tripId: 'trip-1' },
+                {
+                  load: {
+                    tripLoad_load: {
+                      some: {
+                        tripId: 'trip-1',
+                        status: { not: 'REMOVED' },
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          ],
         });
+        expect(args.where.tripId).toBeUndefined();
         expect(args.orderBy).toEqual([{ amount: 'asc' }, { id: 'asc' }]);
         return [...records]
           .sort(

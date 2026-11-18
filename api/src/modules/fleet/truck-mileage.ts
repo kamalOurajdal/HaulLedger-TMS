@@ -7,14 +7,24 @@ export async function minimumTruckOdometer(
   truckId: string,
   exceptTripId?: string,
 ) {
-  const [trips, fuel, maintenance] = await Promise.all([
+  const [trips, active, fuel, maintenance] = await Promise.all([
     tx.trip.aggregate({
       where: {
         companyId,
         truckId,
+        status: 'COMPLETED',
         ...(exceptTripId ? { id: { not: exceptTripId } } : {}),
       },
       _max: { startOdometer: true, endOdometer: true },
+    }),
+    tx.trip.aggregate({
+      where: {
+        companyId,
+        truckId,
+        status: 'IN_PROGRESS',
+        ...(exceptTripId ? { id: { not: exceptTripId } } : {}),
+      },
+      _max: { startOdometer: true },
     }),
     tx.fuelTransaction.aggregate({
       where: { companyId, truckId, deletedAt: null },
@@ -28,6 +38,7 @@ export async function minimumTruckOdometer(
   const values = [
     trips._max.startOdometer,
     trips._max.endOdometer,
+    active._max.startOdometer,
     fuel._max.odometer,
     maintenance._max.odometer,
   ].filter((value) => value !== null);

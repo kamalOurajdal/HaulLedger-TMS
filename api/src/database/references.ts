@@ -5,17 +5,17 @@ import { VendorStatus } from '../modules/vendors/vendors.enums.js';
 import { TripLoadStatus } from '../modules/trips/trips.enums.js';
 import type { Transaction } from './prisma.service.js';
 export interface References {
-  customerId?: string;
-  vendorId?: string;
-  truckId?: string;
-  trailerId?: string;
-  driverId?: string;
-  tripId?: string;
-  loadId?: string;
-  categoryId?: string;
-  documentId?: string;
-  expenseId?: string;
-  maintenanceRecordId?: string;
+  customerId?: string | null;
+  vendorId?: string | null;
+  truckId?: string | null;
+  trailerId?: string | null;
+  driverId?: string | null;
+  tripId?: string | null;
+  loadId?: string | null;
+  categoryId?: string | null;
+  documentId?: string | null;
+  expenseId?: string | null;
+  maintenanceRecordId?: string | null;
 }
 export async function validateReferences(
   tx: Transaction,

@@ -104,6 +104,7 @@ export async function policyAt(
   return policy;
 }
 
+/** Capture historical terms only for an assigned driver, inside the caller’s work transaction. Existing captured terms remain stable until an audited correction. */
 export async function captureTripPay(
   tx: Transaction,
   a: Actor,
@@ -113,6 +114,13 @@ export async function captureTripPay(
   const trip = found(
     await tx.trip.findFirst({ where: { companyId: a.companyId, id: tripId } }),
     'Trip',
+  );
+  // Plans may be unassigned; captured execution pay must always identify its driver.
+  invariant(
+    trip.driverId,
+    ErrorCode.PAY_INPUT_REQUIRED,
+    'Assign a driver before capturing trip pay.',
+    422,
   );
   const policy = await policyAt(tx, a.companyId, trip.driverId, at);
   await tx.trip.updateMany({

@@ -5,7 +5,7 @@ import {
 } from '../../../test/feature-read-fixtures.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import type { Actor } from '../auth/actor.js';
-import { activeTrip } from '../trips/trips.includes.js';
+import { executingTrip } from '../trips/trips.includes.js';
 
 const actor = { companyId: 'company-1' } as Actor;
 const trip = {
@@ -62,7 +62,7 @@ describe('driver current trip response', () => {
       expect(
         driver.findFirst.mock.calls[0][0].include.trip_driver,
       ).toMatchObject({
-        where: activeTrip,
+        where: executingTrip,
         take: 1,
         include: { truck: true, trailer: true },
       });

@@ -32,13 +32,16 @@ export class LoadsController {
     @Inject(DispatchService) private readonly dispatch: DispatchService,
   ) {}
 
+  /** List Load records for the authenticated company under dispatch permissions; apply validated filters server-side. */
   @Get('') list(@CurrentUser() a: Actor, @Query() q: LoadQuery) {
     return this.service.list(a, q);
   }
 
+  /** Return filtered Load totals within the authenticated company, using the same read rules as the list. */
   @Get('stats') stats(@CurrentUser() a: Actor, @Query() q: LoadQuery) {
     return this.service.stats(a, q);
   }
+  /** Return company-scoped Load detail; cross-company IDs are unavailable. */
   @Get(':id') get(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -46,10 +49,12 @@ export class LoadsController {
     return this.service.detail(a, id);
   }
 
+  /** Create a Load using the validated form DTO. The service atomically validates lifecycle requirements, references, financial dependencies, and audit writes. */
   @Post('') create(@CurrentUser() a: Actor, @Body() d: CreateLoadDto) {
     return this.service.create(a, d);
   }
 
+  /** Apply an audited Load form correction, including editable operational status or associations. The service enforces financial protections and concurrency before committing. */
   @Patch(':id') update(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -58,6 +63,7 @@ export class LoadsController {
     return this.service.update(a, id, d);
   }
 
+  /** Delete a Load only when server-side dependency rules allow it. Protected financial records and audit history are retained. */
   @Delete(':id') remove(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -65,6 +71,7 @@ export class LoadsController {
     return this.service.remove(a, id);
   }
 
+  /** Cancel aborted Load work through the service’s audited lifecycle and financial guards. */
   @Post(':id/cancel') cancel(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -72,6 +79,7 @@ export class LoadsController {
     return this.service.cancel(a, id);
   }
 
+  /** Assign freight or create its Trip transactionally, validating company references, assignment conflicts, and protected compensation. */
   @Post(':id/dispatch') dispatchLoad(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -80,6 +88,7 @@ export class LoadsController {
     return this.dispatch.dispatch(a, id, d);
   }
 
+  /** Move an eligible existing assignment transactionally after financial and execution-history checks. */
   @Post(':id/reassign') reassign(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,
@@ -88,6 +97,7 @@ export class LoadsController {
     return this.dispatch.dispatch(a, id, d, true);
   }
 
+  /** Remove the current freight assignment through the same financial guards as Trip assignment removal. */
   @Delete(':id/dispatch') removeDispatch(
     @CurrentUser() a: Actor,
     @Param('id', ParseUUIDPipe) id: string,

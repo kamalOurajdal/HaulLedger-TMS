@@ -7,6 +7,7 @@ import { TableAction } from '../../shared/components/data-table';
 import { FormMode } from '../../shared/forms/form-dialog-data';
 import { navigateAfterDeletion } from '../../shared/utils/deletion-navigation';
 import { MaintenanceForm } from '../maintenance/maintenance-form/maintenance-form';
+import { ExpenseForm } from './expense-form/expense-form';
 import { Expense } from './expenses.models';
 import { ExpensesService } from './expenses.service';
 
@@ -19,6 +20,18 @@ export class ExpensesActions {
       tooltip: 'View details',
       disabled: () => this.commands.actionBusy(),
       onClick: (row) => this.actionRouter.navigate(['/expenses', row.id]),
+    },
+    {
+      icon: 'pi pi-pencil',
+      tooltip: 'Edit expense',
+      allowedRoles: ACCOUNTING_ROLES,
+      visible: (row) => !row.maintenanceRecordId,
+      disabled: () => this.commands.actionBusy(),
+      onClick: (row) =>
+        this.commands.show(ExpenseForm, {
+          header: 'Edit Expense',
+          data: { mode: FormMode.Edit, recordId: row.id },
+        }),
     },
     {
       icon: 'pi pi-wrench',

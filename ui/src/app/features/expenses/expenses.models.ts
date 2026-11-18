@@ -1,3 +1,4 @@
+import type { Load } from '../loads/loads.models';
 import type { RecordState } from '../../domain/models/record-state';
 import type { DocumentRecord } from '../documents/documents.models';
 import type { Driver } from '../drivers/drivers.models';
@@ -46,8 +47,10 @@ export interface Expense extends RecordState {
   truck?: Truck | null;
   trailerId?: string | null;
   trailer?: Trailer | null;
+  loadId?: string | null;
   tripId?: string | null;
   trip?: Trip | null;
+  load?: Load | null;
   driverId?: string | null;
   driver?: Driver | null;
   createdAt: string;
@@ -75,6 +78,7 @@ export interface CreateExpenseInput {
   vendorId?: string | null;
   truckId?: string | null;
   trailerId?: string | null;
+  loadId?: string | null;
   tripId?: string | null;
   driverId?: string | null;
   date: string;
@@ -87,11 +91,13 @@ export interface CreateExpenseInput {
 
 /** Request body accepted by the expenses API. */
 export interface UpdateExpenseInput {
+  expectedUpdatedAt?: string;
   maintenanceRecordId?: string;
   categoryId?: string | null;
   vendorId?: string | null;
   truckId?: string | null;
   trailerId?: string | null;
+  loadId?: string | null;
   tripId?: string | null;
   driverId?: string | null;
   date?: string | null;

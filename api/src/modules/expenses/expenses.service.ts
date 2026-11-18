@@ -46,12 +46,18 @@ export class ExpensesService {
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
 
+  /**
+   * List company expenses. A trip filter includes that trip's expenses and expenses on its current loads.
+   */
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.expense, expenseWhere(a, q), q, {
       ...expenseReadOptions,
     });
   }
 
+  /**
+   * Retrieve a company-scoped expense and its driver adjustments. Reject unavailable or cross-company identifiers.
+   */
   async get(a: Actor, id: string) {
     const expense = found(
       await this.db.expense.findFirst({
@@ -68,11 +74,18 @@ export class ExpensesService {
     return { ...rest, driverAdjustments: driverExpenseAdjustment_expense };
   }
 
+  /**
+   * Create an expense and any driver adjustment atomically. A Trip or Load is optional, but both cannot be selected together.
+   */
   create(a: Actor, d: CreateExpenseDto) {
     return this.db.transaction((tx) => this.createInTransaction(tx, a, d));
   }
 
+  /**
+   * Create a cost within an existing fuel, maintenance, or expense transaction. Validate tenant references and exclusive Trip/Load ownership before recording adjustments and audit history.
+   */
   async createInTransaction(tx: Transaction, a: Actor, d: CreateExpenseDto) {
+    this.validateAssociation(d);
     positive(d.amount);
     await validateReferences(tx, a.companyId, d);
     const {
@@ -102,15 +115,23 @@ export class ExpensesService {
       newValue: {
         amount: expense.amount.toString(),
         categoryId: expense.categoryId,
+        tripId: expense.tripId,
+        loadId: expense.loadId,
       },
     });
     return expense;
   }
 
+  /**
+   * Update an expense through the shared transactional workflow. Require explicit resolution of protected compensation and reject dual Trip/Load associations.
+   */
   update(a: Actor, id: string, d: UpdateExpenseDto) {
     return this.db.transaction((tx) => this.updateInTransaction(tx, a, id, d));
   }
-  
+
+  /**
+   * Update a standalone or coordinated operational expense. Validate the merged associations, optional revision, and settlement protections before atomically replacing cost and adjustment values.
+   */
   async updateInTransaction(
     tx: Transaction,
     a: Actor,
@@ -124,12 +145,25 @@ export class ExpensesService {
       }),
       'Expense',
     );
+    // A stale edit must not silently reassign a cost after another operator changes it.
+    invariant(
+      !d.expectedUpdatedAt ||
+        d.expectedUpdatedAt.getTime() === old.updatedAt.getTime(),
+      ErrorCode.CONCURRENT_CHANGE,
+      'This expense changed while you were editing. Reload it before saving.',
+      409,
+    );
     if (linked) await this.assertUnsettled(tx, a.companyId, id);
     else await this.mutable(tx, a, id);
     const existing = await tx.driverExpenseAdjustment.findFirst({
       where: { companyId: a.companyId, expenseId: id },
     });
-    const { driverAdjustmentType, driverAdjustmentPercent, ...values } = d;
+    const {
+      driverAdjustmentType,
+      driverAdjustmentPercent,
+      expectedUpdatedAt: _,
+      ...values
+    } = d;
     const next = {
       ...old,
       ...values,
@@ -138,6 +172,7 @@ export class ExpensesService {
       driverAdjustmentPercent:
         driverAdjustmentPercent ?? existing?.percentage.toString(),
     };
+    this.validateAssociation(next);
     positive(next.amount);
     await validateReferences(
       tx,
@@ -167,11 +202,32 @@ export class ExpensesService {
       driverId: next.driverId ?? undefined,
     });
     await this.audit.write(tx, a, 'Expense', id, 'UPDATE', {
-      oldValue: { amount: old.amount.toString() },
-      newValue: { amount: saved.amount.toString() },
+      oldValue: {
+        amount: old.amount.toString(),
+        tripId: old.tripId,
+        loadId: old.loadId,
+      },
+      newValue: {
+        amount: saved.amount.toString(),
+        tripId: saved.tripId,
+        loadId: saved.loadId,
+      },
     });
     return saved;
   }
+  private validateAssociation(value: {
+    tripId?: string | null;
+    loadId?: string | null;
+  }) {
+    // A cost belongs to one operational source; dual linkage would double-count trip costs.
+    invariant(
+      !value.tripId || !value.loadId,
+      ErrorCode.INVALID_ASSOCIATION,
+      'Link this expense to either a Trip or a Load. Clear the other association before saving.',
+      422,
+    );
+  }
+
   private async mutable(tx: Transaction, a: Actor, id: string) {
     const fuel = await tx.fuelTransaction.findFirst({
       where: {
@@ -523,7 +579,7 @@ export class ExpensesService {
       missing,
     };
   }
-  
+
   expenseCategoryDetail(a: Actor, id: string) {
     return readDetail(
       this.db.expenseCategory,

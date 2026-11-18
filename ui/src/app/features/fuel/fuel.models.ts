@@ -25,6 +25,7 @@ export interface FuelTransaction extends RecordState {
   driverId?: string | null;
   driver?: Driver | null;
   tripId?: string | null;
+  loadId?: string | null;
   trip?: Trip | null;
   vendorId?: string | null;
   vendor?: Vendor | null;
@@ -43,6 +44,7 @@ export interface CreateFuelInput {
   truckId: string;
   driverId?: string | null;
   tripId?: string | null;
+  loadId?: string | null;
   vendorId?: string | null;
   date: string;
   city?: string | null;
@@ -59,9 +61,11 @@ export interface CreateFuelInput {
 
 /** Request body accepted by the fuel API. */
 export interface UpdateFuelInput {
+  expectedUpdatedAt?: string;
   truckId?: string | null;
   driverId?: string | null;
   tripId?: string | null;
+  loadId?: string | null;
   vendorId?: string | null;
   date?: string | null;
   city?: string | null;

@@ -1,7 +1,14 @@
 import { Prisma } from '../../generated/prisma/client.js';
-import { activeTripStatuses, TripLoadStatus } from './trips.enums.js';
+import {
+  activeTripStatuses,
+  TripLoadStatus,
+  TripStatus,
+} from './trips.enums.js';
 export const activeTrip = {
   status: { in: activeTripStatuses },
+} satisfies Prisma.TripWhereInput;
+export const executingTrip = {
+  status: TripStatus.IN_PROGRESS,
 } satisfies Prisma.TripWhereInput;
 export const tripAssets = {
   truck: true,

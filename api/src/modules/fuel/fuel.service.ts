@@ -4,7 +4,8 @@ import { expenseLifecycleInclude } from '../expenses/expenses.lifecycle.js';
 import { consumeInbox } from '../inbox/consume-inbox.js';
 
 import { Inject, Injectable } from '@nestjs/common';
-import { found } from '../../common/domain/domain-error.js';
+import { ErrorCode } from '../../common/domain/error-code.js';
+import { found, invariant } from '../../common/domain/domain-error.js';
 import { money, positive } from '../../common/domain/money.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import {
@@ -42,6 +43,9 @@ export class FuelService {
       'Fuel transaction',
     );
   }
+  /**
+   * Create a fuel purchase and its expense atomically. Store an optional Load association on the expense while preserving all existing fuel relationships and Trip/Load exclusivity.
+   */
   create(a: Actor, d: CreateFuelDto) {
     return this.db.transaction(async (tx) => {
       positive(d.gallons, 'Gallons');
@@ -68,6 +72,7 @@ export class FuelService {
         truckId: d.truckId,
         driverId: d.driverId,
         tripId: d.tripId,
+        loadId: d.loadId,
         vendorId: d.vendorId,
         date: d.date,
         amount: amount.toString(),
@@ -78,6 +83,7 @@ export class FuelService {
       });
       const {
         sourceInboxId,
+        loadId: _loadId,
         paidBy: _,
         driverAdjustmentType: __,
         driverAdjustmentPercent: ___,
@@ -95,6 +101,9 @@ export class FuelService {
       });
     });
   }
+  /**
+   * Correct a fuel purchase and its expense in one transaction. Reuse expense validation for load/trip ownership and protected adjustments so accounting and fuel values cannot diverge.
+   */
   update(a: Actor, id: string, d: UpdateFuelDto) {
     return this.db.transaction(async (tx) => {
       const old = found(
@@ -110,9 +119,19 @@ export class FuelService {
         }),
         'Fuel transaction',
       );
+      // Reject edits based on an earlier fuel/expense snapshot rather than overwriting another operator’s correction.
+      invariant(
+        !d.expectedUpdatedAt ||
+          d.expectedUpdatedAt.getTime() === old.updatedAt.getTime(),
+        ErrorCode.CONCURRENT_CHANGE,
+        'This fuel purchase changed while editing. Reload it before saving.',
+        409,
+      );
       await this.expenses.assertUnsettled(tx, a.companyId, old.expenseId);
       const {
         paidBy,
+        expectedUpdatedAt: _,
+        loadId,
         driverAdjustmentType,
         driverAdjustmentPercent,
         ...values
@@ -150,28 +169,25 @@ export class FuelService {
         }),
         'Fuel category',
       );
-      await tx.expense.update({
-        where: { companyId_id: { companyId: a.companyId, id: old.expenseId } },
-        data: {
-          amount,
+      await this.expenses.updateInTransaction(
+        tx,
+        a,
+        old.expenseId,
+        {
+          amount: amount.toString(),
           categoryId: category.id,
           truckId: next.truckId,
-          driverId: next.driverId,
+          driverId: next.driverId ?? undefined,
           tripId: next.tripId,
-          vendorId: next.vendorId,
+          loadId: loadId === undefined ? old.expense.loadId : loadId,
+          vendorId: next.vendorId ?? undefined,
           date: next.date,
           paidBy,
+          driverAdjustmentType,
+          driverAdjustmentPercent,
         },
-      });
-      const adj = old.expense.driverExpenseAdjustment_expense[0];
-      await this.expenses.adjustment(tx, a, old.expenseId, {
-        driverId: next.driverId ?? undefined,
-        amount: amount.toString(),
-        paidBy: paidBy ?? old.expense.paidBy,
-        driverAdjustmentType: driverAdjustmentType ?? adj?.type,
-        driverAdjustmentPercent:
-          driverAdjustmentPercent ?? adj?.percentage.toString(),
-      });
+        true,
+      );
       await this.audit.write(tx, a, 'FuelTransaction', id, 'UPDATE', {
         oldValue: { amount: old.totalAmount.toString() },
         newValue: { amount: amount.toString() },

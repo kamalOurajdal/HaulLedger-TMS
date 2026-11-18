@@ -247,6 +247,13 @@ export class Reports {
               costs: f.costs,
               margin: f.margin,
               miles: resource === 'loads' ? Number(row['estimatedRouteMiles'] ?? 0) : f.totalMiles,
+              ...(resource === 'trips'
+                ? {
+                    loadedMiles: row['loadedMiles'],
+                    deadheadMiles: row['deadheadMiles'],
+                    deadheadPercentage: row['deadheadPercentage'],
+                  }
+                : {}),
             };
           });
           this.reportColumns = [
@@ -258,7 +265,19 @@ export class Reports {
                   money('costs', 'Costs'),
                   money('margin', resource === 'trips' ? 'Trip Margin' : 'Margin'),
                 ]),
-            { field: 'miles', label: 'Miles', type: 'number', sortable: resource === 'loads' },
+            {
+              field: 'miles',
+              label: resource === 'trips' ? 'Actual miles' : 'Miles',
+              type: 'number',
+              sortable: resource === 'loads',
+            },
+            ...(resource === 'trips'
+              ? [
+                  { field: 'loadedMiles', label: 'Loaded miles', type: 'number' as const },
+                  { field: 'deadheadMiles', label: 'Deadhead miles', type: 'number' as const },
+                  { field: 'deadheadPercentage', label: 'Deadhead %', type: 'number' as const },
+                ]
+              : []),
           ];
         } else {
           this.reportRows = response.data.map((row) => ({

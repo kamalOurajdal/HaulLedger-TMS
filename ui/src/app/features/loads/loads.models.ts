@@ -44,6 +44,7 @@ export interface Load extends RecordState {
   estimatedRouteMiles?: string | null;
   readonly rpm?: string | null;
   status: LoadStatus;
+  deliveredAt?: string | null;
   notes?: string | null;
   customerId: string;
   customer?: Customer;
@@ -101,9 +102,9 @@ export interface LoadView extends Omit<Load, 'customer'> {
   tripId?: string;
   tripLoad?: TripLoad;
   trip?: Trip;
-  truckId?: string;
+  truckId?: string | null;
   trailerId?: string | null;
-  driverId?: string;
+  driverId?: string | null;
   truck: string;
   trailer: string;
   driver: string;
@@ -140,12 +141,14 @@ export interface CreateLoadInput {
   equipmentRequired?: EquipmentType | null;
   estimatedRouteMiles?: number | null;
   status?: LoadStatus | null;
+  deliveredAt?: string;
   notes?: string | null;
   stops: LoadStopInput[];
 }
 
 /** Request body accepted by the loads API. */
 export interface UpdateLoadInput {
+  expectedUpdatedAt?: string;
   customerId?: string | null;
   customerLoadNumber?: string | null;
   poNumber?: string | null;
@@ -155,6 +158,7 @@ export interface UpdateLoadInput {
   equipmentRequired?: EquipmentType | null;
   estimatedRouteMiles?: number | null;
   status?: LoadStatus | null;
+  deliveredAt?: string;
   notes?: string | null;
   stops?: LoadStopInput[] | null;
 }

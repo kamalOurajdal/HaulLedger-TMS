@@ -79,14 +79,26 @@ export class PerDiemPolicyService {
       }
     );
   }
+  /**
+   * Resolve company defaults and an optional driver override. A trip without a driver receives disabled defaults, allowing planning summaries without inventing a payee.
+   */
   async resolveEffectivePolicy(
     companyId: string,
-    driverId: string,
+    driverId: string | null,
     tx: Transaction = this.db,
   ): Promise<EffectivePerDiemPolicy> {
     const [company, driver] = await Promise.all([
       this.getCompanyPolicy(companyId, tx),
-      this.getDriverConfig(companyId, driverId, tx),
+      driverId
+        ? this.getDriverConfig(companyId, driverId, tx)
+        : Promise.resolve({
+            policyMode: PerDiemPolicyMode.COMPANY_DEFAULT,
+            enabled: false,
+            customDailyRate: null,
+            customDepartureDayPercent: null,
+            customFullDayPercent: null,
+            customReturnDayPercent: null,
+          }),
     ]);
     const custom = driver.policyMode === PerDiemPolicyMode.CUSTOM;
     return {

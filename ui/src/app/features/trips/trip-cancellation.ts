@@ -1,7 +1,7 @@
 import { Trip, TripStatus } from './trips.models';
 
 export const canCancelTrip = (trip: Trip) =>
-  [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS].includes(trip.status);
+  [TripStatus.PLANNED, TripStatus.IN_PROGRESS].includes(trip.status);
 export const tripHasStarted = (trip: Trip) =>
   !!trip.startedAt || trip.startOdometer != null || trip.status === TripStatus.IN_PROGRESS;
 

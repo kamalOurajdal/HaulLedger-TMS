@@ -17,7 +17,7 @@ export async function assertAssetStatus(
       companyId: a.companyId,
       [key]: id,
       status: {
-        in: [TripStatus.PLANNED, TripStatus.DISPATCHED, TripStatus.IN_PROGRESS],
+        in: [TripStatus.PLANNED, TripStatus.IN_PROGRESS],
       },
     },
   });

@@ -9,6 +9,7 @@ import { Column } from '../../../shared/components/data-table';
 import { ResourceDetailBase } from '../../../shared/components/resource-detail/resource-detail.base';
 import { SHARED } from '../../../shared/components/ui';
 import { DocumentsTable } from '../../documents/documents-table';
+import { ExpensesTable } from '../../expenses/expenses-table';
 import { InvoicesTable } from '../../invoices/invoices-table';
 import { loadView } from '../load-presentation';
 import { LoadsActions } from '../loads-actions';
@@ -21,6 +22,7 @@ import { LoadRoute } from './route/route';
   selector: 'app-load-detail',
   imports: [
     InvoicesTable,
+    ExpensesTable,
     DocumentsTable,
     CommonModule,
     RouterLink,

@@ -7,5 +7,6 @@ export const expenseInclude = {
   trailer: true,
   driver: true,
   trip: true,
+  load: true,
   ...expenseLifecycleInclude,
 } satisfies Prisma.ExpenseInclude;

@@ -27,8 +27,24 @@
       /><app-stat label="Trip margin" [value]="financial().margin | currency" [featured]="true" />
       <!-- actual miles -->
       <app-stat label="Actual miles" [value]="(trip.actualMiles | number: '1.0-2') ?? '—'" />
+      <app-stat label="Loaded miles" [value]="(trip.loadedMiles | number: '1.0-2') ?? '—'" />
+      <app-stat
+        label="Deadhead miles"
+        [value]="(trip.deadheadMiles | number: '1.0-2') ?? 'Not entered'"
+      />
+      <app-stat
+        label="Deadhead percentage"
+        [value]="
+          trip.deadheadPercentage == null ? '—' : (trip.deadheadPercentage | number: '1.0-2') + '%'
+        "
+      />
       <app-stat label="Margin / mile" [value]="(financial().marginPerMile | currency) ?? '—'" />
     </div>
+    @if (trip.status !== tripStatus.COMPLETED && trip.endDate) {
+      <p class="mb-4 text-sm text-(--muted)">
+        Retained completion readings and deadhead miles are provisional until it is completed again.
+      </p>
+    }
     @if (trip.status === tripStatus.COMPLETED) {
       <button
         pButton
@@ -104,11 +120,7 @@
                   </div>
                   <div>
                     <dt>
-                      {{
-                        trip.status === tripStatus.PLANNED || trip.status === tripStatus.DISPATCHED
-                          ? 'Planned start'
-                          : 'Start date'
-                      }}
+                      {{ trip.status === tripStatus.PLANNED ? 'Planned start' : 'Start date' }}
                     </dt>
                     <dd>{{ (trip.startDate | date: 'medium') || 'Not scheduled' }}</dd>
                   </div>

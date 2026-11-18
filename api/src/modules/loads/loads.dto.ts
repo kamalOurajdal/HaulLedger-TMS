@@ -86,6 +86,8 @@ export class CreateLoadDto {
   @Choice(LoadStatus)
   status?: LoadStatus;
 
+  @DateInput(false) deliveredAt?: Date;
+
   @Text(false, 5000)
   notes?: string;
 
@@ -102,7 +104,9 @@ export class UpdateLoadDto extends PartialType(
   {
     skipNullProperties: false,
   },
-) {}
+) {
+  @DateInput(false) expectedUpdatedAt?: Date;
+}
 export class LoadQuery extends ListQuery {
   @Choice(LoadStatus) declare status?: LoadStatus;
 }

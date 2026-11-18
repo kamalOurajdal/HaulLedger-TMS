@@ -1,10 +1,13 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsOptional,
   ValidateNested,
   IsArray,
   ArrayUnique,
+  IsUUID,
+  ArrayMaxSize,
+  ValidateIf,
 } from 'class-validator';
 import {
   Choice,
@@ -17,23 +20,76 @@ import {
 import { ListQuery } from '../../common/query/list-query.dto.js';
 import { TripStatus, TripLoadOutcome } from './trips.enums.js';
 
+const executing = (o: CreateTripDto) =>
+  o.status === TripStatus.IN_PROGRESS || o.status === TripStatus.COMPLETED;
+
 export class CreateTripDto {
-  @Id(true) truckId: string;
-  @Id(true) driverId: string;
+  @ValidateIf((_o, v) => v != null)
+  @Id()
+  truckId?: string | null;
+  @ValidateIf((_o, v) => v != null)
+  @Id()
+  driverId?: string | null;
   @Id() trailerId?: string;
-  @DateInput(false) startDate?: Date;
+  @Choice(TripStatus) status?: TripStatus;
+  @ValidateIf((o: CreateTripDto, v: unknown) => v !== undefined || executing(o))
+  @DateInput()
+  startDate?: Date;
+  @ValidateIf(
+    (o: CreateTripDto, v: unknown) =>
+      v !== undefined || o.status === TripStatus.COMPLETED,
+  )
+  @DateInput()
+  endDate?: Date;
+  @ValidateIf((o: CreateTripDto, v: unknown) => v !== undefined || executing(o))
+  @DecimalInput()
+  startOdometer?: string;
+  @ValidateIf(
+    (o: CreateTripDto, v: unknown) =>
+      v !== undefined || o.status === TripStatus.COMPLETED,
+  )
+  @DecimalInput()
+  endOdometer?: string;
+  @ValidateIf((_o: unknown, v: unknown) => v != null)
+  @DecimalInput(false)
+  deadheadMiles?: string | null;
   @Text(false, 5000) notes?: string;
+  @ValidateIf((_o: unknown, v: unknown) => v !== undefined)
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  loadIds?: string[];
+  @Bool() confirmDelivered?: boolean;
 }
-export class UpdateTripDto extends PartialType(CreateTripDto, {
-  skipNullProperties: false,
-}) {
+export class UpdateTripDto {
+  @ValidateIf((_o, v) => v != null)
+  @Id()
+  truckId?: string | null;
+  @ValidateIf((_o, v) => v != null)
+  @Id()
+  driverId?: string | null;
+  @Id() trailerId?: string;
   @Bool() removeTrailer?: boolean;
   @Choice(TripStatus) status?: TripStatus;
-  @DateInput(false) actualStartDate?: Date;
-  @DateInput(false) actualEndDate?: Date;
+  @ValidateIf((_o: unknown, v: unknown) => v !== null)
+  @DateInput(false)
+  startDate?: Date | null;
+  @ValidateIf((_o: unknown, v: unknown) => v !== null)
+  @DateInput(false)
+  endDate?: Date | null;
   @DecimalInput(false) startOdometer?: string;
   @DecimalInput(false) endOdometer?: string;
-  @Text(false, 2000) correctionReason?: string;
+  @ValidateIf((_o: unknown, v: unknown) => v != null)
+  @DecimalInput(false)
+  deadheadMiles?: string | null;
+  @Text(false, 5000) notes?: string;
+  @ValidateIf((_o: unknown, v: unknown) => v !== undefined)
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  loadIds?: string[];
   @DateInput(false) expectedUpdatedAt?: Date;
 }
 export class StartTripDto {
@@ -54,9 +110,11 @@ export class CompleteTripDto {
   @DateInput(false) expectedUpdatedAt?: Date;
   @DateInput() endDate: Date;
   @DecimalInput() endOdometer: string;
+  @ValidateIf((_o: unknown, v: unknown) => v != null)
+  @DecimalInput(false)
+  deadheadMiles?: string | null;
 }
 export class TripOdometersDto {
-  @Text(false, 2000) correctionReason?: string;
   @DateInput(false) expectedUpdatedAt?: Date;
   @DecimalInput() startOdometer: string;
   @DecimalInput(false) endOdometer?: string;
@@ -77,7 +135,6 @@ export class TripQuery extends ListQuery {
 }
 // Keep the existing per-diem correction API while storing one pair of trip dates.
 export class TripActualDatesDto {
-  @Text(false, 2000) correctionReason?: string;
   @DateInput(false) expectedUpdatedAt?: Date;
   @DateInput() actualStartDate: Date;
   @DateInput() actualEndDate: Date;

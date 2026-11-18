@@ -39,7 +39,32 @@
     label="Actual miles"
     [value]="financial().totalMiles | number"
   />
+  <app-stat
+    [loading]="loading()"
+    label="Loaded miles"
+    [value]="(financial().loadedMiles | number: '1.0-2') ?? '—'"
+  />
+  <app-stat
+    [loading]="loading()"
+    label="Deadhead miles"
+    [value]="(financial().deadheadMiles | number: '1.0-2') ?? '—'"
+  />
+  <app-stat
+    [loading]="loading()"
+    label="Deadhead percentage"
+    [value]="
+      financial().deadheadPercentage == null
+        ? '—'
+        : (financial().deadheadPercentage | number: '1.0-2') + '%'
+    "
+  />
 </div>
+@if (financial().tripsMissingDeadhead) {
+  <p class="mb-4 text-sm text-(--muted)">
+    Deadhead and loaded-mile totals need manual deadhead entries for
+    {{ financial().tripsMissingDeadhead }} measured trips.
+  </p>
+}
 <div
   class="operational-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,160px),1fr))] gap-4 my-6"
 >

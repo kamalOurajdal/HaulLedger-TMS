@@ -1,5 +1,5 @@
 import { field, recordSorts } from '../../common/query/table-sorting.js';
-import { calculateTripMiles } from '../../common/domain/trip-mileage.js';
+import { tripMileageSummary } from '../../common/domain/trip-mileage.js';
 import {
   columnFilterWhere,
   type FilterKind,
@@ -48,7 +48,7 @@ export const tripReadOptions: ReadOptions = {
     return {
       ...trip,
       loadCount: _count?.tripLoad_trip ?? 0,
-      actualMiles: calculateTripMiles(row),
+      ...tripMileageSummary(row),
     };
   },
   sorts: {

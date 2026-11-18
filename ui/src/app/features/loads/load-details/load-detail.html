@@ -80,7 +80,7 @@
         (valueChange)="selectedTab.set($event?.toString() || 'Overview')"
       >
         <p-tablist>
-          @for (tab of ['Overview', 'Invoices', 'Documents']; track tab) {
+          @for (tab of ['Overview', 'Invoices', 'Expenses', 'Documents']; track tab) {
             <p-tab [value]="tab" [disabled]="loading()">{{ tab }}</p-tab>
           }
         </p-tablist>
@@ -107,6 +107,12 @@
                               detail?.customer || 'Customer name'
                             }}</a></app-loading-content
                           >
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Delivered</dt>
+                        <dd>
+                          {{ record?.deliveredAt ? (record?.deliveredAt | date: 'medium') : '—' }}
                         </dd>
                       </div>
                       <div>
@@ -220,6 +226,15 @@
                   </section>
                 </div>
               </div>
+            }
+          </p-tabpanel>
+          <p-tabpanel value="Expenses">
+            @if (selectedTab() === 'Expenses') {
+              <app-expenses-table
+                view="load"
+                [fixedFilters]="{ loadId: recordId() }"
+                [refreshKey]="refreshTick()"
+              />
             }
           </p-tabpanel>
           <p-tabpanel value="Invoices">

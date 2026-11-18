@@ -4,6 +4,8 @@ import { decimal, ratio, sum } from '../../common/domain/money.js';
 import {
   calculateTripMiles,
   fleetMiles,
+  tripMileageSummary,
+  fleetDeadheadSummary,
 } from '../../common/domain/trip-mileage.js';
 import { dateRange } from '../../common/dto/query.dto.js';
 import { ListQuery } from '../../common/query/list-query.dto.js';
@@ -90,13 +92,28 @@ export class ProfitabilityService {
     if (!trips.length) return [];
 
     const ids = trips.map((trip) => trip.id);
+    const tripsByLoad = new Map<string, string[]>();
+    for (const trip of trips)
+      for (const link of trip.tripLoad_trip) {
+        const assigned = tripsByLoad.get(link.loadId) ?? [];
+        assigned.push(trip.id);
+        tripsByLoad.set(link.loadId, assigned);
+      }
+    const loadIds = [...tripsByLoad.keys()];
 
     // Only fetch fields used by the calculations, not complete related rows.
     const [expenses, earnings, perDiems] = await Promise.all([
       this.db.expense.findMany({
-        where: { companyId: a.companyId, tripId: { in: ids } },
+        where: {
+          companyId: a.companyId,
+          OR: [
+            { tripId: { in: ids } },
+            ...(loadIds.length ? [{ loadId: { in: loadIds } }] : []),
+          ],
+        },
         select: {
           tripId: true,
+          loadId: true,
           amount: true,
           category: { select: { systemKey: true } },
           fuelTransaction_expense: {
@@ -124,7 +141,17 @@ export class ProfitabilityService {
       }),
     ]);
 
-    const expensesByTrip = groupByTrip(expenses);
+    const expensesByTrip = new Map<string, typeof expenses>();
+    for (const expense of expenses) {
+      const assignedTrips = expense.tripId
+        ? [expense.tripId]
+        : (tripsByLoad.get(expense.loadId ?? '') ?? []);
+      for (const tripId of assignedTrips) {
+        const group = expensesByTrip.get(tripId);
+        if (group) group.push(expense);
+        else expensesByTrip.set(tripId, [expense]);
+      }
+    }
     const earningsByTrip = groupByTrip(earnings);
     const perDiemsByTrip = groupByTrip(perDiems);
 
@@ -196,7 +223,7 @@ export class ProfitabilityService {
         status: trip.status,
         startOdometer: trip.startOdometer,
         endOdometer: trip.endOdometer,
-        actualMiles,
+        ...tripMileageSummary(trip),
         totalMiles: actualMiles,
         revenuePerMile: actualMiles?.gt(0) ? ratio(revenue, actualMiles) : null,
         costPerMile: actualMiles?.gt(0) ? ratio(costs, actualMiles) : null,
@@ -270,6 +297,7 @@ export class ProfitabilityService {
         companyId: a.companyId,
         truckId: id,
         tripId: null,
+        loadId: null,
         date: dateRange(period),
       },
       _sum: { amount: true },
@@ -290,6 +318,7 @@ export class ProfitabilityService {
       costs,
       margin: revenue.minus(costs),
       totalMiles,
+      ...fleetDeadheadSummary(results),
       costPerMile: totalMiles.gt(0) ? ratio(costs, totalMiles) : null,
       marginPerMile: totalMiles.gt(0)
         ? ratio(revenue.minus(costs), totalMiles)
@@ -363,13 +392,17 @@ export class ProfitabilityService {
         _sum: { amount: true },
       }),
       this.db.expense.aggregate({
-        where: { ...expenseWhere, tripId: { not: null } },
+        where: {
+          ...expenseWhere,
+          OR: [{ tripId: { not: null } }, { loadId: { not: null } }],
+        },
         _sum: { amount: true },
       }),
       this.db.expense.aggregate({
         where: {
           ...expenseWhere,
           tripId: null,
+          loadId: null,
           OR: [{ truckId: { not: null } }, { trailerId: { not: null } }],
         },
         _sum: { amount: true },
@@ -378,6 +411,7 @@ export class ProfitabilityService {
         where: {
           ...expenseWhere,
           tripId: null,
+          loadId: null,
           truckId: null,
           trailerId: null,
         },
@@ -440,7 +474,8 @@ export class ProfitabilityService {
     let tripBasePay = decimal(0);
     let driverPayEstimated = false;
     let driverPayNeedsConfirmation = false;
-    const mileageSummaries: Awaited<ReturnType<ProfitabilityService['trips']>> = [];
+    const mileageSummaries: Awaited<ReturnType<ProfitabilityService['trips']>> =
+      [];
 
     for await (const batch of this.tripSummaryBatches(a, period)) {
       for (const trip of batch) {
@@ -478,6 +513,7 @@ export class ProfitabilityService {
       fleetAssetCosts: decimal(assetTotals._sum.amount ?? 0),
       businessOverheadCosts: decimal(overheadTotals._sum.amount ?? 0),
       totalMiles,
+      ...fleetDeadheadSummary(mileageSummaries),
       costPerMile: totalMiles.gt(0) ? ratio(costs, totalMiles) : null,
       marginPerMile: totalMiles.gt(0)
         ? ratio(operatingResult, totalMiles)

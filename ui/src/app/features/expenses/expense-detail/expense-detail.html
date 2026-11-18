@@ -20,8 +20,10 @@
       }</app-page-header
     ><app-relationships
       [trip]="e.tripId"
+      [load]="e.loadId"
       [labels]="{
         trip: recordLabel(e.trip),
+        load: recordLabel(e.load),
         truck: recordLabel(e.truck),
         trailer: e.trailer?.unitNumber || '',
         vendor: recordLabel(e.vendor),

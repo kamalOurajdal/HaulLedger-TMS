@@ -42,6 +42,7 @@ export class DriversService {
     @Inject(PerDiemPolicyService)
     private readonly policies: PerDiemPolicyService,
   ) {}
+  /** Return a company driver and current execution; future planned trips do not make the driver busy. */
   async driver(a: Actor, id: string) {
     const driver = found(
       await this.db.driver.findFirst({
@@ -54,13 +55,7 @@ export class DriversService {
       where: {
         companyId: a.companyId,
         driverId: id,
-        status: {
-          in: [
-            TripStatus.PLANNED,
-            TripStatus.DISPATCHED,
-            TripStatus.IN_PROGRESS,
-          ],
-        },
+        status: TripStatus.IN_PROGRESS,
       },
       include: { truck: true, trailer: true },
     });

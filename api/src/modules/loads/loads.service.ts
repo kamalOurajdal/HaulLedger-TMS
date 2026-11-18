@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+import { earnLoadPay } from '../fleet/driver-pay.js';
 import { removeGeneratedEarnings } from '../fleet/driver-earnings.lifecycle.js';
 import { detachParentDocuments } from '../documents/document-parent-deletion.js';
 import { ErrorCode } from '../../common/domain/error-code.js';
@@ -31,12 +33,18 @@ export class LoadsService {
     @Inject(SequenceService) private readonly numbers: SequenceService,
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
+  /**
+   * List company-scoped loads with operational status, delivery date, and current assignment information.
+   */
   list(a: Actor, q: ListQuery) {
     return readPage(this.db.load, loadWhere(a, q), q, {
       ...loadReadOptions,
     });
   }
 
+  /**
+   * Create freight with an editable operational status and audited delivery date. A standalone delivery needs no Trip and produces no trip-based driver earnings.
+   */
   create(a: Actor, input: CreateLoadDto) {
     return this.db.transaction(async (tx) => {
       this.validate(input);
@@ -46,6 +54,13 @@ export class LoadsService {
         data: {
           ...values,
           status: input.status ?? LoadStatus.AVAILABLE,
+          deliveredAt:
+            input.status === LoadStatus.DELIVERED
+              ? (input.deliveredAt ?? new Date())
+              : input.deliveredAt,
+          ...(input.status === LoadStatus.CANCELLED
+            ? { cancelledAt: new Date(), cancelledByUserId: a.id }
+            : {}),
           companyId: a.companyId,
           loadNumber: await this.numbers.next(tx, a.companyId, 'load'),
         },
@@ -55,7 +70,12 @@ export class LoadsService {
       });
       await consumeInbox(tx, a, sourceInboxId, { loadId: load.id });
       await this.audit.write(tx, a, 'Load', load.id, 'CREATE', {
-        newValue: { loadNumber: load.loadNumber, rate: load.rate.toString() },
+        newValue: {
+          loadNumber: load.loadNumber,
+          rate: load.rate.toString(),
+          status: load.status,
+          deliveredAt: load.deliveredAt?.toISOString() ?? null,
+        },
       });
       return {
         ...load,
@@ -67,65 +87,167 @@ export class LoadsService {
     });
   }
 
+  /**
+   * Update operational status and commercial fields in a serializable transaction. Reject stale edits and protected invoice/settlement changes; replace only affected unsettled earnings without changing Trip status.
+   */
   update(a: Actor, id: string, input: UpdateLoadDto) {
     return this.db.transaction(async (tx) => {
       const old = found(
         await tx.load.findFirst({
           where: { companyId: a.companyId, id },
+          include: {
+            ...loadLifecycleInclude,
+            loadStop_load: { orderBy: { sequence: 'asc' } },
+          },
         }),
         'Load',
       );
+      // Reject stale form submissions so an operator cannot overwrite a concurrent delivery or rate correction.
       invariant(
-        isOneOf(old.status, [LoadStatus.DRAFT, LoadStatus.AVAILABLE]),
-        ErrorCode.INVALID_STATE,
-        'Only undispatched draft or available loads can be edited.',
+        !input.expectedUpdatedAt ||
+          input.expectedUpdatedAt.getTime() === old.updatedAt.getTime(),
+        ErrorCode.CONCURRENT_CHANGE,
+        'This load changed while you were editing. Reload it before saving.',
+        409,
       );
-      invariant(
-        !(await tx.tripLoad.findFirst({
-          where: {
-            companyId: a.companyId,
-            loadId: id,
-            OR: [
-              { status: { not: TripLoadStatus.REMOVED } },
-              { executionStartedAt: { not: null } },
-            ],
-          },
-        })),
-        ErrorCode.INVALID_STATE,
-        'Load requirements cannot be edited while assigned or after execution.',
-      );
-      if (input.rate) positive(input.rate, 'Rate');
+      const status = input.status ?? old.status;
+      const statusChanged = status !== old.status;
+      if (statusChanged) this.validateOperationalStatus(status);
+      if (input.rate !== undefined) positive(input.rate, 'Rate');
       if (input.stops) validateCommercialStops(input.stops);
-      invariant(
-        !input.status ||
-          isOneOf(input.status, [LoadStatus.DRAFT, LoadStatus.AVAILABLE]),
-        ErrorCode.INVALID_STATE,
-        'Use dispatch and billing workflows to advance load status.',
-      );
+      const rateChanged = input.rate !== undefined && !old.rate.eq(input.rate);
+      const deliveredAt =
+        input.deliveredAt ??
+        (status === LoadStatus.DELIVERED
+          ? (old.deliveredAt ?? new Date())
+          : old.deliveredAt);
+      const deliveryChanged =
+        deliveredAt?.getTime() !== old.deliveredAt?.getTime();
+      // Compare only editable stop values, so resaving the same form does not
+      // falsely invalidate protected invoices because IDs/timestamps are absent.
+      const stopsChanged =
+        !!input.stops &&
+        !isDeepStrictEqual(
+          input.stops,
+          old.loadStop_load.map((stop, index) =>
+            Object.fromEntries(
+              Object.keys(input.stops![index] ?? {}).map((key) => [
+                key,
+                stop[key as keyof typeof stop] ?? undefined,
+              ]),
+            ),
+          ),
+        );
+      const commercialChanged =
+        rateChanged ||
+        stopsChanged ||
+        (
+          [
+            'customerId',
+            'customerLoadNumber',
+            'poNumber',
+            'commodity',
+            'equipmentRequired',
+          ] as const
+        ).some(
+          (key) =>
+            input[key] !== undefined &&
+            (input[key] || null) !== (old[key] || null),
+        ) ||
+        (['weightLb', 'estimatedRouteMiles'] as const).some(
+          (key) =>
+            input[key] !== undefined && Number(input[key]) !== Number(old[key]),
+        );
+      // Financial records own billing/payment status and freeze their underlying commercial evidence.
+      if (statusChanged || deliveryChanged || commercialChanged)
+        assertEligible(loadLifecycle(old).changeAssignment);
       await validateReferences(tx, a.companyId, input, {
         existing: { customerId: old.customerId },
       });
-      const { stops, ...values } = input;
-      if (stops) {
+      const payAffected = statusChanged || deliveryChanged || rateChanged;
+      if (payAffected)
+        await removeGeneratedEarnings(
+          tx,
+          a,
+          this.audit,
+          {
+            loadId: id,
+            // A rate edit changes percentage pay, while fixed per-load compensation stays intact.
+            ...(!statusChanged && !deliveryChanged
+              ? { policy: { method: 'PERCENTAGE' } }
+              : {}),
+          },
+          'Load status, delivery date, or rate corrected',
+        );
+      const { stops, expectedUpdatedAt: _, ...values } = input;
+      if (stopsChanged) {
         await tx.loadStop.deleteMany({
           where: { companyId: a.companyId, loadId: id },
         });
         await tx.loadStop.createMany({
-          data: this.stopRows(a.companyId, id, stops),
+          data: this.stopRows(a.companyId, id, stops!),
         });
       }
       const load = await tx.load.update({
         where: { companyId_id: { companyId: a.companyId, id } },
-        data: values,
+        data: {
+          ...values,
+          deliveredAt,
+          ...(statusChanged && status === LoadStatus.CANCELLED
+            ? { cancelledAt: new Date(), cancelledByUserId: a.id }
+            : {}),
+        },
       });
+      const links = old.tripLoad_load.filter(
+        (link) => link.status !== TripLoadStatus.REMOVED,
+      );
+      // A load has one current assignment; ambiguous legacy assignments require explicit repair.
+      invariant(
+        !payAffected || links.length <= 1,
+        ErrorCode.ACTIVE_LOAD_ASSIGNMENTS,
+        'This load has multiple retained trip assignments. Resolve them before changing delivery or compensation.',
+        409,
+      );
+      for (const link of payAffected ? links : []) {
+        if (status === LoadStatus.DELIVERED) {
+          await tx.tripLoad.update({
+            where: { companyId_id: { companyId: a.companyId, id: link.id } },
+            data: { status: TripLoadStatus.COMPLETED },
+          });
+          // Standalone deliveries and unexecuted plans have no captured driver pay.
+          if (link.payPolicyId && link.trip.driverId)
+            await earnLoadPay(tx, a, this.audit, link.tripId, id, deliveredAt!);
+        } else if (link.status === TripLoadStatus.COMPLETED) {
+          await tx.tripLoad.update({
+            where: { companyId_id: { companyId: a.companyId, id: link.id } },
+            data: {
+              status: link.executionStartedAt
+                ? TripLoadStatus.IN_PROGRESS
+                : TripLoadStatus.DISPATCHED,
+            },
+          });
+        }
+      }
+      // Touch the parent version without changing its independently managed status.
+      if (payAffected || commercialChanged)
+        await tx.trip.updateMany({
+          where: {
+            companyId: a.companyId,
+            id: { in: links.map((link) => link.tripId) },
+          },
+          data: { updatedAt: new Date() },
+        });
       await this.audit.write(tx, a, 'Load', id, 'UPDATE', {
-        oldValue: { rate: old.rate.toString(), status: old.status },
-        newValue: { rate: load.rate.toString(), status: load.status },
+        oldValue: JSON.parse(JSON.stringify(old)),
+        newValue: JSON.parse(JSON.stringify(load)),
       });
       return load;
     });
   }
 
+  /**
+   * Delete a company-scoped load only after linked expenses and protected financial dependencies are explicitly resolved. Preserve audit evidence and never cascade-delete its costs.
+   */
   remove(a: Actor, id: string) {
     return this.db.transaction(async (tx) => {
       const load = found(
@@ -173,51 +295,28 @@ export class LoadsService {
     });
   }
 
+  /**
+   * Apply cancellation through the same operational edit workflow, including financial guards and affected earning reversal.
+   */
   cancel(a: Actor, id: string) {
-    return this.db.transaction(async (tx) => {
-      const load = found(
-        await tx.load.findFirst({
-          where: { companyId: a.companyId, id },
-          include: loadLifecycleInclude,
-        }),
-        'Load',
-      );
-      // invariant(
-      //   !isOneOf(load.status, [
-      //     LoadStatus.DELIVERED,
-      //     LoadStatus.INVOICED,
-      //     LoadStatus.PAID,
-      //     LoadStatus.CANCELLED,
-      //   ]),
-      //   ErrorCode.INVALID_STATE,
-      //   'Delivered, billed, paid, or already cancelled loads cannot be cancelled.',
-      // );
-      assertEligible(loadLifecycle(load).cancel!);
-      const result = await tx.load.update({
-        where: { companyId_id: { companyId: a.companyId, id } },
-        data: {
-          status: LoadStatus.CANCELLED,
-          cancelledAt: new Date(),
-          cancelledByUserId: a.id,
-        },
-      });
-      await this.audit.write(tx, a, 'Load', id, 'LOAD_CANCELLED', {
-        oldValue: { status: load.status },
-        newValue: { status: result.status },
-      });
-      return result;
-    });
+    // The form and action share the same financial guards and audited recalculation.
+    return this.update(a, id, { status: LoadStatus.CANCELLED });
+  }
+
+  private validateOperationalStatus(status?: LoadStatus) {
+    // INVOICED and PAID are derived from actual receivables, never operator assertions.
+    invariant(
+      !status || !isOneOf(status, [LoadStatus.INVOICED, LoadStatus.PAID]),
+      ErrorCode.INVALID_STATE,
+      'Use invoices and payments to set INVOICED or PAID. Choose an operational status here.',
+      422,
+    );
   }
 
   private validate(input: CreateLoadDto) {
     positive(input.rate, 'Rate');
     validateCommercialStops(input.stops);
-    invariant(
-      !input.status ||
-        isOneOf(input.status, [LoadStatus.DRAFT, LoadStatus.AVAILABLE]),
-      ErrorCode.INVALID_STATE,
-      'New loads must be draft or available.',
-    );
+    this.validateOperationalStatus(input.status);
   }
 
   private stopRows(companyId: string, loadId: string, stops: LoadStopDto[]) {
@@ -230,6 +329,9 @@ export class LoadsService {
     }));
   }
 
+  /**
+   * Read load detail within the actor’s company. Associated expenses are retrieved through the permission-protected expense endpoint using loadId.
+   */
   detail(a: Actor, id: string) {
     return readDetail(
       this.db.load,
@@ -240,6 +342,9 @@ export class LoadsService {
     );
   }
 
+  /**
+   * Aggregate filtered company freight totals and operational counts independently of Trip execution status.
+   */
   async stats(a: Actor, q: ListQuery) {
     const where = loadWhere(a, q),
       delegate = this.db.load;
