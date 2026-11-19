@@ -17,15 +17,21 @@ import {
   readDetail,
   readPage,
 } from '../../common/query/read-model.js';
+import { settlementTotals } from '../../common/domain/finance.js';
 import { AuditService } from '../../database/audit.service.js';
-import { PrismaService } from '../../database/prisma.service.js';
+import {
+  PrismaService,
+  type Transaction,
+} from '../../database/prisma.service.js';
 import { validateReferences } from '../../database/references.js';
 import { SequenceService } from '../../database/sequence.service.js';
+import type { Prisma } from '../../generated/prisma/client.js';
 import type { Actor } from '../auth/actor.js';
+import { SettlementStatus } from '../settlements/settlements.enums.js';
+import { TripLoadStatus, TripStatus } from '../trips/trips.enums.js';
 import { CreateLoadDto, LoadStopDto, UpdateLoadDto } from './loads.dto.js';
 import { LoadStatus } from './loads.enums.js';
 import { loadReadOptions, loadWhere } from './loads.read-model.js';
-import { TripLoadStatus } from '../trips/trips.enums.js';
 @Injectable()
 export class LoadsService {
   constructor(
@@ -112,6 +118,9 @@ export class LoadsService {
       );
       const status = input.status ?? old.status;
       const statusChanged = status !== old.status;
+      // Reverting delivery rewrites payroll history, so it cannot share the ordinary edit path.
+      if (old.status === LoadStatus.DELIVERED && status === LoadStatus.AVAILABLE)
+        return this.revertDeliveredToAvailable(tx, a, id, old, input);
       if (statusChanged) this.validateOperationalStatus(status);
       if (input.rate !== undefined) positive(input.rate, 'Rate');
       if (input.stops) validateCommercialStops(input.stops);
@@ -293,6 +302,155 @@ export class LoadsService {
       });
       return archived;
     });
+  }
+
+  /**
+   * Revert a delivered load to available inside the caller's transaction.
+   * An invoice or an approved/paid settlement would leave ghost revenue or pay the driver twice if delivery were erased underneath it. A completed trip still owns this delivery, so the trip has to return to in progress before the load can.
+   */
+  private async revertDeliveredToAvailable(
+    tx: Transaction,
+    a: Actor,
+    id: string,
+    old: Prisma.LoadGetPayload<{
+      include: typeof loadLifecycleInclude & {
+        loadStop_load: { orderBy: { sequence: 'asc' } };
+      };
+    }>,
+    input: UpdateLoadDto,
+  ) {
+    // Invoice lines are the receivable. There is no invoice id on the load.
+    invariant(
+      old._count.invoiceLineItem_load === 0,
+      ErrorCode.INVOICE_HISTORY,
+      'Cannot revert status. This load is currently on an Invoice. Void the invoice first.',
+      409,
+    );
+    // Approved or paid settlement lines, whether they point at the load or its earning, mean the driver was already paid.
+    const paidSettlement = await tx.settlementLineItem.findFirst({
+      where: {
+        companyId: a.companyId,
+        settlement: {
+          status: { in: [SettlementStatus.APPROVED, SettlementStatus.PAID] },
+        },
+        OR: [{ loadId: id }, { earning: { loadId: id } }],
+      },
+      select: { id: true },
+    });
+    invariant(
+      !paidSettlement,
+      ErrorCode.SETTLEMENT_HISTORY,
+      'Cannot revert status. The driver has already been paid for this load. Revert the settlement first.',
+      409,
+    );
+    const activeLinks = old.tripLoad_load.filter(
+      (link) => link.status !== TripLoadStatus.REMOVED,
+    );
+    // One current assignment keeps the reversal unambiguous. The trip was loaded with that assignment.
+    invariant(
+      activeLinks.length <= 1,
+      ErrorCode.ACTIVE_LOAD_ASSIGNMENTS,
+      'This load has multiple retained trip assignments. Resolve them before changing delivery or compensation.',
+      409,
+    );
+    const tripId = activeLinks[0]?.tripId ?? null;
+    invariant(
+      activeLinks.every((link) => link.trip.status !== TripStatus.COMPLETED),
+      ErrorCode.INVALID_STATE,
+      'This load is attached to a COMPLETED trip. You must revert the Trip to IN_PROGRESS before you can revert this load.',
+      409,
+    );
+
+    if (input.rate !== undefined) positive(input.rate, 'Rate');
+    if (input.stops) validateCommercialStops(input.stops);
+    await validateReferences(tx, a.companyId, input, {
+      existing: { customerId: old.customerId },
+    });
+
+    // Draft settlement rows are not payment. Remove them before the earning, or the database will keep the earning.
+    const draftLines = await tx.settlementLineItem.findMany({
+      where: {
+        companyId: a.companyId,
+        settlement: { status: SettlementStatus.DRAFT },
+        OR: [{ loadId: id }, { earning: { loadId: id } }],
+      },
+      select: { id: true, settlementId: true },
+    });
+    const draftSettlementIds = [
+      ...new Set(draftLines.map((line) => line.settlementId)),
+    ];
+    if (draftLines.length) {
+      await tx.settlementLineItem.deleteMany({
+        where: {
+          companyId: a.companyId,
+          id: { in: draftLines.map((line) => line.id) },
+        },
+      });
+      const remaining = await tx.settlementLineItem.findMany({
+        where: {
+          companyId: a.companyId,
+          settlementId: { in: draftSettlementIds },
+        },
+        select: { settlementId: true, type: true, amount: true },
+      });
+      for (const settlementId of draftSettlementIds) {
+        const totals = settlementTotals(
+          remaining.filter((line) => line.settlementId === settlementId),
+        );
+        invariant(
+          totals.netPay.gte(0),
+          ErrorCode.INVALID_SETTLEMENT,
+          'Deductions exceed this settlement earnings.',
+          422,
+        );
+        await tx.driverSettlement.update({
+          where: { companyId_id: { companyId: a.companyId, id: settlementId } },
+          data: totals,
+        });
+      }
+    }
+
+    const { stops, expectedUpdatedAt: _, ...values } = input;
+    if (stops) {
+      await tx.loadStop.deleteMany({
+        where: { companyId: a.companyId, loadId: id },
+      });
+      await tx.loadStop.createMany({
+        data: this.stopRows(a.companyId, id, stops),
+      });
+    }
+    const load = await tx.load.update({
+      where: { companyId_id: { companyId: a.companyId, id } },
+      data: {
+        ...values,
+        status: LoadStatus.AVAILABLE,
+        deliveredAt: null,
+      },
+    });
+    if (activeLinks.length) {
+      await tx.tripLoad.deleteMany({
+        where: {
+          companyId: a.companyId,
+          id: { in: activeLinks.map((link) => link.id) },
+        },
+      });
+      await tx.trip.updateMany({
+        where: { companyId: a.companyId, id: tripId! },
+        data: { updatedAt: new Date() },
+      });
+    }
+    await removeGeneratedEarnings(
+      tx,
+      a,
+      this.audit,
+      { loadId: id },
+      'Delivered load reverted to available',
+    );
+    await this.audit.write(tx, a, 'Load', id, 'LOAD_STATUS_REVERTED', {
+      oldValue: { status: 'DELIVERED', tripId },
+      newValue: { status: 'AVAILABLE', tripId: null },
+    });
+    return load;
   }
 
   /**
