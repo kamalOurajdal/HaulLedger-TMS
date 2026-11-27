@@ -9,19 +9,15 @@ export interface Page<T> {
 @Injectable({ providedIn: 'root' })
 export class ApiClient {
   private readonly http = inject(HttpClient);
-  
+
   get<T>(path: string, query: Record<string, unknown> = {}): Observable<T> {
     let params = new HttpParams();
 
-    for (const [key, value] of Object.entries(query)){
-      if (
-        value !== undefined 
-        && value !== null 
-        && value !== ''
-      )
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null && value !== '')
         params = params.set(key, String(value));
     }
-      
+
     return this.http.get<T>(environment.apiBaseUrl + '/' + path, { params });
   }
 

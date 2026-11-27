@@ -15,12 +15,7 @@ import { FieldType } from '../../../shared/types/form-field';
 import { LoadsService } from '../../loads/loads.service';
 import { Load } from '../../loads/loads.models';
 import { tripFormSections } from '../trips.form-fields';
-import {
-  CreateTripInput,
-  UpdateTripInput,
-  Trip,
-  TripStatus,
-} from '../trips.models';
+import { CreateTripInput, UpdateTripInput, Trip, TripStatus } from '../trips.models';
 import { TripsService } from '../trips.service';
 
 const mileage: ValidatorFn = (control) =>
@@ -283,7 +278,12 @@ export class TripForm {
   }
 
   async save() {
-    if (this.initializing() || this.initializationError() || this.addingLoad() || this.wizard.saving)
+    if (
+      this.initializing() ||
+      this.initializationError() ||
+      this.addingLoad() ||
+      this.wizard.saving
+    )
       return;
     this.form.markAllAsTouched();
     if (this.form.invalid) {
