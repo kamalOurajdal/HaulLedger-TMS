@@ -11,11 +11,7 @@ export interface LifecycleEligibility {
   reasons: LifecycleReason[];
 }
 export type LifecycleActions = Partial<
-  Record<
-    | 'delete'
-    | 'cancel',
-    LifecycleEligibility
-  >
+  Record<'delete' | 'cancel', LifecycleEligibility>
 >;
 export function eligibility(
   ...reasons: (LifecycleReason | false | null | undefined)[]

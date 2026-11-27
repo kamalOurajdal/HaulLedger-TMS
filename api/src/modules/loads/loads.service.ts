@@ -119,7 +119,10 @@ export class LoadsService {
       const status = input.status ?? old.status;
       const statusChanged = status !== old.status;
       // Reverting delivery rewrites payroll history, so it cannot share the ordinary edit path.
-      if (old.status === LoadStatus.DELIVERED && status === LoadStatus.AVAILABLE)
+      if (
+        old.status === LoadStatus.DELIVERED &&
+        status === LoadStatus.AVAILABLE
+      )
         return this.revertDeliveredToAvailable(tx, a, id, old, input);
       if (statusChanged) this.validateOperationalStatus(status);
       if (input.rate !== undefined) positive(input.rate, 'Rate');

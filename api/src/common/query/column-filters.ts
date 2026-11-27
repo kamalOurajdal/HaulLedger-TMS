@@ -159,10 +159,7 @@ function nameParts(value: unknown): string[] {
     return [];
   }
 
-  return String(value)
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  return String(value).trim().split(/\s+/).filter(Boolean);
 }
 
 function equalsName(value: unknown): Where | undefined {
@@ -176,15 +173,10 @@ function equalsName(value: unknown): Where | undefined {
 
   const fullName = parts.join(' ');
 
-  const clauses: Where[] = [
-    { name: ci(fullName) },
-  ];
+  const clauses: Where[] = [{ name: ci(fullName) }];
 
   if (parts.length === 1) {
-    clauses.push(
-      { firstName: ci(parts[0]) },
-      { lastName: ci(parts[0]) },
-    );
+    clauses.push({ firstName: ci(parts[0]) }, { lastName: ci(parts[0]) });
   }
 
   if (parts.length === 2) {
@@ -193,16 +185,10 @@ function equalsName(value: unknown): Where | undefined {
     clauses.push(
       { name: ci(`${last} ${first}`) },
       {
-        AND: [
-          { firstName: ci(first) },
-          { lastName: ci(last) },
-        ],
+        AND: [{ firstName: ci(first) }, { lastName: ci(last) }],
       },
       {
-        AND: [
-          { firstName: ci(last) },
-          { lastName: ci(first) },
-        ],
+        AND: [{ firstName: ci(last) }, { lastName: ci(first) }],
       },
     );
   }
@@ -214,7 +200,6 @@ export function driverNameFilter(
   mode: string,
   value: unknown,
 ): Where | undefined {
-
   if (mode === 'in' && Array.isArray(value)) {
     const clauses = value
       .map(equalsName)
@@ -228,9 +213,7 @@ export function driverNameFilter(
 
     if (!match) return undefined;
 
-    return mode === 'notContains'
-      ? { NOT: match }
-      : match;
+    return mode === 'notContains' ? { NOT: match } : match;
   }
 
   if (mode === 'equals' || mode === 'notEquals') {
@@ -238,9 +221,7 @@ export function driverNameFilter(
 
     if (!match) return undefined;
 
-    return mode === 'notEquals'
-      ? { NOT: match }
-      : match;
+    return mode === 'notEquals' ? { NOT: match } : match;
   }
 
   return undefined;

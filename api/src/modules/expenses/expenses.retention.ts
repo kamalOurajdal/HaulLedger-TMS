@@ -15,10 +15,7 @@ export const retainedExpenseWhere: Prisma.ExpenseWhereInput = {};
 
 export const retainedAdjustmentWhere: Prisma.DriverExpenseAdjustmentWhereInput =
   {
-    OR: [
-      protectedAdjustmentWhere,
-      { type: { not: AdjustmentType.NONE } },
-    ],
+    OR: [protectedAdjustmentWhere, { type: { not: AdjustmentType.NONE } }],
   };
 
 export const retainedFuelWhere: Prisma.FuelTransactionWhereInput =
