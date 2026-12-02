@@ -1,0 +1,107 @@
+# Production images behind one HTTPS origin so session cookies stay on the UI host.
+# This file is standalone. Compose does not merge it with compose.yaml.
+#
+#   POSTGRES_PASSWORD='choose-a-url-safe-password' docker compose -f compose.prod.yaml up --build
+#
+# App: https://localhost:8443
+# The gateway certificate is self-signed and kept in the gateway_certs volume.
+# Accept it once in the browser. Use a URL-safe password (no @, :, /, or #).
+#
+# Optional: POSTGRES_USER, POSTGRES_DB, CORS_ORIGINS, SWAGGER_ENABLED.
+# This project name is haulledger-prod, so its database is separate from compose.yaml.
+name: haulledger-prod
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-haulledger}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-haulledger}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./api
+      target: production
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      DATABASE_URL: postgresql://${POSTGRES_USER:-haulledger}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-haulledger}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://localhost:8443,https://127.0.0.1:8443}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      AUTH_MODE: password
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/v1/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: ./ui
+      target: production
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: '4000'
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000').then((r)=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  gateway:
+    build: ./docker/gateway
+    init: true
+    ports:
+      - '8443:443'
+    volumes:
+      - gateway_certs:/etc/nginx/certs
+    depends_on:
+      api:
+        condition: service_healthy
+      ui:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', '--insecure', 'https://127.0.0.1/healthz']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  gateway_certs:
